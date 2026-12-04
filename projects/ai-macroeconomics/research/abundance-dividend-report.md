@@ -14,7 +14,7 @@ This report tests one policy idea against the economic literature and evidence, 
 2. **Inflation is the wrong tool to tax hoarders.** The evidence shows inflation falls hardest on cash holders, bondholders, retirees and low-income households. Owners of land, housing and equities are largely hedged, and leveraged homeowners gain. To reach concentrated wealth, tax it directly, and tax land and economic rent most of all.
 3. **Cheaper production does not automatically mean lower prices.** Markups in the US rose from about 21% to 61% above marginal cost between 1980 and 2016. In consumer goods, recent markup growth came from falling costs that were not passed on as lower prices. Cost savings reach consumers only where markets are competitive. Competition policy and taxes on economic rent are the proven levers. A direct "price-cut bonus" for investors is hard to measure and easy to game.
 4. **The goals conflict unless you separate relative prices from the price level.** "Inflate to erode hoarding" and "deflate goods prices" cannot both describe the overall price level. They fit together as follows: the AI-exposed goods fall in price, nominal citizen income rises on a rule-based path, and taxes on scarce assets do the anti-hoarding work.
-5. **Money creation alone cannot fund a large dividend.** At stable prices, the non-inflationary amount of new money is roughly the growth in money demand, which is well under 1% of GDP a year for money that pays no interest, and about 2% of GDP (up to about 7% in a 10%-growth boom) even on the broadest measure. A full income replacement needs a second funding stream. The best candidates are taxes on land and economic rent and a citizen-owned share of capital. These taxes also act as the inflation brake: they remove money from circulation, which makes room for the dividend.
+5. **Money creation alone cannot fund a large dividend.** At stable prices, the non-inflationary amount of new money is roughly the growth in money demand, which is under 1% of GDP a year for money that pays no interest. It reaches the 8–12% of GDP a full dividend needs only after a sovereign-money reform and in a 10–15%-growth boom ([section 6.3](#63-how-big-can-the-money-financed-part-be)). A full income replacement needs a second funding stream. The best candidates are taxes on land and economic rent and a citizen-owned share of capital. These taxes also act as the inflation brake: they remove money from circulation, which makes room for the dividend.
 
 **The refined design**, set out in [section 6](#6-a-refined-design-the-abundance-dividend), has five layers:
 
@@ -23,6 +23,8 @@ This report tests one policy idea against the economic literature and evidence, 
 3. **Scarcity capture**: land value tax, resource and spectrum rent taxes, and fee-and-dividend charges on scarce resources. The revenue drains money and offsets the dividend's inflation.
 4. **Citizen ownership**: a social wealth fund that holds a growing share of AI capital and pays a second dividend.
 5. **Tax neutrality and transition**: equal tax treatment of labor and capital, plus support for displaced workers during the shift.
+
+[Section 10](#10-cross-check-with-geminis-report) cross-checks these findings against a separate report by Gemini and resolves where they differ.
 
 ---
 
@@ -46,6 +48,21 @@ The aggregate effect is still small. The effect on young workers is visible.
 - **Economy-wide.** The Yale Budget Lab finds no link between AI exposure and changes in employment or unemployment ([Yale Budget Lab](https://budgetlab.yale.edu/research/evaluating-impact-ai-labor-market-current-state-affairs)).
 - **Denmark.** Administrative data show no significant effect of chatbots on earnings or hours (Humlum & Vestergaard, [NBER w33777](https://www.nber.org/papers/w33777)).
 - **Projections.** Acemoglu estimates AI adds at most about 0.66% to total factor productivity over 10 years ([NBER w32487](https://nber.org/papers/w32487)). The IMF finds about 60% of jobs in advanced economies are exposed to AI, and roughly half of those could be hurt rather than helped ([IMF SDN/2024/001](https://www.imf.org/en/Publications/staff-discussion-notes/Issues/2024/01/14/Gen-AI-Artificial-Intelligence-and-the-Future-of-Work-542379)).
+- **Scenarios to 2030.** The Anthropic Institute's economic scenarios (September 2026; technical report co-authored by Anton Korinek and Chad Jones) put the 2030 gain in US GDP at +1.6%, +8.3% or +32.4% above a no-AI path. In the extreme scenario, GDP reaches $44.4 trillion, but labor's share of national income falls from about 60% to 45% ([Anthropic](https://www.anthropic.com/institute/econ-scenarios)). Darden's coverage reports knowledge-worker unemployment of 17.9% and knowledge-worker wages 11.5% lower in that scenario ([Darden](https://news.darden.virginia.edu/articles/the-economic-scenarios-of-transformative-ai-a-wide-range-of-possibilities-for-jobs-and-gdp-by-2030)).
+
+![Bar chart: US labor share in 2030 is about 60% with no AI, 59.4% in the modest scenario, 56.1% in the substantial scenario and 45.2% in the extreme scenario.](charts/ai-scenarios-labor-share.svg)
+
+<details>
+<summary>Chart data</summary>
+
+| Scenario | GDP vs no-AI path, 2030 | Labor share, 2030 |
+|---|---|---|
+| Baseline (no AI) | — | ≈60% |
+| Modest | +1.6% ($34.1T) | 59.4% |
+| Substantial | +8.3% ($36.3T) | 56.1% |
+| Extreme | +32.4% ($44.4T) | 45.2% |
+
+</details>
 
 **Design implication.** The policy must be cheap and harmless if displacement stays mild, and able to scale fast if the Korinek & Suh scenario arrives. That favors rule-based mechanisms that start small and grow automatically with a measured trigger.
 
@@ -81,6 +98,7 @@ Sections 3 to 5 review the evidence on each claim. Section 6 combines the parts 
 ### 3.2 The record: transfers into constrained supply cause inflation
 
 - **US COVID payments.** Estimates of the fiscal contribution to 2021–22 US inflation range widely:
+  - A Federal Reserve FEDS Note estimates fiscal support added about 2.5 percentage points to US excess inflation, 1.8 points in the euro area, and 0.5 points in the UK through spillovers from US stimulus ([FEDS Notes, July 2022](https://www.federalreserve.gov/econres/notes/feds-notes/fiscal-policy-and-excess-inflation-during-covid-19-a-cross-country-view-20220715.html)).
   - The San Francisco Fed estimates about 3 percentage points by the end of 2021 ([FRBSF](https://www.frbsf.org/research-and-insights/publications/economic-letter/2022/03/why-is-us-inflation-higher-than-in-other-countries/)).
   - Di Giovanni et al. find that the interaction of sectoral supply shocks with aggregate demand, which stimulus raised, is the key to matching the inflation ([NBER w31887](https://www.nber.org/papers/w31887)).
   - Bernanke & Blanchard find that most came from goods-market shocks and shortages. Fiscal support worked mainly by raising demand for goods that were already scarce ([Brookings](https://www.brookings.edu/articles/what-caused-the-u-s-pandemic-era-inflation/)).
@@ -107,6 +125,21 @@ This is the most important correction to the original idea.
 - **US, 1983–2019.** Inflation raised the real income of the middle wealth group, mainly by eroding mortgage debt. The bottom two-fifths lost almost half their real income (Wolff, [NBER w31775](https://www.nber.org/papers/w31775)).
 - **Monetary expansion raises asset prices.** Del Canto et al. find that monetary expansions are progressive on net, but in both oil shocks and monetary expansions the main channel is asset prices ([NBER w31124](https://www.nber.org/papers/w31124)). New money tends to raise the price of the very assets the policy wants to stop people hoarding.
 - **Equities are a partial hedge at best.** Stock returns fall when inflation rises ([Fama & Schwert, 1977](https://deepblue.lib.umich.edu/bitstream/2027.42/26693/1/0000240.pdf)). Over long horizons, shares are claims on real profits, so their owners are far less exposed than holders of cash and bonds. Land and housing hold value even better (Knoll et al., [section 5.1](#51-why-scarcity-matters-more-as-ai-makes-goods-cheap)).
+
+![Bar chart: euro area welfare losses from the 2021–23 inflation, as a share of three years' income: France 3%, Spain 3%, Germany 7%, Italy 9%, retirees up to 14%.](charts/inflation-incidence.svg)
+
+<details>
+<summary>Chart data</summary>
+
+| Group | Welfare loss, % of three years' income |
+|---|---|
+| France (average) | 3% |
+| Spain (average) | 3% |
+| Germany (average) | 7% |
+| Italy (average) | 9% |
+| Retirees (worst case) | up to 14% |
+
+</details>
 
 **Conclusion.** Inflation taxes savers in cash and bonds, and poor households. It does not tax holders of land, housing and shares. To penalize hoarding of scarce assets, tax those assets directly ([section 5](#5-claim-d-taxing-scarce-goods-and-assets)). The useful part of "distributive inflation" survives in a narrower form: new money paid to citizens takes the purchasing-power gain from productivity that would otherwise go to existing money holders as falling prices ([section 6.2](#62-why-the-pieces-fit)).
 
@@ -136,6 +169,22 @@ This is the most important correction to the original idea.
   - Solar module prices fall about 20% each time global capacity doubles ([Our World in Data](https://ourworldindata.org/data-insights/solar-panel-prices-have-fallen-by-around-20-every-time-global-capacity-doubled)).
   - Generic drug prices fall more than 95% below the brand price once six or more makers compete ([FDA](https://www.fda.gov/about-fda/center-drug-evaluation-and-research-cder/generic-competition-and-drug-prices)).
 
+![Column chart: generic drug prices fall 39% below the brand price with one maker, 54% with two, 79% with four, and more than 95% with six or more.](charts/generic-competition.svg)
+
+<details>
+<summary>Chart data</summary>
+
+| Generic makers | Price below the brand price |
+|---|---|
+| 1 | 39% |
+| 2 | 54% |
+| 4 | 79% |
+| 6 or more | >95% |
+
+Source: FDA, Conrad & Lutter (2019), average manufacturer prices for entry in 2015–17 ([PDF](https://www.fda.gov/media/133509/download)).
+
+</details>
+
 **Conclusion.** Market structure decides whether AI's cost savings become lower prices or higher profits. AI itself may be concentrated, in frontier models, chips and data centers, so this risk is real.
 
 ### 4.3 Proven mechanisms that reward passing on savings
@@ -145,9 +194,10 @@ This is the most important correction to the original idea.
 | **Price-cap regulation (RPI−X)** | The firm keeps cost savings until the next review. The cap is then reset, so consumers get the gains. | Used for UK utilities since 1983. Setting X is hard ([Littlechild](https://www.jbs.cam.ac.uk/wp-content/uploads/2024/10/2024-eprg-littlechild-incentive-regulation.pdf)). |
 | **Yardstick competition** | Each regional monopoly's allowed price depends on its peers' costs, not its own. | Strong incentive to cut costs ([Shleifer, 1985](https://ideas.repec.org/a/rje/randje/v16y1985iautumnp319-327.html)). Needs comparable firms. |
 | **Competition and antitrust policy** | Entry forces prices down toward cost. | The strongest evidence of all (generics, solar, PCs). Needs political will ([Philippon](https://www.stern.nyu.edu/experience-stern/faculty-research/great-reversal-how-america-gave-free-markets)). |
-| **Tax on economic rent** (allowance for corporate equity, or a cash-flow tax) | Exempts a normal return on investment and taxes profit above it. Keeping prices high earns profit that is taxed heavily; cutting costs and growing volume stays rewarded. | Norway's petroleum tax uses a cash-flow design ([Norsk Petroleum](https://norskpetroleum.no/en/economy/petroleum-tax)); the allowance for corporate equity comes from the Mirrlees Review ([IFS](https://www.ifs.org.uk/sites/default/files/output_url_files/bond_mirrlees_review_jacquemin.pdf)). Needs a "normal return" benchmark. |
+| **Tax on economic rent** (allowance for corporate capital, or a cash-flow tax) | Exempts a normal return on all capital, whether financed by debt or equity, and taxes profit above it. Keeping prices high earns profit that is taxed heavily; cutting costs and growing volume stays rewarded. | Norway's petroleum tax uses a cash-flow design ([Norsk Petroleum](https://norskpetroleum.no/en/economy/petroleum-tax)); the allowance for corporate equity comes from the Mirrlees Review ([IFS](https://www.ifs.org.uk/sites/default/files/output_url_files/bond_mirrlees_review_jacquemin.pdf)). The IMF finds excess-profit taxes can be built to fall only on rent, like an allowance for corporate capital. A 10% tax on multinationals' globally consolidated profits, allocated by sales, would raise global corporate tax revenue by 16% ([IMF WP/22/187](https://www.imf.org/en/Publications/WP/Issues/2022/09/16/Excess-Profit-Taxes-Historical-Perspective-and-Contemporary-Relevance-523550)). Needs a "normal return" benchmark. |
 | **Public options** | A public provider sets a price ceiling that private firms must beat. | Examples: the NAIRR public compute pilot ([NSF](https://www.nsf.gov/focus-areas/ai/nairr)), generic drug entry. Small scale so far. |
-| **Advance market commitments** | Funders pre-commit to buy at a capped price. | Pneumococcal vaccine, $1.5bn ([Kremer et al.](https://www.aeaweb.org/doi/10.1257/pandp.20201017)). |
+| **Advance market commitments** | Funders pre-commit to buy at a capped price. | Pneumococcal vaccine, $1.5bn: three vaccines, more than 150 million children immunized, an estimated 700,000 lives saved ([Kremer et al.](https://www.aeaweb.org/doi/10.1257/pandp.20201017)). |
+| **Patent buyouts** | The state buys a patent at an auction-revealed price plus a markup and puts it in the public domain, so the product sells at competitive prices. | Proposed by Kremer (1998) ([paper](http://www.cptech.org/ip/health/prizefund/files/kremer-buyouts.pdf)). Untested at scale. |
 | **Excess-profits taxes** | Penalize profit above a historical baseline. | Used in both world wars. Hard to define "excess" ([Tax Foundation](https://taxfoundation.org/blog/excess-profits-tax-pandemic-profits-tax/)). |
 
 **Why not pay investors directly for cutting prices?** A direct "price-cut credit" tempts gaming. Firms can cut quality, shrink package sizes, or claim credit for price falls that demand or input costs caused anyway. Price caps and yardsticks avoid this because they benchmark **costs**, not prices. A rent tax penalizes **keeping** the gains rather than trying to measure each price change.
@@ -176,8 +226,8 @@ The citizen dividend adds a demand-side reward. Every citizen has money to spend
 | **Self-assessed (Harberger) tax** | Strong. Owners declare a value, pay tax on it, and must sell at that price to anyone who offers it. Holding idle assets costs money every year. | Theory only ([Posner & Weyl](https://chicagounbound.uchicago.edu/journal_articles/8767); [Weyl & Zhang](https://www.aeaweb.org/doi/10.1257/pol.20200426)). | Insecure tenure for homes; untested at scale. Best suited to spectrum, compute licences, domain names, and other public licences. |
 | **Fee-and-dividend on scarce resources** | Strong. Tax the scarce resource and pay the revenue back equally to everyone. | Swiss CO2 levy refunded per person ([BAFU](https://www.bafu.admin.ch/bafu/en/home/topics/climate/info-specialists/reduction-measures/co2-levy/redistribution.html)). | Politically fragile: Canada's carbon rebate was ended in 2025 despite being progressive ([Canada.ca](https://www.canada.ca/en/department-finance/news/2025/03/removing-the-consumer-carbon-price-effective-april-1-2025.html)). |
 | **Vacancy taxes** | Moderate. Directly targets idle housing. | Vancouver's vacancy rate fell from 0.90% to 0.49% between 2017 and 2024 ([City of Vancouver](https://vancouver.ca/files/cov/2025-empty-homes-tax-annual-report.pdf)); France's tax cut vacancy by about 13% ([Segú](https://ideas.repec.org/a/eee/pubeco/v185y2020ics0047272719301409.html)). | Small effect on prices; costly to enforce. |
-| **Broad wealth tax** | Mixed. Also taxes productive business equity, which works against rewarding investment. | Large behavioral responses in Denmark ([Jakobsen et al.](https://www.nber.org/papers/w24371)) and Switzerland ([Brülhart et al.](https://www.aeaweb.org/doi/10.1257/pol.20200258)). 12 OECD countries had one in 1990; 4 did by 2017 ([OECD](https://www.oecd.org/en/publications/the-role-and-design-of-net-wealth-taxes-in-the-oecd_9789264290303-en.html)). Spain's solidarity tax revenue fell from €623M to about €19M ([AEAT](https://sede.agenciatributaria.gob.es/Sede/en_gb/estadisticas/recaudacion-tributaria/informe-anual/ejercicio-2025/6-otros-impuestos.html)). | Avoidance, valuation, capital flight. Saez & Zucman argue better design fixes these ([Brookings](https://www.brookings.edu/articles/progressive-wealth-taxation)). |
-| **Demurrage money** (money that loses value if held) | Weak. Penalizes idle money, but pushes savers into land and assets, which raises their prices. | Wörgl, Austria, 1932–33: anecdotal, one town ([Keynes, ch. 23](https://www.marxists.org/reference/subject/economics/keynes/general-theory/ch23.htm)). | Works against the goal unless paired with a land value tax. |
+| **Broad wealth tax** | Mixed. Also taxes productive business equity, which works against rewarding investment. | Large behavioral responses in Denmark ([Jakobsen et al.](https://www.nber.org/papers/w24371)) and Switzerland, where a 1-point cut raised reported wealth by at least 43% ([Brülhart et al.](https://www.aeaweb.org/doi/10.1257/pol.20200258)). A 1-point rise in the top rate cuts the stock of wealthy taxpayers by about 2% through migration ([Jakobsen, Kleven et al., AER 2026](https://researchonline.lse.ac.uk/id/eprint/130959)). 12 OECD countries had one in 1990; 4 did by 2017 ([OECD](https://www.oecd.org/en/publications/the-role-and-design-of-net-wealth-taxes-in-the-oecd_9789264290303-en.html)). Spain's solidarity tax revenue fell from €623M to about €19M ([AEAT](https://sede.agenciatributaria.gob.es/Sede/en_gb/estadisticas/recaudacion-tributaria/informe-anual/ejercicio-2025/6-otros-impuestos.html)). | Avoidance, valuation, capital flight. Saez & Zucman argue better design fixes these ([Brookings](https://www.brookings.edu/articles/progressive-wealth-taxation)). |
+| **Demurrage money** (money that loses value if held) | Weak for this goal. Penalizes idle money, but pushes savers into land and assets, which raises their prices. | Wörgl, Austria, 1932–33: one town, stopped by a court in November 1933. The Cleveland Fed says only that accounts indicate "some success", and US stamp scrip "proved less useful" ([Cleveland Fed](https://www.clevelandfed.org/publications/economic-commentary/2008/ec-20080401-stamp-scrip-money-people-paid-to-use); [Keynes, ch. 23](https://www.marxists.org/reference/subject/economics/keynes/general-theory/ch23.htm)). | Works against the goal unless paired with a land value tax. A mild negative rate on large idle balances is a better-tested form (see Layer 1). |
 
 **Conclusion.** For the goal of "penalize hoarding, reward production", the best evidence supports taxing **rent** (land, natural resources, licences, profit above a normal return), not taxing **wealth** in general. Rent taxes discourage holding scarce assets idle and leave the return on building new capacity untouched.
 
@@ -212,11 +262,12 @@ The design follows one principle: give each goal its own instrument (in economic
 - An independent board, similar to a central bank's monetary policy committee, sets the size each quarter. The target is **nominal income per citizen** growing on a pre-announced path (for example, 3–4% a year). This adapts nominal GDP targeting ([Beckworth](https://mercatus.org/media/64431/download); [Woodford in Reichlin et al.](https://cepr.org/voxeu/columns/helicopter-money-policy-option)).
 - When AI cuts wages, the board raises the dividend to keep the income path. When bottlenecks push inflation above a ceiling, the board slows it.
 - The money is never redeemed and pays no interest. This accepts the constraint Borio et al. point out: if the central bank must pay interest on the reserves the dividend creates, the dividend becomes debt finance under another name ([VoxEU](https://cepr.org/voxeu/columns/helicopter-money-illusion-free-lunch)). So the purely money-financed part is limited to growth in demand for non-interest-bearing money ([section 6.3](#63-how-big-can-the-money-financed-part-be)). Anything above that is funded by Layers 3 and 4.
+- **Optional: a mild charge on large idle balances.** In a slump, a small negative rate (for example 1–3% a year) on cash balances above a generous household exemption lets the board cut rates below zero. It does not touch real-asset hoarding, so it supplements Layer 3 and does not replace it.
 - **Legal guardrails** against the hyperinflation pattern: the board cannot fund the government's other spending or state companies, only the per-person dividend; and it must publish a rule and its forecasts.
 
 **Layer 2: Pass-through enforcement (rewarding deflation, penalizing profiteering)**
 
-- **Rent tax on corporate profits:** a cash-flow tax or an allowance for corporate equity. Investment is expensed or allowed a normal return; profit above that is taxed at a high rate. Cutting costs and growing volume is rewarded, and keeping prices high is not.
+- **Rent tax on corporate profits:** a cash-flow tax or an allowance for corporate capital, assessed on globally consolidated profits allocated by sales to limit profit shifting. Investment is expensed or allowed a normal return; profit above that is taxed at a high rate. Cutting costs and growing volume is rewarded, and keeping prices high is not.
 - **Competition policy for AI bottlenecks:** compute, chips, frontier models, cloud, app stores. Merger control and interoperability rules.
 - **Price-cap regulation (RPI−X)** for natural monopolies that AI depends on: the power grid, data-center interconnects, and possibly foundation-model APIs if they become utilities.
 - **Public options:** public compute, open models and generics, setting price ceilings.
@@ -227,6 +278,7 @@ The design follows one principle: give each goal its own instrument (in economic
 - Resource rent taxes on energy, minerals, and water.
 - Self-assessed (Harberger) licences for spectrum, orbital slots, and grid connection rights.
 - Fee-and-dividend charges on carbon and other congested resources, refunded per person.
+- **Supply build-out for bottlenecks:** faster permitting for power generation and the grid, flexible grid connections for data centers, and mineral recycling. The IEA projects data-center electricity use will roughly double from 485 TWh in 2025 to 950 TWh in 2030 ([IEA](https://iea.org/reports/key-questions-on-energy-and-ai/executive-summary)).
 - **The monetary role:** these taxes remove money from circulation. This lets Layer 1 keep issuing without inflation, and it places the cost on holders of scarce assets, not on wage-earners and savers. This replaces the original idea's "distributive inflation" with something that actually reaches hoarders.
 
 **Layer 4: Citizen wealth fund (ownership)**
@@ -241,11 +293,32 @@ The design follows one principle: give each goal its own instrument (in economic
 **Layer 5: Tax neutrality and transition**
 
 - **Tax labor and capital equally.** US taxes on labor are much higher than on capital, which pushes firms toward more automation than is socially optimal. Moving to optimal taxes could raise employment by about 4%, and more modest reforms by 1–2% (Acemoglu, Manera & Restrepo, [NBER w27052](https://www.nber.org/papers/w27052)). The same authors find that where full reform is not feasible, an extra automation tax also improves efficiency. A robot tax is hard to define and slows useful adoption, so fixing the tax bias comes first. After South Korea cut its automation tax credit, its industries installed about 28% fewer robots than Japanese counterparts ([ITIF](https://itif.org/publications/2026/02/09/industries-impacted-by-quasi-robot-tax-south-korea-reduced-industrial-robot-installations/)).
+- **Robot taxes only as a temporary bridge.** In the published model of Guerreiro, Rebelo & Teles, the optimal robot tax is 5.1%, then 2.2%, then 0.6% over three decades, then zero once displaced routine workers retire ([NBER w23806](https://www.nber.org/papers/w23806)).
+- **Tax bases that change with the stage of automation.** Korinek & Lockwood argue that as labor income shrinks, consumption taxes (through existing VAT or sales-tax systems) become the main revenue source, with rent taxes throughout. If autonomous AI capital comes to dominate, the state should "harvest" a share of that capital each year; the optimal rate equals the human discount rate, about 4% ([NBER w34873](https://www.nber.org/papers/w34873)).
 - **Transition support:** an optional job guarantee, which improved wellbeing in the Austrian Marienthal pilot ([IZA DP 16088](https://docs.iza.org/dp16088.pdf)), and training for displaced workers.
 
 ### 6.2 Why the pieces fit
 
 **How the relative-price problem is solved.** AI-produced goods fall in price relative to everything else. Overall measured inflation stays near a target set by the board, close to zero or slightly positive. Nominal income per citizen rises steadily. Real purchasing power rises from both sides: more income and cheaper goods. A falling price for one good alongside positive overall inflation is the normal case: TVs and PCs fell more than 90% while US CPI averaged about 2% ([BLS](https://www.bls.gov/opub/ted/2015/long-term-price-trends-for-computers-tvs-and-related-items.htm); [Ball & Mankiw](https://www.nber.org/papers/w4168)).
+
+![Bar chart: from December 1997 to August 2015, PCs fell 96%, TVs 94%, software 63%, audio equipment 60% and photographic equipment 59%, while all-items CPI rose 47.7% and cable and satellite TV rose 80%.](charts/relative-prices.svg)
+
+<details>
+<summary>Chart data</summary>
+
+| Item | Price change, Dec 1997 – Aug 2015 |
+|---|---|
+| PCs and peripherals | −96% |
+| Televisions | −94% |
+| Software | −63% |
+| Audio equipment | −60% |
+| Photographic equipment | −59% |
+| **All items (CPI-U)** | **+47.7%** |
+| Cable and satellite TV | +80% |
+
+Sources: [BLS, The Economics Daily](https://www.bls.gov/opub/ted/2015/long-term-price-trends-for-computers-tvs-and-related-items.htm); CPI-U all items 161.3 (Dec 1997) and 238.316 (Aug 2015).
+
+</details>
 
 **Who gets the productivity gain:**
 
@@ -261,12 +334,24 @@ This is the narrow, valid version of "distributive inflation". The new money doe
 
 The following is an illustration, not a forecast:
 
-- The non-inflationary amount of new money per year is roughly the growth in real money demand. Assume money demand grows in line with real output.
-- **Strict measure.** Money that pays no interest (mainly currency) is about 8% of GDP in the US. At 3% real growth, that allows new money of about 0.25% of GDP a year. At 10% growth in an AI boom, about 0.8%.
-- **Upper bound.** If all broad money, about 70% of GDP, paid no interest, the same growth rates would allow about 2% and 7% of GDP. Most broad money is interest-bearing deposits, so this overstates the room.
-- **For scale:** a dividend of $12,000 a year to each of about 260 million US adults costs about $3.1 trillion, roughly 10% of a $30 trillion GDP.
+- The money the state can create each year without pushing inflation above target is roughly: money base × (real growth + target inflation). This assumes money demand grows in line with real output. The inflation part is a small tax on cash holders.
+- **The base must pay no interest.** The Federal Reserve pays 3.90% on bank reserves (December 2026). Reserves created to pay a dividend would earn that rate, which makes them debt in all but name (Borio et al.).
 
-**Implication.** Money creation alone covers only a small part of a full income replacement, even in a boom. The rest must come from Layers 3 and 4. Each dollar of rent tax collected makes room for another dollar of dividend without raising inflation. Money creation sets the timing and scales the dividend up fast in a shock. Rent taxes and the wealth fund carry the long-run cost.
+US money bases, using FRED data and Q3 2026 GDP of $33.06 trillion:
+
+| Base | Size | % of GDP | Capacity at 3% growth | At 10% growth | At 15% growth |
+|---|---|---|---|---|---|
+| Currency (pays no interest) | $2.52T | 7.6% | 0.4% of GDP | 0.9% | 1.3% |
+| Monetary base (currency + reserves) | $5.46T | 16.5% | 0.8% | 2.0% | 2.8% |
+| Sovereign money (100%-reserve reform, M2-sized) | $23.53T | 71% | 3.6% | 8.5% | 12.1% |
+
+- **For scale:** a dividend of $12,000 a year to each of about 265 million US adults costs about $3.2 trillion, roughly 9.6% of GDP.
+
+![Line chart: money-creation capacity at 2% inflation rises with real growth. Currency reaches 1.3% of GDP and the monetary base 2.8% at 15% growth. Sovereign money reaches 12.1% and passes the 9.6% cost of a $12,000 adult dividend at about 11.5% growth.](charts/seigniorage-capacity.svg)
+
+Gemini's report finds a similar range: 0.7–2.6% of GDP under today's banking system, and much more under sovereign money. Its figures are a little lower because it also models money demand falling as inflation rises (a Cagan curve). [Section 10](#10-cross-check-with-geminis-report) compares the two.
+
+**Implication.** Under today's banking system, money creation covers only a small part of a full income replacement, even in a boom. A sovereign-money reform would raise the ceiling, but it carries its own risks: deposits could leave banks for central bank money, which raises funding costs and run risk unless holdings are capped. The rest must come from Layers 3 and 4. Each dollar of rent tax collected makes room for another dollar of dividend without raising inflation. Money creation sets the timing and scales the dividend up fast in a shock. Rent taxes and the wealth fund carry the long-run cost.
 
 ---
 
@@ -275,7 +360,7 @@ The following is an illustration, not a forecast:
 | Risk | Why it matters | Mitigation |
 |---|---|---|
 | **Political capture of the money supply** | Every hyperinflation began with a government that could order money creation. | Independent board, dividend-only mandate, published rule, legal bar on financing anything else. |
-| **Inflation from bottlenecks** (housing, energy, care) | Transfers into constrained supply raised prices in 2021–22. | Scarcity taxes drain money; zoning reform and energy build-out expand supply; the board's inflation ceiling. |
+| **Inflation from bottlenecks** (housing, energy, care) | Transfers into constrained supply raised prices in 2021–22. | Scarcity taxes drain money; zoning reform and energy build-out expand supply; the board's inflation ceiling. Track a necessities price index (housing, energy, food, care) next to CPI. If dividends bid up a scarce necessity, respond with supply and rent capture, not a smaller dividend (an idea from Gemini's report). |
 | **Asset bubbles** | New money flows into land and shares, as Del Canto et al. found. | Land value tax captures land price gains; rent tax; the board watches asset prices, not just CPI ([Alchian & Klein](https://www.scilit.net/publications/f6aa454a6851873531b91c1cb124ca49)). |
 | **Debtors if the dividend is cut** | A sudden stop turns good deflation into Fisher's debt-deflation. | Commit to a level path for nominal income per citizen, so shortfalls are made up later. |
 | **Lower work effort** | Pilots show small reductions: 1–2 hours a week in the OpenResearch study ([NBER w32719](https://www.nber.org/papers/w32719)); no aggregate effect in Alaska ([AEJ](https://www.aeaweb.org/doi/10.1257/pol.20190299)). | Accept as a feature in a world with little demand for labor. Phase the dividend in by trigger. |
@@ -301,6 +386,7 @@ The following is an illustration, not a forecast:
 | **0: Build** (now) | None | Pass dividend law with a small floor; set up the board and payment rails; start the citizen wealth fund; phase in a land value tax and rent tax; equalize labor and capital taxes; strengthen competition policy for AI infrastructure. |
 | **1: Scale** | Labor share or prime-age employment falls below a set threshold | Board raises the dividend to hold the nominal income path; scarcity taxes rise to drain money. |
 | **2: Ownership** | Wealth fund reaches a set share of national capital | The wealth fund dividend replaces part of the money-financed dividend; money creation returns to a stabilization role. |
+| **3: Autonomous capital** | AI systems reinvest most output themselves; labor share far below today's | Shift revenue from consumption taxes to an annual harvest of AI capital, about 4% a year (Korinek & Lockwood). |
 
 ---
 
@@ -314,6 +400,32 @@ The following is an illustration, not a forecast:
 | D. Tax scarce goods | **Holds strongly** | The best-supported part. It also works as the inflation brake that makes Claim A affordable. |
 
 The idea's central insight holds: in an AI economy, cheaper goods should raise everyone's living standards, and money policy can route the gains to citizens instead of to existing owners. The main changes are to target scarce assets directly instead of relying on inflation, and to fund the dividend from rent taxes and citizen ownership as well as new money.
+
+---
+
+## 10. Cross-check with Gemini's report
+
+Gemini's report, "Holistic Economic Policy for AI-Driven Abundance", reaches the same core verdict: helicopter cash works within limits, inflation does not tax real-asset hoarders, and the anti-hoarding work belongs to land and rent taxes plus citizen ownership. The two reports differ on the points below. Disputed figures were checked against primary sources in December 2026.
+
+| Topic | This report (before) | Gemini's report | Resolution |
+|---|---|---|---|
+| Money-creation ceiling | 0.25–0.8% of GDP (currency only), upper bound 2–7% | 0.7–2.6% of GDP under today's banks; $5,038–11,209 per adult under sovereign money | Both are right about different bases. Gemini counts bank reserves, which earn 3.90% interest, so they are not free money. This report had left out the 2% inflation term. [Section 6.3](#63-how-big-can-the-money-financed-part-be) now shows all three bases with current FRED data. |
+| Pandemic stimulus and inflation | San Francisco Fed, about 3 points | FEDS Note: 2.5 points US, 1.8 euro area, 0.5 UK | Consistent. FEDS figures verified and added. |
+| Wörgl demurrage money | Anecdotal evidence | Velocity rose sharply; unemployment "nearly eliminated" | Gemini overstates. Only advocacy sources make the unemployment claim. The Cleveland Fed says only "some success". |
+| Charges on idle money | Weak tool | Recommends mild, tiered negative rates on large idle balances | Partly adopted: an optional slump tool in Layer 1. It does not reach real assets. |
+| Rent tax design | Allowance for corporate equity | Allowance for corporate capital, recommended by the IMF | Adopted ACC, which also removes the tax bias toward debt. The IMF presents it as an option, not a firm recommendation. The 16% revenue figure is verified. |
+| Robot tax path | Not given | 7% → 3% → 1% → 0% | 7/3/1 is from a 2020 working-paper draft. The published version is 5.1% → 2.2% → 0.6% → 0. |
+| Stage-aware taxation | Not covered | Korinek & Lockwood: consumption taxes, then a ~4% harvest of AI capital | Verified and added to Layer 5 and the roadmap. |
+| AI scenarios | Small effects so far | Anthropic scenarios: "one in five" knowledge workers unemployed | GDP and labor-share figures verified and charted. The source gives 17.9% knowledge-worker unemployment, closer to one in six. |
+| Equities and inflation | Partial hedge at best | Real assets "continue compounding real returns" | Both hold over different horizons: stocks lose in inflation spikes and recover over long periods. Kept the more careful wording. |
+| Wealth-tax migration | Not quantified | About 2% fewer wealthy taxpayers per 1-point rise, attributed to Jakobsen et al. (2020) | Figure verified, but the source is Jakobsen, Kleven, Kolsrud, Landais & Muñoz (AER 2026), not the 2020 paper. Gemini's Swiss avoidance elasticity of 0.7–0.8 could not be verified. |
+| Alaska dividend value | Not given | Value for money (MVPF) 0.92, CI 0.89–0.95 | MVPF verified; the interval is 0.89–0.96. |
+| Share of helicopter cash spent | Not given | 30–55% (survey-based) | Not adopted. Actual payments show lower and widely varying shares: about 10% on non-durables within three months for 2020 US payments ([Parker et al.](https://www.nber.org/papers/w29648)) and 6–50% for Japan's 2020 payment ([RIETI](https://www.rieti.go.jp/jp/publications/dp/21e043.pdf)). |
+| Harberger tax revenue | Theory only | A 7% rate "could capture roughly 60% of capital income" | Not adopted; no primary source found. Both reports limit Harberger taxes to non-personal assets such as spectrum and licences. |
+| Land rent size | Not given | Up to 26% of GDP in Australia (Dwyer, 2003) | Not adopted. The figure comes from a Georgist advocacy source and could not be checked. |
+| Helicopter cash trigger | Target a path for nominal income per citizen | Pay out when CPI falls below a 0–2% target | Compatible. When AI pushes prices down, an income-path rule pays out exactly when CPI would fall below target. Gemini's necessities price index is adopted as a guardrail ([section 7](#7-risks-and-open-questions)). |
+
+Added from Gemini's report after checking: the patent-buyout mechanism, the IEA data-center electricity projection, and the pneumococcal AMC results.
 
 ---
 
@@ -337,6 +449,9 @@ The idea's central insight holds: in an AI economy, cheaper goods should raise e
 - Brynjolfsson, Chandar & Chen (2025, rev. 2026), "Canaries in the Coal Mine?". <https://digitaleconomy.stanford.edu/publication/canaries-in-the-coal-mine/>
 - Acemoglu, Manera & Restrepo (2020), "Does the US Tax Code Favor Automation?". <https://www.nber.org/papers/w27052>
 - Vivalt et al. (2024), "The Employment Effects of a Guaranteed Income". <https://www.nber.org/papers/w32719>
+- Anthropic Institute (2026), "Scenarios for our Economic Future". <https://www.anthropic.com/institute/econ-scenarios>
+- Korinek & Lockwood (2026), "Public Finance in the Age of AI: A Primer". <https://www.nber.org/papers/w34873>
+- Guerreiro, Rebelo & Teles (2022), "Should Robots Be Taxed?". <https://www.nber.org/papers/w23806>
 
 **Deflation and pricing**
 
@@ -352,6 +467,7 @@ The idea's central insight holds: in an AI economy, cheaper goods should raise e
 - Johansson et al. (2008), "Taxation and Economic Growth", OECD. <https://www.oecd.org/economics/taxation-and-economic-growth_241216205486>
 - Posner & Weyl (2017), "Property Is Only Another Name for Monopoly". <https://chicagounbound.uchicago.edu/journal_articles/8767>
 - Jakobsen et al. (2020), "Wealth Taxation and Wealth Accumulation". <https://www.nber.org/papers/w24371>
+- Hebous, Prihardini & Vernon (2022), "Excess Profit Taxes: Historical Perspective and Contemporary Relevance", IMF WP/22/187. <https://www.imf.org/en/Publications/WP/Issues/2022/09/16/Excess-Profit-Taxes-Historical-Perspective-and-Contemporary-Relevance-523550>
 
 ### Method and caveats
 
@@ -359,3 +475,5 @@ The idea's central insight holds: in an AI economy, cheaper goods should raise e
 - Most figures come from paper abstracts, official summaries and central bank or international organization pages. Several were not checked against full texts. Check exact numbers against the original paper before quoting them.
 - Estimates of the fiscal contribution to 2021–22 US inflation differ widely between studies. Results from the OpenResearch cash study differ between versions of the paper.
 - The figures in [section 6.3](#63-how-big-can-the-money-financed-part-be) are illustrative arithmetic, not estimates.
+- [Section 10](#10-cross-check-with-geminis-report) compares this report with a separate report by Gemini. Disputed figures were checked against primary sources.
+- The charts are static SVG files in `charts/`, built by `charts/build-charts.mjs`. Each chart's data is in a table under it.

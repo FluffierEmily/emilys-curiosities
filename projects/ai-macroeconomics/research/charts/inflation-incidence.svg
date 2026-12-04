@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 339" width="720" height="339" role="img" aria-labelledby="t d" class="root">
+<title id="t">Inflation's cost fell hardest on retirees</title><desc id="d">Bar chart. Average losses: France 3%, Spain 3%, Germany 7%, Italy 9%; retirees up to 14%.</desc>
+<style>
+  .root { --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+          --s1:#257de0; --s2:#f47230; --s3:#00b894; }
+  @media (prefers-color-scheme: dark) {
+    .root { --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+            --s1:#338ced; --s2:#e76624; --s3:#00a888; }
+  }
+  text { font-family:system-ui, -apple-system, "Segoe UI", sans-serif; fill:var(--ink); }
+  .title { font-size:17px; font-weight:600; }
+  .sub, .tick, .note, .legend { fill:var(--ink2); }
+  .sub { font-size:13px; } .tick { font-size:12px; } .note { font-size:11px; } .legend { font-size:12px; }
+  .label { font-size:12px; } .value { font-size:12px; font-weight:600; }
+  .grid { stroke:var(--grid); stroke-width:1; } .axis { stroke:var(--axis); stroke-width:1; }
+  .line { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  .ring { stroke:var(--surface); stroke-width:2; }
+</style>
+<rect width="720" height="339" fill="var(--surface)" rx="8"/>
+<text class="title" x="24" y="34">Inflation's cost fell hardest on retirees</text>
+<text class="sub" x="24" y="56">Euro area 2021–23 inflation surge: welfare loss, % of three years' income</text>
+<line class="grid" x1="230" x2="230" y1="78" y2="274"/><text class="tick" x="230" y="292" text-anchor="middle">0%</text><line class="grid" x1="335" x2="335" y1="78" y2="274"/><text class="tick" x="335" y="292" text-anchor="middle">4%</text><line class="grid" x1="440" x2="440" y1="78" y2="274"/><text class="tick" x="440" y="292" text-anchor="middle">8%</text><line class="grid" x1="545" x2="545" y1="78" y2="274"/><text class="tick" x="545" y="292" text-anchor="middle">12%</text><line class="grid" x1="650" x2="650" y1="78" y2="274"/><text class="tick" x="650" y="292" text-anchor="middle">16%</text><text class="label" x="218" y="107" text-anchor="end">France (average)</text><path fill="var(--s1)" d="M230 92H304.75Q308.75 92 308.75 96V110Q308.75 114 304.75 114H230Z"/><text class="value" x="316.75" y="107">3%</text><text class="label" x="218" y="145" text-anchor="end">Spain (average)</text><path fill="var(--s1)" d="M230 130H304.75Q308.75 130 308.75 134V148Q308.75 152 304.75 152H230Z"/><text class="value" x="316.75" y="145">3%</text><text class="label" x="218" y="183" text-anchor="end">Germany (average)</text><path fill="var(--s1)" d="M230 168H409.75Q413.75 168 413.75 172V186Q413.75 190 409.75 190H230Z"/><text class="value" x="421.75" y="183">7%</text><text class="label" x="218" y="221" text-anchor="end">Italy (average)</text><path fill="var(--s1)" d="M230 206H462.25Q466.25 206 466.25 210V224Q466.25 228 462.25 228H230Z"/><text class="value" x="474.25" y="221">9%</text><text class="label" x="218" y="259" text-anchor="end">Retirees (worst case)</text><path fill="var(--s1)" d="M230 244H593.5Q597.5 244 597.5 248V262Q597.5 266 593.5 266H230Z"/><text class="value" x="605.5" y="259">up to 14%</text><line class="axis" x1="230" x2="230" y1="78" y2="274"/>
+<text class="note" x="24" y="325">Source: Pallotti, Paz-Pardo, Slacalek, Tristani &amp; Violante, NBER w31896. About half of 25–44-year-olds gained, as inflation eroded their debts.</text>
+</svg>
