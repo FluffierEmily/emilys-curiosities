@@ -3,6 +3,7 @@ import { useId, type CSSProperties, type KeyboardEventHandler, type ReactNode } 
 import { formatDate } from '../format';
 import type { Project } from '../projects';
 import { glyph, photo, tagColor, tapeColor } from './decor';
+import { PolaroidPhoto } from './PhotoArt';
 
 interface CardProps {
   project: Project;
@@ -74,16 +75,7 @@ export function Polaroid(props: CardProps) {
         className="washi absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-3"
         style={{ '--tape': tapeColor(project.slug) } as CSSProperties}
       />
-      <div
-        aria-hidden="true"
-        className="relative grid h-44 place-items-center overflow-hidden"
-        style={{ background: photo(project.slug) }}
-      >
-        <span className="text-6xl text-white drop-shadow-[0_2px_6px_rgb(93_74_102/0.25)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-          {glyph(project.slug)}
-        </span>
-        <span className="absolute inset-0 bg-linear-to-br from-white/35 via-transparent to-transparent" />
-      </div>
+      <PolaroidPhoto slug={project.slug} />
       <div className="px-1 pt-2.5">
         <div className="flex items-start justify-between gap-2">
           <h2 className="font-hand text-[26px] font-semibold leading-[0.95]">{project.title}</h2>
