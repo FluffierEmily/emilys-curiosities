@@ -143,7 +143,7 @@ function Popover({
       onPointerLeave={(e) => {
         if (e.pointerType === 'mouse' && !pinned) hideSoon();
       }}
-      className={`fixed z-[1000] block transition-[opacity,translate] duration-150 ${pos.above ? 'pb-2' : 'pt-2'} ${
+      className={`fixed z-[1000] block transition-[opacity,translate] duration-150 motion-reduce:transition-none ${pos.above ? 'pb-2' : 'pt-2'} ${
         open ? 'visible translate-y-0 opacity-100' : `pointer-events-none invisible opacity-0 ${pos.above ? 'translate-y-1' : '-translate-y-1'}`
       }`}
       style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom }}

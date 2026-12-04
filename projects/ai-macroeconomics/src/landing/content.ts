@@ -202,7 +202,7 @@ export const charts = {
     unit: '%',
     source: 'anthropic' as SourceId,
     takeaway:
-      'The faster AI spreads, the smaller workers’ slice: in the [[extremeScenario|extreme scenario]] the economy grows 32.4% but the [[laborShare|labor share]] drops from about 60% to 45% {{anthropic}}.' as Rich,
+      'The faster AI spreads, the smaller workers’ slice: in the [[extremeScenario|extreme scenario]] the economy ends 32.4% above a no-AI path but the [[laborShare|labor share]] drops from about 60% to 45% {{anthropic}}.' as Rich,
     data: [
       { label: 'No AI', value: 60, display: '≈60%' },
       { label: 'Modest (GDP +1.6%)', value: 59.4 },
@@ -295,7 +295,7 @@ export const policies: Policy[] = [
       'Every citizen gets the same payment from the [[abundanceAccount]].',
       'The payout is the account’s trend inflow, estimated by an independent [[trendPanel]]; a reserve absorbs swings.',
       'An independent board adds a small [[topUp]] each quarter to keep [[nominalIncome]] per citizen growing at trend [[realGrowth]] plus 2%.',
-      'The top-up pauses when [[coreInflation]], at constant tax rates, leaves the 1–3% [[inflationBand]].',
+      'The top-up pauses when [[coreInflation]], at constant tax rates, rises above the top of the 1–3% [[inflationBand]].',
     ],
     why: [
       'It gives citizens a claim on output that does not depend on wages.',
@@ -552,7 +552,7 @@ export const walkthrough: { id: string; title: string; body: Rich; visual: Visua
   {
     id: 'w1',
     title: 'Machines make more with fewer workers',
-    body: 'In the [[extremeScenario|extreme AI scenario]], [[gdp|GDP]] rises 32.4% but the [[laborShare]] falls from 60% to 45% {{anthropic}}. Output grows; wages don’t keep up.',
+    body: 'In the [[extremeScenario|extreme AI scenario]], [[gdp|GDP]] ends 32.4% above a no-AI path but the [[laborShare]] falls from 60% to 45% {{anthropic}}. Output grows; wages don’t keep up.',
     visual: 'robot',
     policies: [],
     chart: 'laborShare',

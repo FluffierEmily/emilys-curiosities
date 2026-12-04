@@ -269,6 +269,8 @@ const TRACK_PAD_Y = 4 + 28;
 export function ChartCarousel() {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  /** The slide an arrow or dot is scrolling to, until the scroll gets there or ends. */
+  const heading = useRef<{ i: number; left: number } | null>(null);
   // The track takes the active slide's height, so a short chart never sits in a tall empty box
   // and opening one slide's table does not stretch the others.
   const [height, setHeight] = useState<number | null>(null);
@@ -296,16 +298,40 @@ export function ChartCarousel() {
     return () => ro.disconnect();
   }, [measure]);
 
+  // A swipe during an arrow scroll lands somewhere else; once any scroll ends, trust the position again.
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const done = () => {
+      heading.current = null;
+    };
+    el.addEventListener('scrollend', done);
+    el.addEventListener('pointerdown', done);
+    el.addEventListener('wheel', done, { passive: true });
+    return () => {
+      el.removeEventListener('scrollend', done);
+      el.removeEventListener('pointerdown', done);
+      el.removeEventListener('wheel', done);
+    };
+  }, []);
+
   const go = (i: number) => {
     const el = track.current;
     const target = el?.children[i] as HTMLElement | undefined;
     if (!el || !target) return;
-    el.scrollTo({ left: target.offsetLeft - (el.clientWidth - target.clientWidth) / 2, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    const left = target.offsetLeft - (el.clientWidth - target.clientWidth) / 2;
+    heading.current = { i, left: Math.max(0, Math.min(left, el.scrollWidth - el.clientWidth)) };
+    el.scrollTo({ left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     setActive(i);
   };
   const onScroll = () => {
     const el = track.current;
     if (!el) return;
+    // While an arrow or dot scroll is under way, keep its target active so the height doesn't bounce.
+    if (heading.current) {
+      if (Math.abs(el.scrollLeft - heading.current.left) > 2) return;
+      heading.current = null;
+    }
     const mid = el.scrollLeft + el.clientWidth / 2;
     let best = 0;
     let bestD = Infinity;

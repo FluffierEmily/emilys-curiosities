@@ -285,8 +285,6 @@ const ZOOM_READABLE = 0.7;
 /** Horizontal extent of the cards, so the desktop map can open with every card fully in view. */
 const CONTENT_L = Math.min(...Object.values(NODE_POS).map((p) => p[0])) - CARD_W / 2 - 32;
 const CONTENT_R = Math.max(...Object.values(NODE_POS).map((p) => p[0])) + CARD_W / 2 + 48;
-/** The desktop map never opens smaller than this, so its text stays readable. */
-const ZOOM_DESKTOP_MIN = 0.72;
 /** Zoom levels for the + and − buttons. */
 const LEVELS = [0.55, 0.75, 1, ZOOM_MAX];
 
@@ -333,15 +331,15 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
     const f = Math.max(0.12, w > 0 ? Math.min(1, w / MAP_W, Math.max(h, 200) / MAP_H) : 1);
     setPad(p);
     setFit(f);
-    // First measurement: phones and tablets start on the whole map. Desktops start at the largest zoom that
-    // shows every card in full and fits the screen height, but never below a readable minimum.
+    // First measurement: phones and tablets start on the whole map. Desktops start at the largest zoom
+    // (up to 100%) that shows every card in full and fits the screen height.
     if (!started.current) {
       started.current = true;
       pending.current = 'initial';
       if (window.innerWidth >= 1024) {
         const byHeight = (window.innerHeight - 130) / MAP_H;
         const byWidth = (el.clientWidth - 2 * p) / (CONTENT_R - CONTENT_L);
-        setFree(Math.min(1, byHeight, Math.max(f, ZOOM_DESKTOP_MIN, byWidth)));
+        setFree(Math.max(f, Math.min(1, byHeight, byWidth)));
         setMode('free');
       } else setMode('fit');
     }
@@ -377,6 +375,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
   }, [zoom, pad, mode, updateEdges]);
 
   const zoomTo = (z: number, at?: { x: number; y: number }) => {
+    if (Math.abs(Math.max(fit, Math.min(ZOOM_MAX, z)) - zoom) < 0.001) return;
     const el = scroller.current;
     const c = canvas.current;
     if (el && c) {
