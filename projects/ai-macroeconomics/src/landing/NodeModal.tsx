@@ -1,0 +1,282 @@
+// the policy / actor detail dialog with accordions.
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { debateFor, funding, type DebatePair, type NodeId } from './content';
+import { flowsFor, groupLabel, mapRole, nodeName, nodeView } from './data';
+import { RichList, SourceLink } from './Rich';
+
+function Accordion({ title, count, defaultOpen = false, children, tone = 'sky' }: { title: string; count?: number; defaultOpen?: boolean; children: ReactNode; tone?: 'sky' | 'pink' }) {
+  return (
+    <details open={defaultOpen} className="group/acc rounded-3xl border border-sky-100 bg-white/90 open:shadow-[0_10px_30px_-18px_rgba(30,90,160,0.4)]">
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-3.5 font-semibold text-slate-900 transition hover:bg-sky-50/70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 sm:px-5 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${tone === 'pink' ? 'bg-pink-300' : 'bg-sky-300'}`} />
+        <span className="flex-1">{title}</span>
+        {count !== undefined && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-sky-100">{count}</span>}
+        <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open/acc:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <path d="m5 7.5 5 5 5-5" />
+        </svg>
+      </summary>
+      <div className="px-4 pb-4 text-[0.95rem] text-slate-700 sm:px-5">{children}</div>
+    </details>
+  );
+}
+
+const ANSWER_TONE: Record<DebatePair['answerType'], string> = {
+  fix: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  rebuttal: 'bg-sky-50 text-sky-800 ring-sky-200',
+  concession: 'bg-pink-50 text-pink-800 ring-pink-200',
+};
+
+function StatusChip({ status }: { status: string }) {
+  const resolved = status === 'resolved';
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
+        resolved ? 'bg-sky-50 text-sky-800 ring-sky-200' : 'bg-amber-50 text-amber-900 ring-amber-200'
+      }`}
+    >
+      <span aria-hidden>{resolved ? '✓' : '◐'}</span>
+      {resolved ? 'Resolved' : status === 'accepted-limitation' ? 'Accepted limitation' : status}
+    </span>
+  );
+}
+
+function DebateItem({ pair }: { pair: DebatePair }) {
+  return (
+    <details className="group/deb rounded-2xl bg-sky-50/60 ring-1 ring-sky-100">
+      <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-3 gap-y-1.5 rounded-2xl px-4 py-3 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1 basis-56 font-semibold text-slate-900">{pair.objection}</span>
+        <StatusChip status={pair.status} />
+        <svg aria-hidden viewBox="0 0 20 20" className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 transition-transform group-open/deb:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <path d="m5 7.5 5 5 5-5" />
+        </svg>
+      </summary>
+      <div className="space-y-3 px-4 pb-4 text-sm leading-relaxed">
+        <p className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+          Round {pair.round} · {pair.severity} objection
+        </p>
+        <div className="rounded-2xl bg-white px-3.5 py-3 ring-1 ring-pink-100">
+          <p className="mb-1 text-xs font-semibold text-pink-800">The objection</p>
+          <p>{pair.argument}</p>
+        </div>
+        <div className="rounded-2xl bg-white px-3.5 py-3 ring-1 ring-sky-100">
+          <p className="mb-1.5 flex flex-wrap items-center gap-2">
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ring-1 ${ANSWER_TONE[pair.answerType]}`}>{pair.answerType}</span>
+            <span className="font-semibold text-slate-900">{pair.answerTitle}</span>
+          </p>
+          <p>{pair.answer}</p>
+        </div>
+        {pair.evidence.some((e) => e.url) && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-slate-700">Evidence cited in the debate</p>
+            <ul className="space-y-1 text-xs">
+              {pair.evidence
+                .filter((e) => e.url)
+                .map((e, i) => (
+                  <li key={i}>
+                    <a href={e.url} target="_blank" rel="noopener noreferrer" className="text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-950">
+                      {e.claim}
+                      <span className="sr-only"> (opens in a new tab)</span> ↗
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function Connections({ id }: { id: NodeId }) {
+  const { incoming, outgoing } = flowsFor(id);
+  if (!incoming.length && !outgoing.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 text-xs">
+      {incoming.map((f) => (
+        <span key={`in-${f.from}-${f.label}`} className="rounded-full bg-white px-2.5 py-1 text-slate-700 ring-1 ring-sky-100">
+          <span className="font-semibold text-sky-800">← {nodeName(f.from)}</span>: {f.label}
+        </span>
+      ))}
+      {outgoing.map((f) => (
+        <span key={`out-${f.to}-${f.label}`} className="rounded-full bg-white px-2.5 py-1 text-slate-700 ring-1 ring-pink-100">
+          <span className="font-semibold text-pink-800">→ {nodeName(f.to)}</span>: {f.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function FundingTable() {
+  return (
+    <div className="overflow-x-auto">
+      <p className="mb-2 text-xs text-slate-600">{funding.note}</p>
+      <table className="w-full min-w-[20rem] text-left text-sm tabular-nums">
+        <thead>
+          <tr className="text-xs text-slate-600">
+            <th className="py-1.5 pr-3 font-medium">Source</th>
+            <th className="py-1.5 pr-3 font-medium">Around 2030</th>
+            <th className="py-1.5 font-medium">Later</th>
+          </tr>
+        </thead>
+        <tbody>
+          {funding.rows.map((r) => (
+            <tr key={r.source} className="border-t border-sky-100">
+              <td className="py-1.5 pr-3">{r.source}</td>
+              <td className="py-1.5 pr-3">{r.phase1}</td>
+              <td className="py-1.5">{r.phase2}</td>
+            </tr>
+          ))}
+          <tr className="border-t-2 border-sky-200 font-semibold text-slate-900">
+            <td className="py-1.5 pr-3">Total</td>
+            <td className="py-1.5 pr-3">{funding.total.phase1}</td>
+            <td className="py-1.5">{funding.total.phase2}</td>
+          </tr>
+          <tr className="font-semibold text-pink-800">
+            <td className="py-1.5 pr-3">Per adult</td>
+            <td className="py-1.5 pr-3">{funding.perAdult.phase1}</td>
+            <td className="py-1.5">{funding.perAdult.phase2}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div className="mt-2">
+        <SourceLink id={funding.source} />
+      </div>
+    </div>
+  );
+}
+
+export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) {
+  const view = nodeView(id);
+  const debate = debateFor(id);
+  const panel = useRef<HTMLDivElement>(null);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const p = view.policy;
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    closeBtn.current?.focus();
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    html.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !panel.current) return;
+      const focusables = Array.from(
+        panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'),
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      html.style.overflow = prevOverflow;
+      opener?.focus({ preventScroll: true });
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[900] flex items-end justify-center p-0 sm:items-center sm:p-6">
+      <div aria-hidden className="absolute inset-0 bg-sky-950/30 backdrop-blur-[3px]" onClick={onClose} />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        data-tip-boundary
+        className="relative flex max-h-[92svh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-gradient-to-b from-sky-50 via-white to-pink-50 shadow-2xl ring-1 ring-white sm:max-h-[88vh] sm:rounded-[2rem]"
+      >
+        <div className="relative shrink-0 overflow-hidden border-b border-sky-100 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
+          <svg aria-hidden viewBox="0 0 200 60" className="pointer-events-none absolute -top-2 right-10 w-44 opacity-70">
+            <path d="M30 45a14 14 0 0 1 4-27 20 20 0 0 1 38-6 16 16 0 0 1 26 13 11 11 0 0 1-2 20Z" fill="#fff" />
+            <path d="M120 50a10 10 0 0 1 3-19 14 14 0 0 1 27-4 11 11 0 0 1 18 9 8 8 0 0 1-1 14Z" fill="#fde7f1" />
+          </svg>
+          <div className="relative flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="mb-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-white">{id.startsWith('P') ? id : mapRole[id]}</span>
+                <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-pink-800">{p ? groupLabel[p.group] : groupLabel.actor}</span>
+                {p && <span className="rounded-full bg-white px-2.5 py-0.5 text-slate-700 ring-1 ring-sky-100">On the map: {mapRole[id]}</span>}
+              </p>
+              <h2 id={titleId} className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                {view.name}
+              </h2>
+              <p className="mt-1 text-slate-700">{view.tagline}</p>
+            </div>
+            <button
+              ref={closeBtn}
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow ring-1 ring-sky-100 transition hover:bg-pink-50 hover:text-pink-800 focus-visible:outline-2 focus-visible:outline-sky-600"
+            >
+              <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <path d="M5.5 5.5l9 9m0-9-9 9" />
+              </svg>
+            </button>
+          </div>
+          <div className="relative mt-3">
+            <Connections id={id} />
+          </div>
+        </div>
+        <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-24 sm:px-6 sm:pb-6">
+          {p ? (
+            <>
+              <Accordion title="What it does" defaultOpen>
+                <RichList items={p.design} />
+              </Accordion>
+              <Accordion title="Why">
+                <RichList items={p.why} marker="bg-pink-300" />
+              </Accordion>
+              <Accordion title="Alternatives considered">
+                <RichList items={p.alternatives} />
+              </Accordion>
+              <Accordion title="Risks" tone="pink">
+                <RichList items={p.risks} marker="bg-pink-300" />
+              </Accordion>
+            </>
+          ) : (
+            <Accordion title="Why it matters" defaultOpen>
+              <RichList items={view.why} />
+            </Accordion>
+          )}
+          {id === 'ACCOUNT' && (
+            <Accordion title="Where the money comes from">
+              <FundingTable />
+            </Accordion>
+          )}
+          <Accordion title="Counterarguments" count={debate.length} tone="pink">
+            {debate.length ? (
+              <div className="space-y-2.5">
+                <p className="text-sm text-slate-600">
+                  Objections raised against this {p ? 'policy' : 'part of the system'} in the stress test, each with the answer it got.
+                </p>
+                {debate.map((d) => (
+                  <DebateItem key={d.id} pair={d} />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-600">No objection in the stress test targeted this one directly.</p>
+            )}
+          </Accordion>
+          <p className="px-1 pt-1 text-xs text-slate-600">
+            Dotted words explain themselves when you hover, focus or tap them; numbered bubbles link to sources.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
