@@ -2,6 +2,8 @@
 
 A collection of small projects. This repo is a pnpm and Turborepo monorepo deployed to Firebase Hosting.
 
+Live site: <https://emilys-curiosities.web.app>
+
 ## Layout
 
 ```text

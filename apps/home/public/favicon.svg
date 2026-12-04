@@ -1,28 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6366f1" />
-      <stop offset="100%" stop-color="#312e81" />
+    <linearGradient id="photo" x1="13" y1="10" x2="51" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f6b3cb" />
+      <stop offset="100%" stop-color="#d8c8f2" />
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#bg)" />
-  <path
-    d="M32 14L14 23.5L32 33L50 23.5L32 14Z"
-    fill="#ffffff"
-    fill-opacity="0.95"
-  />
-  <path
-    d="M14 32.5L32 42L50 32.5"
-    stroke="#c7d2fe"
-    stroke-width="4"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M14 41.5L32 51L50 41.5"
-    stroke="#818cf8"
-    stroke-width="4"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <g transform="rotate(-6 32 32)">
+    <rect x="8" y="6" width="48" height="53" rx="3" fill="#fffaf3" stroke="#5d4a66" stroke-width="2.5" />
+    <rect x="13" y="11" width="38" height="33" rx="1" fill="url(#photo)" />
+    <path d="M32 19.5l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6-4.5-4.1 6-.7z" fill="#ffffff" />
+    <path d="M13 11h13L13 24z" fill="#ffffff" fill-opacity="0.3" />
+    <rect x="22" y="2" width="20" height="7" rx="1" fill="#fde8a8" fill-opacity="0.9" transform="rotate(4 32 5.5)" />
+  </g>
 </svg>
