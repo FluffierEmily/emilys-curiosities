@@ -159,7 +159,21 @@ function Connections({ id, onOpen }: { id: NodeId; onOpen: (id: NodeId) => void 
   );
 }
 
-export function NodeModal({ id, onClose, onOpen }: { id: NodeId; onClose: () => void; onOpen: (id: NodeId) => void }) {
+/**
+ * `onOpen` follows a connection to another node; `back` is set while browsing through connections
+ * and returns to the card the visitor came from.
+ */
+export function NodeModal({
+  id,
+  onClose,
+  onOpen,
+  back,
+}: {
+  id: NodeId;
+  onClose: () => void;
+  onOpen: (id: NodeId) => void;
+  back?: { id: NodeId; onBack: () => void };
+}) {
   const view = nodeView(id);
   const debate = debateFor(id);
   const panel = useRef<HTMLDivElement>(null);
@@ -220,6 +234,16 @@ export function NodeModal({ id, onClose, onOpen }: { id: NodeId; onClose: () => 
           </svg>
           <div className="relative flex items-start gap-3">
             <div className="min-w-0 flex-1">
+              {back && (
+                <button
+                  type="button"
+                  onClick={back.onBack}
+                  className="mb-2 -ml-2 inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-sm font-semibold text-sky-800 transition hover:bg-white hover:text-sky-950 focus-visible:outline-2 focus-visible:outline-sky-600"
+                >
+                  <span aria-hidden>←</span>
+                  <span className="underline decoration-sky-300 underline-offset-4">Back to {nodeName(back.id)}</span>
+                </button>
+              )}
               <p className="mb-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                 {p && <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-white">{id}</span>}
                 <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-pink-800">{p ? groupLabel[p.group] : groupLabel.actor}</span>
@@ -269,8 +293,8 @@ export function NodeModal({ id, onClose, onOpen }: { id: NodeId; onClose: () => 
               <FundingTable />
             </Accordion>
           )}
-          <Accordion title="Counterarguments" count={debate.length} tone="pink">
-            {debate.length ? (
+          {debate.length ? (
+            <Accordion title="Counterarguments" count={debate.length} tone="pink">
               <div className="space-y-2.5">
                 <p className="text-sm text-slate-600">
                   While stress-testing the package, we argued against this {p ? 'policy' : 'part of the system'}. Each objection below comes with the answer it got, in plain words first; the full exchange is inside.
@@ -279,10 +303,10 @@ export function NodeModal({ id, onClose, onOpen }: { id: NodeId; onClose: () => 
                   <DebateItem key={d.id} pair={d} />
                 ))}
               </div>
-            ) : (
-              <p className="text-sm text-slate-600">No objection in the stress test targeted this one directly.</p>
-            )}
-          </Accordion>
+            </Accordion>
+          ) : (
+            <p className="px-1 text-sm text-slate-600">No objections in the stress test targeted this directly.</p>
+          )}
           <p className="px-1 pt-1 text-xs text-slate-600">
             Dotted words explain themselves when you hover, focus or tap them; numbered bubbles link to sources.
           </p>

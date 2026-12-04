@@ -7,9 +7,9 @@ export type Pt = readonly [number, number];
 export const MAP_W = 1820;
 export const MAP_H = 900;
 
-/** Every node card is the same size, centred on its position. */
-export const CARD_W = 200;
-export const CARD_H = 64;
+/** Every node card is the same size, centred on its position. Sized for 15px names on two lines. */
+export const CARD_W = 236;
+export const CARD_H = 72;
 
 /** The reservoir (Abundance account) drawn as a soft pool. */
 export const LAKE = { cx: 960, cy: 450, rx: 170, ry: 118 } as const;
@@ -21,10 +21,10 @@ export const LAKE = { cx: 960, cy: 450, rx: 170, ry: 118 } as const;
  */
 export const NODE_POS: Record<NodeId, Pt> = {
   P6: [150, 330],
-  P3: [440, 170],
-  P7: [440, 360],
-  P5: [440, 550],
-  P2: [440, 740],
+  P3: [420, 170],
+  P7: [420, 360],
+  P5: [420, 550],
+  P2: [420, 740],
   ACCOUNT: [LAKE.cx, LAKE.cy],
   P9: [1370, 200],
   P1: [1370, 450],
@@ -50,34 +50,50 @@ export type Route = {
 const L = (x: number, y: number): Seg => ({ L: [x, y] });
 const C = (x1: number, y1: number, x2: number, y2: number, x: number, y: number): Seg => ({ C: [[x1, y1], [x2, y2], [x, y]] });
 
+/** Card edges, so routes follow the card size. Arrowheads stop GAP short of the card they point at. */
+const GAP = 4;
+const X = (id: NodeId) => NODE_POS[id][0];
+const Y = (id: NodeId) => NODE_POS[id][1];
+const left = (id: NodeId) => X(id) - CARD_W / 2;
+const right = (id: NodeId) => X(id) + CARD_W / 2;
+const top = (id: NodeId) => Y(id) - CARD_H / 2;
+const bottom = (id: NodeId) => Y(id) + CARD_H / 2;
+
 /** One route per entry in content.flows, keyed `${from}>${to}`. */
 export const ROUTES: Record<string, Route> = {
   // funding streams into the reservoir
-  'P3>ACCOUNT': { start: [540, 170], segs: [C(660, 170, 730, 360, 830, 400)], at: [0, 0.45], main: true },
-  'P7>ACCOUNT': { start: [540, 360], segs: [C(640, 360, 720, 430, 815, 440)], at: [0, 0.45], main: true, later: true },
-  'P5>ACCOUNT': { start: [540, 550], segs: [C(640, 550, 720, 475, 815, 465)], at: [0, 0.45], main: true },
-  'P2>ACCOUNT': { start: [540, 740], segs: [C(680, 740, 770, 600, 850, 530)], at: [0, 0.42], main: true },
+  'P3>ACCOUNT': { start: [right('P3'), Y('P3')], segs: [C(670, 170, 730, 360, 830, 400)], at: [0, 0.5], main: true },
+  'P7>ACCOUNT': { start: [right('P7'), Y('P7')], segs: [C(650, 360, 720, 430, 815, 440)], at: [0, 0.5], main: true, later: true },
+  'P5>ACCOUNT': { start: [right('P5'), Y('P5')], segs: [C(650, 550, 720, 475, 815, 465)], at: [0, 0.56], main: true },
+  'P2>ACCOUNT': { start: [right('P2'), Y('P2')], segs: [C(690, 740, 770, 600, 850, 530)], at: [0, 0.45], main: true },
   // reservoir out to the dividend, and on to households
-  'ACCOUNT>P1': { start: [1110, 450], segs: [L(1266, 450)], at: [0, 0.58], main: true },
-  'P1>HOUSEHOLDS': { start: [1370, 482], segs: [C(1370, 600, 1420, 650, 1536, 650)], at: [0, 0.6], main: true },
-  'P9>P1': { start: [1370, 232], segs: [L(1370, 414)], at: [0, 0.5] },
-  'P8>HOUSEHOLDS': { start: [1640, 768], segs: [L(1640, 686)], at: [0, 0.5] },
+  'ACCOUNT>P1': { start: [1110, Y('P1')], segs: [L(left('P1') - GAP, Y('P1'))], at: [0, 0.45], main: true },
+  'P1>HOUSEHOLDS': { start: [X('P1'), bottom('P1')], segs: [C(X('P1'), 600, 1420, Y('HOUSEHOLDS'), left('HOUSEHOLDS') - GAP, Y('HOUSEHOLDS'))], at: [0, 0.55], main: true },
+  'P9>P1': { start: [X('P9'), bottom('P9')], segs: [L(X('P1'), top('P1') - GAP)], at: [0, 0.5] },
+  'P8>HOUSEHOLDS': { start: [X('P8'), top('P8')], segs: [L(X('HOUSEHOLDS'), bottom('HOUSEHOLDS') + GAP)], at: [0, 0.5] },
   // the household ↔ firm loop
-  'HOUSEHOLDS>FIRMS': { start: [1600, 618], segs: [L(1600, 366)], at: [0, 0.667] },
-  'FIRMS>HOUSEHOLDS': { start: [1680, 362], segs: [L(1680, 614)], at: [0, 0.667] },
-  'P4>FIRMS': { start: [1640, 162], segs: [L(1640, 294)], at: [0, 0.5] },
+  'HOUSEHOLDS>FIRMS': { start: [X('FIRMS') - 40, top('HOUSEHOLDS')], segs: [L(X('FIRMS') - 40, bottom('FIRMS') + GAP)], at: [0, 0.667] },
+  'FIRMS>HOUSEHOLDS': { start: [X('FIRMS') + 40, bottom('FIRMS')], segs: [L(X('FIRMS') + 40, top('HOUSEHOLDS') - GAP)], at: [0, 0.667] },
+  'P4>FIRMS': { start: [X('P4'), bottom('P4')], segs: [L(X('FIRMS'), top('FIRMS') - GAP)], at: [0, 0.5] },
   // outer lanes
   'P3>P4': {
-    start: [440, 138],
-    segs: [L(440, 90), C(440, 70, 452, 60, 475, 60), L(1490, 60), C(1515, 60, 1515, 130, 1536, 130)],
-    at: [2, 0.478],
+    start: [X('P3'), top('P3')],
+    segs: [L(X('P3'), 90), C(X('P3'), 70, X('P3') + 12, 60, X('P3') + 35, 60), L(left('P4') - 40, 60), C(left('P4') - 18, 60, left('P4') - 18, Y('P4'), left('P4') - GAP, Y('P4'))],
+    at: [2, 0.47],
   },
   'FIRMS>P2': {
-    start: [1740, 330],
-    segs: [C(1770, 330, 1785, 345, 1785, 375), L(1785, 840), C(1785, 860, 1770, 870, 1750, 870), L(470, 870), C(452, 870, 440, 860, 440, 845), L(440, 776)],
-    at: [3, 0.508],
+    start: [right('FIRMS'), Y('FIRMS')],
+    segs: [
+      C(1775, Y('FIRMS'), 1790, 345, 1790, 375),
+      L(1790, 840),
+      C(1790, 860, 1775, 872, 1755, 872),
+      L(X('P2') + 30, 872),
+      C(X('P2') + 12, 872, X('P2'), 862, X('P2'), 847),
+      L(X('P2'), bottom('P2') + GAP),
+    ],
+    at: [3, 0.5],
   },
-  'P6>P5': { start: [150, 362], segs: [L(150, 520), C(150, 540, 160, 550, 180, 550), L(336, 550)], at: [0, 0.53] },
+  'P6>P5': { start: [X('P6'), bottom('P6')], segs: [L(X('P6'), 520), C(X('P6'), 540, X('P6') + 10, Y('P5'), X('P6') + 30, Y('P5')), L(left('P5') - GAP, Y('P5'))], at: [0, 0.5] },
 };
 
 export function routePath(r: Route): string {

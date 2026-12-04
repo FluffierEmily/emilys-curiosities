@@ -354,8 +354,8 @@ export function ChartCarousel() {
           </div>
         ))}
       </div>
-      {/* Sticks to the bottom of the screen while a tall slide is in view, so the arrows stay in reach. */}
-      <div className="sticky bottom-3 z-10 mx-auto flex w-fit items-center justify-center gap-4 rounded-full bg-white/80 p-1 shadow-sm ring-1 ring-sky-100 backdrop-blur">
+      {/* Sits directly under the active slide (the track takes its height), never over its content. */}
+      <div className="mx-auto flex w-fit items-center justify-center gap-4">
         <button type="button" className={navBtn} onClick={() => go(active - 1)} disabled={active === 0} aria-label="Previous chart">
           <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12.5 4.5 7 10l5.5 5.5" />

@@ -70,13 +70,13 @@ function NodeCard({ id, dim, onOpen, onHover }: { id: NodeId; dim: boolean; onOp
     >
       <span
         aria-hidden
-        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.78rem] font-bold tracking-tight ${v.policy ? 'bg-sky-700 text-white' : 'bg-pink-200 text-pink-900'}`}
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.85rem] font-bold tracking-tight ${v.policy ? 'bg-sky-700 text-white' : 'bg-pink-200 text-pink-900'}`}
       >
         {v.policy ? id : <ActorGlyph id={id} />}
       </span>
       <span className="min-w-0">
-        <span className="block text-[11px] leading-tight font-semibold tracking-wide text-sky-800 uppercase">{kicker}</span>
-        <span className="mt-0.5 block text-[13px] leading-[1.2] font-semibold text-slate-900">{v.name}</span>
+        <span className="block text-[13px] leading-tight font-semibold tracking-wide text-sky-800 uppercase">{kicker}</span>
+        <span className="mt-0.5 block text-[15px] leading-[1.2] font-semibold text-slate-900">{v.name}</span>
       </span>
     </button>
   );
@@ -204,7 +204,7 @@ function FlowLabel({ f, on }: { f: Flow; on: boolean }) {
   if (!r) return null;
   const [lx, ly] = routeLabelPoint(r);
   const note = flowNotes[keyOf(f)];
-  const look = `block rounded-full bg-white px-2.5 py-0.5 text-[12.5px] font-medium whitespace-nowrap shadow-sm ring-1 transition-[opacity,background-color] duration-300 ${LABEL_TONE[f.kind]} ${on ? 'opacity-100' : 'opacity-30'}`;
+  const look = `block rounded-full bg-white px-3 py-0.5 text-[14px] font-medium whitespace-nowrap shadow-sm ring-1 transition-[opacity,background-color] duration-300 ${LABEL_TONE[f.kind]} ${on ? 'opacity-100' : 'opacity-30'}`;
   return (
     <span data-map-label={keyOf(f)} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: lx, top: ly }}>
       {note ? (
@@ -277,8 +277,13 @@ function Legend() {
 
 /** Largest zoom step, and the zoom below which text is too small to read (a tap then zooms in). */
 const ZOOM_MAX = 1.25;
-const ZOOM_READABLE = 0.6;
-const STEP = 1.25;
+/** Below this, a tap anywhere first zooms to ZOOM_OVERVIEW, where cards are big enough to tap and neighbours stay in view. */
+const ZOOM_TINY = 0.4;
+const ZOOM_OVERVIEW = 0.55;
+/** Below this, tapping empty canvas zooms on in to 100%. */
+const ZOOM_READABLE = 0.7;
+/** Zoom levels for the + and − buttons. */
+const LEVELS = [0.55, 0.75, 1, ZOOM_MAX];
 
 type Anchor = { mx: number; my: number; ax: number; ay: number };
 
@@ -329,7 +334,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
       started.current = true;
       pending.current = 'initial';
       if (window.innerWidth >= 1024) {
-        setFree(Math.min(1, Math.max(f, (window.innerHeight - 200) / MAP_H)));
+        setFree(Math.min(1, Math.max(f, (window.innerHeight - 130) / MAP_H)));
         setMode('free');
       } else setMode('fit');
     }
@@ -381,8 +386,10 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
       setMode('free');
     }
   };
-  const zoomIn = () => zoomTo(zoom * STEP);
-  const zoomOut = () => zoomTo(zoom / STEP);
+  // + and − step through fixed levels (with "fit" as the lowest), so one press from the phone overview reaches a readable size.
+  const levels = [fit, ...LEVELS.filter((l) => l > fit + 0.02)];
+  const zoomIn = () => zoomTo(levels.find((l) => l > zoom + 0.001) ?? ZOOM_MAX);
+  const zoomOut = () => zoomTo([...levels].reverse().find((l) => l < zoom - 0.001) ?? fit);
 
   const onKey = (e: ReactKeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -393,13 +400,16 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
     e.preventDefault();
   };
 
-  // While the text is too small to read, a tap or click anywhere on the map (cards included) zooms in
-  // around that point instead. Keyboard activation (detail 0) still opens cards and labels.
+  // While the map is tiny, a tap or click anywhere (cards included) zooms to an overview around that point.
+  // At the overview, cards open as usual and a tap on empty canvas zooms on in to 100%.
+  // Keyboard activation (detail 0) always opens cards and labels.
   const tapToZoom = (e: ReactMouseEvent) => {
     if (zoom >= ZOOM_READABLE || e.detail === 0) return;
+    const onControl = !!(e.target as Element).closest('button');
+    if (zoom >= ZOOM_TINY && onControl) return;
     e.preventDefault();
     e.stopPropagation();
-    zoomTo(1, { x: e.clientX, y: e.clientY });
+    zoomTo(zoom < ZOOM_TINY ? Math.max(ZOOM_OVERVIEW, zoom * 1.5) : 1, { x: e.clientX, y: e.clientY });
   };
 
   const scrollable = edges.start || edges.end;
@@ -459,7 +469,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
                   ref={canvas}
                   onClickCapture={tapToZoom}
                   className={`absolute top-0 left-0 origin-top-left overflow-hidden rounded-[2rem] bg-white/75 shadow-[0_24px_60px_-30px_rgba(30,90,160,0.45)] ring-1 ring-sky-100 select-none ${
-                    zoom < ZOOM_READABLE ? 'cursor-zoom-in' : ''
+                    zoom < ZOOM_TINY ? 'cursor-zoom-in' : ''
                   }`}
                   style={{
                     width: MAP_W,

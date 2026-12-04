@@ -192,8 +192,15 @@ function SourcesList() {
 }
 
 export default function Landing() {
-  const [openId, setOpenId] = useState<NodeId | null>(null);
-  const close = useCallback(() => setOpenId(null), []);
+  // Cards opened in this visit to the dialog, oldest first. Following a connection pushes; Back pops.
+  const [trail, setTrail] = useState<NodeId[]>([]);
+  const openId = trail.length ? trail[trail.length - 1] : null;
+  const prevId = trail.length > 1 ? trail[trail.length - 2] : null;
+  const open = useCallback((id: NodeId) => setTrail([id]), []);
+  const close = useCallback(() => setTrail([]), []);
+  const goBack = useCallback(() => setTrail((t) => t.slice(0, -1)), []);
+  // Following a link back to the card just visited counts as going back, so the trail doesn't loop.
+  const follow = useCallback((id: NodeId) => setTrail((t) => (t.length > 1 && t[t.length - 2] === id ? t.slice(0, -1) : [...t, id])), []);
   const label = (id: (typeof sections)[number]['id']) => sections.find((s) => s.id === id)!.label;
 
   return (
@@ -228,21 +235,22 @@ export default function Landing() {
             {debateSummary.raised - debateSummary.issues} came back in a later round); {debateSummary.resolved} issues were fixed and {debateSummary.limitations} are
             accepted as limits. Open any card and expand Counterarguments to read them.
           </p>
-          <MapDiagram onOpen={setOpenId} />
+          <MapDiagram onOpen={open} />
         </section>
 
         <section id="walkthrough" tabIndex={-1} aria-labelledby="lp-walk" className={`${wrap} scroll-mt-4 pt-24 outline-none`}>
           <SectionHeading index={3} id="lp-walk" title={label('walkthrough')}>
             The same package as a short story, from the problem to what it adds up to.
           </SectionHeading>
-          <Walkthrough onOpen={setOpenId} />
+          <Walkthrough onOpen={open} />
         </section>
 
         <SourcesList />
       </main>
 
-      {/* Keyed so that following a connection remounts the dialog: it scrolls to the top and focus returns to the original opener on close. */}
-      {openId && <NodeModal key={openId} id={openId} onClose={close} onOpen={setOpenId} />}
+      {/* Keyed so that each card change remounts the dialog at the top. Each mount hands focus back to whatever had it
+          before, so the chain of remounts ends with focus on the original opener when the dialog closes. */}
+      {openId && <NodeModal key={openId} id={openId} onClose={close} onOpen={follow} back={prevId ? { id: prevId, onBack: goBack } : undefined} />}
     </div>
   );
 }

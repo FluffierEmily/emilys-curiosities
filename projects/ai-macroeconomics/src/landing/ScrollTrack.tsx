@@ -62,16 +62,12 @@ export function ScrollTrack() {
     };
   }, []);
 
-  // A section's name shows for a moment on load, when it becomes the current one, and after a tap.
-  const [flash, setFlash] = useState<number | null>(null);
-  const [shownFor, setShownFor] = useState<number | null>(null);
-  if (shownFor !== m.active) {
-    setShownFor(m.active);
-    setFlash(m.active);
-  }
+  // After a pin tap, the section's name shows for a moment.
+  // It does not flash on load or while scrolling, so it never covers the line being read.
+  const [flash, setFlash] = useState<{ i: number; n: number } | null>(null);
   useEffect(() => {
-    if (flash === null) return;
-    const t = window.setTimeout(() => setFlash(null), 2600);
+    if (!flash) return;
+    const t = window.setTimeout(() => setFlash(null), 1200);
     return () => window.clearTimeout(t);
   }, [flash]);
 
@@ -110,7 +106,7 @@ export function ScrollTrack() {
                 aria-current={isActive ? 'location' : undefined}
                 onClick={() => {
                   scrollToSection(s.id);
-                  setFlash(i);
+                  setFlash((f) => ({ i, n: (f?.n ?? 0) + 1 }));
                 }}
                 // 44px hit area on every screen; the visible pin inside stays small on phones.
                 className="group pointer-events-auto relative grid h-11 w-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600"
@@ -139,7 +135,7 @@ export function ScrollTrack() {
                   aria-hidden
                   className={`pointer-events-none absolute top-1/2 left-full -translate-y-1/2 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap shadow-md transition group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 ${m.covers[i] ? '' : 'xl:translate-x-0 xl:opacity-100'} ${
                     isActive ? 'bg-pink-500 text-white' : 'bg-slate-800 text-white xl:bg-white/95 xl:text-sky-900 xl:ring-1 xl:ring-sky-200'
-                  } ${flash === i ? 'translate-x-0 opacity-100' : '-translate-x-1 opacity-0'}`}
+                  } ${flash?.i === i ? 'translate-x-0 opacity-100' : '-translate-x-1 opacity-0'}`}
                 >
                   {s.label}
                 </span>
