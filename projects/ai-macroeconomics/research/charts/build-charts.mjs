@@ -181,9 +181,9 @@ const BASES = [
 ];
 lineChart({
   file: "seigniorage-capacity.svg",
-  title: "New money can fund only a small dividend",
+  title: "Only sovereign money in a boom could fund a full dividend",
   subtitle: "Non-inflationary money creation, % of GDP per year, at 2% inflation",
-  desc: "Line chart. Money-creation capacity rises with real growth for three money bases. Only sovereign money above about 12% growth passes the 9.6% of GDP cost of a $12,000 adult dividend.",
+  desc: "Line chart. Money-creation capacity rises with real growth for three money bases. Only sovereign money above about 11.5% growth passes the 9.6% of GDP cost of a $12,000 adult dividend.",
   xs: growth,
   xMax: 15,
   yMax: 14,
