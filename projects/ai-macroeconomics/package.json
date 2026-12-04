@@ -1,14 +1,14 @@
 {
-  "name": "@curiosities/dummy",
+  "name": "@curiosities/ai-macroeconomics",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "curiosity": {
-    "title": "Dummy",
-    "description": "An empty placeholder project. Replace it with a real one.",
+    "title": "AI Macroeconomics",
+    "description": "An empty placeholder for a future project on the macroeconomics of AI.",
     "tags": [],
     "created": "2026-12-04",
-    "card": "postcard"
+    "card": "polaroid"
   },
   "scripts": {
     "dev": "vite",

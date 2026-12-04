@@ -4,7 +4,7 @@ export default function App() {
       <a href="/" className="text-sm text-slate-500 hover:underline dark:text-slate-400">
         ← All curiosities
       </a>
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight">Dummy</h1>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight">AI Macroeconomics</h1>
     </main>
   );
 }
