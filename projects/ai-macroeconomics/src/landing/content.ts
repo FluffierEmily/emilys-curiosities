@@ -340,7 +340,7 @@ export const policies: Policy[] = [
   {
     id: 'P3',
     name: 'Rent tax on corporate profits',
-    tagline: 'Taxes profit above a normal return, the main source of the account.',
+    tagline: 'Taxes profit above half a normal return; the main source of the account.',
     group: 'funding',
     design: [
       'Taxes profit above an [[allowance]] of half the [[normalReturn]], at an illustrative 50%.',

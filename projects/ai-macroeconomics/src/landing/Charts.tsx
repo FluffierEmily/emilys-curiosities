@@ -305,13 +305,17 @@ export function ChartCarousel() {
     const done = () => {
       heading.current = null;
     };
+    // Only sideways wheel input moves the carousel; vertical wheel scrolls the page.
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) done();
+    };
     el.addEventListener('scrollend', done);
     el.addEventListener('pointerdown', done);
-    el.addEventListener('wheel', done, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: true });
     return () => {
       el.removeEventListener('scrollend', done);
       el.removeEventListener('pointerdown', done);
-      el.removeEventListener('wheel', done);
+      el.removeEventListener('wheel', onWheel);
     };
   }, []);
 
