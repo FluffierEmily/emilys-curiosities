@@ -130,7 +130,7 @@ export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) 
       if (e.key !== 'Tab' || !panel.current) return;
       const focusables = Array.from(
         panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'),
-      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      ).filter((el) => el.tabIndex >= 0 && (el.checkVisibility?.({ visibilityProperty: true }) ?? el.offsetParent !== null));
       if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
@@ -158,7 +158,6 @@ export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) 
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        data-tip-boundary
         className="relative flex max-h-[92svh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-gradient-to-b from-sky-50 via-white to-pink-50 shadow-2xl ring-1 ring-white sm:max-h-[88vh] sm:rounded-[2rem]"
       >
         {/* The title block stays put while the body below it scrolls. */}
@@ -191,7 +190,7 @@ export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) 
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
+        <div data-tip-boundary className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
           <Connections id={id} />
           {p ? (
             <>

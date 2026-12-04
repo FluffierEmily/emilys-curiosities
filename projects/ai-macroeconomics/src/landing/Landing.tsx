@@ -117,10 +117,12 @@ function ProblemTiles() {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5">
       {problems.map((p, i) => (
-        <li key={p.id} className={`relative overflow-hidden rounded-[2rem] border border-white bg-gradient-to-br ${TILE_TONES[i]} p-6 shadow-[0_16px_40px_-22px_rgba(30,90,160,0.4)] sm:p-7`}>
-          <svg aria-hidden viewBox="0 0 80 34" className="pointer-events-none absolute -top-1 -right-3 w-28 opacity-80">
-            <CloudShape x={0} y={0} s={1} />
-          </svg>
+        <li key={p.id} className={`relative rounded-[2rem] border border-white bg-gradient-to-br ${TILE_TONES[i]} p-6 shadow-[0_16px_40px_-22px_rgba(30,90,160,0.4)] sm:p-7`}>
+          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]">
+            <svg viewBox="0 0 80 34" className="absolute -top-1 -right-3 w-28 opacity-80">
+              <CloudShape x={0} y={0} s={1} />
+            </svg>
+          </div>
           <p className="relative text-4xl font-extrabold tracking-tight text-sky-900 tabular-nums sm:text-[2.6rem]">{p.stat.value}</p>
           <p className="relative mt-1 text-sm text-slate-600">
             {p.stat.label}

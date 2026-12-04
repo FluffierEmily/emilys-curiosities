@@ -1,6 +1,7 @@
 // Pastel charts drawn from content.charts, the funding table, and the overview carousel.
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { charts, funding, type BarDatum, type SourceId } from './content';
+import { prefersReducedMotion } from './data';
 import { SourceLink } from './Rich';
 
 export type ChartKey = keyof typeof charts;
@@ -205,7 +206,7 @@ export function MoneyChart() {
 export function ChartCard({ k, compact = false }: { k: ChartKey; compact?: boolean }) {
   const spec = charts[k];
   return (
-    <figure data-tip-boundary className={`flex h-full flex-col gap-3 ${compact ? '' : 'rounded-[2rem] border border-white bg-white/85 p-5 shadow-[0_16px_40px_-20px_rgba(30,90,160,0.35)] sm:p-6'}`}>
+    <figure className={`flex h-full flex-col gap-3 ${compact ? '' : 'rounded-[2rem] border border-white bg-white/85 p-5 shadow-[0_16px_40px_-20px_rgba(30,90,160,0.35)] sm:p-6'}`}>
       <figcaption className={`font-semibold text-slate-900 ${compact ? 'text-sm' : 'text-base sm:text-lg'}`}>{spec.title}</figcaption>
       <div className="flex-1">{k === 'moneyCapacity' ? <MoneyChart /> : <BarChart spec={charts[k]} />}</div>
       <SourceLink id={spec.source} />
@@ -263,7 +264,7 @@ export function ChartCarousel() {
     const el = track.current;
     const target = el?.children[i] as HTMLElement | undefined;
     if (!el || !target) return;
-    el.scrollTo({ left: target.offsetLeft - (el.clientWidth - target.clientWidth) / 2, behavior: 'smooth' });
+    el.scrollTo({ left: target.offsetLeft - (el.clientWidth - target.clientWidth) / 2, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     setActive(i);
   };
   const onScroll = () => {

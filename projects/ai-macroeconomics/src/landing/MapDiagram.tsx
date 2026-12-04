@@ -158,6 +158,7 @@ function useDragPan() {
     const d = drag.current;
     const el = e.currentTarget;
     if (!d) return;
+    if (!(e.buttons & 1)) return end();
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     if (!d.moved) {
