@@ -1,8 +1,8 @@
 // Pastel charts drawn from content.charts, the funding table, and the overview carousel.
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { charts, funding, type BarDatum, type SourceId } from './content';
-import { prefersReducedMotion } from './data';
-import { SourceLink } from './Rich';
+import { carouselCharts, chartTakeaway, prefersReducedMotion } from './data';
+import { RichText, SourceLink } from './Rich';
 
 export type ChartKey = keyof typeof charts;
 type BarSpec = { title: string; unit: string; source: SourceId; data: BarDatum[] };
@@ -205,10 +205,18 @@ export function MoneyChart() {
 
 export function ChartCard({ k, compact = false }: { k: ChartKey; compact?: boolean }) {
   const spec = charts[k];
+  const takeaway = chartTakeaway(k);
   return (
-    <figure className={`flex h-full flex-col gap-3 ${compact ? '' : 'rounded-[2rem] border border-white bg-white/85 p-5 shadow-[0_16px_40px_-20px_rgba(30,90,160,0.35)] sm:p-6'}`}>
-      <figcaption className={`font-semibold text-slate-900 ${compact ? 'text-sm' : 'text-base sm:text-lg'}`}>{spec.title}</figcaption>
-      <div className="flex-1">{k === 'moneyCapacity' ? <MoneyChart /> : <BarChart spec={charts[k]} />}</div>
+    <figure className={`flex flex-col gap-3 ${compact ? '' : 'rounded-[2rem] border border-white bg-white/85 p-5 shadow-[0_16px_40px_-20px_rgba(30,90,160,0.35)] sm:p-6'}`}>
+      <figcaption>
+        <span className={`block font-semibold text-slate-900 ${compact ? 'text-sm' : 'text-base sm:text-lg'}`}>{spec.title}</span>
+        {takeaway && (
+          <span className={`mt-1.5 block leading-relaxed text-slate-700 ${compact ? 'text-sm' : 'text-sm sm:text-[0.95rem]'}`}>
+            <RichText text={takeaway} />
+          </span>
+        )}
+      </figcaption>
+      <div>{k === 'moneyCapacity' ? <MoneyChart /> : <BarChart spec={charts[k]} />}</div>
       <SourceLink id={spec.source} />
     </figure>
   );
@@ -254,11 +262,39 @@ export function FundingTable() {
   );
 }
 
-const CAROUSEL: ChartKey[] = ['laborShare', 'moneyCapacity', 'inflationIncidence', 'relativePrices', 'genericCompetition'];
+const CAROUSEL: ChartKey[] = carouselCharts;
+/** The track's vertical padding (pt-1 pb-7), added to the active slide's height; the bottom fade sits in the padding. */
+const TRACK_PAD_Y = 4 + 28;
 
 export function ChartCarousel() {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  // The track takes the active slide's height, so a short chart never sits in a tall empty box
+  // and opening one slide's table does not stretch the others.
+  const [height, setHeight] = useState<number | null>(null);
+  const [edges, setEdges] = useState({ start: false, end: true, side: 24 });
+
+  const measure = useCallback(() => {
+    const el = track.current;
+    if (!el) return;
+    const slide = el.children[active] as HTMLElement | undefined;
+    if (slide?.offsetHeight) setHeight(slide.offsetHeight + TRACK_PAD_Y);
+    const start = el.scrollLeft > 4;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    // The fade covers only the peeking strip beside a centred slide.
+    const side = slide ? Math.max(0, Math.round((el.clientWidth - slide.offsetWidth) / 2) - 2) : 24;
+    setEdges((e) => (e.start === start && e.end === end && e.side === side ? e : { start, end, side }));
+  }, [active]);
+
+  useLayoutEffect(measure, [measure]);
+  useEffect(() => {
+    const el = track.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    Array.from(el.children).forEach((c) => ro.observe(c));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
 
   const go = (i: number) => {
     const el = track.current;
@@ -282,6 +318,7 @@ export function ChartCarousel() {
       }
     });
     setActive(best);
+    measure();
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -290,6 +327,9 @@ export function ChartCarousel() {
       go(Math.min(CAROUSEL.length - 1, Math.max(0, active + (e.key === 'ArrowRight' ? 1 : -1))));
     }
   };
+  // Neighbouring slides fade out at the edges instead of being cut off.
+  // A taller neighbour is also faded where the track cuts it off at the bottom.
+  const fade = `linear-gradient(to right, transparent 0, #000 ${edges.start ? edges.side : 0}px, #000 calc(100% - ${edges.end ? edges.side : 0}px), transparent 100%), linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%)`;
 
   const navBtn =
     'grid h-11 w-11 place-items-center rounded-full bg-white text-sky-800 shadow-md ring-1 ring-sky-100 transition hover:bg-sky-50 disabled:opacity-40 disabled:hover:bg-white';
@@ -299,7 +339,8 @@ export function ChartCarousel() {
       <div
         ref={track}
         onScroll={onScroll}
-        className="relative -mr-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pt-1 pr-4 pb-4 [scrollbar-width:none] sm:-mr-6 sm:pr-6 [&::-webkit-scrollbar]:hidden"
+        className="relative -mr-4 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto overflow-y-hidden scroll-smooth pt-1 pr-4 pb-7 transition-[height] duration-300 [scrollbar-width:none] sm:-mr-6 sm:pr-6 [&::-webkit-scrollbar]:hidden"
+        style={{ height: height ?? undefined, maskImage: fade, WebkitMaskImage: fade, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }}
       >
         {CAROUSEL.map((k, i) => (
           <div
@@ -313,7 +354,8 @@ export function ChartCarousel() {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex items-center justify-center gap-4">
+      {/* Sticks to the bottom of the screen while a tall slide is in view, so the arrows stay in reach. */}
+      <div className="sticky bottom-3 z-10 mx-auto flex w-fit items-center justify-center gap-4 rounded-full bg-white/80 p-1 shadow-sm ring-1 ring-sky-100 backdrop-blur">
         <button type="button" className={navBtn} onClick={() => go(active - 1)} disabled={active === 0} aria-label="Previous chart">
           <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12.5 4.5 7 10l5.5 5.5" />

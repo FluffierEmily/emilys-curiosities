@@ -1,9 +1,9 @@
 // The left-edge track that is the reading-progress bar, with a clickable checkpoint pin per section.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sections } from './content';
 import { scrollToSection } from './data';
 
-type Metrics = { progress: number; starts: number[]; active: number; done: boolean[] };
+type Metrics = { progress: number; starts: number[]; active: number; done: boolean[]; covers: boolean[] };
 
 const ICONS: Record<(typeof sections)[number]['id'], string> = {
   overview: 'M4 15c2-4 4-6 6-6s4 3 6 3 3-2 4-3M4 19h16', // trend line
@@ -11,7 +11,7 @@ const ICONS: Record<(typeof sections)[number]['id'], string> = {
   walkthrough: 'M5 18h4v-4h4v-4h4V6h2', // steps
 };
 
-function measure(): Metrics {
+function measure(nav: HTMLElement | null): Metrics {
   const doc = document.documentElement;
   const max = Math.max(1, doc.scrollHeight - window.innerHeight);
   const y = window.scrollY;
@@ -28,17 +28,26 @@ function measure(): Metrics {
   const progress = Math.min(1, Math.max(0, y / max));
   const atEnd = progress > 0.995;
   const done = tops.map((_, i) => (i < sections.length - 1 ? anchor >= tops[i + 1] : atEnd));
-  return { progress, starts, active: atEnd ? sections.length - 1 : active, done };
+  // A pin whose label would sit over full-width content (the map) keeps its label hidden until hovered.
+  const navBox = nav?.getBoundingClientRect();
+  const wide = Array.from(document.querySelectorAll('[data-track-avoid]')).map((el) => el.getBoundingClientRect());
+  const covers = starts.map((s) => {
+    if (!navBox) return false;
+    const pinY = navBox.top + s * navBox.height;
+    return wide.some((r) => pinY > r.top - 24 && pinY < r.bottom + 24);
+  });
+  return { progress, starts, active: atEnd ? sections.length - 1 : active, done, covers };
 }
 
 export function ScrollTrack() {
-  const [m, setM] = useState<Metrics>({ progress: 0, starts: [0, 0.4, 0.7], active: 0, done: [false, false, false] });
+  const nav = useRef<HTMLElement>(null);
+  const [m, setM] = useState<Metrics>({ progress: 0, starts: [0, 0.4, 0.7], active: 0, done: [false, false, false], covers: [false, false, false] });
 
   useEffect(() => {
     let raf = 0;
     const update = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setM(measure()));
+      raf = requestAnimationFrame(() => setM(measure(nav.current)));
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
@@ -53,10 +62,23 @@ export function ScrollTrack() {
     };
   }, []);
 
+  // A section's name shows for a moment on load, when it becomes the current one, and after a tap.
+  const [flash, setFlash] = useState<number | null>(null);
+  const [shownFor, setShownFor] = useState<number | null>(null);
+  if (shownFor !== m.active) {
+    setShownFor(m.active);
+    setFlash(m.active);
+  }
+  useEffect(() => {
+    if (flash === null) return;
+    const t = window.setTimeout(() => setFlash(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [flash]);
+
   const pct = Math.round(m.progress * 100);
 
   return (
-    <nav aria-label="Reading progress and sections" className="pointer-events-none fixed top-20 bottom-8 left-1 z-[800] w-8 sm:top-24 sm:bottom-10 sm:left-4 sm:w-10">
+    <nav ref={nav} aria-label="Reading progress and sections" className="pointer-events-none fixed top-20 bottom-8 left-1 z-[800] w-8 sm:top-24 sm:bottom-10 sm:left-4 sm:w-10">
       {/* The track itself: the fill grows as you read. */}
       <div
         role="progressbar"
@@ -86,8 +108,12 @@ export function ScrollTrack() {
                 type="button"
                 aria-label={`${s.label}${done ? ' (read)' : ''}`}
                 aria-current={isActive ? 'location' : undefined}
-                onClick={() => scrollToSection(s.id)}
-                className="group pointer-events-auto relative grid h-8 w-8 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:h-10 sm:w-10"
+                onClick={() => {
+                  scrollToSection(s.id);
+                  setFlash(i);
+                }}
+                // 44px hit area on every screen; the visible pin inside stays small on phones.
+                className="group pointer-events-auto relative grid h-11 w-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600"
               >
                 <span
                   className={`grid h-6 w-6 place-items-center rounded-full shadow-md ring-2 transition sm:h-9 sm:w-9 ${
@@ -108,10 +134,12 @@ export function ScrollTrack() {
                     </svg>
                   )}
                 </span>
-                {/* Section name as a small tooltip on hover or keyboard focus. */}
+                {/* Section name: always shown on wide screens, otherwise on hover, focus, or for a moment after it changes. */}
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute top-1/2 left-full ml-2 -translate-x-1 -translate-y-1/2 rounded-full bg-slate-800 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white opacity-0 shadow-lg transition group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                  className={`pointer-events-none absolute top-1/2 left-full -translate-y-1/2 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap shadow-md transition group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 ${m.covers[i] ? '' : 'xl:translate-x-0 xl:opacity-100'} ${
+                    isActive ? 'bg-pink-500 text-white' : 'bg-slate-800 text-white xl:bg-white/95 xl:text-sky-900 xl:ring-1 xl:ring-sky-200'
+                  } ${flash === i ? 'translate-x-0 opacity-100' : '-translate-x-1 opacity-0'}`}
                 >
                   {s.label}
                 </span>

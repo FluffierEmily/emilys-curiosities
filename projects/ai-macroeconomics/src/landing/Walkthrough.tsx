@@ -53,7 +53,7 @@ function Chips({ step, onOpen, center = false }: { step: Step; onOpen: (id: Node
   if (!step.policies.length) return null;
   return (
     <div>
-      <p className="mb-2 text-xs font-medium text-slate-600">Open on the map</p>
+      <p className="mb-2 text-xs font-medium text-slate-600">Read the details</p>
       <div className={`flex flex-wrap gap-2 ${center ? 'sm:justify-center' : ''}`}>
         {step.policies.map((p) => (
           <button

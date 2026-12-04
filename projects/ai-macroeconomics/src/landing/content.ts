@@ -80,8 +80,11 @@ export const glossary: Record<string, { term: string; definition: string; source
   inflationBand: { term: 'inflation band', definition: 'A target range for inflation, here 1–3% a year, measured at constant tax rates.', source: 'eurostat' },
   coreInflation: { term: 'core inflation', definition: 'Inflation excluding volatile food and energy prices.' },
   seigniorage: { term: 'seigniorage', definition: 'The spending power a state gets from creating money.' },
-  monetaryBase: { term: 'monetary base', definition: 'Currency plus the reserves banks hold at the central bank.', source: 'fred' },
-  sovereignMoney: { term: 'sovereign money', definition: 'A reform where only the central bank creates money and banks must hold 100% reserves.' },
+  monetaryBase: { term: 'monetary base', definition: 'All money the central bank has created: cash in circulation plus the reserves banks keep at the central bank.', source: 'fred' },
+  sovereignMoney: {
+    term: 'sovereign money',
+    definition: 'A reform where only the central bank creates money: banks must back every deposit in full and can no longer create money by lending. The chart’s upper bound also assumes people would hold as much of this interest-free money as they now hold in cash and deposits.',
+  },
   nominalIncome: { term: 'nominal income', definition: 'Income in today’s money, before adjusting for price changes.' },
   realGrowth: { term: 'real growth', definition: 'Growth in output after removing the effect of price changes.' },
   gdp: { term: 'GDP', definition: 'Gross domestic product: the value of everything an economy produces in a year.' },
@@ -114,6 +117,13 @@ export const glossary: Record<string, { term: string; definition: string; source
   demurrage: { term: 'demurrage', definition: 'Money that loses value if it is held instead of spent.' },
   excise: { term: 'excise', definition: 'A tax on a specific activity. US courts upheld the 1909 corporation tax as an excise on doing business in corporate form.', source: 'flint' },
   marginalTax: { term: 'marginal tax on new capital', definition: 'The share of the return on one more unit of investment taken in tax.' },
+  extremeScenario: {
+    term: 'extreme AI scenario',
+    definition: 'The fastest of the Anthropic Institute’s three AI scenarios to 2030: US GDP ends 32.4% above a no-AI path and workers’ share of income falls from about 60% to 45%.',
+    source: 'anthropic',
+  },
+  basicIncome: { term: 'basic income', definition: 'A regular cash payment to every adult with no conditions attached. This package’s version is the citizen dividend.' },
+  currency: { term: 'cash in circulation', definition: 'Notes and coins held by the public. It pays no interest, which is why issuing more of it gives the state spending power.', source: 'fred' },
 };
 
 export type Segment =
@@ -146,32 +156,33 @@ export const sections = [
 // ---------- Overview: problems, headline numbers, trend charts ----------
 
 export const headline: Rich =
-  'AI can grow the economy while shrinking the share of income that goes to work. This proposal gives every citizen a growing share of what machines produce, without relying on inflation.';
+  'AI can grow the economy while shrinking the share of income that goes to work. The fix proposed here: a public [[abundanceAccount|account]] collects taxes on [[excessProfit|excess profits]] and rising land values, plus payouts from a citizen-owned stake in big companies, and pays every citizen the same dividend. In the [[extremeScenario|extreme AI scenario]] that comes to roughly $2,900–4,500 per adult a year around 2030 (illustrative) {{proposal}}.';
 
-export const problems: { id: string; title: string; body: Rich; stat: { value: string; label: string; source: SourceId } }[] = [
+/** Problem tiles. `stat.label` may use [[term]] markup but not citations; the stat's own source is cited after it. */
+export const problems: { id: string; title: string; body: Rich; stat: { value: string; label: Rich; source: SourceId } }[] = [
   {
     id: 'wages',
-    title: 'Production is separating from wages',
+    title: 'Output can grow while wages shrink',
     body: 'Automation replaces tasks people did {{acemogluRestrepo}}. If machines can do every task, wages fall toward the cost of the machine {{korinekSuh}}. The global [[laborShare]] has been falling since the 1980s {{karabarbounis}}.',
-    stat: { value: '60% → 45%', label: 'US labor share by 2030 in the extreme AI scenario', source: 'anthropic' },
+    stat: { value: '60% → 45%', label: 'US [[laborShare|labor share]] by 2030 in the [[extremeScenario|extreme AI scenario]]', source: 'anthropic' },
   },
   {
     id: 'markups',
     title: 'Cheaper production doesn’t mean cheaper goods',
     body: 'US [[markup|markups]] rose from about 21% to 61% above [[marginalCost]] between 1980 and 2016 {{deLoecker}}. In consumer goods, costs fell while prices stayed put {{dopper}}.',
-    stat: { value: '21% → 61%', label: 'Average US markup, 1980 → 2016', source: 'deLoecker' },
+    stat: { value: '21% → 61%', label: 'Average US [[markup]] over cost, 1980 → 2016', source: 'deLoecker' },
   },
   {
     id: 'scarcity',
-    title: 'Gains leak to what AI can’t make more of',
+    title: 'The gains drift to what AI can’t make more of',
     body: 'As goods get cheaper, spending shifts to land, energy and care ({{aghion}}; [[baumol]] {{baumol}}). About 80% of the rise in house prices since WWII comes from land {{knoll}}.',
     stat: { value: '≈80%', label: 'Share of house-price growth since WWII due to land', source: 'knoll' },
   },
   {
     id: 'tools',
-    title: 'The obvious tools fail alone',
-    body: 'Inflation hits savers, retirees and the poor, not owners of land and shares ({{doepke}}; {{pallotti}}). Creating money funds under 1% of [[gdp|GDP]] a year at normal growth {{fred}}. Transfers into bottlenecks raised US inflation by about 2.5 points {{feds}}.',
-    stat: { value: '≈9.6% of GDP', label: 'Cost of $12,000 a year for every US adult', source: 'fred' },
+    title: 'Why not just print money or hand out cash?',
+    body: 'Printing money pays for under 1% of [[gdp|GDP]] a year without pushing prices up {{fred}}, and higher prices hit savers, retirees and poorer households, not owners of land and shares ({{doepke}}; {{pallotti}}). Handing out cash while key goods are in short supply also raises prices: US pandemic stimulus added about 2.5 points to inflation {{feds}}.',
+    stat: { value: '≈9.6% of GDP', label: 'What a $12,000-a-year [[basicIncome|basic income]] for every US adult would cost', source: 'fred' },
   },
 ];
 
@@ -184,11 +195,14 @@ export const observedTrends: Rich[] = [
 
 export type BarDatum = { label: string; value: number; display?: string; highlight?: boolean };
 
+/** Each chart's `takeaway` is a one-line plain conclusion shown under it. */
 export const charts = {
   laborShare: {
     title: 'US labor share in 2030, by AI scenario',
     unit: '%',
     source: 'anthropic' as SourceId,
+    takeaway:
+      'The faster AI spreads, the smaller workers’ slice: in the [[extremeScenario|extreme scenario]] the economy grows 32.4% but the [[laborShare|labor share]] drops from about 60% to 45% {{anthropic}}.' as Rich,
     data: [
       { label: 'No AI', value: 60, display: '≈60%' },
       { label: 'Modest (GDP +1.6%)', value: 59.4 },
@@ -200,6 +214,7 @@ export const charts = {
     title: 'Who paid for the 2021–23 euro-area inflation',
     unit: '% of three years’ income',
     source: 'pallotti' as SourceId,
+    takeaway: 'Inflation is a costly way to share gains: it took 3–9% of three years’ income across these countries, and up to 14% from retirees {{pallotti}}.' as Rich,
     data: [
       { label: 'France', value: 3 },
       { label: 'Spain', value: 3 },
@@ -212,6 +227,7 @@ export const charts = {
     title: 'US price change, Dec 1997 – Aug 2015',
     unit: '%',
     source: 'bls' as SourceId,
+    takeaway: 'PCs and TVs got more than 90% cheaper while prices overall rose 48%: what machines make can keep getting cheaper even while average prices creep up {{bls}}.' as Rich,
     data: [
       { label: 'PCs', value: -96 },
       { label: 'TVs', value: -94 },
@@ -226,6 +242,7 @@ export const charts = {
     title: 'Generic drug price below brand, by number of makers',
     unit: '%',
     source: 'fda' as SourceId,
+    takeaway: 'More competitors means lower prices: with six or more makers, generic drugs cost over 95% less than the brand {{fda}}.' as Rich,
     data: [
       { label: '1 maker', value: 39 },
       { label: '2 makers', value: 54 },
@@ -234,15 +251,17 @@ export const charts = {
     ] satisfies BarDatum[],
   },
   moneyCapacity: {
-    title: 'Money creation that stays within the inflation target, % of GDP a year',
+    title: 'How much printing money can pay for while inflation stays at 2%, % of GDP a year',
     source: 'fred' as SourceId,
-    xLabel: 'Real growth per year',
-    referenceLine: { value: 9.6, label: '$12,000 per adult ≈ 9.6% of GDP' },
+    takeaway:
+      'Even flat out, printing money covers a $12,000 [[basicIncome|basic income]] only [[sovereignMoney|if banks couldn’t create money]] and the economy grew over 11.5% a year; with today’s [[currency|cash]] it pays under 1% of [[gdp|GDP]] at normal growth {{fred}}.' as Rich,
+    xLabel: 'Real growth of the economy per year',
+    referenceLine: { value: 9.6, label: '$12,000 a year per adult ≈ 9.6% of GDP' },
     growth: [0, 3, 5, 10, 15],
     series: [
-      { name: 'Currency (7.6% of GDP)', base: 0.076 },
-      { name: 'Monetary base (16.5%)', base: 0.165 },
-      { name: 'Sovereign money, upper bound (71%)', base: 0.712 },
+      { name: 'Cash in circulation (7.6% of GDP)', base: 0.076 },
+      { name: 'All central-bank money (16.5%)', base: 0.165 },
+      { name: 'If banks couldn’t create money (upper bound, 71%)', base: 0.712 },
     ],
     /** capacity = base × (growth + 2% target inflation) */
     capacity: (base: number, growth: number) => base * (growth + 2),
@@ -522,6 +541,7 @@ export function debateFor(node: NodeId): DebatePair[] {
     }));
 }
 
+/** Stress-test totals from research/debate/debate-log.md. `resolved` and `limitations` count issues, not objections: 2 issues were raised twice. */
 export const debateSummary = { rounds: 5, raised: 20, issues: 18, resolved: 14, limitations: 4 };
 
 // ---------- Walkthrough ----------
@@ -532,7 +552,7 @@ export const walkthrough: { id: string; title: string; body: Rich; visual: Visua
   {
     id: 'w1',
     title: 'Machines make more with fewer workers',
-    body: 'In the extreme AI scenario, GDP rises 32.4% but the [[laborShare]] falls from 60% to 45% {{anthropic}}. Output grows; wages don’t keep up.',
+    body: 'In the [[extremeScenario|extreme AI scenario]], [[gdp|GDP]] rises 32.4% but the [[laborShare]] falls from 60% to 45% {{anthropic}}. Output grows; wages don’t keep up.',
     visual: 'robot',
     policies: [],
     chart: 'laborShare',
@@ -598,14 +618,14 @@ export const walkthrough: { id: string; title: string; body: Rich; visual: Visua
   {
     id: 'w10',
     title: 'What it adds up to',
-    body: 'Illustratively, the account pays about $2,900–4,500 per adult around 2030 and $4,500–6,100 later. That replaces a fifth to two-fifths of lost labor income in the extreme scenario: a real floor, not yet a full income {{proposal}}.',
+    body: 'Illustratively, the account pays about $2,900–4,500 per adult a year around 2030 and $4,500–6,100 a year about 20 years in. That replaces a fifth to two-fifths of lost labor income in the [[extremeScenario|extreme scenario]]: a real floor, not yet a full income {{proposal}}.',
     visual: 'funding',
     policies: ['ACCOUNT'],
   },
 ];
 
 export const funding = {
-  note: 'Illustrative, extreme scenario, % of GDP; 1% of GDP ≈ $1,250 per US adult',
+  note: 'Illustrative, extreme scenario, % of GDP; 1% of GDP ≈ $1,250 per US adult a year',
   source: 'proposal' as SourceId,
   rows: [
     { source: 'Wealth fund payout (P2)', phase1: '0.3%', phase2: '1.2%' },

@@ -17,37 +17,51 @@ import {
   type Rich,
   type SourceId,
 } from './content';
+import { plainDebate } from './plain-debate';
 
-const allRich: Rich[] = [
+/** The chart carousel in the overview, in slide order. */
+export const carouselCharts: (keyof typeof charts)[] = ['laborShare', 'moneyCapacity', 'inflationIncidence', 'relativePrices', 'genericCompetition'];
+
+/** A chart's one-line takeaway, if it has one. */
+export const chartTakeaway = (k: keyof typeof charts): Rich | undefined => (charts[k] as { takeaway?: Rich }).takeaway;
+
+/**
+ * Rich text in the order the page renders it, so citation bubbles count up as you read:
+ * hero, problem tiles (stat label and its source, then the body), trends, carousel takeaways,
+ * walkthrough steps (body, then its chart), and last the dialog content.
+ */
+const readingOrder: (Rich | { cite: SourceId })[] = [
   headline,
-  ...problems.map((p) => p.body),
+  ...problems.flatMap((p) => [p.stat.label, { cite: p.stat.source }, p.body]),
   ...observedTrends,
+  ...carouselCharts.flatMap((k) => chartTakeaway(k) ?? []),
+  ...walkthrough.flatMap((w) => [w.body, ...(w.chart ? (chartTakeaway(w.chart) ?? []) : [])]),
   ...policies.flatMap((p) => [...p.design, ...p.why, ...p.alternatives, ...p.risks]),
   ...actors.flatMap((a) => a.why),
-  ...walkthrough.map((w) => w.body),
+  ...Object.values(plainDebate).flatMap((d) => [d.objection, d.answer]),
 ];
 
 const ordered: SourceId[] = [];
 const addSource = (id: SourceId) => {
   if (!ordered.includes(id)) ordered.push(id);
 };
-for (const p of problems) {
-  for (const s of parseRich(p.body)) if (s.kind === 'cite') addSource(s.id);
-  addSource(p.stat.source);
+// Numbered bubbles first, in reading order.
+for (const r of readingOrder) {
+  if (typeof r !== 'string') addSource(r.cite);
+  else for (const s of parseRich(r)) if (s.kind === 'cite') addSource(s.id);
 }
-for (const r of allRich) {
+// Then sources only named in tooltips and under charts, which carry no number.
+for (const r of readingOrder) {
+  if (typeof r !== 'string') continue;
   for (const s of parseRich(r)) {
-    if (s.kind === 'cite') addSource(s.id);
-    if (s.kind === 'term') {
-      const g = glossary[s.id]?.source;
-      if (g) addSource(g);
-    }
+    const g = s.kind === 'term' ? glossary[s.id]?.source : undefined;
+    if (g) addSource(g);
   }
 }
 for (const c of Object.values(charts)) addSource(c.source);
 addSource(funding.source);
 
-/** Every source cited anywhere on the page, in first-appearance order. */
+/** Every source cited anywhere on the page: numbered citations in reading order, then the rest. */
 export const citedSources: SourceId[] = ordered;
 export const sourceNumber = (id: SourceId) => ordered.indexOf(id) + 1;
 

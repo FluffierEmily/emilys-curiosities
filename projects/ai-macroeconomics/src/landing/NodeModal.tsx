@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { debateFor, type DebatePair, type NodeId } from './content';
 import { FundingTable } from './Charts';
 import { flowsFor, groupLabel, nodeName, nodeView } from './data';
-import { RichList } from './Rich';
+import { plainDebate, type PlainExchange } from './plain-debate';
+import { RichList, RichText } from './Rich';
 
 function Accordion({ title, count, defaultOpen = false, children, tone = 'sky' }: { title: string; count?: number; defaultOpen?: boolean; children: ReactNode; tone?: 'sky' | 'pink' }) {
   return (
@@ -41,73 +42,124 @@ function StatusChip({ status }: { status: string }) {
   );
 }
 
+const ANSWER_LABEL: Record<DebatePair['answerType'], string> = { fix: 'Changed the design', rebuttal: 'Pushed back', concession: 'Conceded' };
+
 function DebateItem({ pair }: { pair: DebatePair }) {
+  const plain: PlainExchange | undefined = plainDebate[pair.id];
   return (
     <details className="group/deb rounded-2xl bg-sky-50/60 ring-1 ring-sky-100">
       <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-3 gap-y-1.5 rounded-2xl px-4 py-3 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1 basis-56 font-semibold text-slate-900">{pair.objection}</span>
+        <span className="min-w-0 flex-1 basis-56 font-semibold text-slate-900">{plain?.title ?? pair.objection}</span>
         <StatusChip status={pair.status} />
         <svg aria-hidden viewBox="0 0 20 20" className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 transition-transform group-open/deb:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
           <path d="m5 7.5 5 5 5-5" />
         </svg>
       </summary>
       <div className="space-y-3 px-4 pb-4 text-sm leading-relaxed">
-        <p className="text-xs font-medium tracking-wide text-slate-600 uppercase">
-          Round {pair.round} · {pair.severity} objection
-        </p>
         <div className="rounded-2xl bg-white px-3.5 py-3 ring-1 ring-pink-100">
           <p className="mb-1 text-xs font-semibold text-pink-800">The objection</p>
-          <p>{pair.argument}</p>
+          <p>{plain ? <RichText text={plain.objection} /> : pair.argument}</p>
         </div>
         <div className="rounded-2xl bg-white px-3.5 py-3 ring-1 ring-sky-100">
           <p className="mb-1.5 flex flex-wrap items-center gap-2">
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ring-1 ${ANSWER_TONE[pair.answerType]}`}>{pair.answerType}</span>
-            <span className="font-semibold text-slate-900">{pair.answerTitle}</span>
+            <span className="text-xs font-semibold text-sky-800">The answer</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${ANSWER_TONE[pair.answerType]}`}>{ANSWER_LABEL[pair.answerType]}</span>
           </p>
-          <p>{pair.answer}</p>
+          <p>{plain ? <RichText text={plain.answer} /> : pair.answer}</p>
         </div>
-        {pair.evidence.some((e) => e.url) && (
-          <div>
-            <p className="mb-1 text-xs font-semibold text-slate-700">Evidence cited in the debate</p>
-            <ul className="space-y-1 text-xs">
-              {pair.evidence
-                .filter((e) => e.url)
-                .map((e, i) => (
-                  <li key={i}>
-                    <a href={e.url} target="_blank" rel="noopener noreferrer" className="text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-950">
-                      {e.claim}
-                      <span className="sr-only"> (opens in a new tab)</span> ↗
-                    </a>
-                  </li>
-                ))}
-            </ul>
-          </div>
+        {plain && (
+          <details className="group/full rounded-2xl bg-white/70 ring-1 ring-sky-100">
+            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-sky-900 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 [&::-webkit-details-marker]:hidden">
+              <svg aria-hidden viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0 transition-transform group-open/full:rotate-90" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="m7.5 5 5 5-5 5" />
+              </svg>
+              Read the full exchange
+            </summary>
+            <div className="space-y-3 px-3.5 pb-3.5 text-[0.82rem] text-slate-700">
+              <p className="text-xs font-medium tracking-wide text-slate-600 uppercase">
+                Round {pair.round} · {pair.severity} objection
+              </p>
+              <div>
+                <p className="mb-1 font-semibold text-slate-900">{pair.objection}</p>
+                <p>{pair.argument}</p>
+              </div>
+              <div>
+                <p className="mb-1 font-semibold text-slate-900">
+                  <span className="sr-only">Answer: </span>
+                  {pair.answerTitle}
+                </p>
+                <p>{pair.answer}</p>
+              </div>
+              <Evidence pair={pair} />
+            </div>
+          </details>
         )}
+        {!plain && <Evidence pair={pair} />}
       </div>
     </details>
   );
 }
 
-function Connections({ id }: { id: NodeId }) {
-  const { incoming, outgoing } = flowsFor(id);
-  if (!incoming.length && !outgoing.length) return null;
+function Evidence({ pair }: { pair: DebatePair }) {
+  const links = pair.evidence.filter((e) => e.url);
+  if (!links.length) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 px-1 pb-1 text-xs">
-      {incoming.map((f) => (
-        <span key={`in-${f.from}-${f.label}`} className="rounded-full bg-white px-2.5 py-1 text-slate-700 ring-1 ring-sky-100">
-          <span className="font-semibold text-sky-800">← {nodeName(f.from)}</span>: {f.label}
-        </span>
-      ))}
-      {outgoing.map((f) => (
-        <span key={`out-${f.to}-${f.label}`} className="rounded-full bg-white px-2.5 py-1 text-slate-700 ring-1 ring-pink-100">
-          <span className="font-semibold text-pink-800">→ {nodeName(f.to)}</span>: {f.label}
-        </span>
-      ))}
+    <div>
+      <p className="mb-1 text-xs font-semibold text-slate-700">Evidence cited in the debate</p>
+      <ul className="space-y-1 text-xs">
+        {links.map((e, i) => (
+          <li key={i}>
+            <a href={e.url} target="_blank" rel="noopener noreferrer" className="text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-950">
+              {e.claim}
+              <span className="sr-only"> (opens in a new tab)</span> ↗
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) {
+/** Links to the nodes this one sends to or receives from. Each opens that node's details in place of this one. */
+function Connections({ id, onOpen }: { id: NodeId; onOpen: (id: NodeId) => void }) {
+  const { incoming, outgoing } = flowsFor(id);
+  if (!incoming.length && !outgoing.length) return null;
+  const rows = [
+    ...incoming.map((f) => ({ key: `in-${f.from}-${f.label}`, dir: 'From' as const, other: f.from, label: f.label })),
+    ...outgoing.map((f) => ({ key: `out-${f.to}-${f.label}`, dir: 'To' as const, other: f.to, label: f.label })),
+  ];
+  return (
+    <nav aria-label="Connected parts of the package" className="rounded-3xl border border-sky-100 bg-white/90 px-4 py-3 sm:px-5">
+      <p className="mb-2 text-sm font-semibold text-slate-900">How it connects</p>
+      <ul className="grid gap-1.5 sm:grid-cols-2">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <button
+              type="button"
+              onClick={() => onOpen(r.other)}
+              className="group/link flex min-h-11 w-full items-center gap-2.5 rounded-2xl bg-sky-50/70 px-3 py-2 text-left text-sm ring-1 ring-sky-100 transition hover:bg-pink-50 hover:ring-pink-200 focus-visible:outline-2 focus-visible:outline-sky-600"
+            >
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${r.dir === 'From' ? 'bg-sky-100 text-sky-900' : 'bg-violet-100 text-violet-900'}`}
+              >
+                {r.dir === 'From' ? 'Gets from' : 'Sends to'}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-slate-900 group-hover/link:text-pink-900">{nodeName(r.other)}</span>
+                <span className="block text-xs text-slate-600">{r.label}</span>
+              </span>
+              <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover/link:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <path d="m7.5 5 5 5-5 5" />
+              </svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function NodeModal({ id, onClose, onOpen }: { id: NodeId; onClose: () => void; onOpen: (id: NodeId) => void }) {
   const view = nodeView(id);
   const debate = debateFor(id);
   const panel = useRef<HTMLDivElement>(null);
@@ -191,7 +243,7 @@ export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) 
           </div>
         </div>
         <div data-tip-boundary className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
-          <Connections id={id} />
+          <Connections id={id} onOpen={onOpen} />
           {p ? (
             <>
               <Accordion title="What it does" defaultOpen>
@@ -221,7 +273,7 @@ export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) 
             {debate.length ? (
               <div className="space-y-2.5">
                 <p className="text-sm text-slate-600">
-                  Objections raised against this {p ? 'policy' : 'part of the system'} in the stress test, each with the answer it got.
+                  While stress-testing the package, we argued against this {p ? 'policy' : 'part of the system'}. Each objection below comes with the answer it got, in plain words first; the full exchange is inside.
                 </p>
                 {debate.map((d) => (
                   <DebateItem key={d.id} pair={d} />

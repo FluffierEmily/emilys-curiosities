@@ -125,7 +125,7 @@ function ProblemTiles() {
           </div>
           <p className="relative text-4xl font-extrabold tracking-tight text-sky-900 tabular-nums sm:text-[2.6rem]">{p.stat.value}</p>
           <p className="relative mt-1 text-sm text-slate-600">
-            {p.stat.label}
+            <RichText text={p.stat.label} />
             <Cite id={p.stat.source} />
           </p>
           <h3 className="relative mt-5 text-lg font-bold text-slate-900">{p.title}</h3>
@@ -206,7 +206,7 @@ export default function Landing() {
           <Hero />
           <div id="problems" tabIndex={-1} className={`${wrap} scroll-mt-6 pt-16 outline-none`}>
             <SectionHeading index={1} id="lp-overview" title={label('overview')}>
-              Four knots in an AI economy, the trends we can already see, and the charts behind them.
+              Four problems an AI economy could run into, the trends we can already see, and the charts behind them.
             </SectionHeading>
             <ProblemTiles />
             <Trends />
@@ -222,18 +222,12 @@ export default function Landing() {
           <SectionHeading index={2} id="lp-diagram" title={label('diagram')}>
             Nine policies around one reservoir. Funding streams fill the abundance account, which pays the dividend to households. The other policies keep prices falling and the system steady. Tap any card to look closer.
           </SectionHeading>
-          <ul className="mb-6 flex flex-wrap gap-2 text-sm" aria-label="Stress test">
-            {[
-              `${debateSummary.rounds} rounds of stress-testing`,
-              `${debateSummary.raised} objections raised`,
-              `${debateSummary.resolved} resolved`,
-              `${debateSummary.limitations} accepted limitations`,
-            ].map((t, i) => (
-              <li key={t} className={`rounded-full px-3 py-1 font-medium ring-1 ${i % 2 ? 'bg-pink-50 text-pink-900 ring-pink-100' : 'bg-white text-sky-900 ring-sky-100'}`}>
-                {t}
-              </li>
-            ))}
-          </ul>
+          <p className="mb-6 max-w-2xl border-l-4 border-violet-200 pl-4 leading-relaxed text-slate-700">
+            <span className="font-semibold text-slate-900">How we stress-tested it:</span> we argued against this package for {debateSummary.rounds} rounds.{' '}
+            {debateSummary.raised} objections were raised about {debateSummary.issues} distinct issues (
+            {debateSummary.raised - debateSummary.issues} came back in a later round); {debateSummary.resolved} issues were fixed and {debateSummary.limitations} are
+            accepted as limits. Open any card and expand Counterarguments to read them.
+          </p>
           <MapDiagram onOpen={setOpenId} />
         </section>
 
@@ -247,7 +241,8 @@ export default function Landing() {
         <SourcesList />
       </main>
 
-      {openId && <NodeModal id={openId} onClose={close} />}
+      {/* Keyed so that following a connection remounts the dialog: it scrolls to the top and focus returns to the original opener on close. */}
+      {openId && <NodeModal key={openId} id={openId} onClose={close} onOpen={setOpenId} />}
     </div>
   );
 }
