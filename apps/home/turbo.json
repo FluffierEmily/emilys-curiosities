@@ -1,0 +1,15 @@
+{
+    "$schema": "https://turborepo.dev/schema.json",
+    "extends": ["//"],
+    "tasks": {
+        "typecheck": {
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/projects/*/package.json"]
+        },
+        "test": {
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/projects/*/package.json"]
+        },
+        "bundle": {
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/projects/*/package.json"]
+        }
+    }
+}

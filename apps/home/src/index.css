@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "@curiosities/theme/theme.css";
+@import "@fontsource/zen-maru-gothic/latin-500.css";
+@import "@fontsource/zen-maru-gothic/latin-700.css";
+@import "@fontsource-variable/caveat";
+
+/* Pastel postcard palette for the index page. */
+@theme {
+  --font-rounded: 'Zen Maru Gothic', 'Inter Variable', ui-rounded, system-ui, sans-serif;
+  --font-hand: 'Caveat Variable', 'Caveat', 'Segoe Print', cursive;
+
+  --color-ink: #5d4a66;
+  --color-ink-soft: #8f7a98;
+  --color-moon: #f6e9f2;
+  --color-paper: #fffaf3;
+  --color-blush: #fdeff3;
+  --color-dusk: #2a2236;
+  --color-sakura: #f6b3cb;
+  --color-mint: #bfe6d3;
+  --color-lilac: #d8c8f2;
+  --color-butter: #fde8a8;
+  --color-sky: #c3e0f7;
+  --color-peach: #ffd3c0;
+
+  --shadow-paper: 0 1px 2px rgb(93 74 102 / 0.1), 0 10px 24px -8px rgb(93 74 102 / 0.28);
+  --shadow-paper-lift: 0 2px 4px rgb(93 74 102 / 0.1), 0 28px 44px -10px rgb(93 74 102 / 0.4);
+}
+
+@layer base {
+  body {
+    @apply bg-blush font-rounded text-ink dark:bg-dusk dark:text-moon;
+  }
+}
+
+/* The board: a dot grid that pans and zooms (first layer) over a soft colour wash. */
+.board-dots {
+  --dot: rgb(240 160 190 / 0.55);
+  --wash-a: #fde3ee;
+  --wash-b: #e3f0fd;
+  background-color: var(--color-blush);
+  background-image:
+    radial-gradient(var(--dot) 1.3px, transparent 1.8px),
+    radial-gradient(60rem 40rem at 0% 0%, var(--wash-a), transparent 65%),
+    radial-gradient(55rem 45rem at 100% 100%, var(--wash-b), transparent 65%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .board-dots {
+    --dot: rgb(216 200 242 / 0.18);
+    --wash-a: #3b2a4c;
+    --wash-b: #22304a;
+    background-color: var(--color-dusk);
+  }
+}
+
+/* Washi tape: translucent, striped, with torn ends. Colour comes from --tape. */
+.washi {
+  background:
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.45) 0 5px, transparent 5px 10px),
+    var(--tape);
+  opacity: 0.85;
+  clip-path: polygon(0 12%, 4% 0, 50% 6%, 96% 0, 100% 14%, 97% 50%, 100% 88%, 95% 100%, 50% 94%, 5% 100%, 0 86%, 3% 50%);
+}
+
+/* Postage stamp with perforated edges: holes punched in the padding ring only. */
+.stamp {
+  padding: 5px;
+  background: white;
+  mask:
+    radial-gradient(circle 3px, transparent 96%, black) -4px -4px / 8px 8px round,
+    linear-gradient(black 0 0) content-box;
+  filter: drop-shadow(0 1px 1px rgb(93 74 102 / 0.2));
+}
+
+/* Die-cut sticker: white outline and a soft drop shadow. */
+.sticker {
+  filter: drop-shadow(0 3px 4px rgb(93 74 102 / 0.25));
+}
+
+/* A small bounce when the pointer lands on a card, note or sticker. */
+@keyframes hop {
+  0%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+  30% {
+    translate: 0 -7px;
+    scale: 1.02;
+  }
+  55% {
+    translate: 0 0;
+    scale: 0.99;
+  }
+  75% {
+    translate: 0 -2px;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hop:hover {
+    animation: hop 0.5s ease-out;
+  }
+}

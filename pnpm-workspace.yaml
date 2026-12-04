@@ -1,0 +1,31 @@
+packages:
+  - apps/*
+  - packages/*
+  - projects/*
+
+# Shared dependency versions. Reference them from a package.json as "catalog:".
+catalog:
+  '@fontsource-variable/inter': ^5.3.0
+  '@fontsource-variable/caveat': ^5.3.0
+  '@fontsource-variable/jetbrains-mono': ^5.3.0
+  '@fontsource/zen-maru-gothic': ^5.3.1
+  '@tailwindcss/vite': ^4.3.5
+  '@testing-library/jest-dom': ^6.6.3
+  '@testing-library/react': ^16.3.0
+  '@types/react': ^19.1.4
+  '@types/react-dom': ^19.1.5
+  '@vitejs/plugin-react': ^6.3.1
+  firebase: ^13.4.0
+  happy-dom: ^21.0.4
+  lucide-react: ^0.511.0
+  react: ^19.1.0
+  react-dom: ^19.1.0
+  tailwindcss: ^4.3.5
+  typescript: ^5.8.3
+  vite: ^8.4.1
+  vitest: ^5.1.2
+
+allowBuilds:
+  '@firebase/util': false
+  esbuild: true
+  protobufjs: false

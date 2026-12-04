@@ -1,0 +1,12 @@
+{
+  "name": "@curiosities/theme",
+  "private": true,
+  "version": "0.0.0",
+  "exports": {
+    "./theme.css": "./theme.css"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "catalog:",
+    "@fontsource-variable/jetbrains-mono": "catalog:"
+  }
+}

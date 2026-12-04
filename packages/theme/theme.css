@@ -1,0 +1,22 @@
+/*
+ * Shared look for every site. Import it after Tailwind:
+ *   @import "tailwindcss";
+ *   @import "@curiosities/theme/theme.css";
+ */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-[#faf9f6] font-sans text-slate-900 antialiased dark:bg-[#0f172a] dark:text-slate-100;
+  }
+}
