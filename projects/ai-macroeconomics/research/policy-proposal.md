@@ -108,8 +108,8 @@ The overall price level rises slowly, near 2% a year, while AI-made goods fall i
 
 | Phase | Trigger | Actions |
 |---|---|---|
-| **0: Build** (now) | None | Pass the dividend law with a small floor from the general budget. Set up the board, the account, its reserve and trend panel. Start the 1% share levy. Begin moving property taxes onto land and fix the land-gain base year. Introduce the rent tax. Start the supply build-out. |
-| **1: Scale** | Labor share or prime-age employment falls below a set threshold | The account grows on its own as capital income rises. The legislature may raise the rent-tax rate. Employer payroll taxes start moving onto consumption. The temporary robot tax and transition support run. |
+| **0: Build** (now) | None | Pass the dividend law with a small floor from the general budget. Set up the board, the account, its reserve and trend panel. Start the 1% share levy. Begin moving property taxes onto land and fix the land-gain base year. Introduce the rent tax (illustrative rate 50%). Start the supply build-out. |
+| **1: Scale** | Labor share or prime-age employment falls below a set threshold | The account grows on its own as capital income rises. The legislature may raise the rent-tax rate above 50%. Employer payroll taxes start moving onto consumption. The temporary robot tax and transition support run. |
 | **2: Ownership** | The wealth fund reaches a set share of national capital | The fund's payout becomes a main source of the account. The share levy may stop. |
 | **3: Autonomous capital** | AI systems reinvest most of their own output; labor share far below today's | A yearly take of about 4% of AI capital flows into the account. |
 
@@ -134,10 +134,13 @@ Key inputs:
 | P3 revenue rate | 50% of rent; 25% of normal-return income at today's 5% return (the marginal rate on new capital is about 33%), cut 19% for lower investment and the P6 carve-out | Section 3.3; [Chirinko, Fazzari & Meyer](https://econpapers.repec.org/RePEc:eee:pubeco:v:74:y:1999:i:1:p:53-80) |
 | Profit shifting | Base cut 30% (reported profit falls ~1% per point of rate gap; rate rises 29 points) | [Beer, de Mooij & Liu](https://econpapers.repec.org/RePEc:bla:jecsur:v:34:y:2020:i:3:p:660-688) |
 | Wealth fund | 1% levy on $72 trillion of equity; equity stays at 2.2× GDP; 3% payout | [Fed Z.1](https://www.federalreserve.gov/releases/z1/20260319/html/l224.htm); [Norges Bank](https://www.norges-bank.no/en/news-events/publications/Annual-Report/2025-annual-report/web-report-2025-annual-report/) |
-| Land-gain tax | 2% a year on gains above the base year; land values up 15% by Phase 1, 40% by Phase 2 | [BEA](https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states) ($23 trillion) |
+| Land-gain tax | 2% a year on gains above the base year, counted before owner-occupier deferral; land values up 15% by Phase 1, 40% by Phase 2 | [BEA](https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states) ($23 trillion) |
 | Not counted | Board top-up, resource rents, licence fees, revenue-neutral tax swaps, worldwide coverage of domestic groups | — |
 
-The P3 row is 12.6 points × (rent at 50%, the rest at 25% × 0.81) × 0.7. The step-by-step derivations are in the [debate log](debate/debate-log.md).
+How each row is computed:
+- **P3:** 12.6 points × (rent share × 50% + the rest × 25% × 0.81) × 0.7. The 0.81 is 0.90 for lower investment times 0.9 for the P6 carve-out. The 0.7 removes 30% for profit shifting.
+- **P2:** 3% payout × the fund's share of equity (1 − 0.99^years) × equity of 2.2× GDP.
+- **Land-gain tax:** 2% × $23 trillion of land × a gain of 15% or 40%, as a share of GDP, before owner-occupiers defer.
 
 What this shows:
 - The account replaces about a fifth to two-fifths of the labor income lost in the extreme scenario. A full $12,000 dividend needs higher rates, Phase 3's capital take or a larger fund.
@@ -157,7 +160,7 @@ Each subsection gives the design, the reasons and evidence, the alternatives rej
 | Element | Rule |
 |---|---|
 | Payment | Equal for every citizen |
-| Abundance account sources | P3 revenue above today's corporate-tax yield; P2's payout; P5's land-gain, resource and licence revenue; P7's capital take in Phase 3 |
+| Abundance account sources | P3 revenue above today's corporate-tax yield; P2's payout; P5's land-gain revenue and the rest of its resource and licence revenue (a fixed share goes to P2); P7's capital take in Phase 3 |
 | Payout | The year's trend inflow, estimated by an independent expert panel |
 | Reserve | Takes inflows above trend and covers shortfalls; capped at one year's payout; may borrow up to one more year's payout from the Treasury |
 | Money-financed top-up | Set quarterly by an independent board, like a central bank's rate committee; never repaid, earns no interest |

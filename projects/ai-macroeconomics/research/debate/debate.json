@@ -68,6 +68,7 @@
         "reason": "P3 no longer claims to lower prices. Pricing now belongs to P4, and P3's new job of reporting excess profits is a real link to P4 that competition authorities already use. Whether P3 raises the revenue it is now counted on for is a separate issue (C2-2, C2-3).",
         "judgedInRound": 2
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -112,6 +113,7 @@
         "reason": "The board's aggregate rule now sets only a small top-up. The main source of the dividend is tied to capital and scarcity income, so it rises rather than shrinks as labor's share falls. Whether that source scales as claimed is contested in C2-1, C2-3 and C2-5, not here.",
         "judgedInRound": 2
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -169,6 +171,7 @@
         "reason": "The new funding table is a real improvement, but it does not add up on its own terms. It counts a tax on the normal return that the proposal itself removes by Phase 2. Its 'allowance for avoidance' range goes above the no-avoidance estimate. And it counts a stabilizer that pauses, plus seigniorage the Fed already earns, as steady revenue. See C2-1.",
         "judgedInRound": 2
       },
+      "reopenedAs": "C2-1",
       "finalStatus": "resolved"
     },
     {
@@ -200,6 +203,7 @@
         "reason": "The claim that P5 drains money is gone. Only the board controls inflation, through the size of the top-up, and the tax-funded part of the dividend is correctly described as a transfer that needs no offset.",
         "judgedInRound": 2
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -247,6 +251,7 @@
         "reason": "A 1-3% core inflation band and a target of trend growth plus 2% remove the deflation path. AI-made goods can still fall in price relative to other goods, as the 1997-2015 BLS data show. How the board should estimate trend growth during an AI surge is honestly left as open question 2.",
         "judgedInRound": 2
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -295,6 +300,7 @@
         "reason": "The half allowance fixes the transition, but the stated end-state brings back the bias. Moving only employer payroll taxes to consumption takes about 7.65 points off a labor tax above 28.5%, while the allowance rises to full and the marginal tax on capital goes back to zero. See C2-4.",
         "judgedInRound": 2
       },
+      "reopenedAs": "C2-4",
       "finalStatus": "accepted-limitation"
     },
     {
@@ -346,6 +352,7 @@
         "reason": "The levy is now honestly described as a 1% yearly tax on equity value. It is fixed rather than rising, covers private firms and local subsidiaries, and protects minority holders. Debt substitution, threshold gaming, redomiciling and the open Moore question are all stated as risks.",
         "judgedInRound": 2
       },
+      "reopenedAs": null,
       "finalStatus": "accepted-limitation"
     },
     {
@@ -407,6 +414,7 @@
         "reason": "Taxing foreign firms by sales is dropped except among treaty partners, the levy is domestic-only, and capturing foreign AI rent is stated as open question 4. Destination VAT is a consumption tax paid by domestic buyers, not a tax on foreign rent, and section 3.9 should not imply otherwise. The new source-based P3 base also creates a contradiction, raised as C2-2.",
         "judgedInRound": 2
       },
+      "reopenedAs": null,
       "finalStatus": "accepted-limitation"
     },
     {
@@ -457,6 +465,7 @@
         "reason": "The table now adds up. The top-up and the uncertain resource and licence revenue are out. The rent-tax row is derived step by step with a real avoidance cut, the land row is built up from BEA, and the totals and per-adult figures check out arithmetically. The table is labelled illustrative. New problems with the table's assumptions are raised separately in C3-1, C3-3 and C3-4.",
         "judgedInRound": 3
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -505,6 +514,7 @@
         "reason": "Worldwide consolidation with a foreign tax credit removes the gain from booking a domestic group's profit in a haven. Foreign groups' local affiliates get an explicit 30% haircut, and the old 'consolidated base' wording is gone. The fix moves the pressure from where profit is booked to where companies incorporate, which is raised as C3-2.",
         "judgedInRound": 3
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -554,6 +564,7 @@
         "reason": "With a permanent half allowance, the account keeps a revenue floor (3.75% of GDP before avoidance) even if P4 competes all rent away. Karabarbounis & Neiman's counter-evidence is now cited next to Barkai. The floor assumes the capital-income gain is unaffected by the new tax, which is challenged in C3-1.",
         "judgedInRound": 3
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -602,6 +613,7 @@
         "reason": "The allowance stays at half, and section 3.7 now says plainly that labor stays well above the roughly 9% optimum, that cutting it further needs a revenue source the package does not name, and that the half allowance is a permanent tax on ordinary investment. P6 assets are carved out. The labor arithmetic (28.5 minus 7.65 is about 21) checks out.",
         "judgedInRound": 3
       },
+      "reopenedAs": null,
       "finalStatus": "accepted-limitation"
     },
     {
@@ -647,6 +659,7 @@
         "reason": "A reserve, a five-year-average payout and a Treasury loan cap answer the recession problem: a one-year fall like 2009's now cuts the payout by about a tenth. Averaging past inflows creates a new lag while the account is ramping up, raised as C3-4.",
         "judgedInRound": 3
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -707,6 +720,7 @@
         "reason": "The P3 row now includes an investment response and the P6 carve-out, and section 3.3's main risk honestly states the bonus-depreciation baseline, the share of the tax that falls on wages, and the OECD growth ranking. The arithmetic checks out (12.6 x 25% x 0.84 = 2.6; with half rent, 4.5; after the 30% cut, 1.9-3.1). One input is mis-stated, the size of the marginal tax on new capital, and is raised as C4-1. It barely moves the revenue.",
         "judgedInRound": 4
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -752,6 +766,7 @@
         "reason": "The three-part residence test (incorporation, central management and control, or majority domestic ownership while private), with 'stays domestic until the exit charge', closes the cheap route of a foreign parent from day one. Section 3.3 now says plainly that firms founded, funded and managed abroad stay outside and that worldwide coverage may shrink, and section 2.4 counts nothing for worldwide coverage.",
         "judgedInRound": 4
       },
+      "reopenedAs": null,
       "finalStatus": "accepted-limitation"
     },
     {
@@ -791,6 +806,7 @@
         "reason": "Equity is held at 2.2 times GDP with the reason stated. The 15 points of national income are converted to 12.6 points of GDP using sourced 2025 figures. Totals (2.4-3.6% and 3.7-4.9%), per-adult figures and the one-fifth to two-fifths replacement share all recompute correctly.",
         "judgedInRound": 4
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -830,6 +846,7 @@
         "reason": "Paying the panel's estimate of the current trend removes the ramp-up lag. Capping the reserve at one year's payout removes the large idle balance, and the forecasting risk is stated. A reserve of up to one year plus a Treasury loan of up to one year covers a multi-year slump like 2009-2011.",
         "judgedInRound": 4
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -866,6 +883,7 @@
         "reason": "Measuring the band at constant tax rates (HICP-CT) and pausing only above it fixes the mechanical conflict. Section 3.7 now states the burden on dividend-dependent households.",
         "judgedInRound": 4
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -910,6 +928,7 @@
         "reason": "Section 3.3 now states a marginal tax of about 33% on new capital and 50% on rent, and section 2.4 labels 25% as the average revenue rate. The P3 row recomputes correctly: 12.6 x 0.25 x 0.81 x 0.7 = 1.8, and (3.15 + 1.28) x 0.7 = 3.1. Totals (2.3-3.6% and 3.6-4.9%), per-adult figures ($2,900-4,500 and $4,500-6,100) and the one-fifth to two-fifths replacement share all check out. Section 3.7 now argues for the 33%-versus-21% gap using the AMR optimum instead of claiming parity.",
         "judgedInRound": 5
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     },
     {
@@ -939,6 +958,7 @@
         "reason": "The rewrite reads as a final proposal: design parameter tables, a key-inputs table and short risk lists. Checked against rounds 1-4, every substantive fix survives. These include the account, the trend panel, the capped reserve and Treasury loan, the constant-tax 1-3% band, the permanent half allowance with the P6 carve-out, worldwide consolidation with the three-part residence test and exit charge, the 30% shifting cut and investment response, the fixed domestic levy with shareholder protections, equity held at 2.2x GDP, the national-income conversion, VAT incidence, and the open questions on foreign rent and Moore. Two small housekeeping items, neither a substantive loss: (1) the text says the step-by-step derivations are in debate-log.md, but that file is currently stale (round 1 only) and needs re-rendering with render-debate.mjs, and the derivations there are spread across several rounds' responses, some with superseded numbers; (2) the note that owner-occupier deferral delays part of the land-gain cash was dropped from section 2.4.",
         "judgedInRound": 5
       },
+      "reopenedAs": null,
       "finalStatus": "resolved"
     }
   ]

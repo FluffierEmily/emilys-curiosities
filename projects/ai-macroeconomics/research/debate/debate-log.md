@@ -10,18 +10,18 @@ The loop ran until the critic found no new counterarguments, with a limit of 5 r
 ## Result
 
 - **Rounds:** 5. The last round raised 0 new counterarguments.
-- **Counterarguments:** 20 in total.
-- **Resolved:** 15
-- **Accepted limitation:** 5
+- **Counterarguments:** 20 raised, covering 18 distinct issues (2 were reopened and raised again). Final status of each issue:
+- **Resolved:** 14
+- **Accepted limitation:** 4
 
 | ID | Targets | Severity | Counterargument | Answer | Final status |
 |---|---|---|---|---|---|
 | [C1-1](#c1-1) | P3 | major | A neutral rent tax cannot change monopoly pricing | Fix: P3 captures and measures rent; P4 owns pricing | Resolved |
 | [C1-2](#c1-2) | P1, P9 | major | Aggregate income target ignores falling labor share | Fix: Dividend now funded from capital's share, not aggregate income | Resolved |
-| [C1-3](#c1-3) | SYSTEM, P2, P5 | major | Nothing in the package funds the dividend's scale | Fix: Added a funding table by phase that adds up | Resolved |
+| [C1-3](#c1-3) | SYSTEM, P2, P5 | major | Nothing in the package funds the dividend's scale | Fix: Added a funding table by phase that adds up | Resolved (via [C2-1](#c2-1)) |
 | [C1-4](#c1-4) | P5, P1, P2 | major | Scarcity taxes do not drain money once spent | Fix: Dropped the monetary-drain claim; the board alone controls inflation | Resolved |
 | [C1-5](#c1-5) | P1 | major | Fast deflation hurts debtors and rewards cash hoarding | Fix: Replaced the deflation target with a 1-3% inflation band | Resolved |
-| [C1-6](#c1-6) | P3, P7 | major | The rent tax deepens the automation bias P7 fixes | Fix: Half capital allowance until payroll taxes move to consumption | Accepted limitation |
+| [C1-6](#c1-6) | P3, P7 | major | The rent tax deepens the automation bias P7 fixes | Fix: Half capital allowance until payroll taxes move to consumption | Accepted limitation (via [C2-4](#c2-4)) |
 | [C1-7](#c1-7) | P2 | major | The share levy is a wealth tax with its flaws | Fix: Levy fixed at 1%, covers private firms, protects minorities | Accepted limitation |
 | [C1-8](#c1-8) | P3, P2, P9 | major | Sales-based taxation of foreign AI firms invites retaliation | Fix: Domestic-only levy, treaty-only sales allocation, VAT for foreign sales | Accepted limitation |
 | [C2-1](#c2-1) | SYSTEM, P1, P3, P5 | major | The new funding table breaks its own assumptions | Fix: Funding table rebuilt: no top-up, real avoidance haircut, land build-up | Resolved |
@@ -99,6 +99,8 @@ The loop ran until the critic found no new counterarguments, with a limit of 5 r
 
 **Verdict (round 2): Reopened.** The new funding table is a real improvement, but it does not add up on its own terms. It counts a tax on the normal return that the proposal itself removes by Phase 2. Its 'allowance for avoidance' range goes above the no-avoidance estimate. And it counts a stabilizer that pauses, plus seigniorage the Fed already earns, as steady revenue. See C2-1.
 
+- **Raised again as:** [C2-1](#c2-1)
+
 ### C1-4
 
 **Scarcity taxes do not drain money once spent**
@@ -154,6 +156,8 @@ The loop ran until the critic found no new counterarguments, with a limit of 5 r
 - **Change to the proposal:** Section 3.3 adds the half allowance that rises with the payroll-tax shift and rejects a full allowance from the start; 3.7 describes equal marginal taxation from both sides; 2.1 and 2.3 (Phases 0 and 1) are updated.
 
 **Verdict (round 2): Reopened.** The half allowance fixes the transition, but the stated end-state brings back the bias. Moving only employer payroll taxes to consumption takes about 7.65 points off a labor tax above 28.5%, while the allowance rises to full and the marginal tax on capital goes back to zero. See C2-4.
+
+- **Raised again as:** [C2-4](#c2-4)
 
 ### C1-7
 

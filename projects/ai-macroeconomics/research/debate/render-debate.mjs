@@ -16,7 +16,7 @@ const rounds = [];
 for (const n of roundNums) {
   const critique = files.includes(`round-${n}-critique.json`) ? load(`round-${n}-critique.json`) : null;
   const defense = files.includes(`round-${n}-defense.json`) ? load(`round-${n}-defense.json`) : null;
-  rounds.push({ round: n, newObjections: critique?.objections.length ?? 0, verdicts: critique?.verdicts.length ?? 0 });
+  rounds.push({ round: n, newObjections: critique?.objections?.length ?? 0, verdicts: critique?.verdicts?.length ?? 0 });
   for (const v of critique?.verdicts ?? []) {
     const ex = exchanges.get(v.id);
     if (!ex) throw new Error(`Verdict for unknown id ${v.id} in round ${n}`);
@@ -41,7 +41,13 @@ function finalStatus(id) {
   return ex.verdict?.status ?? (ex.response ? "unjudged" : "unanswered");
 }
 
-const all = [...exchanges.values()].map((ex) => ({ ...ex, finalStatus: finalStatus(ex.objection.id) }));
+const all = [...exchanges.values()].map((ex) => ({
+  ...ex,
+  reopenedAs: ex.verdict?.status === "reopened" ? (reopenedBy.get(ex.objection.id) ?? null) : null,
+  finalStatus: finalStatus(ex.objection.id),
+}));
+// Distinct issues: a reopened objection and the one that reopened it count once.
+const chainEnds = all.filter((ex) => !ex.reopenedAs);
 writeFileSync(join(DIR, "debate.json"), JSON.stringify({ rounds, exchanges: all }, null, 2) + "\n");
 
 const esc = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n+/g, " ");
@@ -57,7 +63,7 @@ const evidence = (list) =>
   list?.length ? list.map((e) => `  - ${e.claim}${e.url ? ` ([source](${e.url}))` : ""}`).join("\n") + "\n" : "";
 
 const counts = {};
-for (const ex of all) counts[ex.finalStatus] = (counts[ex.finalStatus] ?? 0) + 1;
+for (const ex of chainEnds) counts[ex.finalStatus] = (counts[ex.finalStatus] ?? 0) + 1;
 const last = rounds[rounds.length - 1];
 
 let md = `# Stress test: counterarguments and answers
@@ -72,7 +78,7 @@ The loop ran until the critic found no new counterarguments, with a limit of 5 r
 ## Result
 
 - **Rounds:** ${rounds.length}. The last round raised ${last.newObjections} new counterargument${last.newObjections === 1 ? "" : "s"}.
-- **Counterarguments:** ${all.length} in total.
+- **Counterarguments:** ${all.length} raised, covering ${chainEnds.length} distinct issues (${all.length - chainEnds.length} were reopened and raised again). Final status of each issue:
 ${Object.entries(counts)
   .map(([k, v]) => `- **${statusLabel[k]}:** ${v}`)
   .join("\n")}
@@ -82,7 +88,7 @@ ${Object.entries(counts)
 ${all
   .map(
     (ex) =>
-      `| [${ex.objection.id}](#${ex.objection.id.toLowerCase()}) | ${ex.objection.targets.join(", ")} | ${ex.objection.severity} | ${esc(ex.objection.title)} | ${ex.response ? `${typeLabel[ex.response.type]}: ${esc(ex.response.title)}` : "—"} | ${statusLabel[ex.finalStatus]} |`,
+      `| [${ex.objection.id}](#${ex.objection.id.toLowerCase()}) | ${ex.objection.targets.join(", ")} | ${ex.objection.severity} | ${esc(ex.objection.title)} | ${ex.response ? `${typeLabel[ex.response.type]}: ${esc(ex.response.title)}` : "—"} | ${statusLabel[ex.finalStatus]}${ex.reopenedAs ? ` (via [${ex.reopenedAs}](#${ex.reopenedAs.toLowerCase()}))` : ""} |`,
   )
   .join("\n")}
 `;
@@ -103,6 +109,7 @@ for (const n of roundNums) {
     }
     if (ex.verdict) {
       md += `\n**Verdict (round ${ex.verdict.judgedInRound}): ${statusLabel[ex.verdict.status]}.** ${ex.verdict.reason}\n`;
+      if (ex.reopenedAs) md += `\n- **Raised again as:** [${ex.reopenedAs}](#${ex.reopenedAs.toLowerCase()})\n`;
     }
   }
 }
