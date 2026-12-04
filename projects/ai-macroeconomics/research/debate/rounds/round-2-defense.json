@@ -1,0 +1,98 @@
+{
+  "round": 2,
+  "responses": [
+    {
+      "id": "C2-1",
+      "type": "fix",
+      "title": "Funding table rebuilt: no top-up, real avoidance haircut, land build-up",
+      "response": "All four points are right, and the table is recomputed. The money top-up is removed from the funding rows: it is a stabilizer that averages near zero, and its seigniorage already reaches the Treasury. The rent-tax row now uses one allowance for every phase, because the half allowance is now permanent (C2-4). It runs from 3.75% of GDP if none of the gain is rent to 5.6% if half is, then takes an explicit 30% avoidance cut, giving 2.6-3.9%. The land-gain row is built up from BEA's land estimate: 0.14% of GDP per 10% rise above the base year, so 0.2% by Phase 1 and 0.6% by Phase 2, before deferral. Resource and licence revenue is no longer counted. Totals are now about 3.1-4.4% of GDP in Phase 1 and 4.4-6.1% in Phase 2, which replaces about a fifth to two-fifths of lost labor income. The proposal now says a full $12,000 dividend is not reached in Phases 1 and 2.",
+      "evidence": [
+        {
+          "claim": "The Fed's consolidated deferred asset was $233B on September 30, 2026; remittances to Treasury from March 25 to September 30, 2026 totaled about $7.4B.",
+          "url": "https://www.federalreserve.gov/publications/files/balance_sheet_developments_report_202611.pdf"
+        },
+        {
+          "claim": "A 1-point lower corporate tax rate raises reported before-tax income by about 1%; used for the 30% haircut on a rate 29 points above 21%.",
+          "url": "https://econpapers.repec.org/RePEc:bla:jecsur:v:34:y:2020:i:3:p:660-688"
+        },
+        {
+          "claim": "BEA estimates lower-48 US land at about $23 trillion (2009), the base for the land-gain row.",
+          "url": "https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states"
+        }
+      ],
+      "proposal_change": "Section 2.4 is rebuilt: top-up and resource/licence revenue moved to 'not counted', rent-tax row derived step by step with an avoidance cut, land-gain row built up, totals and per-adult figures recomputed; 3.1 adds that seigniorage already reaches the Treasury and updates the replacement share in its main risk."
+    },
+    {
+      "id": "C2-2",
+      "type": "fix",
+      "title": "Worldwide consolidation for domestic groups, plus explicit shifting haircut",
+      "response": "The critic is right that a 50% source-based rate invites shifting and that the 'consolidated base' wording no longer matched the design. Groups headquartered in the country are now taxed on worldwide consolidated profit, with foreign affiliates' profit included each year and credit for foreign tax paid. Booking a domestic group's profit in a haven then saves nothing. For the US, home to most frontier AI firms, this also reaches rent earned on foreign sales, which a destination-based cash-flow tax would give up. Foreign groups' local affiliates are still taxed at source and can still shift, so section 2.4 cuts the base by about 30%. A destination-based cash-flow tax is considered and rejected, because it exempts the normal return, gives up home firms' foreign sales and needs a border adjustment that invites trade disputes. A group that moves its headquarters abroad pays tax on accrued gains as it leaves. Residual inversion risk is stated.",
+      "evidence": [
+        {
+          "claim": "Close to 40% of multinational profits are shifted to tax havens each year.",
+          "url": "https://www.nber.org/papers/w24701"
+        },
+        {
+          "claim": "A destination-based cash-flow tax would largely eliminate profit shifting through transfer pricing, debt and intangibles.",
+          "url": "https://eml.berkeley.edu/~auerbach/A04_Vella.pdf"
+        },
+        {
+          "claim": "Reported profit falls about 1% per point of tax-rate gap, the basis of the 30% haircut.",
+          "url": "https://econpapers.repec.org/RePEc:bla:jecsur:v:34:y:2020:i:3:p:660-688"
+        }
+      ],
+      "proposal_change": "Section 3.3 redefines the base (worldwide for domestic groups, source for foreign groups, sales only by treaty, exit charge), adds the destination-cash-flow-tax alternative and rewrites the main risk; 2.1, 2.3 Phase 0 and 3.9 match; 3.9 now says VAT taxes domestic buyers and does not reach foreign rent, and open question 4 says the same."
+    },
+    {
+      "id": "C2-3",
+      "type": "fix",
+      "title": "Permanent half allowance keeps revenue if P4 competes rents away",
+      "response": "The critic is right that a pure rent tax would lose its base if P4 succeeds, and that the 'half is rent' split is disputed. The fix comes from the C2-4 redesign: the half allowance is now permanent, so P3 taxes the normal return on new capital at about 25% as well as rent at 50%. If P4 turns all rent into normal returns, the extra 15 points of capital income still yield 3.75% of GDP before avoidance, which is the low end of the table's rent-tax row. The table now gives the full range from zero rent to half rent, and the proposal cites Karabarbounis and Neiman's challenge to Barkai alongside Barkai. The dividend's main source no longer depends on the pricing tool failing.",
+      "evidence": [
+        {
+          "claim": "Karabarbounis & Neiman argue that 'factorless income' reflects mismeasured capital rental rates rather than economic profit.",
+          "url": "https://www.nber.org/papers/w24404"
+        },
+        {
+          "claim": "Barkai finds pure profits rose by about 13.5 points of corporate value added since the early 1980s.",
+          "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:75:y:2020:i:5:p:2421-2463"
+        }
+      ],
+      "proposal_change": "Section 2.4 shows the rent-tax yield with zero rent and with half rent and says the account does not depend on rents surviving; 1.2, 3.1 and 3.3 add the Karabarbounis & Neiman counter-evidence and explain why revenue holds either way."
+    },
+    {
+      "id": "C2-4",
+      "type": "fix",
+      "title": "Half allowance made permanent; P6 assets get full allowance",
+      "response": "The critic is right that raising the allowance to full while cutting only the employer payroll tax recreates the gap. The allowance now stays at half for good, so new capital bears about 25% at the margin, near the 22% capital rate Acemoglu, Manera and Restrepo find optimal. Moving the 7.65-point employer payroll tax onto consumption takes labor from above 28.5% toward about 21%. A VAT also falls partly on wages, so the real cut is somewhat smaller. Both factors then sit in roughly the 21-28% range. To keep this permanent tax off P6's build-out, power generation, transmission and grid, and new housing get the full allowance. The proposal also concedes that labor stays well above the 9% optimum, and that cutting it further needs a revenue source the package does not name.",
+      "evidence": [
+        {
+          "claim": "The employer share of FICA is 7.65% of wages (6.2% Social Security up to the wage base, plus 1.45% Medicare).",
+          "url": "https://www.irs.gov/taxtopics/tc751"
+        },
+        {
+          "claim": "AMR: US effective labor taxes are above 28.5% against about 5% on equipment and software; the optimum is about 9% on labor and 22% on capital.",
+          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
+        }
+      ],
+      "proposal_change": "Section 3.3 makes the half allowance permanent and adds the full allowance for P6 assets; 3.7 states the illustrative end state and adds two main risks (labor above optimum; permanent tax on investment); 3.6 notes the P6 allowance; 2.1 (P3, P7) and 2.3 (Phases 0 and 1) no longer say the allowance rises."
+    },
+    {
+      "id": "C2-5",
+      "type": "fix",
+      "title": "Payout smoothed to a five-year average with Treasury-backed reserve",
+      "response": "The critic is right that paying out each year's excess-profit revenue would cut the dividend sharply in recessions; corporate receipts fell 54.6% in fiscal 2009. The account now puts inflows into a reserve and pays out the average of the previous five years' inflows, following Alaska's five-year-average draw rule. If the reserve runs low, it may borrow from the Treasury up to one year's payout, repaid from later inflows. A one-year fall like 2009's then cuts the payout by about a tenth instead of by half. A long slump can still drain the reserve, and the proposal states this as a risk.",
+      "evidence": [
+        {
+          "claim": "US corporate income tax receipts fell from about $304B in fiscal 2008 to $138.2B in fiscal 2009, a 54.6% decline.",
+          "url": "https://fiscal.treasury.gov/files/reports-statements/combined-statement/cs2009/receipt.pdf"
+        },
+        {
+          "claim": "Alaska's Permanent Fund draw is a percentage of the fund's average market value over the first five of the preceding six fiscal years, which smooths market swings.",
+          "url": "https://apfc.org/fund-structure/"
+        }
+      ],
+      "proposal_change": "Section 3.1 adds the reserve, the five-year-average payout, the Treasury loan cap, the 2009 evidence and a slump risk; 2.1 (P1), 2.2 step 2 and 2.3 Phase 0 mention the smoothing and reserve."
+    }
+  ]
+}

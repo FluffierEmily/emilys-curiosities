@@ -1,0 +1,90 @@
+{
+  "round": 3,
+  "responses": [
+    {
+      "id": "C3-1",
+      "type": "fix",
+      "title": "Investment response and P6 carve-out now cut the P3 row",
+      "response": "The critic is right that the P3 row held capital fixed while raising its marginal tax from about zero to about 25%. Section 2.4 now cuts the normal-return part of the base by 16%. For AI capital, depreciation dominates the cost of capital. With a 5% normal return and 20% yearly depreciation, a 25% tax raises the cost of using capital by about 7%. At user-cost elasticities from 0.25 (Chirinko, Fazzari & Meyer) to 1, capital falls 2-7%. The cut also assumes P6 assets, which get the full allowance, earn a tenth of the new capital income. Rent is not cut, because a tax on rent does not change investment. Together with the national-income conversion from C3-3, the P3 row falls from 2.6-3.9% to 1.9-3.1% of GDP. Section 3.3's main risk now states that P3 raises the marginal tax on new equipment from near zero, that part of the tax on the normal return falls on wages (CBO: about a quarter), and that the OECD ranks corporate taxes as the most harmful to growth. It also notes that the half allowance halves the tax on the normal return, which is the harmful part.",
+      "evidence": [
+        {
+          "claim": "Firm-level micro data give a preferred user-cost elasticity of capital of about -0.25.",
+          "url": "https://econpapers.repec.org/RePEc:eee:pubeco:v:74:y:1999:i:1:p:53-80"
+        },
+        {
+          "claim": "100% first-year bonus depreciation is now permanent, so today's marginal tax on new equipment is near zero.",
+          "url": "https://www.irs.gov/node/154111"
+        },
+        {
+          "claim": "CBO allocates 75% of the corporate income tax to capital and 25% to labor.",
+          "url": "https://www.cbo.gov/publication/43373"
+        },
+        {
+          "claim": "OECD WP 620 ranks corporate income taxes as the most harmful to growth.",
+          "url": "https://www.oecd.org/economics/taxation-and-economic-growth_241216205486"
+        }
+      ],
+      "proposal_change": "Section 2.4's rent-tax derivation adds the investment response and P6 carve-out (factor 0.84 on the normal-return part); rows, totals and per-adult figures are recomputed; section 3.3's main risk adds the bonus-depreciation baseline, wage incidence and the OECD growth ranking."
+    },
+    {
+      "id": "C3-2",
+      "type": "fix",
+      "title": "Residence test adds management, control and founding ownership",
+      "response": "The critic is right that incorporation alone is an elective residence test, as the US inversion wave under a 35% worldwide system showed. A group is now domestic for P3 if its parent is incorporated in the country, or if its central management and control is there (the UK's case-law test), or if domestic residents held more than half its shares at any time while it was private. The last test catches the scenario the critic raises: a frontier lab or chip startup founded and funded at home behind a foreign parent from day one. Once domestic, a group stays domestic until it pays the exit charge. P2 needs no change. Its levy already reaches every local subsidiary, so a foreign parent shields only foreign operations. A firm that is founded, funded and managed abroad remains outside the tests. The proposal now says worldwide coverage may shrink over time, and section 2.4 already counts nothing for worldwide consolidation beyond the source-based estimate.",
+      "evidence": [
+        {
+          "claim": "Under the UK's case-law rule, a company not incorporated in the UK is resident where its central management and control is exercised, a question of fact.",
+          "url": "https://www.gov.uk/hmrc-internal-manuals/international-manual/intm120060"
+        },
+        {
+          "claim": "Under the pre-2017 US system (35% rate, worldwide taxation), firms inverted to low-tax jurisdictions, and Congress responded with anti-inversion rules and a lower rate.",
+          "url": "https://sgp.fas.org/crs/misc/R43568.pdf"
+        }
+      ],
+      "proposal_change": "Section 3.3's base adds the three-part domestic test and 'stays domestic until the exit charge'; its Why cites the inversion history; its main risk says foreign-founded firms stay outside and worldwide coverage may shrink."
+    },
+    {
+      "id": "C3-3",
+      "type": "fix",
+      "title": "Equity held at 2.2x GDP; rent base converted to GDP",
+      "response": "Both points are right. Share prices reflect after-tax profit, so the fund row no longer assumes equity rises to 3 times GDP. It stays at 2.2, giving a Phase 2 payout of 1.2% of GDP. The 15 points are points of national income, which was 84% of GDP in 2025 ($25.8T against $30.9T). The rent-tax derivation now starts from 12.6 points of GDP. With C3-1's investment cut, the totals become about 2.4-3.6% of GDP in Phase 1 and 3.7-4.9% in Phase 2. That still replaces about a fifth to two-fifths of lost labor income, now measured against 12.6 points of GDP.",
+      "evidence": [
+        {
+          "claim": "US national income was about $25.84 trillion in 2025.",
+          "url": "https://fred.stlouisfed.org/series/A032RC1A027NBEA"
+        },
+        {
+          "claim": "US GDP was about $30.86 trillion in 2025.",
+          "url": "https://fred.stlouisfed.org/series/GDPA"
+        }
+      ],
+      "proposal_change": "Section 2.4: fund row fixed at 1.2% in Phase 2 with the reason stated; rent-tax derivation converts national-income points to GDP points; totals, per-adult figures and the replacement share are recomputed."
+    },
+    {
+      "id": "C3-4",
+      "type": "fix",
+      "title": "Pay the panel-estimated current trend inflow, not a trailing average",
+      "response": "The critic is right that averaging a fast-growing flow builds in a lag of about 2.5 years. The account now pays each year's trend inflow, estimated by an independent expert panel, as Chile's structural budget rule uses expert panels for trend output and the long-run copper price. Inflows above trend go to a reserve, and shortfalls are drawn from it. The reserve is capped at one year's payout, and anything above the cap is paid out at once, so no large idle balance builds up. The reserve and the payout rule now have the same constitutional protection as the sources. A 2009-sized fall (about 55% of one year's inflow) is still covered by the reserve plus the Treasury loan cap. A new risk is stated: the panel may misjudge the trend during an AI surge.",
+      "evidence": [
+        {
+          "claim": "Chile's structural budget rule relies on expert panels, insulated from politics, to estimate trend output and the 10-year copper price, and Chile avoided the over-optimistic forecasts common elsewhere.",
+          "url": "https://www.nber.org/papers/w16945"
+        }
+      ],
+      "proposal_change": "Section 3.1 replaces the five-year trailing average with a panel-estimated trend payout, a capped reserve and a Treasury loan, and adds a forecasting risk; 2.1 (P1), 2.2 step 2, 2.3 Phase 0 and 3.9 (constitutional protection of the payout rule and reserve) are updated."
+    },
+    {
+      "id": "C3-5",
+      "type": "fix",
+      "title": "Inflation band measured at constant tax rates; VAT incidence stated",
+      "response": "The critic is right on both points. The board's 1-3% band now uses core inflation measured at constant tax rates, as Eurostat's HICP-CT does, so a phased-in VAT does not switch off the top-up for reasons unrelated to demand. Section 3.9's pause rule now applies only when inflation rises above the band, not when it leaves it in either direction. On incidence, section 3.7 now states that the payroll-to-consumption swap shifts part of the tax from wage earners to everyone who spends. A household living mainly on the dividend or on savings gets no payroll cut and loses roughly the new consumption-tax rate in real income. So the dividend partly pays for the swap. That incidence is stated as a limitation, not offset, to avoid adding a new compensation program.",
+      "evidence": [
+        {
+          "claim": "Eurostat's HICP at constant tax rates measures inflation without the impact of changes in taxes on products such as VAT.",
+          "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php/HICP_at_constant_tax_rates"
+        }
+      ],
+      "proposal_change": "Sections 3.1 and 3.9 measure the band at constant tax rates and pause the top-up only above it; section 3.7's main risk adds the VAT incidence on dividend-dependent households and the one-time price-level effect."
+    }
+  ]
+}

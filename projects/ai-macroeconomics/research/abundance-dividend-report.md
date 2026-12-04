@@ -6,6 +6,8 @@ Research report, December 2026.
 
 This report tests one policy idea against the economic literature and evidence, then proposes a refined version.
 
+The final, stress-tested proposal is in [policy-proposal.md](policy-proposal.md). This report keeps the full evidence review behind it.
+
 **The idea.** As AI and robots displace paid work, the state creates money and gives it directly to citizens ("helicopter cash"). The system rewards producers who pass cost savings on as lower prices. It penalizes investors who park wealth in scarce assets, through inflation, price deflation of goods, and taxes on scarce goods. As goods get cheaper, each unit of citizen income buys more.
 
 **Findings.**
