@@ -282,6 +282,11 @@ const ZOOM_TINY = 0.4;
 const ZOOM_OVERVIEW = 0.55;
 /** Below this, tapping empty canvas zooms on in to 100%. */
 const ZOOM_READABLE = 0.7;
+/** Horizontal extent of the cards, so the desktop map can open with every card fully in view. */
+const CONTENT_L = Math.min(...Object.values(NODE_POS).map((p) => p[0])) - CARD_W / 2 - 32;
+const CONTENT_R = Math.max(...Object.values(NODE_POS).map((p) => p[0])) + CARD_W / 2 + 48;
+/** The desktop map never opens smaller than this, so its text stays readable. */
+const ZOOM_DESKTOP_MIN = 0.72;
 /** Zoom levels for the + and − buttons. */
 const LEVELS = [0.55, 0.75, 1, ZOOM_MAX];
 
@@ -328,13 +333,15 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
     const f = Math.max(0.12, w > 0 ? Math.min(1, w / MAP_W, Math.max(h, 200) / MAP_H) : 1);
     setPad(p);
     setFit(f);
-    // First measurement: phones and tablets start on the whole map; desktops start large enough to read,
-    // fitted to the screen height and scrolled so the reservoir, the dividend and households are in view.
+    // First measurement: phones and tablets start on the whole map. Desktops start at the largest zoom that
+    // shows every card in full and fits the screen height, but never below a readable minimum.
     if (!started.current) {
       started.current = true;
       pending.current = 'initial';
       if (window.innerWidth >= 1024) {
-        setFree(Math.min(1, Math.max(f, (window.innerHeight - 130) / MAP_H)));
+        const byHeight = (window.innerHeight - 130) / MAP_H;
+        const byWidth = (el.clientWidth - 2 * p) / (CONTENT_R - CONTENT_L);
+        setFree(Math.min(1, byHeight, Math.max(f, ZOOM_DESKTOP_MIN, byWidth)));
         setMode('free');
       } else setMode('fit');
     }
@@ -357,8 +364,9 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
     pending.current = null;
     if (!el || !c) return;
     if (a === 'initial') {
-      const right = pad + (NODE_POS.HOUSEHOLDS[0] + CARD_W / 2 + 48) * zoom;
-      el.scrollLeft = Math.max(0, right - el.clientWidth);
+      // Centre the cards when they fit; otherwise start at the leftmost card so none is cut in half.
+      const spare = el.clientWidth - (CONTENT_R - CONTENT_L) * zoom;
+      el.scrollLeft = Math.max(0, pad + CONTENT_L * zoom - Math.max(0, spare / 2));
     } else if (a) {
       const r = c.getBoundingClientRect();
       el.scrollLeft += r.left + a.mx * zoom - a.ax;
@@ -514,14 +522,13 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
         </div>
       </div>
 
-      <p className="mt-3 flex flex-wrap justify-end gap-2 text-sm font-medium text-sky-900">
-        {zoom < ZOOM_READABLE && <span className="rounded-full bg-white/90 px-3 py-1 shadow-sm ring-1 ring-sky-100">Tap or click the map to zoom in there</span>}
-        {scrollable && (
-          <span className="rounded-full bg-white/90 px-3 py-1 shadow-sm ring-1 ring-sky-100">
-            Drag or scroll to explore <span aria-hidden>↔</span>
-          </span>
-        )}
-        <span className="rounded-full bg-white/90 px-3 py-1 shadow-sm ring-1 ring-sky-100">Tap a label on an arrow to see what it means</span>
+      <p className="mt-3 text-center text-sm font-medium text-sky-900 sm:text-right">
+        <span className="inline-block rounded-2xl bg-white/90 px-3 py-1 shadow-sm ring-1 ring-sky-100 sm:rounded-full">
+          {[zoom < ZOOM_READABLE && 'Tap to zoom', scrollable && 'drag to move', 'tap a card or arrow label for details']
+            .filter(Boolean)
+            .join(' · ')
+            .replace(/^./, (c) => c.toUpperCase())}
+        </span>
       </p>
     </div>
   );
