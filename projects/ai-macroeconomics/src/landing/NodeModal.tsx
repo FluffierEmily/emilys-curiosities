@@ -1,8 +1,9 @@
-// the policy / actor detail dialog with accordions.
+// The policy and actor detail dialog, with a sticky title and accordions.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { debateFor, funding, type DebatePair, type NodeId } from './content';
-import { flowsFor, groupLabel, mapRole, nodeName, nodeView } from './data';
-import { RichList, SourceLink } from './Rich';
+import { debateFor, type DebatePair, type NodeId } from './content';
+import { FundingTable } from './Charts';
+import { flowsFor, groupLabel, nodeName, nodeView } from './data';
+import { RichList } from './Rich';
 
 function Accordion({ title, count, defaultOpen = false, children, tone = 'sky' }: { title: string; count?: number; defaultOpen?: boolean; children: ReactNode; tone?: 'sky' | 'pink' }) {
   return (
@@ -31,7 +32,7 @@ function StatusChip({ status }: { status: string }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-        resolved ? 'bg-sky-50 text-sky-800 ring-sky-200' : 'bg-amber-50 text-amber-900 ring-amber-200'
+        resolved ? 'bg-sky-50 text-sky-800 ring-sky-200' : 'bg-violet-50 text-violet-900 ring-violet-200'
       }`}
     >
       <span aria-hidden>{resolved ? '✓' : '◐'}</span>
@@ -91,7 +92,7 @@ function Connections({ id }: { id: NodeId }) {
   const { incoming, outgoing } = flowsFor(id);
   if (!incoming.length && !outgoing.length) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 text-xs">
+    <div className="flex flex-wrap gap-1.5 px-1 pb-1 text-xs">
       {incoming.map((f) => (
         <span key={`in-${f.from}-${f.label}`} className="rounded-full bg-white px-2.5 py-1 text-slate-700 ring-1 ring-sky-100">
           <span className="font-semibold text-sky-800">← {nodeName(f.from)}</span>: {f.label}
@@ -102,45 +103,6 @@ function Connections({ id }: { id: NodeId }) {
           <span className="font-semibold text-pink-800">→ {nodeName(f.to)}</span>: {f.label}
         </span>
       ))}
-    </div>
-  );
-}
-
-function FundingTable() {
-  return (
-    <div className="overflow-x-auto">
-      <p className="mb-2 text-xs text-slate-600">{funding.note}</p>
-      <table className="w-full min-w-[20rem] text-left text-sm tabular-nums">
-        <thead>
-          <tr className="text-xs text-slate-600">
-            <th className="py-1.5 pr-3 font-medium">Source</th>
-            <th className="py-1.5 pr-3 font-medium">Around 2030</th>
-            <th className="py-1.5 font-medium">Later</th>
-          </tr>
-        </thead>
-        <tbody>
-          {funding.rows.map((r) => (
-            <tr key={r.source} className="border-t border-sky-100">
-              <td className="py-1.5 pr-3">{r.source}</td>
-              <td className="py-1.5 pr-3">{r.phase1}</td>
-              <td className="py-1.5">{r.phase2}</td>
-            </tr>
-          ))}
-          <tr className="border-t-2 border-sky-200 font-semibold text-slate-900">
-            <td className="py-1.5 pr-3">Total</td>
-            <td className="py-1.5 pr-3">{funding.total.phase1}</td>
-            <td className="py-1.5">{funding.total.phase2}</td>
-          </tr>
-          <tr className="font-semibold text-pink-800">
-            <td className="py-1.5 pr-3">Per adult</td>
-            <td className="py-1.5 pr-3">{funding.perAdult.phase1}</td>
-            <td className="py-1.5">{funding.perAdult.phase2}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div className="mt-2">
-        <SourceLink id={funding.source} />
-      </div>
     </div>
   );
 }
@@ -199,7 +161,8 @@ export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) 
         data-tip-boundary
         className="relative flex max-h-[92svh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-gradient-to-b from-sky-50 via-white to-pink-50 shadow-2xl ring-1 ring-white sm:max-h-[88vh] sm:rounded-[2rem]"
       >
-        <div className="relative shrink-0 overflow-hidden border-b border-sky-100 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
+        {/* The title block stays put while the body below it scrolls. */}
+        <div className="relative z-10 shrink-0 overflow-hidden border-b border-sky-100 bg-sky-50/95 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
           <svg aria-hidden viewBox="0 0 200 60" className="pointer-events-none absolute -top-2 right-10 w-44 opacity-70">
             <path d="M30 45a14 14 0 0 1 4-27 20 20 0 0 1 38-6 16 16 0 0 1 26 13 11 11 0 0 1-2 20Z" fill="#fff" />
             <path d="M120 50a10 10 0 0 1 3-19 14 14 0 0 1 27-4 11 11 0 0 1 18 9 8 8 0 0 1-1 14Z" fill="#fde7f1" />
@@ -207,9 +170,8 @@ export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) 
           <div className="relative flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <p className="mb-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-white">{id.startsWith('P') ? id : mapRole[id]}</span>
+                {p && <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-white">{id}</span>}
                 <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-pink-800">{p ? groupLabel[p.group] : groupLabel.actor}</span>
-                {p && <span className="rounded-full bg-white px-2.5 py-0.5 text-slate-700 ring-1 ring-sky-100">On the map: {mapRole[id]}</span>}
               </p>
               <h2 id={titleId} className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                 {view.name}
@@ -228,11 +190,9 @@ export function NodeModal({ id, onClose }: { id: NodeId; onClose: () => void }) 
               </svg>
             </button>
           </div>
-          <div className="relative mt-3">
-            <Connections id={id} />
-          </div>
         </div>
-        <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-4 pt-5 pb-24 sm:px-6 sm:pb-6">
+        <div className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
+          <Connections id={id} />
           {p ? (
             <>
               <Accordion title="What it does" defaultOpen>

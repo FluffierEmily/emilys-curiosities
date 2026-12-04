@@ -1,5 +1,5 @@
-// sky-and-blush landing page with a right-edge progress track,
-// an overview with problem tiles and a chart carousel, a garden/stream policy map and a stepper walkthrough.
+// The sky-and-blush landing page: a left-edge progress track with section pins,
+// an overview with problem tiles and a chart carousel, the policy map, and a scrolling walkthrough.
 import { useCallback, useState, type ReactNode } from 'react';
 import { debateSummary, headline, observedTrends, problems, sections, sources, type NodeId } from './content';
 import { ChartCarousel } from './Charts';
@@ -12,20 +12,24 @@ import { ScrollTrack } from './ScrollTrack';
 import { Walkthrough } from './Walkthrough';
 
 const CSS = `
-@keyframes vc-dash { to { stroke-dashoffset: -48; } }
-.vc-flow { animation: vc-dash 2.6s linear infinite; }
-@keyframes vc-spin { to { transform: rotate(360deg); } }
-.vc-spin { transform-box: fill-box; transform-origin: center; animation: vc-spin 16s linear infinite; }
-@keyframes vc-drift { 50% { transform: translateX(22px); } }
-.vc-drift { animation: vc-drift 20s ease-in-out infinite; }
-@keyframes vc-float { 50% { transform: translateY(-10px); } }
-.vc-float { animation: vc-float 9s ease-in-out infinite; }
+html { scrollbar-gutter: stable; }
+.lp-reveal { transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.lp-reveal[data-reveal='wait'] { opacity: 0; transform: translateY(24px); }
+@keyframes lp-dash { to { stroke-dashoffset: -48; } }
+.lp-flow { animation: lp-dash 2.6s linear infinite; }
+@keyframes lp-spin { to { transform: rotate(360deg); } }
+.lp-spin { transform-box: fill-box; transform-origin: center; animation: lp-spin 16s linear infinite; }
+@keyframes lp-drift { 50% { transform: translateX(22px); } }
+.lp-drift { animation: lp-drift 20s ease-in-out infinite; }
+@keyframes lp-float { 50% { transform: translateY(-10px); } }
+.lp-float { animation: lp-float 9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .vc-root *, .vc-root *::before, .vc-root *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .lp-root *, .lp-root *::before, .lp-root *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 `;
 
-const wrap = 'mx-auto w-full max-w-[60rem] pl-4 pr-14 sm:pl-6 sm:pr-20 xl:pr-6';
+// Extra left padding keeps content clear of the fixed progress track until the margins are wide enough.
+const wrap = 'mx-auto w-full max-w-[60rem] pr-4 pl-12 sm:pr-6 sm:pl-20 xl:pl-6';
 
 const [headFirst, ...headRest] = headline.split(/(?<=\.)\s+/);
 
@@ -47,15 +51,15 @@ function SectionHeading({ index, id, title, children }: { index: number; id: str
 function Hero() {
   return (
     <div className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
-      {/* sky */}
+      {/* Sky */}
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_80%_15%,#fbcfe8_0%,transparent_70%),radial-gradient(55%_45%_at_10%_30%,#bae6fd_0%,transparent_70%),linear-gradient(180deg,#d6ecfd_0%,#eef6ff_55%,#fdf2f8_100%)]" />
       <svg aria-hidden viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 -z-10 h-full w-full">
-        <g className="vc-drift">
+        <g className="lp-drift">
           <CloudShape x={80} y={110} s={2.2} opacity={0.95} />
           <CloudShape x={860} y={70} s={2.8} />
           <CloudShape x={640} y={300} s={1.4} fill="#fde7f1" />
         </g>
-        <g className="vc-float">
+        <g className="lp-float">
           <CloudShape x={980} y={420} s={1.9} opacity={0.9} />
           <CloudShape x={160} y={480} s={1.5} fill="#fdf2f8" />
         </g>
@@ -163,9 +167,9 @@ function Trends() {
 
 function SourcesList() {
   return (
-    <section aria-labelledby="vc-sources" className={`${wrap} pt-20`}>
+    <section aria-labelledby="lp-sources" className={`${wrap} pt-20`}>
       <div className="rounded-[2rem] bg-white/80 p-6 shadow-sm ring-1 ring-sky-100 sm:p-8">
-        <h2 id="vc-sources" className="text-xl font-bold text-slate-900">
+        <h2 id="lp-sources" className="text-xl font-bold text-slate-900">
           Sources
         </h2>
         <p className="mt-1 mb-4 text-sm text-slate-600">The numbers in the pink bubbles point here.</p>
@@ -191,15 +195,15 @@ export default function Landing() {
   const label = (id: (typeof sections)[number]['id']) => sections.find((s) => s.id === id)!.label;
 
   return (
-    <div className="vc-root relative min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#eef6ff_0%,#fdf4f9_30%,#eef7ff_60%,#fff5fa_100%)] font-sans text-slate-800 [color-scheme:light]">
+    <div className="lp-root relative min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#eef6ff_0%,#fdf4f9_30%,#eef7ff_60%,#fff5fa_100%)] font-sans text-slate-800 [color-scheme:light]">
       <style>{CSS}</style>
       <ScrollTrack />
 
-      <main className="pb-28">
+      <main className="pb-16">
         <section id="overview" tabIndex={-1} aria-label={label('overview')} className="outline-none">
           <Hero />
           <div id="problems" tabIndex={-1} className={`${wrap} scroll-mt-6 pt-16 outline-none`}>
-            <SectionHeading index={1} id="vc-overview" title={label('overview')}>
+            <SectionHeading index={1} id="lp-overview" title={label('overview')}>
               Four knots in an AI economy, the trends we can already see, and the charts behind them.
             </SectionHeading>
             <ProblemTiles />
@@ -212,9 +216,9 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="diagram" tabIndex={-1} aria-labelledby="vc-diagram" className={`${wrap} scroll-mt-4 pt-24 outline-none`}>
-          <SectionHeading index={2} id="vc-diagram" title={label('diagram')}>
-            Nine policies as one landscape. Springs feed the abundance lake, a river carries the dividend to the village, and landmarks keep things fair and steady. Tap any pin to look closer.
+        <section id="diagram" tabIndex={-1} aria-labelledby="lp-diagram" className={`${wrap} scroll-mt-4 pt-24 outline-none`}>
+          <SectionHeading index={2} id="lp-diagram" title={label('diagram')}>
+            Nine policies around one reservoir. Funding streams fill the abundance account, which pays the dividend to households. The other policies keep prices falling and the system steady. Tap any card to look closer.
           </SectionHeading>
           <ul className="mb-6 flex flex-wrap gap-2 text-sm" aria-label="Stress test">
             {[
@@ -231,8 +235,8 @@ export default function Landing() {
           <MapDiagram onOpen={setOpenId} />
         </section>
 
-        <section id="walkthrough" tabIndex={-1} aria-labelledby="vc-walk" className={`${wrap} scroll-mt-4 pt-24 outline-none`}>
-          <SectionHeading index={3} id="vc-walk" title={label('walkthrough')}>
+        <section id="walkthrough" tabIndex={-1} aria-labelledby="lp-walk" className={`${wrap} scroll-mt-4 pt-24 outline-none`}>
+          <SectionHeading index={3} id="lp-walk" title={label('walkthrough')}>
             The same package as a short story, from the problem to what it adds up to.
           </SectionHeading>
           <Walkthrough onOpen={setOpenId} />

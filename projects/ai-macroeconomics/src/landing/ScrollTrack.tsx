@@ -1,4 +1,4 @@
-// the right-edge track that is the reading-progress bar, with section flags.
+// The left-edge track that is the reading-progress bar, with a clickable checkpoint pin per section.
 import { useEffect, useState } from 'react';
 import { sections } from './content';
 import { scrollToSection } from './data';
@@ -56,74 +56,66 @@ export function ScrollTrack() {
   const pct = Math.round(m.progress * 100);
 
   return (
-    <nav aria-label="Reading progress and sections" className="pointer-events-none fixed top-20 right-2 bottom-24 z-[800] w-10 sm:top-24 sm:right-4 sm:bottom-28">
-      {/* the track itself */}
+    <nav aria-label="Reading progress and sections" className="pointer-events-none fixed top-20 bottom-8 left-1 z-[800] w-8 sm:top-24 sm:bottom-10 sm:left-4 sm:w-10">
+      {/* The track itself: the fill grows as you read. */}
       <div
         role="progressbar"
         aria-label="Reading progress"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        className="absolute top-0 right-[14px] bottom-0 w-1 rounded-full bg-white/80 shadow-inner ring-1 ring-sky-200/80 sm:right-[17px] sm:w-1.5"
+        className="absolute top-0 bottom-0 left-1/2 w-1 -translate-x-1/2 rounded-full bg-white/80 shadow-inner ring-1 ring-sky-200/80 sm:w-1.5"
       >
         <div className="absolute inset-x-0 top-0 rounded-full bg-gradient-to-b from-sky-300 via-sky-400 to-pink-400" style={{ height: `${m.progress * 100}%` }} />
-        {/* thumb: a little cloud riding the fill */}
-        <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ top: `${m.progress * 100}%` }}>
-          <svg aria-hidden viewBox="0 0 40 26" className="h-5 w-8 drop-shadow-[0_2px_4px_rgba(30,90,160,0.35)] sm:h-6 sm:w-9">
-            <path d="M8 24a7 7 0 0 1 1.5-13.8A10 10 0 0 1 28 7.5a8 8 0 0 1 5 16.5Z" fill="#fff" stroke="#f9a8d4" strokeWidth="1.5" />
-          </svg>
-        </div>
+        {/* A small glowing bead rides the end of the fill. */}
+        <div
+          aria-hidden
+          className="absolute left-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_3px_rgba(244,114,182,0.45)] sm:h-3 sm:w-3"
+          style={{ top: `${m.progress * 100}%` }}
+        />
       </div>
-      {/* the checkpoint flags */}
+      {/* The checkpoint pins, placed where each section starts. */}
       <ol>
         {sections.map((s, i) => {
           const isActive = m.active === i;
           const done = m.done[i];
           const passed = m.progress >= m.starts[i] - 0.001;
           return (
-            <li key={s.id} className="absolute right-0 -translate-y-1/2" style={{ top: `${m.starts[i] * 100}%` }}>
-              <a
-                href={`#${s.id}`}
+            <li key={s.id} className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ top: `${m.starts[i] * 100}%` }}>
+              <button
+                type="button"
+                aria-label={`${s.label}${done ? ' (read)' : ''}`}
                 aria-current={isActive ? 'location' : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection(s.id);
-                }}
-                className={`pointer-events-auto group flex items-center justify-end gap-2 rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 xl:pl-1`}
+                onClick={() => scrollToSection(s.id)}
+                className="group pointer-events-auto relative grid h-8 w-8 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:h-10 sm:w-10"
               >
                 <span
-                  className={`hidden items-center gap-1.5 rounded-full py-1.5 pr-3 pl-3 text-sm font-semibold whitespace-nowrap shadow-md ring-1 transition xl:inline-flex ${
+                  className={`grid h-6 w-6 place-items-center rounded-full shadow-md ring-2 transition sm:h-9 sm:w-9 ${
                     isActive
-                      ? 'bg-pink-400 text-slate-950 ring-pink-300'
-                      : done
-                        ? 'bg-sky-100 text-sky-900 ring-sky-200'
-                        : 'bg-white/90 text-slate-700 ring-sky-100 group-hover:bg-white'
+                      ? 'scale-110 bg-pink-400 text-white ring-white'
+                      : passed
+                        ? 'bg-sky-500 text-white ring-white group-hover:bg-sky-600'
+                        : 'bg-white text-sky-700 ring-sky-200 group-hover:ring-sky-400'
                   }`}
                 >
-                  {done && <span aria-hidden>✓</span>}
-                  {s.label}
-                  <span className="sr-only">{done ? ' (read)' : isActive ? ' (you are here)' : ''}</span>
-                </span>
-                <span
-                  className={`relative grid h-8 w-8 shrink-0 sm:h-10 sm:w-10 place-items-center rounded-full shadow-md ring-2 transition ${
-                    isActive ? 'scale-110 bg-pink-400 text-white ring-white' : passed ? 'bg-sky-500 text-white ring-white' : 'bg-white text-sky-700 ring-sky-200 group-hover:ring-sky-400'
-                  }`}
-                >
-                  <span className="sr-only xl:hidden">
-                    {s.label}
-                    {done ? ' (read)' : isActive ? ' (you are here)' : ''}
-                  </span>
                   {done && !isActive ? (
-                    <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                    <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m5 12.5 4.5 4.5L19 7.5" />
                     </svg>
                   ) : (
-                    <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d={ICONS[s.id]} />
                     </svg>
                   )}
                 </span>
-              </a>
+                {/* Section name as a small tooltip on hover or keyboard focus. */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-full ml-2 -translate-x-1 -translate-y-1/2 rounded-full bg-slate-800 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white opacity-0 shadow-lg transition group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                >
+                  {s.label}
+                </span>
+              </button>
             </li>
           );
         })}

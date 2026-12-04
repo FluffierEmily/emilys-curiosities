@@ -63,7 +63,7 @@ export const sources = {
   canada: { label: 'Government of Canada (2025), Removing the consumer carbon price', url: 'https://www.canada.ca/en/department-finance/news/2025/03/removing-the-consumer-carbon-price-effective-april-1-2025.html' },
   oecdVat: { label: 'OECD International VAT/GST Guidelines', url: 'https://www.oecd.org/taxation/international-vat-gst-guidelines_9789264271401-en' },
   usFedReg: { label: 'Federal Register (2025), OECD global tax deal', url: 'https://www.federalregister.gov/documents/full_text/html/2025/01/30/2025-02043.html' },
-  proposal: { label: 'This project’s policy proposal, section 2.4 (illustrative)', url: '../research/policy-proposal.md' },
+  proposal: { label: 'This project’s policy proposal, section 2.4 (illustrative)', url: 'https://github.com/FluffierEmily/emilys-curiosities/blob/main/projects/ai-macroeconomics/research/policy-proposal.md' },
 } satisfies Record<string, Source>;
 
 export type SourceId = keyof typeof sources;

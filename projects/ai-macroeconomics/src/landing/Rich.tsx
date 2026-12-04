@@ -1,4 +1,4 @@
-// rich text with glossary tooltips and citation markers.
+// Rich text with glossary tooltips and citation markers.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { glossary, parseRich, sources, type Rich, type SourceId } from './content';
 import { sourceNumber } from './data';

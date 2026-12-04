@@ -1,6 +1,6 @@
-// pastel charts drawn from content.charts, plus the overview carousel.
+// Pastel charts drawn from content.charts, the funding table, and the overview carousel.
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { charts, type BarDatum, type SourceId } from './content';
+import { charts, funding, type BarDatum, type SourceId } from './content';
 import { SourceLink } from './Rich';
 
 export type ChartKey = keyof typeof charts;
@@ -213,6 +213,46 @@ export function ChartCard({ k, compact = false }: { k: ChartKey; compact?: boole
   );
 }
 
+/** The illustrative funding sources for the account, by phase. */
+export function FundingTable() {
+  return (
+    <div className="overflow-x-auto">
+      <p className="mb-2 text-xs text-slate-600">{funding.note}</p>
+      <table className="w-full min-w-[16rem] text-left text-[0.8rem] tabular-nums sm:text-sm">
+        <thead>
+          <tr className="text-xs text-slate-600">
+            <th className="py-1.5 pr-3 font-medium">Source</th>
+            <th className="py-1.5 pr-3 font-medium whitespace-nowrap">Around 2030</th>
+            <th className="py-1.5 font-medium">Later</th>
+          </tr>
+        </thead>
+        <tbody>
+          {funding.rows.map((r) => (
+            <tr key={r.source} className="border-t border-sky-100">
+              <td className="py-1.5 pr-3">{r.source}</td>
+              <td className="py-1.5 pr-3 whitespace-nowrap">{r.phase1}</td>
+              <td className="py-1.5 whitespace-nowrap">{r.phase2}</td>
+            </tr>
+          ))}
+          <tr className="border-t-2 border-sky-200 font-semibold text-slate-900">
+            <td className="py-1.5 pr-3">Total</td>
+            <td className="py-1.5 pr-3 whitespace-nowrap">{funding.total.phase1}</td>
+            <td className="py-1.5 whitespace-nowrap">{funding.total.phase2}</td>
+          </tr>
+          <tr className="font-semibold text-pink-800">
+            <td className="py-1.5 pr-3">Per adult</td>
+            <td className="py-1.5 pr-3 whitespace-nowrap">{funding.perAdult.phase1}</td>
+            <td className="py-1.5 whitespace-nowrap">{funding.perAdult.phase2}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div className="mt-2">
+        <SourceLink id={funding.source} />
+      </div>
+    </div>
+  );
+}
+
 const CAROUSEL: ChartKey[] = ['laborShare', 'moneyCapacity', 'inflationIncidence', 'relativePrices', 'genericCompetition'];
 
 export function ChartCarousel() {
@@ -258,7 +298,7 @@ export function ChartCarousel() {
       <div
         ref={track}
         onScroll={onScroll}
-        className="relative -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pt-1 pb-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden"
+        className="relative -mr-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pt-1 pr-4 pb-4 [scrollbar-width:none] sm:-mr-6 sm:pr-6 [&::-webkit-scrollbar]:hidden"
       >
         {CAROUSEL.map((k, i) => (
           <div

@@ -1,4 +1,4 @@
-// derived lookups over the shared content. No new facts live here.
+// Derived lookups over the shared content. No new facts live here.
 import {
   actors,
   charts,
@@ -82,22 +82,6 @@ export const groupLabel: Record<Group, string> = {
   transition: 'Transition',
   guardrails: 'Guardrails',
   actor: 'Part of the economy',
-};
-
-/** The landscape role each node plays on the map (UI wording only). */
-export const mapRole: Record<NodeId, string> = {
-  P1: 'Fountain',
-  P2: 'Spring',
-  P3: 'Spring',
-  P4: 'Lighthouse',
-  P5: 'Spring',
-  P6: 'Windmill',
-  P7: 'Spring',
-  P8: 'Bridge',
-  P9: 'Wall',
-  ACCOUNT: 'Lake',
-  HOUSEHOLDS: 'Village',
-  FIRMS: 'Market town',
 };
 
 export const prefersReducedMotion = () =>

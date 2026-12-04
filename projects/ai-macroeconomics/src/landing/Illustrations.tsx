@@ -1,4 +1,4 @@
-// soft pastel illustrations for the walkthrough, keyed by content's `visual`.
+// Soft pastel illustrations for the walkthrough, keyed by content's `visual`.
 import { useId, type ReactNode } from 'react';
 import type { Visual } from './content';
 
@@ -38,7 +38,7 @@ function Scene({ children, ground = '#fce7f3' }: { children: ReactNode; ground?:
 function Person({ x, y, fill = '#f9a8d4', s = 1 }: { x: number; y: number; fill?: string; s?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <circle cx="0" cy="-30" r="8" fill="#fde2cf" {...line} strokeWidth={2} />
+      <circle cx="0" cy="-30" r="8" fill="#f3e8ff" {...line} strokeWidth={2} />
       <path d="M-11 0v-10a11 11 0 0 1 22 0V0Z" fill={fill} {...line} strokeWidth={2} />
     </g>
   );
@@ -47,7 +47,7 @@ function Person({ x, y, fill = '#f9a8d4', s = 1 }: { x: number; y: number; fill?
 function Coin({ x, y, r = 9 }: { x: number; y: number; r?: number }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={r} fill="#fde68a" {...line} strokeWidth={2} />
+      <circle cx={x} cy={y} r={r} fill="#c4b5fd" {...line} strokeWidth={2} />
       <path d={`M${x} ${y - r * 0.45}v${r * 0.9}`} {...line} strokeWidth={1.8} />
     </g>
   );
@@ -123,11 +123,11 @@ const scenes: Record<Visual, () => ReactNode> = {
   land: () => (
     <Scene ground="#dcfce7">
       {/* house on a plot */}
-      <rect x="34" y="150" width="110" height="14" rx="4" fill="#fde68a" opacity="0.7" />
+      <rect x="34" y="150" width="110" height="14" rx="4" fill="#ddd6fe" opacity="0.8" />
       <path d="M56 150v-34l30-24 30 24v34Z" fill="#fbcfe8" {...line} />
       <rect x="78" y="128" width="16" height="22" rx="3" fill="#fff" {...line} strokeWidth={2} />
       {/* crane building new homes */}
-      <path d="M190 160V64h72M206 64v22" {...line} />
+      <path d="M190 160V64h72M206 64v22" {...line} fill="none" />
       <path d="M190 80l16-16" {...line} strokeWidth={2} />
       <rect x="196" y="86" width="20" height="16" rx="3" fill="#bae6fd" {...line} strokeWidth={2} />
       <path d="M220 160v-28h34v28" fill="#e0f2fe" {...line} />
@@ -157,7 +157,7 @@ const scenes: Record<Visual, () => ReactNode> = {
           </text>
         </g>
       ))}
-      <Person x={260} y={46} s={0.6} fill="#ddd6fe" />
+      <Person x={283} y={72} s={0.6} fill="#ddd6fe" />
     </Scene>
   ),
   bridge: () => (
