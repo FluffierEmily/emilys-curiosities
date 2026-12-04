@@ -14,7 +14,7 @@ This report tests one policy idea against the economic literature and evidence, 
 2. **Inflation is the wrong tool to tax hoarders.** The evidence shows inflation falls hardest on cash holders, bondholders, retirees and low-income households. Owners of land, housing and equities are largely hedged, and leveraged homeowners gain. To reach concentrated wealth, tax it directly, and tax land and economic rent most of all.
 3. **Cheaper production does not automatically mean lower prices.** Markups in the US rose from about 21% to 61% above marginal cost between 1980 and 2016. In consumer goods, recent markup growth came from falling costs that were not passed on as lower prices. Cost savings reach consumers only where markets are competitive. Competition policy and taxes on economic rent are the proven levers. A direct "price-cut bonus" for investors is hard to measure and easy to game.
 4. **The goals conflict unless you separate relative prices from the price level.** "Inflate to erode hoarding" and "deflate goods prices" cannot both describe the overall price level. They fit together as follows: the AI-exposed goods fall in price, nominal citizen income rises on a rule-based path, and taxes on scarce assets do the anti-hoarding work.
-5. **Money creation alone cannot fund a large dividend.** At stable prices, the non-inflationary amount of new money is roughly the growth in money demand, which is a few percent of GDP a year at most. A full income replacement needs a second funding stream. The best candidates are taxes on land and economic rent and a citizen-owned share of capital. These taxes also act as the inflation brake: they remove money from circulation, which makes room for the dividend.
+5. **Money creation alone cannot fund a large dividend.** At stable prices, the non-inflationary amount of new money is roughly the growth in money demand, which is well under 1% of GDP a year for money that pays no interest, and about 2% of GDP (up to about 7% in a 10%-growth boom) even on the broadest measure. A full income replacement needs a second funding stream. The best candidates are taxes on land and economic rent and a citizen-owned share of capital. These taxes also act as the inflation brake: they remove money from circulation, which makes room for the dividend.
 
 **The refined design**, set out in [section 6](#6-a-refined-design-the-abundance-dividend), has five layers:
 
@@ -31,7 +31,7 @@ This report tests one policy idea against the economic literature and evidence, 
 ### 1.1 What theory predicts
 
 - **Task-based model.** Automation takes over tasks that people did. New tasks, where people have an advantage, bring labor back. Wages depend on which force wins (Acemoglu & Restrepo, 2019, [JEP](https://dspace.mit.edu/handle/1721.1/128829)).
-- **"So-so automation" is the worst case for workers.** Technologies that are good enough to replace workers but not much more productive displace labor without raising demand elsewhere ([NBER w24321](https://nber.org/system/files/working_papers/w24321/w24321.pdf)).
+- **"So-so automation" is the worst case for workers** (Acemoglu & Restrepo, 2018). Technologies that are good enough to replace workers but not much more productive displace labor without raising demand elsewhere ([NBER w24321](https://nber.org/system/files/working_papers/w24321/w24321.pdf)).
 - **Wages can collapse under full automation.** Korinek & Suh (2024) model a race between automation and capital accumulation. If machines can eventually do every task, wages fall toward the cost of the machine that replaces the worker. Scarce, non-reproducible factors such as land make the fall worse ([NBER w32255](https://www.nber.org/papers/w32255)).
 - **Gains can be shared, but only with redistribution.** Korinek & Stiglitz show when AI can make everyone better off. That outcome requires deliberate transfers ([NBER w24174](https://www.nber.org/papers/w24174)).
 - **The labor share has already been falling.** The global labor share of income has declined since the early 1980s. About half of the decline comes from cheaper investment goods, which led firms to replace labor with capital (Karabarbounis & Neiman, 2014, [NBER w19136](https://www.nber.org/papers/w19136)).
@@ -82,7 +82,7 @@ Sections 3 to 5 review the evidence on each claim. Section 6 combines the parts 
 
 - **US COVID payments.** Estimates of the fiscal contribution to 2021–22 US inflation range widely:
   - The San Francisco Fed estimates about 3 percentage points by the end of 2021 ([FRBSF](https://www.frbsf.org/research-and-insights/publications/economic-letter/2022/03/why-is-us-inflation-higher-than-in-other-countries/)).
-  - Di Giovanni et al. attribute about 60% of the inflation to the three fiscal packages ([NBER w31887](https://www.nber.org/papers/w31887)).
+  - Di Giovanni et al. find that the interaction of sectoral supply shocks with aggregate demand, which stimulus raised, is the key to matching the inflation ([NBER w31887](https://www.nber.org/papers/w31887)).
   - Bernanke & Blanchard find that most came from goods-market shocks and shortages. Fiscal support worked mainly by raising demand for goods that were already scarce ([Brookings](https://www.brookings.edu/articles/what-caused-the-u-s-pandemic-era-inflation/)).
 
   The common ground: large transfers into an economy with supply bottlenecks raise prices.
@@ -102,11 +102,11 @@ This is the most important correction to the original idea.
 
 - **Inflation hits holders of nominal assets.** Even moderate inflation moves wealth from holders of bonds, deposits and cash to borrowers. Older, wealthy bondholders lose most. Young, middle-class households with fixed-rate mortgages gain (Doepke & Schneider, 2006, [JPE](https://faculty.wcas.northwestern.edu/mdo738/research/Doepke_Schneider_JPE_06.pdf)).
 - **Inflation is regressive through spending patterns.** Poorer households hold more cash relative to what they spend, so inflation works like a consumption tax on them (Erosa & Ventura, 2002, [JME](https://ideas.repec.org/a/eee/moneco/v49y2002i4p761-795.html)).
-- **Euro area, 2021–22.** The median household lost about 4% of disposable income, more than in a typical recession. Retirees lost most, and some elderly households lost up to 20%. About half of 25-to-44-year-olds gained, because inflation eroded their debts (Pallotti et al., [NBER w31896](https://www.nber.org/papers/w31896)).
+- **Euro area, 2021–23.** Average losses equalled about 3% of three years' income in France and Spain, 7% in Germany and 9% in Italy. Retirees lost most, up to 14%. About half of 25-to-44-year-olds gained, because inflation eroded their debts (Pallotti et al., [NBER w31896](https://www.nber.org/papers/w31896)).
 - **UK, October 2022.** The lowest-income households faced 11.5% inflation against 8.6% for the highest ([Which?](https://www.which.co.uk/policy-and-insight/article/inflation-and-household-spending-january-2023-aWJnw1A00cEm)).
-- **US.** Inflation raised the real income of the middle wealth group, mainly by eroding mortgage debt. The bottom two-fifths lost almost half their real income (Wolff, [NBER w31775](https://www.nber.org/papers/w31775)).
+- **US, 1983–2019.** Inflation raised the real income of the middle wealth group, mainly by eroding mortgage debt. The bottom two-fifths lost almost half their real income (Wolff, [NBER w31775](https://www.nber.org/papers/w31775)).
 - **Monetary expansion raises asset prices.** Del Canto et al. find that monetary expansions are progressive on net, but in both oil shocks and monetary expansions the main channel is asset prices ([NBER w31124](https://www.nber.org/papers/w31124)). New money tends to raise the price of the very assets the policy wants to stop people hoarding.
-- **Equities hedge inflation over the long run.** Stocks lose real value when inflation spikes but recover it over long horizons, because they are claims on real profits ([Fama & Schwert, 1977](https://deepblue.lib.umich.edu/bitstream/2027.42/26693/1/0000240.pdf)).
+- **Equities are a partial hedge at best.** Stock returns fall when inflation rises ([Fama & Schwert, 1977](https://deepblue.lib.umich.edu/bitstream/2027.42/26693/1/0000240.pdf)). Over long horizons, shares are claims on real profits, so their owners are far less exposed than holders of cash and bonds. Land and housing hold value even better (Knoll et al., [section 5.1](#51-why-scarcity-matters-more-as-ai-makes-goods-cheap)).
 
 **Conclusion.** Inflation taxes savers in cash and bonds, and poor households. It does not tax holders of land, housing and shares. To penalize hoarding of scarce assets, tax those assets directly ([section 5](#5-claim-d-taxing-scarce-goods-and-assets)). The useful part of "distributive inflation" survives in a narrower form: new money paid to citizens takes the purchasing-power gain from productivity that would otherwise go to existing money holders as falling prices ([section 6.2](#62-why-the-pieces-fit)).
 
@@ -116,7 +116,7 @@ This is the most important correction to the original idea.
 
 ### 4.1 Productivity-driven deflation is usually good
 
-- **Gold-standard era.** Deflation in the late 1800s in the US, UK and Germany was mostly "good", meaning driven by productivity. "Bad" deflations came from collapses in demand: 1920–21, the 1930s, and Japan in the 1990s (Bordo, Landon Lane & Redish, [NBER w10329](https://www.nber.org/papers/w10329)).
+- **Gold-standard era.** Deflation in the late 1800s in the US, UK and Germany was mostly "good", meaning driven by productivity (Bordo, Landon Lane & Redish, [NBER w10329](https://www.nber.org/papers/w10329)). The well-known "bad" deflations came later, from collapses in demand: 1920–21, the 1930s, and Japan in the 1990s.
 - **Across 17 countries and more than 100 years**, 65 of 73 deflation episodes had no depression (Atkeson & Kehoe, 2004, [Minneapolis Fed](https://minneapolisfed.org/research/staff-reports/deflation-and-depression-is-there-an-empirical-link)).
 - **Selgin's productivity norm.** Let output prices fall as unit costs fall, and keep nominal incomes stable. People on fixed incomes then share in productivity gains through lower prices ([Less Than Zero](https://www.cato.org/books/less-zero.md), [Mercatus](https://www.mercatus.org/bridge/podcasts/05232016/george-selgin-productivity-norm-deflation-and-monetary-history)). This is the closest academic relative of the idea's "depreciating goods give dependents more purchasing power".
 - **Bad deflation comes from falling incomes.** Fisher's debt-deflation (1933) and Keynes (General Theory, ch. 19) show the danger: when nominal incomes fall, debts grow heavier in real terms, distress selling pushes prices down further, and the slump feeds itself ([Fisher](https://fraser.stlouisfed.org/files/docs/meltzer/fisdeb33.pdf), [Keynes](https://www.marxists.org/reference/subject/economics/keynes/general-theory/ch19.htm)).
@@ -211,7 +211,7 @@ The design follows one principle: give each goal its own instrument (in economic
 - Every citizen receives an equal payment, financed by new money.
 - An independent board, similar to a central bank's monetary policy committee, sets the size each quarter. The target is **nominal income per citizen** growing on a pre-announced path (for example, 3–4% a year). This adapts nominal GDP targeting ([Beckworth](https://mercatus.org/media/64431/download); [Woodford in Reichlin et al.](https://cepr.org/voxeu/columns/helicopter-money-policy-option)).
 - When AI cuts wages, the board raises the dividend to keep the income path. When bottlenecks push inflation above a ceiling, the board slows it.
-- The money is never redeemed. It is not debt and pays no interest, which answers the Borio et al. objection that money paid interest is just debt under another name ([VoxEU](https://cepr.org/voxeu/columns/helicopter-money-illusion-free-lunch)). The central bank can still pay interest on reserves to control rates, provided Layer 3 drains enough money.
+- The money is never redeemed and pays no interest. This accepts the constraint Borio et al. point out: if the central bank must pay interest on the reserves the dividend creates, the dividend becomes debt finance under another name ([VoxEU](https://cepr.org/voxeu/columns/helicopter-money-illusion-free-lunch)). So the purely money-financed part is limited to growth in demand for non-interest-bearing money ([section 6.3](#63-how-big-can-the-money-financed-part-be)). Anything above that is funded by Layers 3 and 4.
 - **Legal guardrails** against the hyperinflation pattern: the board cannot fund the government's other spending or state companies, only the per-person dividend; and it must publish a rule and its forecasts.
 
 **Layer 2: Pass-through enforcement (rewarding deflation, penalizing profiteering)**
@@ -240,7 +240,7 @@ The design follows one principle: give each goal its own instrument (in economic
 
 **Layer 5: Tax neutrality and transition**
 
-- **Tax labor and capital equally.** US taxes on labor are much higher than on capital, which pushes firms toward more automation than is socially optimal. Removing that bias could raise employment by about 4% (Acemoglu, Manera & Restrepo, [NBER w27052](https://www.nber.org/papers/w27052)). This is better targeted than a robot tax, which is hard to define and slows useful adoption. After South Korea cut its automation tax credit, its industries installed about 28% fewer robots than Japanese counterparts ([ITIF](https://itif.org/publications/2026/02/09/industries-impacted-by-quasi-robot-tax-south-korea-reduced-industrial-robot-installations/)).
+- **Tax labor and capital equally.** US taxes on labor are much higher than on capital, which pushes firms toward more automation than is socially optimal. Moving to optimal taxes could raise employment by about 4%, and more modest reforms by 1–2% (Acemoglu, Manera & Restrepo, [NBER w27052](https://www.nber.org/papers/w27052)). The same authors find that where full reform is not feasible, an extra automation tax also improves efficiency. A robot tax is hard to define and slows useful adoption, so fixing the tax bias comes first. After South Korea cut its automation tax credit, its industries installed about 28% fewer robots than Japanese counterparts ([ITIF](https://itif.org/publications/2026/02/09/industries-impacted-by-quasi-robot-tax-south-korea-reduced-industrial-robot-installations/)).
 - **Transition support:** an optional job guarantee, which improved wellbeing in the Austrian Marienthal pilot ([IZA DP 16088](https://docs.iza.org/dp16088.pdf)), and training for displaced workers.
 
 ### 6.2 Why the pieces fit
@@ -261,12 +261,12 @@ This is the narrow, valid version of "distributive inflation". The new money doe
 
 The following is an illustration, not a forecast:
 
-- The non-inflationary amount of new money per year is roughly the growth in real money demand.
-- **Example inputs:** broad money held equals about 70% of GDP, and real output grows 3% a year. Then new money of about 2% of GDP a year is non-inflationary.
-- **AI boom:** if growth jumps to 10% a year, the same inputs give about 7% of GDP.
+- The non-inflationary amount of new money per year is roughly the growth in real money demand. Assume money demand grows in line with real output.
+- **Strict measure.** Money that pays no interest (mainly currency) is about 8% of GDP in the US. At 3% real growth, that allows new money of about 0.25% of GDP a year. At 10% growth in an AI boom, about 0.8%.
+- **Upper bound.** If all broad money, about 70% of GDP, paid no interest, the same growth rates would allow about 2% and 7% of GDP. Most broad money is interest-bearing deposits, so this overstates the room.
 - **For scale:** a dividend of $12,000 a year to each of about 260 million US adults costs about $3.1 trillion, roughly 10% of a $30 trillion GDP.
 
-**Implication.** Money creation alone covers only part of a full income replacement unless growth is extraordinary. The rest must come from Layers 3 and 4. Each dollar of rent tax collected makes room for another dollar of dividend without raising inflation. Money creation sets the timing and scales the dividend up fast in a shock. Rent taxes and the wealth fund carry the long-run cost.
+**Implication.** Money creation alone covers only a small part of a full income replacement, even in a boom. The rest must come from Layers 3 and 4. Each dollar of rent tax collected makes room for another dollar of dividend without raising inflation. Money creation sets the timing and scales the dividend up fast in a shock. Rent taxes and the wealth fund carry the long-run cost.
 
 ---
 
