@@ -1,0 +1,55 @@
+{
+  "round": 4,
+  "verdicts": [
+    {
+      "id": "C3-1",
+      "status": "resolved",
+      "reason": "The P3 row now includes an investment response and the P6 carve-out, and section 3.3's main risk honestly states the bonus-depreciation baseline, the share of the tax that falls on wages, and the OECD growth ranking. The arithmetic checks out (12.6 x 25% x 0.84 = 2.6; with half rent, 4.5; after the 30% cut, 1.9-3.1). One input is mis-stated, the size of the marginal tax on new capital, and is raised as C4-1. It barely moves the revenue."
+    },
+    {
+      "id": "C3-2",
+      "status": "accepted-limitation",
+      "reason": "The three-part residence test (incorporation, central management and control, or majority domestic ownership while private), with 'stays domestic until the exit charge', closes the cheap route of a foreign parent from day one. Section 3.3 now says plainly that firms founded, funded and managed abroad stay outside and that worldwide coverage may shrink, and section 2.4 counts nothing for worldwide coverage."
+    },
+    {
+      "id": "C3-3",
+      "status": "resolved",
+      "reason": "Equity is held at 2.2 times GDP with the reason stated. The 15 points of national income are converted to 12.6 points of GDP using sourced 2025 figures. Totals (2.4-3.6% and 3.7-4.9%), per-adult figures and the one-fifth to two-fifths replacement share all recompute correctly."
+    },
+    {
+      "id": "C3-4",
+      "status": "resolved",
+      "reason": "Paying the panel's estimate of the current trend removes the ramp-up lag. Capping the reserve at one year's payout removes the large idle balance, and the forecasting risk is stated. A reserve of up to one year plus a Treasury loan of up to one year covers a multi-year slump like 2009-2011."
+    },
+    {
+      "id": "C3-5",
+      "status": "resolved",
+      "reason": "Measuring the band at constant tax rates (HICP-CT) and pausing only above it fixes the mechanical conflict. Section 3.7 now states the burden on dividend-dependent households."
+    }
+  ],
+  "objections": [
+    {
+      "id": "C4-1",
+      "targets": ["P3", "P7"],
+      "severity": "minor",
+      "title": "The marginal tax on new capital is 33%, not 25%",
+      "argument": "With a 50% rate and an allowance of half the normal return (2.5%), a marginal investment must earn a pre-tax return ρ such that ρ - 0.5(ρ - 0.025) = 0.05, which gives ρ = 7.5%. The marginal effective tax rate is therefore (7.5 - 5)/7.5, about 33%, not 25%. The 25% figure is the average tax on a return that stays at 5%. So the cost of using capital rises about 10% (from 25% to 27.5%), not 7%, and the investment factor is about 0.81 rather than 0.84. That moves the P3 row only from 1.9-3.1% to about 1.8-3.1%. The bigger effect is on section 3.7's claim that 'labor and new capital both bear roughly 21-28%, close to each other': at the margin, new capital bears about 33% against labor's roughly 21%. That gap is defensible, since Acemoglu, Manera & Restrepo's optimum also taxes capital about 13 points above labor. But the document should state the correct number and make that argument, not claim parity. The figure appears in sections 2.4, 3.3 (design and main risk) and 3.7.",
+      "evidence": [
+        {
+          "claim": "AMR's optimal mix taxes capital at about 22% and labor at about 9%, so a capital rate above labor's is consistent with their result.",
+          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C4-2",
+      "targets": ["SYSTEM"],
+      "severity": "minor",
+      "title": "Debate residue makes the final proposal hard to read",
+      "argument": "The document says it 'gives the final proposal only', but sections 2.4, 3.1, 3.3 and 3.7 now carry derivations and rebuttal evidence from this debate. The rent-tax row alone runs to six nested bullets of elasticities and conversions. Section 3.3 has four long main risks plus a residence test written in statutory detail. Section 3.1 explains Chile's panels, HICP-CT and Fed remittances. A reader looking for what the package does and what it costs now has to dig for it. Keep in the proposal: the funding table, a three-line summary of how each row is built, and one sentence per main risk. Move the step-by-step derivations and the supporting rebuttal citations to the report or the debate log, and link to them.",
+      "evidence": [],
+      "reopens": null
+    }
+  ]
+}

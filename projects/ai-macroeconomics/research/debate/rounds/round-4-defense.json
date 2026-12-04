@@ -1,0 +1,30 @@
+{
+  "round": 4,
+  "responses": [
+    {
+      "id": "C4-1",
+      "type": "fix",
+      "title": "Marginal tax corrected to 33%; argue the gap, not parity",
+      "response": "The critic's algebra is right. With a 50% rate and an allowance of 2.5%, a marginal investment must earn a pre-tax return ρ where ρ - 0.5(ρ - 0.025) = 0.05, so ρ = 7.5% and the marginal effective tax is about 33%. The 25% figure is the average tax on today's 5% return, and the funding table still uses it as the revenue rate, now labelled that way. With 20% depreciation, the cost of using capital rises about 10% ((7.5+20)/(5+20)), not 7%. At user-cost elasticities of 0.25 to 1, capital falls 2.5-10%, so the investment factor is 0.90. Combined with the P6 carve-out (0.9), the normal-return factor becomes 0.81. The P3 row moves from 1.9-3.1% to 1.8-3.1% of GDP: 12.6 x 25% x 0.81 x 0.7 = 1.8, and (6.3 x 50% + 6.3 x 25% x 0.81) x 0.7 = 3.1. Totals become 2.3-3.6% of GDP in Phase 1 and 3.6-4.9% in Phase 2, or about $2,900-4,500 and $4,500-6,100 per adult. Section 3.7 drops the parity claim. P7's goal is now 'no tax bias toward automation: the marginal tax on new capital is at least labor's'. The text argues that the end state, about 33% on new capital against about 21% on labor, has the same direction and a similar gap as Acemoglu, Manera and Restrepo's optimum (about 22% and 9%).",
+      "evidence": [
+        {
+          "claim": "AMR's optimal mix taxes capital at about 22% and labor at about 9%, a gap of about 13 points in favor of labor.",
+          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
+        },
+        {
+          "claim": "Preferred user-cost elasticity of capital of about -0.25, the low end of the investment-response range.",
+          "url": "https://econpapers.repec.org/RePEc:eee:pubeco:v:74:y:1999:i:1:p:53-80"
+        }
+      ],
+      "proposal_change": "Section 2.4: factor 0.81, P3 row 1.8-3.1%, totals and per-adult figures recomputed, and 25% labelled as the average revenue rate. Section 3.3: the design table states a marginal tax of about 33%, and the main risk says the marginal tax rises from near zero to about 33%. Section 3.7 and the P7 row in 2.1: the goal is restated as no bias toward automation, with the 33%-vs-21% gap justified by the AMR optimum."
+    },
+    {
+      "id": "C4-2",
+      "type": "fix",
+      "title": "Proposal rewritten for a 20-minute read; derivations moved out",
+      "response": "Agreed. The proposal is restructured so it states what the package does, what it costs and why, without the trail of argument. Section 2.4 now has the funding table, a compact key-inputs table with one source per input, a one-line formula for the P3 row, three 'what this shows' bullets, and a link to the debate log for the step-by-step derivations. P1's and P3's designs are now parameter tables, not nested bullets. Each policy's main risks are cut to one or two sentences each. Defensive asides are removed, including the explanation of Fed remittances, the 'does not depend on P4 failing' framing and the long VAT caveat. Every design decision from the debate is kept: the abundance account, trend panel, capped reserve and Treasury loan, the constant-tax inflation band, the permanent half allowance with the P6 carve-out, worldwide consolidation with the three-part residence test and exit charge, the fixed domestic share levy with shareholder protections, the land-gain tax, the VAT incidence, the 30% shifting cut and the investment response. Chart links, P1-P9 ids, sections 1-4 and the debate-log link are unchanged. The body falls from about 6,200 to about 4,800 words, excluding URLs and image alt text.",
+      "evidence": [],
+      "proposal_change": "Whole document edited for readability: 2.1 cells shortened; 2.2 steps shortened; 2.3 actions split into short sentences; 2.4 derivations replaced by a key-inputs table and link; 3.1 and 3.3 designs turned into parameter tables; Why and Main-risk lists condensed in 3.1, 3.2, 3.3, 3.7 and 3.9."
+    }
+  ]
+}

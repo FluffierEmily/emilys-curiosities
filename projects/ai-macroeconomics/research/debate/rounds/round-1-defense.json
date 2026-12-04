@@ -1,0 +1,144 @@
+{
+  "round": 1,
+  "responses": [
+    {
+      "id": "C1-1",
+      "type": "fix",
+      "title": "P3 captures and measures rent; P4 owns pricing",
+      "response": "The critic is right. A tax on pure rent does not change a monopolist's profit-maximizing price, so P3 cannot make savings show up as lower prices. P3 is now presented as a tool that captures rent for citizens. It also gains an information role: each firm's return reports its profit above the capital allowance, and persistent large excess returns across a market trigger a market study by the competition authority. Competition agencies already use profit against the cost of capital as evidence of weak competition. P4 is named as the main tool for Goal 2, and diagram step 1 now rests on P4.",
+      "evidence": [
+        {
+          "claim": "UK market-investigation guidelines compare profits with the cost of capital; firms in a competitive market would generally earn no more than a normal rate of profit.",
+          "url": "https://assets.publishing.service.gov.uk/media/5a7c1b7340f0b645ba3c6bcc/cc3_revised.pdf"
+        },
+        {
+          "claim": "US pure profits rose by about 13.5 points of corporate value added since the early 1980s, a large rent base to measure and tax.",
+          "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:75:y:2020:i:5:p:2421-2463"
+        }
+      ],
+      "proposal_change": "Section 3.3 drops the claim that P3 lowers prices and adds excess-profit reports that trigger P4 market studies; 3.4 adds those market studies; 2.1 and 2.2 (diagram and step 1) now name P4 as the pricing tool."
+    },
+    {
+      "id": "C1-2",
+      "type": "fix",
+      "title": "Dividend now funded from capital's share, not aggregate income",
+      "response": "The critic is right that an aggregate nominal-income rule would shrink the dividend in the extreme scenario, when total income grows and labor income stays flat. The dividend's main source is now an abundance account. By law it receives rent-tax revenue above today's corporate-tax yield, the fund's payout, and new scarcity revenue. These bases are capital and scarcity income, which rise one-for-one as labor's share falls, so the dividend scales up with no board decision or new vote. The board keeps only a small money-financed stabilizer. The account does not restore the full 15-point share loss: illustrative arithmetic gives a third to a half, and the proposal now says so.",
+      "evidence": [
+        {
+          "claim": "In the extreme scenario, labor's share falls from about 60% to 45%, so capital's share rises by about 15 points of GDP.",
+          "url": "https://www.anthropic.com/institute/econ-scenarios"
+        },
+        {
+          "claim": "The past fall in labor's share was matched by rising pure profits, the base a rent tax reaches.",
+          "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:75:y:2020:i:5:p:2421-2463"
+        }
+      ],
+      "proposal_change": "Section 3.1 redesigns P1 around the abundance account plus a money-financed top-up, and rejects an aggregate-income rule; 2.1, 2.2, 2.3 and the new 2.4 reflect the account; 3.1's main risk states the partial replacement."
+    },
+    {
+      "id": "C1-3",
+      "type": "fix",
+      "title": "Added a funding table by phase that adds up",
+      "response": "The critic's arithmetic on the fund is correct: a 1% levy on about $72 trillion of equity gives a payout under 1% of GDP after 10 years. P5's land swap and fee-and-dividend charges raise nothing net. A new section 2.4 builds the dividend source by source and phase by phase, counting only new revenue. The rent tax carries most of the weight: if half the 15-point rise in capital's share is rent taxed at 50%, and the rest bears about 25%, it raises about 5.6% of GDP (illustrative). P5 gains a land-gain tax that applies only to land value above a base year, so it reaches future AI-driven gains without wiping out existing household land wealth. The totals are about 0.4% of GDP now, 5-8% around 2030 in the extreme scenario, and 5.5-9.5% after 20 years. A full $12,000 dividend comes only late, and the proposal says so.",
+      "evidence": [
+        {
+          "claim": "US nonfinancial corporate equity is about $72 trillion at market value (Fed Z.1, L.224).",
+          "url": "https://www.federalreserve.gov/releases/z1/20260319/html/l224.htm"
+        },
+        {
+          "claim": "Norway's fund spends about 3% of its value a year, the payout rate used in the table.",
+          "url": "https://www.norges-bank.no/en/news-events/publications/Annual-Report/2025-annual-report/web-report-2025-annual-report/"
+        },
+        {
+          "claim": "BEA estimates lower-48 US land at about $23 trillion in 2009, so land-gain revenue is modest; the table caps it at 1% of GDP.",
+          "url": "https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states"
+        }
+      ],
+      "proposal_change": "New section 2.4 adds the illustrative funding table and how each row is built; 3.5 adds the land-gain tax with deferral for owner-occupiers and says the swap is revenue-neutral; 3.1 now says the account, not P2 and P5 alone, carries the cost."
+    },
+    {
+      "id": "C1-4",
+      "type": "fix",
+      "title": "Dropped the monetary-drain claim; the board alone controls inflation",
+      "response": "The critic is right. Tax revenue that is spent again does not drain money, and its use depends on the legislature, not the board. The proposal no longer gives P5 a monetary role. Inflation control now rests with the board alone, through the size of its money-financed top-up inside a 1-3% core inflation band. The tax-funded part of the dividend is not new money, so it needs no offset. This restores one instrument per goal: P5 does anti-hoarding and funding, and the board does prices.",
+      "evidence": [],
+      "proposal_change": "Sections 2.1 (P5 role), 2.2 (diagram and steps 3-4) and 3.5 remove the drain claim; 3.1 and 3.9 give the board sole responsibility for the inflation band."
+    },
+    {
+      "id": "C1-5",
+      "type": "fix",
+      "title": "Replaced the deflation target with a 1-3% inflation band",
+      "response": "The critic is right that holding nominal income to 3-4% while output grows 5-10% means fast deflation, which raises the real burden of fixed household debts just as displaced workers' wages fall. With distribution now handled by the abundance account, the package no longer needs deflation. The board's path is nominal income per citizen growing at trend real growth plus 2%, with core inflation kept within 1-3%. Overall prices rise slowly while AI-made goods fall in relative price, as PCs and TVs did in 1997-2015 while CPI rose. Mild inflation also removes cash's guaranteed real return.",
+      "evidence": [
+        {
+          "claim": "US household debt was $19.1 trillion in Q3 2026, including about $13.4 trillion in mortgages.",
+          "url": "https://www.newyorkfed.org/newsevents/news/research/2026/20261110"
+        },
+        {
+          "claim": "From 1997 to 2015, PCs and TVs fell more than 90% in price while overall CPI rose 48%: relative price falls do not need overall deflation.",
+          "url": "https://www.bls.gov/opub/ted/2015/long-term-price-trends-for-computers-tvs-and-related-items.htm"
+        }
+      ],
+      "proposal_change": "Section 3.1 sets the new target and band and rejects a deflation target; 1.4 adds a deflation-hurts-debtors bullet; 1.5 Goal 4 adds 'or deflation'; 2.2 and 3.9 reflect the 1-3% band."
+    },
+    {
+      "id": "C1-6",
+      "type": "fix",
+      "title": "Half capital allowance until payroll taxes move to consumption",
+      "response": "The critic is right that a full allowance sets the marginal tax on robots and software to zero while labor is taxed at over 28.5%. The package now says which wins: equal marginal treatment. P3's allowance starts at half the normal return. At an illustrative 50% rate, that puts about a 25% marginal tax on the normal return of new capital, near the roughly 22% capital rate that Acemoglu, Manera and Restrepo find optimal. As employer payroll taxes move onto consumption, labor's tax falls and the allowance rises in step toward full neutrality. The trade-off is stated: some tax on ordinary investment remains during the transition.",
+      "evidence": [
+        {
+          "claim": "US effective labor taxes are above 28.5% and capital in equipment and software about 5%; the authors' optimum is about 9% on labor and 22% on capital.",
+          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
+        },
+        {
+          "claim": "Moving to optimal taxation would raise employment by 4.02%; if that is infeasible, an additional automation tax increases efficiency.",
+          "url": "https://www.nber.org/papers/w27052"
+        }
+      ],
+      "proposal_change": "Section 3.3 adds the half allowance that rises with the payroll-tax shift and rejects a full allowance from the start; 3.7 describes equal marginal taxation from both sides; 2.1 and 2.3 (Phases 0 and 1) are updated."
+    },
+    {
+      "id": "C1-7",
+      "type": "fix",
+      "title": "Levy fixed at 1%, covers private firms, protects minorities",
+      "response": "The critic is right that the levy works like a 1% yearly tax on equity value, and the proposal now says so. It differs from a personal wealth tax because it falls on the company: a shareholder who moves abroad does not escape it. The design now closes the named holes. The levy covers all large companies by consolidated sales or assets, listed or private, including foreign groups' local subsidiaries. It is fixed at 1% instead of rising, so the reward for exit does not grow when the fund matters most. The fund's shares get equal economic rights, anti-dilution and tag-along rights, and a veto over related-party deals. It is framed as an excise on doing business in corporate form, the ground on which the 1909 corporation tax was upheld. Debt substitution, threshold gaming and the open Moore question remain and are stated as risks.",
+      "evidence": [
+        {
+          "claim": "Flint v. Stone Tracy Co. (1911) upheld the 1909 corporation tax as an excise on the privilege of doing business in corporate form, not a direct tax requiring apportionment.",
+          "url": "https://supreme.justia.com/cases/federal/us/220/107/"
+        },
+        {
+          "claim": "Moore v. United States (2024) declined to decide whether Congress may tax holdings or appreciation without realization.",
+          "url": "https://www.supremecourt.gov/opinions/23pdf/22-800_jg6o.pdf"
+        }
+      ],
+      "proposal_change": "Section 3.2 fixes the levy at 1%, widens its scope, adds shareholder protections and the excise framing, and lists avoidance and legal risk; 2.1 and 2.3 (Phases 0-2) are updated; section 4 adds the legal question."
+    },
+    {
+      "id": "C1-8",
+      "type": "fix",
+      "title": "Domestic-only levy, treaty-only sales allocation, VAT for foreign sales",
+      "response": "The critic is right that unilateral sales-based taxation of foreign AI firms invites US retaliation, and that no country can order a foreign company to issue shares. The share levy now applies only to domestic companies and to local subsidiaries of foreign groups. P3 uses existing source and residence rules by default, and allocates by sales only among treaty partners. Foreign digital sales are taxed at destination through VAT, which follows OECD guidelines adopted by more than 100 jurisdictions. US Section 301 actions targeted digital services taxes, not VAT. How much frontier-AI rent a non-US country can capture beyond VAT is stated as an open question.",
+      "evidence": [
+        {
+          "claim": "The OECD International VAT/GST Guidelines tax cross-border services where they are consumed, including digital sales by non-resident suppliers.",
+          "url": "https://www.oecd.org/taxation/international-vat-gst-guidelines_9789264271401-en"
+        },
+        {
+          "claim": "Over 100 jurisdictions have implemented reforms based on the OECD VAT standards and guidance.",
+          "url": "https://www.oecd.org/en/topics/vat-policy-and-administration.html"
+        },
+        {
+          "claim": "USTR's 2019-2021 Section 301 investigations targeted digital services taxes in France, the UK, Austria, Italy, Spain and Turkey.",
+          "url": "https://ustr.gov/trade-topics/enforcement/section-301-investigations/section-301-digital-services-taxes"
+        },
+        {
+          "claim": "The January 2025 memorandum declares the OECD Global Tax Deal has no force in the US.",
+          "url": "https://www.federalregister.gov/documents/full_text/html/2025/01/30/2025-02043.html"
+        }
+      ],
+      "proposal_change": "Section 3.9 replaces the 'any firm selling into their markets' rule with domestic-only levy, treaty-only sales allocation and destination VAT; 3.2 and 3.3 narrow their bases to match; section 4 adds the open question on capturing foreign AI rent."
+    }
+  ]
+}

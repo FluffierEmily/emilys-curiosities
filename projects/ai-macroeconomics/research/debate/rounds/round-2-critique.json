@@ -1,0 +1,125 @@
+{
+  "round": 2,
+  "verdicts": [
+    {
+      "id": "C1-1",
+      "status": "resolved",
+      "reason": "P3 no longer claims to lower prices. Pricing now belongs to P4, and P3's new job of reporting excess profits is a real link to P4 that competition authorities already use. Whether P3 raises the revenue it is now counted on for is a separate issue (C2-2, C2-3)."
+    },
+    {
+      "id": "C1-2",
+      "status": "resolved",
+      "reason": "The board's aggregate rule now sets only a small top-up. The main source of the dividend is tied to capital and scarcity income, so it rises rather than shrinks as labor's share falls. Whether that source scales as claimed is contested in C2-1, C2-3 and C2-5, not here."
+    },
+    {
+      "id": "C1-3",
+      "status": "reopened",
+      "reason": "The new funding table is a real improvement, but it does not add up on its own terms. It counts a tax on the normal return that the proposal itself removes by Phase 2. Its 'allowance for avoidance' range goes above the no-avoidance estimate. And it counts a stabilizer that pauses, plus seigniorage the Fed already earns, as steady revenue. See C2-1."
+    },
+    {
+      "id": "C1-4",
+      "status": "resolved",
+      "reason": "The claim that P5 drains money is gone. Only the board controls inflation, through the size of the top-up, and the tax-funded part of the dividend is correctly described as a transfer that needs no offset."
+    },
+    {
+      "id": "C1-5",
+      "status": "resolved",
+      "reason": "A 1-3% core inflation band and a target of trend growth plus 2% remove the deflation path. AI-made goods can still fall in price relative to other goods, as the 1997-2015 BLS data show. How the board should estimate trend growth during an AI surge is honestly left as open question 2."
+    },
+    {
+      "id": "C1-6",
+      "status": "reopened",
+      "reason": "The half allowance fixes the transition, but the stated end-state brings back the bias. Moving only employer payroll taxes to consumption takes about 7.65 points off a labor tax above 28.5%, while the allowance rises to full and the marginal tax on capital goes back to zero. See C2-4."
+    },
+    {
+      "id": "C1-7",
+      "status": "accepted-limitation",
+      "reason": "The levy is now honestly described as a 1% yearly tax on equity value. It is fixed rather than rising, covers private firms and local subsidiaries, and protects minority holders. Debt substitution, threshold gaming, redomiciling and the open Moore question are all stated as risks."
+    },
+    {
+      "id": "C1-8",
+      "status": "accepted-limitation",
+      "reason": "Taxing foreign firms by sales is dropped except among treaty partners, the levy is domestic-only, and capturing foreign AI rent is stated as open question 4. Destination VAT is a consumption tax paid by domestic buyers, not a tax on foreign rent, and section 3.9 should not imply otherwise. The new source-based P3 base also creates a contradiction, raised as C2-2."
+    }
+  ],
+  "objections": [
+    {
+      "id": "C2-1",
+      "targets": ["SYSTEM", "P1", "P3", "P5"],
+      "severity": "major",
+      "title": "The new funding table breaks its own assumptions",
+      "argument": "Four rows of section 2.4 conflict with the rest of the proposal. (1) The rent-tax row's 5.6% includes about 1.9 points from a 25% tax on the normal return, which exists only under the half allowance. Phase 1 starts moving payroll taxes onto consumption and raising the allowance in step, yet Phase 2 still counts 4-6%; at a full allowance the row is about 3.75% before avoidance. (2) The range 'allows for avoidance', but its 6% top is above the 5.6% no-avoidance estimate, and avoidance can only lower revenue. (3) The money top-up is a stabilizer that, by design, is zero when nominal income is on its path and pauses above the band, so it is not a steady 0.4-0.9% source. Currency seigniorage is also not new money: it already flows into Fed income, which today is still paying down a $233B deferred asset before remittances to Treasury resume. Diverting it is a fiscal cost. (4) P5's 'up to 1%' has no build-up. The table's own rate of 0.06% of GDP per $1T of gains means 1% needs about $16T of land gains above the base year, before owner-occupier deferral cuts the cash collected. With these fixed, the Phase 2 total is closer to 4-6% than 5.5-9.5%.",
+      "evidence": [
+        {
+          "claim": "The Fed's consolidated deferred asset was $233B on September 30, 2026, and remittances to Treasury since March totaled about $7.4B.",
+          "url": "https://www.federalreserve.gov/publications/files/balance_sheet_developments_report_202611.pdf"
+        }
+      ],
+      "reopens": "C1-3"
+    },
+    {
+      "id": "C2-2",
+      "targets": ["P3", "P9"],
+      "severity": "major",
+      "title": "A 50% source-based rent tax invites mass profit shifting",
+      "argument": "To fix C1-8, P3's base moved to 'domestic profit under existing source and residence rules', with sales allocation only among treaty partners. Yet section 3.3's main risk still says 'the consolidated base and treaty allocation limit' profit shifting, and that consolidated base no longer exists outside treaties. Meanwhile section 2.4 assumes a 50% rate, more than double today's 21%. AI rents sit in intangibles (model weights, IP, data), the easiest profits to move to low-tax affiliates. At a 50% source-based rate, booking frontier-model profit abroad is worth far more than it is today, so the 4-6% of GDP row is the least credible number in the package. The proposal needs a base that does not depend on where profit is booked, such as a domestic destination-based cash-flow tax with border adjustment, or a revenue estimate that reflects shifting at the higher rate.",
+      "evidence": [
+        {
+          "claim": "Close to 40% of multinational profits are shifted to tax havens each year, and US firms account for a large share of the shifted profit.",
+          "url": "https://www.nber.org/papers/w24701"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C2-3",
+      "targets": ["P3", "P4", "SYSTEM"],
+      "severity": "major",
+      "title": "The main funding source shrinks if competition policy succeeds",
+      "argument": "The account now rests mainly on taxing rent, and the table assumes half of capital's 15-point gain is pure rent. Two problems follow. First, P4's whole purpose is to compete AI rents away into lower prices. If P4 works, the rent base shrinks toward a normal return, which a full allowance exempts, so the dividend's main source depends on the package's pricing tool failing. Second, the 'half is rent' split is not supported. The proposal itself cites Karabarbounis & Neiman for the finding that about half the fall in labor's share came from cheaper capital goods, which is a return to capital, not rent. Karabarbounis & Neiman (2019) also argue that Barkai's 'pure profit' residual is better explained by mismeasured capital rental rates than by economic profit. In a Korinek-Suh world of competitive automation, displaced wages turn into normal returns on cheap compute, which a rent tax does not reach. The proposal should show the account's yield if P4 succeeds and say which instrument funds the dividend then: P7's capital take, consumption taxes, or the fund.",
+      "evidence": [
+        {
+          "claim": "Karabarbounis & Neiman doubt that 'factorless income' is economic profit. They favor rental-rate deviations from bond-based measures as the explanation, which undermines treating the residual as a taxable rent base.",
+          "url": "https://www.nber.org/papers/w24404"
+        },
+        {
+          "claim": "Karabarbounis & Neiman (2014), cited in the proposal's section 1.1, attribute about half of the global labor-share decline to cheaper investment goods.",
+          "url": "https://www.nber.org/papers/w19136"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C2-4",
+      "targets": ["P3", "P7"],
+      "severity": "major",
+      "title": "The end-state brings back a zero tax on capital",
+      "argument": "The fix raises P3's allowance to the full normal return 'as employer payroll taxes move onto consumption'. The employer payroll tax is about 7.65 points of wages, below the Social Security cap. Labor's effective tax is above 28.5%, so removing the employer share leaves labor at about 21% or more, from employee payroll and income taxes. By then the allowance is full, so capital's marginal tax is about zero, and the temporary robot tax has fallen to 0.6% and then zero. That end-state, labor at about 21% and new capital at 0%, has nearly the same gap as today's 28.5% versus 5% that P7 exists to close, and it is far from AMR's optimum of about 9% on labor and 22% on capital. Either the allowance must stay partial for good, which is a permanent tax on ordinary investment and higher costs for P6's power, grid and housing build-out, or labor taxes must fall much further, with a named funding source.",
+      "evidence": [
+        {
+          "claim": "AMR: US effective labor taxes are above 28.5% against about 5% on equipment and software. The optimum is about 9% on labor and 22% on capital.",
+          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
+        },
+        {
+          "claim": "The employer share of FICA is 7.65% of wages (6.2% Social Security, up to the wage base, plus 1.45% Medicare).",
+          "url": "https://www.irs.gov/taxtopics/tc751"
+        }
+      ],
+      "reopens": "C1-6"
+    },
+    {
+      "id": "C2-5",
+      "targets": ["P1", "P3", "P9"],
+      "severity": "major",
+      "title": "Paying out excess profits makes the dividend fall in recessions",
+      "argument": "The account 'pays out the whole balance each year', and its largest source is tax on profit above an allowance. Excess profit swings much more than total profit, because a fixed allowance is subtracted first. Losses carry forward with interest, so revenue stays low for years after a slump. In fiscal 2009, US corporate tax receipts fell 54.6% in a single year. A dividend funded mainly this way would be cut sharply in exactly the recessions when displaced households most need it. The board's top-up, capped near currency seigniorage of 0.4-0.9% of GDP, cannot fill a shortfall of several points. The proposal needs a smoothing rule, such as paying out a share of a multi-year average balance (Alaska's payout rule uses a five-year average of fund value), and a stated buffer.",
+      "evidence": [
+        {
+          "claim": "US corporate income tax receipts fell from about $304B in fiscal 2008 to $138.2B in fiscal 2009, a 54.6% decline.",
+          "url": "https://fiscal.treasury.gov/files/reports-statements/combined-statement/cs2009/receipt.pdf"
+        }
+      ],
+      "reopens": null
+    }
+  ]
+}

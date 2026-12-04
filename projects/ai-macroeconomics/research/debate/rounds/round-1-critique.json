@@ -1,0 +1,145 @@
+{
+  "round": 1,
+  "verdicts": [],
+  "objections": [
+    {
+      "id": "C1-1",
+      "targets": ["P3"],
+      "severity": "major",
+      "title": "A neutral rent tax cannot change monopoly pricing",
+      "argument": "P3 is sold on two claims that cannot both hold. It is 'neutral': it taxes only profit above the normal return, so it does not change marginal decisions such as investment. But that same neutrality means it does not change the profit-maximizing price. A monopolist that keeps 22% of its rent after tax still maximizes that 22% by setting the same price that maximizes 100% of the rent. So P3 takes a share of monopoly profit (a fine revenue goal) but does nothing to 'turn cost savings into lower prices' (Goal 2). The diagram's step 1, 'P3 and P4 make savings show up as lower prices', rests entirely on P4. The proposal needs to drop the pricing claim for P3 or add a non-neutral instrument, and then admit the trade-off with investment.",
+      "evidence": [
+        {
+          "claim": "The Mirrlees Review, which the proposal cites, says an allowance-for-capital or cash-flow tax is neutral toward marginal decisions. A tax on pure rent leaves the firm's optimal choices unchanged, and those choices include the price.",
+          "url": "https://www.ifs.org.uk/sites/default/files/output_url_files/bond_mirrlees_review_jacquemin.pdf"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C1-2",
+      "targets": ["P1", "P9"],
+      "severity": "major",
+      "title": "Aggregate income target ignores falling labor share",
+      "argument": "The board targets aggregate nominal income per citizen. Problem 1 is distributional: output grows while wages shrink. In the proposal's own extreme scenario, GDP ends 32.4% higher and labor's share falls from 60% to 45%. Total labor income is then roughly flat (0.45 x 1.324 = 0.596 vs 0.60), while aggregate nominal income per citizen rises well above any 3-4% path. The rule as written would therefore pay no dividend, or would shrink it, in exactly the scenario the package exists for. That contradicts the Phase 1 trigger, under which a falling labor share 'raises the dividend'. If the target is instead median or wage income, holding it after a 15-point share loss needs transfers of about 15% of GDP. Section 3.1 says money creation cannot fund that without breaching the inflation ceiling, so the board must pause payments, and Goal 5 ('scale up automatically') fails either way.",
+      "evidence": [
+        {
+          "claim": "Anthropic's extreme scenario: US GDP is 32.4% above the no-AI path by 2030, and labor's share falls from about 60% to 45%.",
+          "url": "https://www.anthropic.com/institute/econ-scenarios"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C1-3",
+      "targets": ["SYSTEM", "P2", "P5"],
+      "severity": "major",
+      "title": "Nothing in the package funds the dividend's scale",
+      "argument": "Section 3.1 concedes that money creation funds under about 1% of GDP and says 'P2 and P5 carry most of the cost' of an income on the order of 9.6% of GDP. Neither can. P2 levies 1% of large-company equity a year. US nonfinancial corporate equity is about $72T, so the fund gains about $0.7T a year in shares. After 10 years it holds roughly 10% of equity, about $7-8T, and a Norway-style 3% payout is about $0.2T, under 1% of GDP. After 20 years it pays about 1.5-2% of GDP. P5's land component, as designed, 'moves property taxes onto land', which is revenue-neutral: it changes who pays, not how much is raised. Fee-and-dividend charges are refunded per person. So no new money is available for the dividend. Even full taxation of land rent (US land was about $23T in 2009) would raise only a few percent of GDP, and taxing it fully would wipe out household land wealth, which the proposal never prices. The package needs a funding table that adds up, year by year, by phase.",
+      "evidence": [
+        {
+          "claim": "Nonfinancial corporate equity at market value was about $72-73T at the end of 2025 (Fed Z.1, L.224).",
+          "url": "https://www.federalreserve.gov/releases/z1/20260319/html/l224.htm"
+        },
+        {
+          "claim": "BEA estimates US land in the lower 48 states at about $23T in 2009 (range $20-25T), with a 2006 peak of $26.2T.",
+          "url": "https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states"
+        },
+        {
+          "claim": "Norway's fund spends about 3% of its value a year, the payout benchmark the proposal adopts.",
+          "url": "https://www.norges-bank.no/en/news-events/publications/Annual-Report/2025-annual-report/web-report-2025-annual-report/"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C1-4",
+      "targets": ["P5", "P1", "P2"],
+      "severity": "major",
+      "title": "Scarcity taxes do not drain money once spent",
+      "argument": "The package's anti-inflation logic is that 'P5 revenue removes money from circulation', which makes room for P1. A tax drains money only if the government does not spend the revenue, that is, if it runs a surplus and retires the balances. P5's revenue is committed elsewhere. Part goes to P2, which buys assets and pays the cash back to sellers. Fee-and-dividend charges are refunded per person by design. Land tax replaces existing local property taxes, which local governments spend. The net drain is roughly zero. And whatever drain exists depends on the legislature's fiscal choices, not on the independent board. P1's inflation control then depends on a body the board does not control, which breaks the 'one instrument per goal' principle in section 1.5. P5 is also asked to do two jobs at once, anti-hoarding and monetary drain.",
+      "evidence": [],
+      "reopens": null
+    },
+    {
+      "id": "C1-5",
+      "targets": ["P1"],
+      "severity": "major",
+      "title": "Fast deflation hurts debtors and rewards cash hoarding",
+      "argument": "With nominal income per citizen held to 3-4% a year and real growth of 5-10% or more, prices must fall several percent a year. The cited evidence that deflation is benign (Atkeson & Kehoe; Bordo et al.) comes from mostly mild historical episodes and relies on incomes holding. That holds on average but not for displaced workers, whose nominal wages fall while their mortgage, auto and student debt stays fixed. US households owe $19.1T, including $13.4T in mortgages. This is Fisher's debt-deflation at the household level, hitting the group the package aims to protect. Nominal rates cannot go much below zero, so deflation also gives cash and T-bills a guaranteed real return equal to the deflation rate. Section 3.1 admits that money holders gain 'in proportion to what they hold', which rewards hoarding and contradicts the package's anti-hoarding aim. The optional negative rate applies only in slumps and only to large balances, so it does not close this gap.",
+      "evidence": [
+        {
+          "claim": "US household debt was $19.1T in Q3 2026, including about $13.4T in mortgages and $1.66T in student loans.",
+          "url": "https://www.newyorkfed.org/newsevents/news/research/2026/20261110"
+        },
+        {
+          "claim": "Atkeson & Kehoe find no strong deflation-depression link. Their sample is dominated by mild deflations, not sustained multi-percent annual price declines alongside rapid wage displacement.",
+          "url": "https://minneapolisfed.org/research/staff-reports/deflation-and-depression-is-there-an-empirical-link"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C1-6",
+      "targets": ["P3", "P7"],
+      "severity": "major",
+      "title": "The rent tax deepens the automation bias P7 fixes",
+      "argument": "An allowance for corporate capital or a cash-flow tax sets the marginal effective tax rate on new capital, robots and software included, to zero. That is equivalent to permanent full expensing. Acemoglu, Manera & Restrepo, whom P7 cites, blame exactly this kind of generous depreciation treatment for excessive automation. P7's goal of taxing labor and capital equally therefore moves in the opposite direction from P3. Labor would still carry payroll and income taxes of roughly 25-33%, while marginal capital pays nothing. A temporary robot tax of 5.1% falling to zero cannot close that gap. The package needs to say which wins. Either it cuts labor taxes to zero at the margin and names how that is funded, or P3 keeps some tax on the normal return and gives up part of its neutrality.",
+      "evidence": [
+        {
+          "claim": "AMR find that the US tax code favors capital over labor, with the bias growing through accelerated depreciation, and that this promotes inefficiently high automation. Moving to optimal taxes would raise employment by about 4%.",
+          "url": "https://www.nber.org/papers/w27052"
+        },
+        {
+          "claim": "The Brookings summary says the code systematically favors investments in robots and software over investments in people.",
+          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C1-7",
+      "targets": ["P2"],
+      "severity": "major",
+      "title": "The share levy is a wealth tax with its flaws",
+      "argument": "A compulsory 1% annual issuance of new shares dilutes existing shareholders by 1% of market value each year. Economically, it is a 1% annual wealth tax on corporate equity: about $0.7T a year, more than the entire US corporate income tax. The proposal rejects a broad wealth tax because of avoidance and migration, but this tax invites the same responses. Firms can stay under the 'large company' threshold, go or stay private, replace equity with debt (which shrinks the base), redomicile, or hold assets in unlisted subsidiaries. Non-voting shares also leave the fund exposed to tunneling by controlling holders through dual-class structures and related-party deals. Legally, an annual levy measured by market value is open to challenge as an unapportioned direct tax. Moore v. United States (2024) left the realization question open. Since the levy 'rises automatically as labor's share falls', its incentive to exit grows exactly when the package depends on it most.",
+      "evidence": [
+        {
+          "claim": "The proposal's own cited evidence: a 1-point rise in the top wealth-tax rate cuts the number of wealthy taxpayers by about 2%.",
+          "url": "https://researchonline.lse.ac.uk/id/eprint/130959"
+        },
+        {
+          "claim": "Moore v. United States (2024) upheld the mandatory repatriation tax on narrow grounds. It expressly declined to decide whether Congress may tax holdings or appreciation without realization.",
+          "url": "https://www.supremecourt.gov/opinions/23pdf/22-800_jg6o.pdf"
+        },
+        {
+          "claim": "US nonfinancial corporate equity is about $72T, so a 1% levy is about $0.7T a year.",
+          "url": "https://www.federalreserve.gov/releases/z1/20260319/html/l224.htm"
+        }
+      ],
+      "reopens": null
+    },
+    {
+      "id": "C1-8",
+      "targets": ["P3", "P2", "P9"],
+      "severity": "major",
+      "title": "Sales-based taxation of foreign AI firms invites retaliation",
+      "argument": "P9 assumes countries can apply the rent tax and the share levy to 'any firm selling into their markets'. The current record points the other way. The US has disavowed the OECD global tax deal. It threatened a retaliatory 'Section 899' tax until the G7 agreed to exempt US-parented groups from key Pillar Two rules, and it treats sales-based digital taxes as grounds for trade retaliation. The frontier AI, chip and cloud rents P3 targets are mostly earned by US firms. Any non-US adopter therefore meets US retaliation. A US adopter faces the mirror image: allocating profit by sales hands the tax base on US firms' foreign sales to other countries. Compelling a foreign-incorporated company to issue new shares to a domestic fund also has no legal mechanism, since share issuance is governed by the law of the country of incorporation. Without a credible enforcement path, P2's levy and P3's base shrink to domestic firms, which reinforces the exit incentives in C1-7.",
+      "evidence": [
+        {
+          "claim": "The January 20, 2025 presidential memorandum declares that the OECD Global Tax Deal has no force or effect in the US. It orders Treasury and USTR to identify foreign tax rules that are extraterritorial or discriminatory against US companies and to propose responses.",
+          "url": "https://www.federalregister.gov/documents/full_text/html/2025/01/30/2025-02043.html"
+        },
+        {
+          "claim": "The June 2025 G7 'side-by-side' statement exempts US-parented groups from the IIR and UTPR. It followed US Treasury's request to drop the Section 899 retaliatory tax.",
+          "url": "https://g7.canada.ca/en/news-and-media/news/g7-statement-on-global-minimum-taxes"
+        },
+        {
+          "claim": "US Treasury statement announcing the G7 joint understanding and the removal of Section 899.",
+          "url": "https://home.treasury.gov/news/press-releases/sb0181"
+        }
+      ],
+      "reopens": null
+    }
+  ]
+}
