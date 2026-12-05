@@ -1,59 +1,78 @@
-// Pastel charts drawn from content.charts, the funding table, and the overview carousel.
+// Pastel charts drawn from the page's charts, the funding table, and the overview carousel.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { charts, funding, type BarDatum, type SourceId } from './content';
-import { carouselCharts, chartTakeaway, prefersReducedMotion } from './data';
+import {
+  prefersReducedMotion,
+  usePage,
+  type ColumnChartSpec,
+  type ScheduleChartSpec,
+  type StackChartSpec,
+  type StackTone,
+} from './page';
 import { RichText, SourceLink } from './Rich';
 
-export type ChartKey = keyof typeof charts;
-type BarSpec = { title: string; unit: string; source: SourceId; data: BarDatum[] };
-
-const fmtBar = (d: BarDatum, unit: string, signed: boolean) => {
-  if (d.display) return d.display;
-  const pct = unit.startsWith('%') ? '%' : '';
-  const sign = signed && d.value > 0 ? '+' : d.value < 0 ? '−' : '';
-  return `${sign}${Math.abs(d.value)}${pct}`;
+/** Fills for stacked charts, as CSS classes (HTML bars) and colours (SVG columns). */
+const STACK_FILL: Record<StackTone, { cls: string; hex: string }> = {
+  sky: { cls: 'bg-sky-400', hex: '#38bdf8' },
+  skySoft: { cls: 'bg-sky-200', hex: '#bae6fd' },
+  pink: { cls: 'bg-pink-400', hex: '#f472b6' },
+  pinkSoft: { cls: 'bg-pink-200', hex: '#fbcfe8' },
+  violet: { cls: 'bg-violet-400', hex: '#a78bfa' },
+  violetSoft: { cls: 'bg-violet-200', hex: '#ddd6fe' },
+  slate: { cls: 'bg-slate-300', hex: '#cbd5e1' },
 };
 
-export function BarChart({ spec }: { spec: BarSpec }) {
-  const vals = spec.data.map((d) => d.value);
-  const min = Math.min(0, ...vals);
-  const max = Math.max(0, ...vals);
-  const span = max - min || 1;
-  const zero = (-min / span) * 100;
-  const signed = min < 0;
+function StackLegend({ series }: { series: { name: string; tone: StackTone }[] }) {
+  return (
+    <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+      {series.map((s) => (
+        <li key={s.name} className="flex items-center gap-1.5">
+          <span aria-hidden className={`h-3 w-3 shrink-0 rounded-[3px] ${STACK_FILL[s.tone].cls}`} />
+          {s.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Horizontal stacked bars, one row per label, with the row's total after the bar. */
+export function StackChart({ spec }: { spec: StackChartSpec }) {
+  const pct = (v: number) => (v / spec.max) * 100;
   return (
     <div>
-      {spec.unit !== '%' && <p className="mb-2 text-xs text-slate-600">Values in {spec.unit}</p>}
-      <ul className="space-y-1.5">
-        {spec.data.map((d) => {
-          const w = (Math.abs(d.value) / span) * 100;
-          const neg = d.value < 0;
-          const start = neg ? zero - w : zero;
-          const end = start + w;
-          const label = fmtBar(d, spec.unit, signed);
+      <p className="mb-2 text-xs text-slate-600">Values in {spec.unit}</p>
+      <StackLegend series={spec.series} />
+      <ul className="space-y-1">
+        {spec.rows.map((r, ri) => {
+          let at = 0;
+          const sum = r.values.reduce((a, b) => a + b, 0);
           return (
             <li
-              key={d.label}
-              className="group grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] items-center gap-2 rounded-xl px-1.5 py-0.5 transition-colors hover:bg-sky-50 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3"
+              key={ri}
+              aria-label={`${r.label}: ${r.total}`}
+              className={`group grid grid-cols-1 items-center rounded-xl px-1.5 py-0.5 transition-colors hover:bg-sky-50 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3 ${r.gapBefore ? 'mt-3' : ''}`}
             >
-              <span className={`text-[0.8rem] leading-tight sm:text-sm ${d.highlight ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
-                {d.label}
-              </span>
-              <span className="relative block h-8">
-                <span className={`absolute inset-y-0 ${signed ? 'right-12 left-12' : 'right-14 left-0'}`}>
-                  {signed && <span aria-hidden className="absolute inset-y-0 w-px bg-slate-300" style={{ left: `${zero}%` }} />}
-                  <span
-                    aria-hidden
-                    className={`absolute top-1.5 bottom-1.5 ${neg ? 'rounded-l-[5px]' : 'rounded-r-[5px]'} ${
-                      d.highlight ? 'bg-pink-400' : 'bg-sky-300 group-hover:bg-sky-400'
-                    } transition-colors`}
-                    style={{ left: `${start}%`, width: `max(${w}%, 3px)` }}
-                  />
+              <span className={`text-[0.8rem] leading-tight sm:text-sm ${r.strong ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>{r.label}</span>
+              <span className="relative block h-7 sm:h-8">
+                <span className="absolute inset-y-0 right-28 left-0">
+                  {r.values.map((v, i) => {
+                    const left = pct(at);
+                    at += v;
+                    if (v <= 0) return null;
+                    const last = at >= sum - 1e-9;
+                    return (
+                      <span
+                        key={i}
+                        aria-hidden
+                        className={`absolute top-1.5 bottom-1.5 ${STACK_FILL[spec.series[i].tone].cls} ${last ? 'rounded-r-[5px]' : ''} ring-1 ring-white/70`}
+                        style={{ left: `${left}%`, width: `${pct(v)}%` }}
+                      />
+                    );
+                  })}
                   <span
                     className="absolute top-1/2 -translate-y-1/2 px-1 text-xs font-semibold whitespace-nowrap text-slate-800 tabular-nums"
-                    style={neg ? { right: `${100 - start}%` } : { left: `${end}%` }}
+                    style={{ left: `${pct(sum)}%` }}
                   >
-                    {label}
+                    {r.total}
                   </span>
                 </span>
               </span>
@@ -65,134 +84,85 @@ export function BarChart({ spec }: { spec: BarSpec }) {
   );
 }
 
-const SERIES_STYLE = [
-  { color: '#0284c7', dash: '' },
-  { color: '#db2777', dash: '7 5' },
-  { color: '#9333ea', dash: '2 4' },
-];
-
-const fmtPct = (v: number) => `${v < 1 ? v.toFixed(2) : v.toFixed(1)}%`;
-
-export function MoneyChart() {
-  const spec = charts.moneyCapacity;
-  const [idx, setIdx] = useState(2);
+/** Vertical stacked columns over time, with a label above each column and the numbers in a table. */
+export function ColumnChart({ spec }: { spec: ColumnChartSpec }) {
+  const n = spec.columns.length;
   const W = 360;
-  const H = 280;
-  const m = { l: 38, r: 12, t: 20, b: 44 };
-  const gMax = Math.max(...spec.growth);
-  const yMax = 14;
-  const x = (g: number) => m.l + (g / gMax) * (W - m.l - m.r);
-  const y = (v: number) => H - m.b - (v / yMax) * (H - m.t - m.b);
-  const g = spec.growth[idx];
-  const shortName = (n: string) => n.split(' (')[0].replace(', upper bound', '');
-
-  const onMove = (e: PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const vx = ((e.clientX - r.left) / r.width) * W;
-    let best = 0;
-    spec.growth.forEach((gg, i) => {
-      if (Math.abs(x(gg) - vx) < Math.abs(x(spec.growth[best]) - vx)) best = i;
-    });
-    setIdx(best);
-  };
-
+  const H = 260;
+  const m = { l: 36, r: 6, t: 22, b: n > 8 ? 34 : 46 };
+  const slot = (W - m.l - m.r) / n;
+  const bw = Math.min(34, slot * 0.66);
+  const y = (v: number) => H - m.b - (v / spec.max) * (H - m.t - m.b);
+  const small = n > 8;
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Pick a real growth rate">
-        <span className="mr-1 text-xs text-slate-600">{spec.xLabel}:</span>
-        {spec.growth.map((gg, i) => (
-          <button
-            key={gg}
-            type="button"
-            aria-pressed={i === idx}
-            onClick={() => setIdx(i)}
-            className={`rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums transition ${
-              i === idx ? 'bg-sky-600 text-white shadow' : 'bg-sky-50 text-sky-900 ring-1 ring-sky-200 hover:bg-sky-100'
-            }`}
-          >
-            {gg}%
-          </button>
-        ))}
-      </div>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full touch-pan-y select-none"
-        role="img"
-        aria-label={`${spec.title}. Line chart; table below.`}
-        onPointerMove={onMove}
-      >
-        {[0, 4, 8, 12].map((t) => (
+      <p className="mb-2 text-xs text-slate-600">Values in {spec.unit}</p>
+      <StackLegend series={spec.series} />
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full select-none" role="img" aria-label={`${spec.title}. Stacked column chart; table below.`}>
+        {spec.ticks.map((t) => (
           <g key={t}>
             <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="#e2e8f0" strokeWidth={1} />
-            <text x={m.l - 8} y={y(t) + 4} textAnchor="end" fontSize={13} fill="#475569">
-              {t}%
+            <text x={m.l - 6} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#475569">
+              {spec.tickFormat(t)}
             </text>
           </g>
         ))}
-        {spec.growth.map((gg) => (
-          <text key={gg} x={x(gg)} y={H - m.b + 18} textAnchor="middle" fontSize={13} fill="#475569">
-            {gg}%
-          </text>
-        ))}
-        <text x={(m.l + W - m.r) / 2} y={H - 4} textAnchor="middle" fontSize={13} fill="#334155">
-          {spec.xLabel}
-        </text>
-        <line x1={m.l} x2={W - m.r} y1={y(spec.referenceLine.value)} y2={y(spec.referenceLine.value)} stroke="#64748b" strokeWidth={1.5} strokeDasharray="4 4" />
-        <text x={m.l + 6} y={y(spec.referenceLine.value) - 7} fontSize={12.5} fill="#334155" fontWeight={600}>
-          {spec.referenceLine.label}
-        </text>
-        <line x1={x(g)} x2={x(g)} y1={m.t} y2={H - m.b} stroke="#94a3b8" strokeWidth={1} />
-        {spec.series.map((s, si) => {
-          const st = SERIES_STYLE[si];
-          const pts = spec.growth.map((gg) => [x(gg), y(spec.capacity(s.base, gg))] as const);
-          const last = pts[pts.length - 1];
+        {spec.columns.map((c, ci) => {
+          const cx = m.l + slot * ci + slot / 2;
+          let acc = 0;
+          const muted = spec.muted?.includes(ci);
+          const lines = c.split('\n');
           return (
-            <g key={s.name}>
-              <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={st.color} strokeWidth={2} strokeDasharray={st.dash} strokeLinecap="round" />
-              {pts.map((p, i) => (
-                <circle key={i} cx={p[0]} cy={p[1]} r={i === idx ? 5 : 3.5} fill={st.color} stroke="#fff" strokeWidth={2} />
+            <g key={c} opacity={muted ? 0.55 : 1}>
+              {spec.series.map((s) => {
+                const v = s.values[ci];
+                const y0 = y(acc);
+                acc += v;
+                if (v <= 0) return null;
+                return <rect key={s.name} x={cx - bw / 2} y={y(acc)} width={bw} height={Math.max(0.5, y0 - y(acc))} fill={STACK_FILL[s.tone].hex} stroke="#fff" strokeWidth={1} />;
+              })}
+              {spec.tops[ci] && (
+                <text x={cx} y={y(acc) - 5} textAnchor="middle" fontSize={small ? 9.5 : 11.5} fontWeight={700} fill="#1e293b">
+                  {spec.tops[ci]}
+                </text>
+              )}
+              {lines.map((l, li) => (
+                <text key={li} x={cx} y={H - m.b + 14 + li * 12} textAnchor="middle" fontSize={small ? 10 : 10.5} fill={li ? '#64748b' : '#334155'}>
+                  {l}
+                </text>
               ))}
-              <text x={last[0] - 4} y={last[1] + (si === 0 ? 18 : -9)} textAnchor="end" fontSize={12.5} fill="#1e293b" fontWeight={600}>
-                {shortName(s.name)}
-              </text>
             </g>
           );
         })}
+        <text x={(m.l + W - m.r) / 2} y={H - 3} textAnchor="middle" fontSize={11.5} fill="#334155">
+          {spec.xLabel}
+        </text>
       </svg>
-      <div aria-live="polite" className="mt-1 rounded-2xl bg-sky-50/80 px-3 py-2 text-xs text-slate-700">
-        <span className="block font-semibold text-slate-900">At {g}% real growth:</span>
-        {spec.series.map((s, si) => (
-          <span key={s.name} className="mt-0.5 flex items-center gap-1.5">
-            <svg aria-hidden width="18" height="6" className="shrink-0">
-              <line x1="1" x2="17" y1="3" y2="3" stroke={SERIES_STYLE[si].color} strokeWidth="2.5" strokeDasharray={SERIES_STYLE[si].dash} strokeLinecap="round" />
-            </svg>
-            {s.name}: <span className="font-semibold tabular-nums">{fmtPct(spec.capacity(s.base, g))}</span>
-          </span>
-        ))}
-      </div>
       <details className="mt-2 text-xs text-slate-700">
         <summary className="cursor-pointer rounded-full font-medium text-sky-800 hover:text-sky-950">View as table</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left tabular-nums">
             <thead>
               <tr className="text-slate-600">
-                <th className="py-1 pr-2 font-medium">Growth</th>
+                <th className="py-1 pr-2 font-medium">{spec.xLabel.split(';')[0]}</th>
                 {spec.series.map((s) => (
                   <th key={s.name} className="py-1 pr-2 font-medium">
-                    {shortName(s.name)}
+                    {s.name}
                   </th>
                 ))}
+                <th className="py-1 pr-2 font-medium">Total</th>
               </tr>
             </thead>
             <tbody>
-              {spec.growth.map((gg) => (
-                <tr key={gg} className="border-t border-sky-100">
-                  <td className="py-1 pr-2">{gg}%</td>
+              {spec.columns.map((c, ci) => (
+                <tr key={c} className="border-t border-sky-100">
+                  <td className="py-1 pr-2 whitespace-nowrap">{c.replace('\n', ' ')}</td>
                   {spec.series.map((s) => (
                     <td key={s.name} className="py-1 pr-2">
-                      {fmtPct(spec.capacity(s.base, gg))}
+                      {spec.tickFormat(s.values[ci])}
                     </td>
                   ))}
+                  <td className="py-1 pr-2 font-semibold">{spec.tops[ci] || spec.tickFormat(spec.series.reduce((a, s) => a + s.values[ci], 0))}</td>
                 </tr>
               ))}
             </tbody>
@@ -203,7 +173,131 @@ export function MoneyChart() {
   );
 }
 
-export function ChartCard({ k, compact = false }: { k: ChartKey; compact?: boolean }) {
+const usd = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
+const fmtAt = (v: number | null) => (v === null ? '—' : usd(v));
+const usdK = (v: number) => (v === 0 ? '$0' : `$${Math.round(v / 100) / 10}k`);
+
+const SCHEDULE_STYLE: Record<ScheduleChartSpec['series'][number]['tone'], string> = {
+  sky: '#0284c7',
+  pink: '#db2777',
+  violet: '#7c3aed',
+  slate: '#64748b',
+};
+const scheduleDash = (s: ScheduleChartSpec['series'][number]) => (s.dash ? (s.tone === 'slate' ? '2 4' : '7 5') : undefined);
+
+/** Value of a piecewise-linear series at x, or null outside its first and last point. */
+function valueAt(points: [number, number][], x: number): number | null {
+  if (x < points[0][0] || x > points[points.length - 1][0]) return null;
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1];
+    const [x1, y1] = points[i];
+    if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1);
+  }
+  return points[points.length - 1][1];
+}
+
+/** Dollar schedules against income (such as a payment that phases out), with a picker for a few income levels. */
+export function ScheduleChart({ spec }: { spec: ScheduleChartSpec }) {
+  const [idx, setIdx] = useState(1);
+  const W = 360;
+  const H = 280;
+  const m = { l: 44, r: 14, t: 20, b: 44 };
+  const x = (v: number) => m.l + (v / spec.xMax) * (W - m.l - m.r);
+  const y = (v: number) => H - m.b - (v / spec.yMax) * (H - m.t - m.b);
+  const at = spec.stops[idx];
+
+  const onMove = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const vx = ((e.clientX - r.left) / r.width) * W;
+    let best = 0;
+    spec.stops.forEach((s, i) => {
+      if (Math.abs(x(s) - vx) < Math.abs(x(spec.stops[best]) - vx)) best = i;
+    });
+    setIdx(best);
+  };
+
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Pick an income level">
+        <span className="mr-1 text-xs text-slate-600">{spec.xLabel}:</span>
+        {spec.stops.map((s, i) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={i === idx}
+            onClick={() => setIdx(i)}
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums transition ${
+              i === idx ? 'bg-sky-600 text-white shadow' : 'bg-sky-50 text-sky-900 ring-1 ring-sky-200 hover:bg-sky-100'
+            }`}
+          >
+            {usdK(s)}
+          </button>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full touch-pan-y select-none" role="img" aria-label={`${spec.title}. Line chart; values below.`} onPointerMove={onMove}>
+        {spec.yTicks.map((t) => (
+          <g key={t}>
+            <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="#e2e8f0" strokeWidth={1} />
+            <text x={m.l - 8} y={y(t) + 4} textAnchor="end" fontSize={13} fill="#475569">
+              {usdK(t)}
+            </text>
+          </g>
+        ))}
+        {spec.xTicks.map((t) => (
+          <text key={t} x={x(t)} y={H - m.b + 18} textAnchor="middle" fontSize={13} fill="#475569">
+            {usdK(t)}
+          </text>
+        ))}
+        <text x={(m.l + W - m.r) / 2} y={H - 4} textAnchor="middle" fontSize={13} fill="#334155">
+          {spec.xLabel}
+        </text>
+        {spec.markers.map((mk, i) => (
+          <g key={mk.x}>
+            <line x1={x(mk.x)} x2={x(mk.x)} y1={m.t} y2={H - m.b} stroke="#64748b" strokeWidth={1.5} strokeDasharray="4 4" />
+            <text x={x(mk.x) + (mk.anchor === 'end' ? -6 : 6)} y={m.t + 10 + i * 15} textAnchor={mk.anchor ?? 'start'} fontSize={12.5} fill="#334155" fontWeight={600}>
+              {mk.label}
+            </text>
+          </g>
+        ))}
+        <line x1={x(at)} x2={x(at)} y1={m.t} y2={H - m.b} stroke="#94a3b8" strokeWidth={1} />
+        {spec.series.map((s) => {
+          const color = SCHEDULE_STYLE[s.tone];
+          const v = valueAt(s.points, at);
+          return (
+            <g key={s.name}>
+              <polyline
+                points={s.points.map(([px, py]) => `${x(px)},${y(py)}`).join(' ')}
+                fill="none"
+                stroke={color}
+                strokeWidth={s.tone === 'violet' ? 3 : 2}
+                strokeDasharray={scheduleDash(s)}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {v !== null && <circle cx={x(at)} cy={y(v)} r={4.5} fill={color} stroke="#fff" strokeWidth={2} />}
+            </g>
+          );
+        })}
+      </svg>
+      <div aria-live="polite" className="mt-1 rounded-2xl bg-sky-50/80 px-3 py-2 text-xs text-slate-700">
+        <span className="block font-semibold text-slate-900">
+          At {usd(at)} a year: <span className="font-normal">{spec.stopNotes[at]}</span>
+        </span>
+        {spec.series.map((s) => (
+          <span key={s.name} className="mt-0.5 flex items-center gap-1.5">
+            <svg aria-hidden width="18" height="6" className="shrink-0">
+              <line x1="1" x2="17" y1="3" y2="3" stroke={SCHEDULE_STYLE[s.tone]} strokeWidth="2.5" strokeDasharray={scheduleDash(s)} strokeLinecap="round" />
+            </svg>
+            {s.short}: <span className="font-semibold tabular-nums">{fmtAt(valueAt(s.points, at))}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ChartCard({ k, compact = false }: { k: string; compact?: boolean }) {
+  const { charts, chartTakeaway } = usePage();
   const spec = charts[k];
   const takeaway = chartTakeaway(k);
   return (
@@ -216,14 +310,26 @@ export function ChartCard({ k, compact = false }: { k: ChartKey; compact?: boole
           </span>
         )}
       </figcaption>
-      <div>{k === 'moneyCapacity' ? <MoneyChart /> : <BarChart spec={charts[k]} />}</div>
+      <div>
+        {spec.kind === 'schedule' ? (
+          <ScheduleChart spec={spec} />
+        ) : spec.kind === 'stack' ? (
+          <StackChart spec={spec} />
+        ) : (
+          <ColumnChart spec={spec} />
+        )}
+      </div>
       <SourceLink id={spec.source} />
     </figure>
   );
 }
 
-/** The illustrative funding sources for the account, by phase. */
+/** The illustrative funding sources for the reservoir, by phase. */
 export function FundingTable() {
+  const { funding } = usePage();
+  const last = funding.columns.length - 1;
+  // Every value column but the last keeps right padding; value cells never wrap.
+  const cell = (i: number) => `py-1.5 ${i < last ? 'pr-3 ' : ''}whitespace-nowrap`;
   return (
     <div className="overflow-x-auto">
       <p className="mb-2 text-xs text-slate-600">{funding.note}</p>
@@ -231,27 +337,39 @@ export function FundingTable() {
         <thead>
           <tr className="text-xs text-slate-600">
             <th className="py-1.5 pr-3 font-medium">Source</th>
-            <th className="py-1.5 pr-3 font-medium whitespace-nowrap">Around 2030</th>
-            <th className="py-1.5 font-medium">Later</th>
+            {funding.columns.map((c, i) => (
+              <th key={c} className={i < last ? 'py-1.5 pr-3 font-medium whitespace-nowrap' : 'py-1.5 font-medium'}>
+                {c}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {funding.rows.map((r) => (
-            <tr key={r.source} className="border-t border-sky-100">
-              <td className="py-1.5 pr-3">{r.source}</td>
-              <td className="py-1.5 pr-3 whitespace-nowrap">{r.phase1}</td>
-              <td className="py-1.5 whitespace-nowrap">{r.phase2}</td>
+            <tr key={r.label} className="border-t border-sky-100">
+              <td className="py-1.5 pr-3">{r.label}</td>
+              {r.values.map((v, i) => (
+                <td key={i} className={cell(i)}>
+                  {v}
+                </td>
+              ))}
             </tr>
           ))}
           <tr className="border-t-2 border-sky-200 font-semibold text-slate-900">
-            <td className="py-1.5 pr-3">Total</td>
-            <td className="py-1.5 pr-3 whitespace-nowrap">{funding.total.phase1}</td>
-            <td className="py-1.5 whitespace-nowrap">{funding.total.phase2}</td>
+            <td className="py-1.5 pr-3">{funding.total.label}</td>
+            {funding.total.values.map((v, i) => (
+              <td key={i} className={cell(i)}>
+                {v}
+              </td>
+            ))}
           </tr>
           <tr className="font-semibold text-pink-800">
-            <td className="py-1.5 pr-3">Per adult</td>
-            <td className="py-1.5 pr-3 whitespace-nowrap">{funding.perAdult.phase1}</td>
-            <td className="py-1.5 whitespace-nowrap">{funding.perAdult.phase2}</td>
+            <td className="py-1.5 pr-3">{funding.highlight.label}</td>
+            {funding.highlight.values.map((v, i) => (
+              <td key={i} className={cell(i)}>
+                {v}
+              </td>
+            ))}
           </tr>
         </tbody>
       </table>
@@ -262,11 +380,11 @@ export function FundingTable() {
   );
 }
 
-const CAROUSEL: ChartKey[] = carouselCharts;
 /** The track's vertical padding (pt-1 pb-7), added to the active slide's height; the bottom fade sits in the padding. */
 const TRACK_PAD_Y = 4 + 28;
 
 export function ChartCarousel() {
+  const { carousel: CAROUSEL, charts, overview } = usePage();
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   /** The slide an arrow or dot is scrolling to, until the scroll gets there or ends. */
@@ -365,7 +483,7 @@ export function ChartCarousel() {
     'grid h-11 w-11 place-items-center rounded-full bg-white text-sky-800 shadow-md ring-1 ring-sky-100 transition hover:bg-sky-50 disabled:opacity-40 disabled:hover:bg-white';
 
   return (
-    <section aria-roledescription="carousel" aria-label="Trend charts" onKeyDown={onKey}>
+    <section aria-roledescription="carousel" aria-label={overview.carouselLabel} onKeyDown={onKey}>
       <div
         ref={track}
         onScroll={onScroll}

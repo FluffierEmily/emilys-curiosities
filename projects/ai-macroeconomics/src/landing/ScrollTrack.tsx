@@ -1,17 +1,16 @@
 // The left-edge track that is the reading-progress bar, with a clickable checkpoint pin per section.
 import { useEffect, useRef, useState } from 'react';
-import { sections } from './content';
-import { scrollToSection } from './data';
+import { scrollToSection, usePage, type Page, type SectionId } from './page';
 
 type Metrics = { progress: number; starts: number[]; active: number; done: boolean[]; covers: boolean[] };
 
-const ICONS: Record<(typeof sections)[number]['id'], string> = {
+const ICONS: Record<SectionId, string> = {
   overview: 'M4 15c2-4 4-6 6-6s4 3 6 3 3-2 4-3M4 19h16', // trend line
   diagram: 'M12 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9Z', // water drop
   walkthrough: 'M5 18h4v-4h4v-4h4V6h2', // steps
 };
 
-function measure(nav: HTMLElement | null): Metrics {
+function measure(nav: HTMLElement | null, sections: Page['sections']): Metrics {
   const doc = document.documentElement;
   const max = Math.max(1, doc.scrollHeight - window.innerHeight);
   const y = window.scrollY;
@@ -40,6 +39,7 @@ function measure(nav: HTMLElement | null): Metrics {
 }
 
 export function ScrollTrack() {
+  const { sections } = usePage();
   const nav = useRef<HTMLElement>(null);
   const [m, setM] = useState<Metrics>({ progress: 0, starts: [0, 0.4, 0.7], active: 0, done: [false, false, false], covers: [false, false, false] });
 
@@ -47,7 +47,7 @@ export function ScrollTrack() {
     let raf = 0;
     const update = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setM(measure(nav.current)));
+      raf = requestAnimationFrame(() => setM(measure(nav.current, sections)));
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
@@ -60,7 +60,7 @@ export function ScrollTrack() {
       window.removeEventListener('resize', update);
       ro?.disconnect();
     };
-  }, []);
+  }, [sections]);
 
   // After a pin tap, the section's name shows for a moment.
   // It does not flash on load or while scrolling, so it never covers the line being read.

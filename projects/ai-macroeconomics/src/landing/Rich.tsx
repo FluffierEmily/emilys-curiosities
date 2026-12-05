@@ -1,8 +1,7 @@
 // Rich text with glossary tooltips and citation markers, plus the shared tooltip machinery.
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { glossary, parseRich, sources, type Rich, type SourceId } from './content';
-import { sourceNumber } from './data';
+import { usePage, type Rich } from './page';
 
 type Placement = { left: number; width: number; above: boolean; top?: number; bottom?: number };
 
@@ -250,6 +249,7 @@ export function InfoTip({
 }
 
 export function Term({ id, children }: { id: string; children: ReactNode }) {
+  const { glossary, sources } = usePage();
   const g = glossary[id];
   if (!g) return <>{children}</>;
   const src = g.source ? sources[g.source] : undefined;
@@ -285,7 +285,8 @@ export function Term({ id, children }: { id: string; children: ReactNode }) {
  * A numbered source bubble. With a mouse, hovering previews the source and a click opens it.
  * On touch, the first tap shows the preview with an "Open source" link; a second tap opens it.
  */
-export function Cite({ id }: { id: SourceId }) {
+export function Cite({ id }: { id: string }) {
+  const { sources, sourceNumber } = usePage();
   const s = sources[id];
   const n = sourceNumber(id);
   const { anchorRef, tipRef, ...p } = usePopover<HTMLAnchorElement>(260, 130);
@@ -355,9 +356,10 @@ export function Cite({ id }: { id: SourceId }) {
 
 /** Renders a rich string: text, glossary terms and citations. */
 export function RichText({ text }: { text: Rich }) {
+  const { parse } = usePage();
   return (
     <>
-      {parseRich(text).map((seg, i) => {
+      {parse(text).map((seg, i) => {
         if (seg.kind === 'text') return <span key={i}>{seg.text}</span>;
         if (seg.kind === 'term')
           return (
@@ -386,8 +388,8 @@ export function RichList({ items, marker = 'bg-sky-300' }: { items: Rich[]; mark
   );
 }
 
-export function SourceLink({ id, prefix = 'Source:' }: { id: SourceId; prefix?: string }) {
-  const s = sources[id];
+export function SourceLink({ id, prefix = 'Source:' }: { id: string; prefix?: string }) {
+  const s = usePage().sources[id];
   return (
     <p className="text-xs text-slate-600">
       {prefix}{' '}

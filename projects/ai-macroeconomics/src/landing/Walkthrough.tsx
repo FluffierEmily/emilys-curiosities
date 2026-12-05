@@ -1,38 +1,23 @@
-// The walkthrough: all ten steps in one scrolling sequence, with a few alternating layouts.
+// The walkthrough: every step in one scrolling sequence, with a few alternating layouts.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { walkthrough, type NodeId } from './content';
 import { ChartCard, FundingTable } from './Charts';
-import { nodeName, prefersReducedMotion } from './data';
 import { Illustration } from './Illustrations';
-import { RichText } from './Rich';
+import { prefersReducedMotion, usePage, type Layout, type Step } from './page';
+import { RichList, RichText } from './Rich';
 
-type Step = (typeof walkthrough)[number];
-type Layout = 'left' | 'right' | 'center' | 'feature' | 'summary';
-type StepProps = { step: Step; index: number; onOpen: (id: NodeId) => void };
+type StepProps = { step: Step; index: number; onOpen: (id: string) => void };
 
-/** Which layout each step uses (presentation only). Steps not listed cycle through the basic three. */
-const LAYOUT: Record<string, Layout> = {
-  w1: 'feature',
-  w2: 'left',
-  w3: 'right',
-  w4: 'center',
-  w5: 'left',
-  w6: 'feature',
-  w7: 'right',
-  w8: 'center',
-  w9: 'left',
-  w10: 'summary',
-};
+/** Steps without a layout in the page's `layouts` cycle through the basic three; the last step is always the summary. */
 const CYCLE: Layout[] = ['left', 'right', 'center'];
-const layoutOf = (step: Step, i: number): Layout => (i === walkthrough.length - 1 ? 'summary' : (LAYOUT[step.id] ?? CYCLE[i % CYCLE.length]));
 
 function Eyebrow({ index, tone = 'pink' }: { index: number; tone?: 'pink' | 'violet' }) {
+  const total = usePage().walkthrough.steps.length;
   return (
     <p className={`flex items-center gap-2 text-xs font-semibold tracking-wide uppercase ${tone === 'violet' ? 'text-violet-800' : 'text-pink-800'}`}>
       <span aria-hidden className={`grid h-7 w-7 place-items-center rounded-full text-sm tracking-normal ${tone === 'violet' ? 'bg-violet-200 text-violet-950' : 'bg-pink-200 text-slate-950'}`}>
         {index + 1}
       </span>
-      Step {index + 1} of {walkthrough.length}
+      Step {index + 1} of {total}
     </p>
   );
 }
@@ -49,7 +34,8 @@ function Body({ step }: { step: Step }) {
   );
 }
 
-function Chips({ step, onOpen, center = false }: { step: Step; onOpen: (id: NodeId) => void; center?: boolean }) {
+function Chips({ step, onOpen, center = false }: { step: Step; onOpen: (id: string) => void; center?: boolean }) {
+  const { isPolicy, nodeName } = usePage();
   if (!step.policies.length) return null;
   return (
     <div>
@@ -62,7 +48,7 @@ function Chips({ step, onOpen, center = false }: { step: Step; onOpen: (id: Node
             onClick={() => onOpen(p)}
             className="inline-flex items-center gap-1.5 rounded-full bg-white py-1.5 pr-3 pl-1.5 text-sm font-semibold text-sky-900 ring-1 ring-sky-200 transition hover:bg-pink-50 hover:text-pink-900 hover:ring-pink-200 focus-visible:outline-2 focus-visible:outline-sky-600"
           >
-            <span className={`rounded-full px-1.5 py-0.5 text-[0.7rem] ${p.startsWith('P') ? 'bg-sky-600 text-white' : 'bg-pink-400 text-slate-950'}`}>{p.startsWith('P') ? p : '◎'}</span>
+            <span className={`rounded-full px-1.5 py-0.5 text-[0.7rem] ${isPolicy(p) ? 'bg-sky-600 text-white' : 'bg-pink-400 text-slate-950'}`}>{isPolicy(p) ? p : '◎'}</span>
             {nodeName(p)}
           </button>
         ))}
@@ -136,6 +122,17 @@ function CenterStep({ step, index, onOpen }: StepProps) {
   );
 }
 
+/** The funding table in its own panel, for the steps that carry it. */
+function Funding({ step, tone }: { step: Step; tone: 'violet' | 'sky' }) {
+  if (!step.funding) return null;
+  return (
+    <div className={`rounded-3xl bg-white/90 p-3 ring-1 sm:p-6 ${tone === 'violet' ? 'mt-6 ring-violet-100' : 'ring-sky-100'}`}>
+      <h4 className="mb-2 font-semibold text-slate-900">Where the money comes from</h4>
+      <FundingTable />
+    </div>
+  );
+}
+
 /** A full-width step where the chart is the star and the illustration sits small beside the text. */
 function FeatureStep({ step, index, onOpen }: StepProps) {
   return (
@@ -151,6 +148,7 @@ function FeatureStep({ step, index, onOpen }: StepProps) {
         </div>
       </div>
       <Chart step={step} />
+      <Funding step={step} tone="sky" />
       <div className="px-1">
         <Chips step={step} onOpen={onOpen} />
       </div>
@@ -158,7 +156,7 @@ function FeatureStep({ step, index, onOpen }: StepProps) {
   );
 }
 
-/** The closing step: a distinct violet card with the funding table. */
+/** The closing step: a distinct violet card with the funding table or a short list. */
 function SummaryStep({ step, index, onOpen }: StepProps) {
   return (
     <article className="rounded-[2.25rem] border border-white bg-gradient-to-br from-violet-100 via-pink-50 to-sky-50 p-4 shadow-[0_24px_60px_-28px_rgba(91,33,182,0.45)] ring-1 ring-violet-200/70 sm:p-9">
@@ -172,10 +170,13 @@ function SummaryStep({ step, index, onOpen }: StepProps) {
           <Illustration visual={step.visual} />
         </div>
       </div>
-      <div className="mt-6 rounded-3xl bg-white/90 p-3 ring-1 ring-violet-100 sm:p-6">
-        <h4 className="mb-2 font-semibold text-slate-900">Where the money comes from</h4>
-        <FundingTable />
-      </div>
+      <Funding step={step} tone="violet" />
+      {step.points && (
+        <div className="mt-6 rounded-3xl bg-white/90 p-4 ring-1 ring-violet-100 sm:p-6">
+          <h4 className="mb-3 font-semibold text-slate-900">{step.points.title}</h4>
+          <RichList items={step.points.items} marker="bg-violet-300" />
+        </div>
+      )}
       <div className="mt-5">
         <Chips step={step} onOpen={onOpen} />
       </div>
@@ -222,10 +223,12 @@ function Reveal({ children }: { children: ReactNode }) {
   );
 }
 
-export function Walkthrough({ onOpen }: { onOpen: (id: NodeId) => void }) {
+export function Walkthrough({ onOpen }: { onOpen: (id: string) => void }) {
+  const { steps, layouts } = usePage().walkthrough;
+  const layoutOf = (step: Step, i: number): Layout => (i === steps.length - 1 ? 'summary' : (layouts[step.id] ?? CYCLE[i % CYCLE.length]));
   return (
     <ol className="space-y-12 sm:space-y-16" aria-label="Policy walkthrough">
-      {walkthrough.map((s, n) => {
+      {steps.map((s, n) => {
         const View = VIEWS[layoutOf(s, n)];
         return (
           <Reveal key={s.id}>

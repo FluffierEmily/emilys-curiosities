@@ -1,12 +1,12 @@
-// The sky-and-blush landing page: a left-edge progress track with section pins,
+// The sky-and-blush proposal page: a left-edge progress track with section pins,
 // an overview with problem tiles and a chart carousel, the policy map, and a scrolling walkthrough.
+// The page renders this component with the content bundle from dignity/.
 import { useCallback, useState, type ReactNode } from 'react';
-import { debateSummary, headline, observedTrends, problems, sections, sources, type NodeId } from './content';
 import { ChartCarousel } from './Charts';
-import { citedSources, scrollToSection } from './data';
 import { CloudShape } from './Illustrations';
 import { MapDiagram } from './MapDiagram';
 import { NodeModal } from './NodeModal';
+import { PageContext, scrollToSection, usePage, type Page, type SectionId, type Tone } from './page';
 import { Cite, RichText } from './Rich';
 import { ScrollTrack } from './ScrollTrack';
 import { Walkthrough } from './Walkthrough';
@@ -31,9 +31,8 @@ html { scrollbar-gutter: stable; }
 // Extra left padding keeps content clear of the fixed progress track until the margins are wide enough.
 const wrap = 'mx-auto w-full max-w-[60rem] pr-4 pl-12 sm:pr-6 sm:pl-20 xl:pl-6';
 
-const [headFirst, ...headRest] = headline.split(/(?<=\.)\s+/);
-
 function SectionHeading({ index, id, title, children }: { index: number; id: string; title: string; children?: ReactNode }) {
+  const { sections } = usePage();
   return (
     <header className="mb-8 sm:mb-10">
       <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/90 py-1 pr-3.5 pl-1 text-sm font-semibold text-sky-900 shadow-sm ring-1 ring-sky-100">
@@ -49,6 +48,8 @@ function SectionHeading({ index, id, title, children }: { index: number; id: str
 }
 
 function Hero() {
+  const { headline, title } = usePage();
+  const [headFirst, ...headRest] = headline.split(/(?<=\.)\s+/);
   return (
     <div className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
       {/* Sky */}
@@ -80,7 +81,7 @@ function Hero() {
           <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M7 18a4 4 0 0 1 .5-8A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7Z" />
           </svg>
-          AI Macroeconomics
+          {title}
         </h1>
         <p className="max-w-3xl text-[2rem] leading-[1.15] font-bold tracking-tight text-balance text-slate-900 sm:text-5xl lg:text-6xl">
           <RichText text={headFirst} />
@@ -112,12 +113,17 @@ function Hero() {
 }
 
 const TILE_TONES = ['from-sky-100/90 to-white', 'from-pink-100/90 to-white', 'from-pink-100/90 to-white', 'from-sky-100/90 to-white'];
+const TONE_TILE: Record<Tone, string> = { sky: TILE_TONES[0], pink: TILE_TONES[1], violet: 'from-violet-100/90 via-pink-50/80 to-white' };
 
 function ProblemTiles() {
+  const { problems } = usePage().overview;
   return (
     <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5">
       {problems.map((p, i) => (
-        <li key={p.id} className={`relative rounded-[2rem] border border-white bg-gradient-to-br ${TILE_TONES[i]} p-6 shadow-[0_16px_40px_-22px_rgba(30,90,160,0.4)] sm:p-7`}>
+        <li
+          key={p.id}
+          className={`relative rounded-[2rem] border border-white bg-gradient-to-br ${p.tone ? TONE_TILE[p.tone] : TILE_TONES[i % TILE_TONES.length]} p-6 shadow-[0_16px_40px_-22px_rgba(30,90,160,0.4)] sm:p-7${p.wide ? ' sm:col-span-2' : ''}`}
+        >
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]">
             <svg viewBox="0 0 80 34" className="absolute -top-1 -right-3 w-28 opacity-80">
               <CloudShape x={0} y={0} s={1} />
@@ -129,7 +135,7 @@ function ProblemTiles() {
             <Cite id={p.stat.source} />
           </p>
           <h3 className="relative mt-5 text-lg font-bold text-slate-900">{p.title}</h3>
-          <p className="relative mt-2 leading-relaxed text-slate-700">
+          <p className={`relative mt-2 leading-relaxed text-slate-700${p.wide ? ' max-w-3xl' : ''}`}>
             <RichText text={p.body} />
           </p>
         </li>
@@ -146,11 +152,12 @@ const TREND_ICONS = [
 ];
 
 function Trends() {
+  const { trendsTitle, trends } = usePage().overview;
   return (
     <div className="mt-14">
-      <h3 className="mb-4 text-xl font-bold text-slate-900">What we can already see</h3>
+      <h3 className="mb-4 text-xl font-bold text-slate-900">{trendsTitle}</h3>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {observedTrends.map((t, i) => (
+        {trends.map((t, i) => (
           <li key={i} className="flex gap-3 rounded-3xl bg-white/85 p-4 shadow-sm ring-1 ring-sky-100">
             <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-100 text-sky-700">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -168,6 +175,7 @@ function Trends() {
 }
 
 function SourcesList() {
+  const { citedSources, sources } = usePage();
   return (
     <section aria-labelledby="lp-sources" className={`${wrap} pt-20`}>
       <div className="rounded-[2rem] bg-white/80 p-6 shadow-sm ring-1 ring-sky-100 sm:p-8">
@@ -191,17 +199,50 @@ function SourcesList() {
   );
 }
 
-export default function Landing() {
+/** Stress-test totals as rows of small figures, one row per review, for pages that give them. */
+function StressStats() {
+  const rows = usePage().map.stressStats;
+  if (!rows) return null;
+  return (
+    <div className="mb-6 max-w-2xl space-y-3">
+      {rows.map((row) => (
+        <div key={row.label}>
+          <p className="mb-1.5 text-sm font-semibold text-violet-900">{row.label}</p>
+          <ul className="flex flex-wrap gap-2" aria-label={`${row.label} in numbers`}>
+            {row.stats.map((s) => (
+              <li key={s.label} className="flex items-baseline gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-sm shadow-sm ring-1 ring-violet-100">
+                <span className="text-lg font-bold text-violet-900 tabular-nums">{s.value}</span>
+                <span className="text-slate-700">{s.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A proposal page. `page` is the content bundle every section reads from. */
+export default function Landing({ page }: { page: Page }) {
+  return (
+    <PageContext value={page}>
+      <LandingBody />
+    </PageContext>
+  );
+}
+
+function LandingBody() {
+  const { sections, overview, map, walkthrough } = usePage();
   // Cards opened in this visit to the dialog, oldest first. Following a connection pushes; Back pops.
-  const [trail, setTrail] = useState<NodeId[]>([]);
+  const [trail, setTrail] = useState<string[]>([]);
   const openId = trail.length ? trail[trail.length - 1] : null;
   const prevId = trail.length > 1 ? trail[trail.length - 2] : null;
-  const open = useCallback((id: NodeId) => setTrail([id]), []);
+  const open = useCallback((id: string) => setTrail([id]), []);
   const close = useCallback(() => setTrail([]), []);
   const goBack = useCallback(() => setTrail((t) => t.slice(0, -1)), []);
   // Following a link back to the card just visited counts as going back, so the trail doesn't loop.
-  const follow = useCallback((id: NodeId) => setTrail((t) => (t.length > 1 && t[t.length - 2] === id ? t.slice(0, -1) : [...t, id])), []);
-  const label = (id: (typeof sections)[number]['id']) => sections.find((s) => s.id === id)!.label;
+  const follow = useCallback((id: string) => setTrail((t) => (t.length > 1 && t[t.length - 2] === id ? t.slice(0, -1) : [...t, id])), []);
+  const label = (id: SectionId) => sections.find((s) => s.id === id)!.label;
 
   return (
     <div className="lp-root relative min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#eef6ff_0%,#fdf4f9_30%,#eef7ff_60%,#fff5fa_100%)] font-sans text-slate-800 [color-scheme:light]">
@@ -213,12 +254,12 @@ export default function Landing() {
           <Hero />
           <div id="problems" tabIndex={-1} className={`${wrap} scroll-mt-6 pt-16 outline-none`}>
             <SectionHeading index={1} id="lp-overview" title={label('overview')}>
-              Four problems an AI economy could run into, the trends we can already see, and the charts behind them.
+              {overview.intro}
             </SectionHeading>
             <ProblemTiles />
             <Trends />
             <div className="mt-14">
-              <h3 className="mb-1 text-xl font-bold text-slate-900">The trends in pictures</h3>
+              <h3 className="mb-1 text-xl font-bold text-slate-900">{overview.chartsTitle}</h3>
               <p className="mb-4 text-slate-600">Swipe, use the arrows, or pick a dot.</p>
               <ChartCarousel />
             </div>
@@ -227,20 +268,18 @@ export default function Landing() {
 
         <section id="diagram" tabIndex={-1} aria-labelledby="lp-diagram" className={`${wrap} scroll-mt-4 pt-24 outline-none`}>
           <SectionHeading index={2} id="lp-diagram" title={label('diagram')}>
-            Nine policies around one reservoir. Funding streams fill the abundance account, which pays the dividend to households. The other policies keep prices falling and the system steady. Tap any card to look closer.
+            {map.intro}
           </SectionHeading>
           <p className="mb-6 max-w-2xl border-l-4 border-violet-200 pl-4 leading-relaxed text-slate-700">
-            <span className="font-semibold text-slate-900">How we stress-tested it:</span> we argued against this package for {debateSummary.rounds} rounds.{' '}
-            {debateSummary.raised} objections were raised about {debateSummary.issues} distinct issues (
-            {debateSummary.raised - debateSummary.issues} came back in a later round); {debateSummary.resolved} issues were fixed and {debateSummary.limitations} are
-            accepted as limits. Open any card and expand Counterarguments to read them.
+            <span className="font-semibold text-slate-900">How we stress-tested it:</span> <RichText text={map.stressTest} />
           </p>
+          <StressStats />
           <MapDiagram onOpen={open} />
         </section>
 
         <section id="walkthrough" tabIndex={-1} aria-labelledby="lp-walk" className={`${wrap} scroll-mt-4 pt-24 outline-none`}>
           <SectionHeading index={3} id="lp-walk" title={label('walkthrough')}>
-            The same package as a short story, from the problem to what it adds up to.
+            {walkthrough.intro}
           </SectionHeading>
           <Walkthrough onOpen={open} />
         </section>

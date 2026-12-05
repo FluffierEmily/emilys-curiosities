@@ -1,9 +1,7 @@
 // The policy and actor detail dialog, with a sticky title and accordions.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { debateFor, type DebatePair, type NodeId } from './content';
 import { FundingTable } from './Charts';
-import { flowsFor, groupLabel, nodeName, nodeView } from './data';
-import { plainDebate, type PlainExchange } from './plain-debate';
+import { usePage, type DebatePair, type PlainExchange } from './page';
 import { RichList, RichText } from './Rich';
 
 function Accordion({ title, count, defaultOpen = false, children, tone = 'sky' }: { title: string; count?: number; defaultOpen?: boolean; children: ReactNode; tone?: 'sky' | 'pink' }) {
@@ -45,7 +43,7 @@ function StatusChip({ status }: { status: string }) {
 const ANSWER_LABEL: Record<DebatePair['answerType'], string> = { fix: 'Changed the design', rebuttal: 'Pushed back', concession: 'Conceded' };
 
 function DebateItem({ pair }: { pair: DebatePair }) {
-  const plain: PlainExchange | undefined = plainDebate[pair.id];
+  const plain: PlainExchange | undefined = usePage().debate.plain[pair.id];
   return (
     <details className="group/deb rounded-2xl bg-sky-50/60 ring-1 ring-sky-100">
       <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-3 gap-y-1.5 rounded-2xl px-4 py-3 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 [&::-webkit-details-marker]:hidden">
@@ -121,7 +119,8 @@ function Evidence({ pair }: { pair: DebatePair }) {
 }
 
 /** Links to the nodes this one sends to or receives from. Each opens that node's details in place of this one. */
-function Connections({ id, onOpen }: { id: NodeId; onOpen: (id: NodeId) => void }) {
+function Connections({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+  const { flowsFor, nodeName } = usePage();
   const { incoming, outgoing } = flowsFor(id);
   if (!incoming.length && !outgoing.length) return null;
   const rows = [
@@ -169,11 +168,12 @@ export function NodeModal({
   onOpen,
   back,
 }: {
-  id: NodeId;
+  id: string;
   onClose: () => void;
-  onOpen: (id: NodeId) => void;
-  back?: { id: NodeId; onBack: () => void };
+  onOpen: (id: string) => void;
+  back?: { id: string; onBack: () => void };
 }) {
+  const { nodeView, nodeName, debateFor, groupLabel, fundingNode, debate: debateContent } = usePage();
   const view = nodeView(id);
   const debate = debateFor(id);
   const panel = useRef<HTMLDivElement>(null);
@@ -273,6 +273,11 @@ export function NodeModal({
               <Accordion title="What it does" defaultOpen>
                 <RichList items={p.design} />
               </Accordion>
+              {p.more?.map((m) => (
+                <Accordion key={m.title} title={m.title}>
+                  <RichList items={m.items} />
+                </Accordion>
+              ))}
               <Accordion title="Why">
                 <RichList items={p.why} marker="bg-pink-300" />
               </Accordion>
@@ -288,7 +293,7 @@ export function NodeModal({
               <RichList items={view.why} />
             </Accordion>
           )}
-          {id === 'ACCOUNT' && (
+          {id === fundingNode && (
             <Accordion title="Where the money comes from">
               <FundingTable />
             </Accordion>
@@ -299,9 +304,24 @@ export function NodeModal({
                 <p className="text-sm text-slate-600">
                   While stress-testing the package, we argued against this {p ? 'policy' : 'part of the system'}. Each objection below comes with the answer it got, in plain words first; the full exchange is inside.
                 </p>
-                {debate.map((d) => (
-                  <DebateItem key={d.id} pair={d} />
-                ))}
+                {debateContent.reviews.length > 1
+                  ? debateContent.reviews.map((r, i) => {
+                      const items = debate.filter((d) => d.review === i);
+                      if (!items.length) return null;
+                      return (
+                        <section key={r.label} aria-label={r.label} className="space-y-2.5 pt-1">
+                          <h3 className="flex items-center gap-2 text-sm font-semibold text-violet-900">
+                            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-violet-300" />
+                            {r.label}
+                            <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800 ring-1 ring-violet-100">{items.length}</span>
+                          </h3>
+                          {items.map((d) => (
+                            <DebateItem key={d.id} pair={d} />
+                          ))}
+                        </section>
+                      );
+                    })
+                  : debate.map((d) => <DebateItem key={d.id} pair={d} />)}
               </div>
             </Accordion>
           ) : (
