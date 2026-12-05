@@ -1,0 +1,137 @@
+{
+  "round": 2,
+  "reviewer": "Fable (second, independent critic)",
+  "verdicts": [
+    {
+      "id": "F1-1",
+      "status": "resolved",
+      "note": "The slip is fixed. Every rate in the model is now measured per dollar of what a job costs the employer, and a new test checks it on 216 single renters. I re-ran the updated code and got the published figures (year-8 balance +0.11, workers 172.6m to 154.3m, a worker on the floor keeps about 16 cents of each extra dollar of labor cost). The proposal now says plainly that 3 more points of levy net only +0.15% of GDP."
+    },
+    {
+      "id": "F1-2",
+      "status": "resolved",
+      "note": "Lost output is now booked in the headline rather than left out: the year-8 balance is shown with no loss (+0.61), a short loss (+0.45), the booked case (+0.11) and a long loss (-0.13), and corporate tax lost is counted. The rent-ceiling cap now follows output per worker. What remains is how thin the margin is, which I raise as F2-3."
+    },
+    {
+      "id": "F1-3",
+      "status": "accepted-limitation",
+      "note": "Moving apart is now costed (5% of sharing adults by year 8, 10% by year 15) and couples with a child together or a joint lease are pooled. But the 5% and 10% are guesses with no evidence behind them, unmarried partners without a child or joint lease still count as two households, and this single line is what turns the year-15 balance negative. The defender says so openly. It stays a known weak point, not a fixed one."
+    },
+    {
+      "id": "F1-4",
+      "status": "resolved",
+      "note": "The leak I described is closed: the 3.72% of GDP cost of people moving from employer cover to the free public plan is now counted, and employers are charged what they paid before. The way that charge is designed and booked creates a new problem, raised as F2-2."
+    },
+    {
+      "id": "F1-5",
+      "status": "resolved",
+      "note": "The cliffs are gone. Health and child-care charges now start only where housing help ends, rise by at most 15.5 cents per extra take-home dollar, are capped, and are inside the model's work-response rates (code: service_charges). I checked that no income level brings a sudden new bill."
+    },
+    {
+      "id": "F1-6",
+      "status": "resolved",
+      "note": "The specific failure is fixed: households where every adult is 65 or older or disabled (70.2m adults) now get the full standard from launch, at a cost of about 1% of GDP, and my re-run finds none of them short. The other half of the trade, that everyone else is held at 70% with no funded step in sight, is a new and larger problem (F2-1), and 8.6m elderly or disabled adults who live with a working-age adult were left in the 70% tier (F2-4)."
+    },
+    {
+      "id": "F1-7",
+      "status": "accepted-limitation",
+      "note": "A $4 an hour premium for care and building work is added and costed (0.16% of GDP). Whether $4 is enough to staff 7.4m jobs is an assumption: the model has no wages or prices, and the defender concedes this. Acceptable as a stated limit, provided the staffing targets are treated as ceilings, as the proposal now does for homes."
+    },
+    {
+      "id": "F1-8",
+      "status": "resolved",
+      "note": "The no-slum rules now reach the private homes that the rent allowance pays for, where most helped renters will live for at least 15 years: a register, inspection at each new lease, on complaint and of a third of homes each year, rent held in escrow until repairs are made, published results, and a cap on concentrating the poorest tenants in large buildings in poor areas. Tenants now keep half of any rent saving, so they have a reason to choose a decent home at a fair rent. The inspection budget ($200 a visit) is lean but it is costed."
+    }
+  ],
+  "objections": [
+    {
+      "id": "F2-1",
+      "targets": ["N1", "N11", "SYSTEM"],
+      "severity": "major",
+      "title": "The 70% floor does not meet the goal, and no step up is funded",
+      "argument": "The goal is that essentials are covered for everyone at what life actually costs, no matter what it takes. Under the revised plan that is true of housing, health care and child care, which are provided directly, and it is true of the 70.2m adults in households not expected to work. It is not true of everyone else. The plan's own standard says a single adult needs $22,800 a year in cash for food, transport and daily life once housing and health care are taken care of. A single working-age adult with no income is paid $15,960, which is $6,840 short. The proposal describes this as 'the poverty guideline', which is a lower yardstick than the one the plan itself set and the user asked for.\n\nI ran the updated model on today's earnings to count who is left short. 74.7 million people (49.4m adults and 25.3m children) live in households that end up with less cash than the standard's own amount. 21.0m of them are in households with no earnings at all; the other 53.7m have a worker, because a single renter has to earn roughly $34,000 to $35,000 before the 70% floor plus pay reaches the standard. The people this plan was written for, workers who lose their jobs to AI, land in this tier.\n\nThe shortfall is also permanent on the plan's own numbers. A step up happens only when an independent board certifies that the account balances with the reserve at its target. In the published tables the first step (to 75%) is 0.47% of GDP short, the reserve peaks at about 4.4% of GDP and never reaches its 6% target, and the balance turns negative by year 15 (-0.16). So at the central estimate the trigger never fires. '70% until funding allows more' in practice means 70% for good.\n\nWhat would meet the goal. The missing cash itself is small: 0.52% of GDP would bring every one of the 74.7m people up to the standard if nobody changed how much they work. The difficulty is that every way of paying it changes how much people work, and that is what makes it expensive. I tested each design in the plan's own model (central case, change in the yearly balance and in the number of workers):\n- Full standard for everyone, withdrawn at 50 cents per dollar as now: -3.38% of GDP, 1.3m fewer workers.\n- Full standard, withdrawn faster (60, 70, 71.4 cents) so help ends at the same income as today: -3.16, -3.00, -2.98, with 3.3m to 5.6m fewer workers.\n- A top-up paid only to those below the standard and withdrawn at 75 to 100 cents per dollar: -2.97 to -2.69, with 5.9m to 8.8m fewer workers.\n- 85% for everyone at 60 cents: -1.42, and 42.6m people are still short.\nSo there is no clever schedule that closes the gap cheaply. Meeting the goal for everyone costs about 3% to 3.6% of GDP a year in this model, and the levy cannot raise it (3 more points net only +0.15).\n\nCheaper steps that do reach particular groups, from the same model:\n- Full standard for every household with children: -1.44% of GDP, 0.4m fewer workers. This takes all 25.3m children out of the shortfall.\n- Full standard for households where someone drew unemployment benefit in the year (a stand-in for people who have just lost a job): -0.08.\n- Lowering the age for the full tier from 65 to 62 or 60: -0.13 or -0.22, with almost no effect on work.\n\nWhat I ask the defender to do: (1) say plainly that at the central estimate the goal is met for housing, health care and child care but not for cash, give the 74.7m figure, and stop presenting the poverty guideline as if it were the standard; (2) replace the open-ended 'when certified' with a dated order of steps, each tied to a named source of money that does not fall on work, since money raised from pay undoes itself here (the proposal mentions an unscored land value tax: at about $23 trillion of land, each 1% a year is roughly 0.7% of GDP, so that source alone could fund children first, not the whole gap); (3) put children and the newly jobless first in that order, because they are the cheapest to reach and the hardest to justify leaving short; (4) make the backstop on capital rise when the floor is below the standard, not only when the reserve is low. If 'no matter what it takes' is meant literally, the honest price in this model is about 3.5% of GDP of new revenue that does not reduce work, and the proposal should name it or say it cannot.",
+      "evidence": [
+        {
+          "claim": "Proposal: other households launch at 70%; 'At the central estimate no step is funded yet'; first step 0.47% of GDP short; 'At 70%, a single adult gets the poverty guideline at launch' (lines 153, 257, 273).",
+          "url": "policy-proposal.md"
+        },
+        {
+          "claim": "Model output: year-8 balance +0.11, year-15 balance -0.16, full standard for everyone -3.57, reserve path peaking near 4.4% of GDP against a 6% target.",
+          "url": "model/tables.txt"
+        },
+        {
+          "claim": "My re-runs of the updated model (r2a.py, r2b.py, r2c.py): 74.7m people below the standard's cash amount; static gap 0.52% of GDP; costs of each alternative schedule and of full-standard tiers for children, recent job losers and ages 60+/62+."
+        },
+        {
+          "claim": "Defender's round-1 answer gives the step costs (-0.47 at 75% to -3.57 at 100%) and the unscored land value tax (0.5% a year on about $23tn, about 0.35% of GDP).",
+          "url": "debate-fable/rounds/round-1-defense.json"
+        }
+      ]
+    },
+    {
+      "id": "F2-2",
+      "targets": ["N6", "N11"],
+      "severity": "major",
+      "title": "Employer health charge is overcounted and is an unmodeled tax on pay",
+      "argument": "The fix for F1-4 added an employer health contribution worth 2.81% of GDP. That is bigger than any tax in the N10 list and about 25 times the year-8 surplus, so it has to be right. Three things are wrong with it.\n\n1. It is written one way and counted another. The proposal says each employer's contribution is 'fixed as the share of its payroll that it spent on health cover in the base year'. A share of payroll shrinks when payroll shrinks. But the code (tables.py, employer_shift) books a fixed dollar amount per insured worker at today's prices ($7,885 single, $20,143 family) for everyone still in work, with no adjustment for the fall in hours and pay that the same model predicts. In my re-run, the people who keep working cut their hours by about 13% on average and by about 18% in the income range where the floor is being withdrawn, which is where most of these policies sit (52m of the 84m policies are in the free zone). Scaling the contribution with pay, as the proposal's own rule requires, removes very roughly 0.35% to 0.5% of GDP. That is three to four times the +0.11 surplus. The contribution is also not reduced in the lost-output cases.\n\n2. A charge that is a share of payroll is a tax on each extra dollar of pay. At firms that offer cover today the share is roughly 8 to 10 cents per dollar of pay (my rough estimate: average contribution against average pay at those firms). The model's marginal rates do not include it. The proposal's central claim since F1-1 is that all rates are counted per dollar of labor cost; this one is not. Workers on the floor already keep only about 16 cents of an extra dollar of labor cost, so a further wedge of this size matters.\n\n3. Each firm gets its own permanent rate, set by what it happened to do in the base year. A firm that offered no cover pays nothing for ever; a firm that offered good cover pays the most; a new firm pays its industry's average. Two firms doing the same work then face different payroll taxes for good. The obvious response is to move work to the low-rate firm: contract out, set up a new company in a low-average industry, or lose business to a rival that never offered cover. The base erodes over time and the firms that treated their workers best are the ones penalised. Nothing in the model or the risk table allows for this, though the proposal does show that a 20% shortfall costs 0.56% of GDP.\n\nWhat would fix it: charge one flat rate on all payroll at every employer (set to raise the same total), put that rate inside the model's marginal and participation rates like every other tax on pay, and let the revenue move with earnings in every case, including the lost-output cases. Then re-run and report whether year 8 still balances.",
+      "evidence": [
+        {
+          "claim": "Proposal N6: 'Each employer's contribution is then fixed as the share of its payroll that it spent on health cover in the base year... A new firm pays its industry's average share'; risk: +0.56% of GDP if contributions come in 20% lower (lines 458, 476).",
+          "url": "policy-proposal.md"
+        },
+        {
+          "claim": "Code: employer_shift books contribs += pays*(sg*(PREM_S-WORKER_S)+fam*(PREM_F-WORKER_F))*k, a fixed dollar amount per policy for working households, not scaled by hours or pay and not in the marginal rates (lines 96-107).",
+          "url": "model/tables.py"
+        },
+        {
+          "claim": "Tables: public plan from employer cover 3.72, employer contributions -2.81, phase-in charges -0.16; year-8 balance +0.11; earnings fall 21.1%.",
+          "url": "model/tables.txt"
+        },
+        {
+          "claim": "KFF 2025 Employer Health Benefits Survey: average annual premiums $9,325 single and $26,993 family, of which workers pay $1,440 and $6,850.",
+          "url": "https://www.kff.org/health-costs/2025-employer-health-benefits-survey/"
+        },
+        {
+          "claim": "My re-run (r2a.py, r2c.py): mean hours factor 0.824 for workers in the withdrawal range and 0.870 for others; policy counts by zone."
+        }
+      ]
+    },
+    {
+      "id": "F2-3",
+      "targets": ["SYSTEM", "N11"],
+      "severity": "major",
+      "title": "The plan does not balance in the long run, even at 70%",
+      "argument": "'Affordable' has to mean the plan pays for itself once it is fully built. On the proposal's own central numbers it does not. The balance is +0.06% of GDP at launch, +0.24 at year 4, +0.16 at year 6, +0.11 at year 8 and -0.16 at year 15, the steady state. The reserve that is meant to carry bad years peaks at about 4.4% of GDP and never reaches its 6% target. The proposal admits 'the margin is thin' but still describes the package as funded.\n\nThe surplus is smaller than each of the risks the proposal itself prices: +0.27 if more people than assumed set up their own household, +0.56 if employer health contributions come in 20% low, +0.98 if the public plan has to pay employer-plan prices, 0.14 to 0.41 if 1 to 3 million more adults claim than the survey shows, and the long lost-output case alone gives -0.13 at year 8. Add the overcount in F2-2 and the central case is in deficit from the start. In the high-response case even the launch package is about 6.6% of GDP short, and the proposal's answer is that the floor falls back, which means the households already at 70% carry the risk.\n\nThe launch levy was also raised to 24% (14% at the top) to make year 2 balance, so working households pay more from day one while their own floor stays at 70%.\n\nWhat would fix it: show a steady state that balances with the reserve at target, by naming the extra revenue or the trimmed spending; state a rule for what happens to the 70% floor in a shortfall (the proposal promises housing, health, food and child care are never cut, but not the cash); and present the year-15 figure, not year 8, as the headline, since that is the plan people will live under.",
+      "evidence": [
+        {
+          "claim": "Balances by phase (+0.06, +0.24, +0.16, +0.11, -0.16), reserve path, high-case and low-case results, long-output case -0.13.",
+          "url": "model/tables.txt"
+        },
+        {
+          "claim": "Proposal: 'The margin is thin: +0.06% of GDP at launch and +0.11 at year 8'; high case 'even the launch package runs a deficit of about 6.6% of GDP'; priced risks at lines 268 and 476.",
+          "url": "policy-proposal.md"
+        }
+      ]
+    },
+    {
+      "id": "F2-4",
+      "targets": ["N1"],
+      "severity": "minor",
+      "title": "8.6m elderly or disabled adults are left in the 70% tier",
+      "argument": "The full standard goes only to households in which every adult is 65 or older or disabled. An elderly or disabled adult who lives with one working-age adult is therefore in the 70% tier. In the model's data that is 8.6 million adults: 5.2m aged 65 or over and 3.4m disabled adults under 65. They cannot work more to make up the difference, which is the reason the full tier was created. The rule also gives such a couple a cash reason to live apart (about $5,200 a year for the adult who would then qualify, more if the partner has no income), which adds to the moving-apart cost in F1-3. A simple repair is to apply the tier person by person: pay the full adult amount for each adult who is 65 or older or disabled, and 70% for the others in the household. That removes the reason to separate and ends the all-or-nothing jump when a partner turns 65. It needs costing; I have not costed it.",
+      "evidence": [
+        {
+          "claim": "Proposal: 'A household in which every adult is 65 or older or meets N1's disability test is not expected to work. It is paid the standard in full from launch: 70.2 million adults' (line 141).",
+          "url": "policy-proposal.md"
+        },
+        {
+          "claim": "Code: NW_U flags a unit only when all of its adults are 65+ or disabled; unit_scale applies 0.70 to every other unit.",
+          "url": "model/cost_model.py"
+        },
+        {
+          "claim": "My count from the model's data (r2d.py): 8.6m adults aged 65+ or disabled in 70% units, of whom 5.17m are 65+ and 3.44m are disabled and under 65."
+        }
+      ]
+    }
+  ]
+}

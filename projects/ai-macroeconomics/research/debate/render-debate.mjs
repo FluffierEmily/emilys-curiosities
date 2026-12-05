@@ -1,11 +1,15 @@
 // Combines debate/rounds/round-N-{critique,defense}.json into debate.json and debate-log.md.
 // Run: node projects/ai-macroeconomics/research/debate/render-debate.mjs
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const ROUNDS = join(DIR, "rounds");
+// Optional config.json: { "model": "Claude Opus 5.5", "maxRounds": 3 }
+const CONFIG = existsSync(join(DIR, "config.json")) ? JSON.parse(readFileSync(join(DIR, "config.json"), "utf8")) : {};
+const MODEL = CONFIG.model ?? "Claude Opus 5.5";
+const MAX_ROUNDS = CONFIG.maxRounds ?? 3;
 
 const load = (name) => JSON.parse(readFileSync(join(ROUNDS, name), "utf8"));
 const files = readdirSync(ROUNDS).filter((f) => /^round-\d+-(critique|defense)\.json$/.test(f));
@@ -20,7 +24,7 @@ for (const n of roundNums) {
   for (const v of critique?.verdicts ?? []) {
     const ex = exchanges.get(v.id);
     if (!ex) throw new Error(`Verdict for unknown id ${v.id} in round ${n}`);
-    ex.verdict = { ...v, judgedInRound: n };
+    ex.verdict = { ...v, status: v.status ?? v.verdict, judgedInRound: n };
   }
   for (const o of critique?.objections ?? []) {
     exchanges.set(o.id, { round: n, objection: o, response: null, verdict: null });
@@ -29,6 +33,17 @@ for (const n of roundNums) {
     const ex = exchanges.get(r.id);
     if (!ex) throw new Error(`Response for unknown id ${r.id} in round ${n}`);
     ex.response = r;
+  }
+}
+
+// Optional rounds/final-verdicts.json: the critic's verdicts on the last round's answers, with no new objections.
+let hasFinal = false;
+if (existsSync(join(ROUNDS, "final-verdicts.json"))) {
+  hasFinal = true;
+  for (const v of load("final-verdicts.json").verdicts ?? []) {
+    const ex = exchanges.get(v.id);
+    if (!ex) throw new Error(`Final verdict for unknown id ${v.id}`);
+    ex.verdict = { ...v, status: v.status ?? v.verdict, judgedInRound: "final" };
   }
 }
 
@@ -59,8 +74,10 @@ const statusLabel = {
   unanswered: "Not answered",
 };
 const typeLabel = { fix: "Fix", rebuttal: "Rebuttal", concession: "Concession" };
+// Evidence URLs that are not web links are relative to research/, one folder up from this log.
+const href = (url) => (/^https?:/.test(url) ? url : `../${url}`);
 const evidence = (list) =>
-  list?.length ? list.map((e) => `  - ${e.claim}${e.url ? ` ([source](${e.url}))` : ""}`).join("\n") + "\n" : "";
+  list?.length ? list.map((e) => `  - ${e.claim}${e.url ? ` ([source](${href(e.url)}))` : ""}`).join("\n") + "\n" : "";
 
 const counts = {};
 for (const ex of chainEnds) counts[ex.finalStatus] = (counts[ex.finalStatus] ?? 0) + 1;
@@ -68,17 +85,17 @@ const last = rounds[rounds.length - 1];
 
 let md = `# Stress test: counterarguments and answers
 
-This log records an adversarial review of [the policy proposal](../policy-proposal.md). Two Claude Opus 5.5 agents took turns:
+This log records an adversarial review of [the policy proposal](../policy-proposal.md). Two ${MODEL} agents took turns:
 
 - **Critic:** raised the strongest counterarguments it could find, then judged each answer.
 - **Defender:** answered each one with a fix to the proposal, a rebuttal, or an honest concession.
 
-The loop ran until the critic found no new counterarguments, with a limit of 5 rounds. Each round's raw data is in [\`rounds/\`](rounds/) and the combined data is in [\`debate.json\`](debate.json).
+The loop ran for at most ${MAX_ROUNDS} rounds, stopping early if the critic found no new counterarguments.${hasFinal ? " After the last round's answers, the critic gave final verdicts without raising new counterarguments." : ""} Each round's raw data is in [\`rounds/\`](rounds/) and the combined data is in [\`debate.json\`](debate.json).
 
 ## Result
 
 - **Rounds:** ${rounds.length}. The last round raised ${last.newObjections} new counterargument${last.newObjections === 1 ? "" : "s"}.
-- **Counterarguments:** ${all.length} raised, covering ${chainEnds.length} distinct issues (${all.length - chainEnds.length} were reopened and raised again). Final status of each issue:
+- **Counterarguments:** ${all.length} raised, covering ${chainEnds.length} distinct issues (${all.length - chainEnds.length} ${all.length - chainEnds.length === 1 ? "was" : "were"} reopened and raised again). Final status of each issue:
 ${Object.entries(counts)
   .map(([k, v]) => `- **${statusLabel[k]}:** ${v}`)
   .join("\n")}
@@ -108,7 +125,7 @@ for (const n of roundNums) {
       if (r.proposal_change) md += `\n- **Change to the proposal:** ${r.proposal_change}\n`;
     }
     if (ex.verdict) {
-      md += `\n**Verdict (round ${ex.verdict.judgedInRound}): ${statusLabel[ex.verdict.status]}.** ${ex.verdict.reason}\n`;
+      md += `\n**Verdict (${ex.verdict.judgedInRound === "final" ? "final" : `round ${ex.verdict.judgedInRound}`}): ${statusLabel[ex.verdict.status]}.** ${ex.verdict.reason}\n`;
       if (ex.reopenedAs) md += `\n- **Raised again as:** [${ex.reopenedAs}](#${ex.reopenedAs.toLowerCase()})\n`;
     }
   }

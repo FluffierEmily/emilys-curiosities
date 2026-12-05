@@ -1,378 +1,760 @@
-# The abundance dividend: a policy package for an AI economy
+# The Dignity Guarantee
 
-Policy proposal, December 2026.
+A US policy proposal, 5 December 2026. The evidence, the cost model and the sources are in [report.md](report.md). All dollar figures are 2026 dollars; 1% of GDP is about $331bn.
 
-This document gives the final proposal only. The evidence review, the cross-check with Gemini's report, and the earlier drafts are in [abundance-dividend-report.md](abundance-dividend-report.md). The stress test of this proposal is in [debate/debate-log.md](debate/debate-log.md).
+**In one paragraph.** Everyone living in the US is guaranteed what a modest, dignified life needs. Housing, health care and child care, the three costs that vary most from place to place and that cash buys worst, are provided directly: renters pay a capped share of their income above the cash floor, and homeowners get the same help with property tax, insurance, utilities and upkeep. Everything else is covered by a monthly cash floor sized to what those households actually spend: $22,800 a year for a single adult living alone, $31,200 for a single parent with one child, $34,400 for a couple and $48,600 for a couple with two children, plus $6,400 for each adult with a disability. These amounts are the standard. They are paid in full, in a dated order, to the people least able to make up a shortfall by working: from launch to every child, to every adult who is 65 or older or disabled, and to every adult for 24 months after losing a job; from year 4 to parents of children under 6; and from year 8 to all parents, so that no child lives in a household below the standard. Other adults are paid 70% of the adult amount. Nine million social homes are built or bought over fifteen years, under rules designed to prevent slums, by factories, robots, contractors and a voluntary public building corps that gives jobless adults paid work on the homes. It is paid for by taxes that do not fall on work as far as they will stretch (a land value tax of 5% on the land under main homes above a $150,000 allowance and 8% on other land, and taxes on wealth, inheritances and excess profits), by a flat 10% contribution from employers that replaces the health premiums they pay today and raises as much as employers spend on them now, and by a flat dignity levy on all income: 24% at launch and 27% from year 4, falling to 15% on income above $201,775 for a single person ($403,550 for a couple). One behavioral model scores the costs and the revenue together, because the same lost earnings raise the floor's cost and cut the taxes that fund it, and it counts the output and the capital taxes lost with that work. Its result is stated plainly. At the central estimate of how much people would cut their work, the plan pays for itself once fully built: it costs about 12.3% of GDP at year 15, runs a surplus in every phase (0.9% of GDP at year 4, 0.06% at year 15) and fills its reserve by year 7. That balance is struck with land owners protected: the allowance, a refund for owners on housing help, deferral for any owner-occupier and a one-off transition fund of 0.8% of GDP are all inside it. The land value tax still takes about $7 trillion off the value of land under homes and $12 trillion off other land on the day the law passes. Housing, health care and child care are met for everyone from launch. The cash standard is met for everyone except 27.9 million adults under 65 without children, who are paid 70% of it unless they have lost a job in the past two years: 13.0 million of them have no earnings, and the rest work for less than about $34,000 a year. Bringing them to the standard takes three more steps that cost 2.0% of GDP a year, and at the central estimate no tax named here pays for them, because every source that does not fall on work is already in use. The steps are written into law in order and take effect as soon as measured revenue covers them. If people cut work less, as in the US income-maintenance experiments, the full standard for everyone is funded from year 8; if they cut it more, even the funded path runs a deficit. Costs rise automatically if AI takes away earnings, and taxes on AI's gains rise with them.
 
----
+**Words used in this proposal.**
 
-## 1. Problem assessment
-
-### 1.1 AI separates production from wages
-
-AI and robots can raise output while lowering the share of income that goes to work.
-
-- **Theory.** Automation replaces tasks people did. Wages hold up only if new tasks for people appear as fast as old ones are automated ([Acemoglu & Restrepo, 2019](https://dspace.mit.edu/handle/1721.1/128829)). If machines can eventually do every task, wages fall toward the cost of the machine that replaces the worker ([Korinek & Suh, 2024](https://www.nber.org/papers/w32255)).
-- **The trend is already there.** The global labor share of income has fallen since the early 1980s, about half of it because capital goods got cheaper ([Karabarbounis & Neiman, 2014](https://www.nber.org/papers/w19136)).
-- **Scenarios to 2030.** In the Anthropic Institute's scenarios, US GDP ends 1.6%, 8.3% or 32.4% above a no-AI path. In the extreme scenario, labor's share of national income falls from about 60% to 45% ([Anthropic, 2026](https://www.anthropic.com/institute/econ-scenarios)).
-
-![Bar chart: US labor share in 2030 is about 60% with no AI, 59.4% in the modest scenario, 56.1% in the substantial scenario and 45.2% in the extreme scenario.](charts/ai-scenarios-labor-share.svg)
-
-- **So far, the effect is small but visible.** No economy-wide displacement shows up yet ([Yale Budget Lab](https://budgetlab.yale.edu/research/evaluating-impact-ai-labor-market-current-state-affairs)). Employment of 22-to-25-year-olds in the most AI-exposed jobs is about 19% below their peers' ([Brynjolfsson, Chandar & Chen](https://digitaleconomy.stanford.edu/publication/canaries-in-the-coal-mine/)).
-
-**Problem 1:** if income still comes mainly from wages, people lose their claim on output even as output grows.
-
-### 1.2 Cheaper production does not automatically mean cheaper goods
-
-- US markups rose from about 21% to 61% above marginal cost between 1980 and 2016 ([De Loecker, Eeckhout & Unger](https://www.nber.org/papers/w23687)).
-- Pure profits rose by about 13.5 points of US corporate value added since the early 1980s ([Barkai, 2020](https://econpapers.repec.org/RePEc:bla:jfinan:v:75:y:2020:i:5:p:2421-2463)), though part of this may be mismeasured capital costs ([Karabarbounis & Neiman, 2019](https://www.nber.org/papers/w24404)).
-- In consumer goods, recent markup growth came from costs falling while prices stayed put ([Döpper et al., 2025](https://www.nber.org/papers/w32739)).
-- Where markets are competitive, savings do reach buyers. With six or more generic makers, drug prices fall more than 95% below the brand price ([FDA](https://www.fda.gov/media/133509/download)).
-
-**Problem 2:** AI is concentrated in chips, frontier models and cloud, so its cost savings may become profit instead of lower prices.
-
-### 1.3 Gains leak to what AI cannot make more of
-
-- As goods get cheaper, spending and wealth shift toward what stays scarce: land, energy and grid capacity, minerals, and human care ([Aghion, Jones & Jones](https://www.nber.org/papers/w23928); [Baumol](https://yalebooks.yale.edu/book/9780300198157/)).
-- About 80% of the rise in house prices since World War II comes from land, not buildings ([Knoll, Schularick & Steger, 2017](https://econpapers.repec.org/RePEc:aea:aecrev:v:107:y:2017:i:2:p:331-53)).
-
-**Problem 3:** unless scarcity is priced and taxed, extra income for citizens ends up as higher rents for owners of scarce assets.
-
-### 1.4 The obvious tools do not work on their own
-
-- **Inflation does not tax hoarders.** It falls on cash savers, bondholders, retirees and low-income households, while owners of land and shares are largely protected ([Doepke & Schneider](https://faculty.wcas.northwestern.edu/mdo738/research/Doepke_Schneider_JPE_06.pdf); [Pallotti et al.](https://www.nber.org/papers/w31896)).
-
-![Bar chart: euro area welfare losses from the 2021–23 inflation, as a share of three years' income: France 3%, Spain 3%, Germany 7%, Italy 9%, retirees up to 14%.](charts/inflation-incidence.svg)
-
-- **Deflation hurts debtors.** If prices fall while a displaced worker's wage falls, fixed debts grow in real terms. US households owe $19.1 trillion, including $13.4 trillion in mortgages ([New York Fed, 2026](https://www.newyorkfed.org/newsevents/news/research/2026/20261110)).
-- **Printing money cannot fund a full income.** A $12,000-a-year dividend for every US adult costs about 9.6% of GDP. Money that pays no interest can fund under 1% of GDP a year at normal growth ([section 3.1](#31-p1-citizen-dividend)).
-- **Transfers into a supply bottleneck cause inflation.** US pandemic stimulus added about 2.5 points to inflation ([FEDS Notes, 2022](https://www.federalreserve.gov/econres/notes/feds-notes/fiscal-policy-and-excess-inflation-during-covid-19-a-cross-country-view-20220715.html)).
-
-**Problem 4:** a single tool asked to fund citizens, punish hoarders and manage prices at once fails at all three.
-
-### 1.5 What the package must do
-
-1. Give every citizen a growing claim on output that does not depend on wages.
-2. Turn AI's cost savings into lower prices, not wider margins.
-3. Stop the gains leaking into land and other scarce assets.
-4. Do this without regressive inflation or deflation, and with one instrument for each goal.
-5. Cost little if displacement stays mild, and scale up automatically if it accelerates.
+| Term | Meaning |
+|---|---|
+| Guarantee | The cash a household receives if it has no other income |
+| Withdrawal (phase-out) rate | How much of the floor is withdrawn for each extra dollar of income |
+| Breakeven | The income at which the floor reaches zero |
+| Take-home pay | Pay after income tax, payroll tax and the dignity levy |
+| Resident | A person whose main home is in the US and who is a citizen, lawful permanent resident, refugee or asylee, or has 12 months of US records (section N1) |
+| Standard | The full cash floor the guarantee aims at ($22,800 for a single adult living alone). It is paid in full to every child, every adult who is 65 or older or disabled, every adult for 24 months after a job loss and, by year 8, every parent. Other adults are paid 70% of the adult amount until the remaining steps are funded |
+| Dignity levy | A flat tax on all income, wages and capital alike: 24% at launch and 27% from year 4; 14% and then 15% on income above $201,775 for a single person and $403,550 for a couple |
+| Elasticity of taxable income | How much reported income falls when the share of it kept after tax falls: 0.25 means a 10% fall in the kept share cuts reported income by 2.5% |
+| Revenue-maximizing rate | The combined top tax rate above which a higher rate raises less money, not more |
+| Effective marginal tax rate | The share of an extra dollar of pay lost to taxes, reduced help and charges together. The behavioral model measures it per dollar of labor cost |
+| Labor cost | What a job costs the employer: pay plus the employer's payroll tax and its health contribution (pay × 1.1545) |
+| Employers' health contribution | A flat 10% of all pay, paid by every employer to the dignity account in place of the health premiums employers pay today |
+| Land value tax | An annual tax on the value of land alone, not the buildings on it: 5% on the land under a main home above a $150,000 allowance, 8% on other land |
+| Job-loss tier | The full adult amount, paid for 24 months to an adult who loses a job through no fault of their own |
+| Point where help ends | The take-home income at which a household's cash floor and its housing help have both reached zero. Health and child-care charges start only above it |
+| Participation tax rate | The share of a person's earnings lost to taxes and reduced help when they work rather than not |
+| Behavioral model | The part of the cost model in which each household changes how much it works in response to its own effective tax rates, and the changed earnings then set the cost of help, the taxes collected and the output lost |
+| In kind | Provided as a service or a home, not as cash |
+| Social home | A permanently affordable home owned by a public or limited-profit body and let at cost rent |
+| Cost rent | The rent that repays a home's construction loan and pays for upkeep, with no profit |
+| Area median income (AMI) | The middle household income in an area, used to set the income mix in social homes |
+| Rent allowance | Rent help paid to a private landlord for a household not in a social home |
+| Mortgage bridge | A loan that pays a jobless homeowner's mortgage, repaid when the home is sold or income recovers |
+| ITIN | Individual Taxpayer Identification Number: the IRS number for people who cannot get a Social Security number |
+| Registered apprenticeship | A paid, government-registered training job in a trade, with wages rising toward the skilled (journey) rate |
+| Davis-Bacon | The federal law requiring local prevailing wages on federally funded construction |
+| VAT | Value-added tax: a tax on consumption, collected in stages along the supply chain |
+| Automatic stabilizer | Spending that rises by itself when incomes fall, without a new law |
 
 ---
 
-## 2. The policy package
+## 1. The problem
 
-### 2.1 Overview
+**A dignified life costs about three times the poverty line.** At national median prices, with an ordinary home at the local median rent, healthy food, full health cover, child care, transport, a phone and internet, a little for social life and a 5% emergency reserve, it costs after tax ([report, section 1](report.md#1-the-dignified-life-standard)):
 
-| # | Policy | What it does | Role in the system |
+| Household | National median | New York | San Francisco | Boston |
+|---|---:|---:|---:|---:|
+| Single adult | $50,857 | $68,297 | $74,327 | $62,119 |
+| Parent + child aged 4 | $79,993 | $103,385 | $126,405 | $102,333 |
+| Couple | $71,919 | $91,811 | $95,875 | $81,700 |
+| Couple + children aged 4 and 8 | $121,541 | $153,333 | $187,500 | $144,968 |
+
+**Most of it is three items.** Housing, health care and child care are 50–58% of each budget nationally and up to 71% in expensive cities. They also cause almost all of the difference between places: rent varies 2.7 times across counties.
+
+**Many households fall short today.** About 41–45% of US households have less than even a bare survival budget ([United For ALICE](https://unitedforalice.org/national-overview)). 26.7 million people have no health insurance ([Census](https://www.census.gov/library/publications/2026/demo/p60-291.html)), and the 2025 budget law will add 7.5 million more by 2034. Extremely low-income renters face a shortage of 7.2 million affordable homes ([NLIHC](https://nlihc.org/news/nlihc-releases-gap-2026-shortage-affordable-homes)), and 745,652 people were homeless in January 2025. An adult who has run out of unemployment insurance and has no children gets about $918 a year in food aid and no cash.
+
+**AI makes this more urgent.** If AI lowers labor's share of income, more people will depend on support that today is tied to work: Medicaid from 2027, SNAP beyond three months, the EITC. A guarantee must hold whatever happens to jobs.
+
+**Cash alone cannot solve it.** A cash floor high enough to buy a median home, full health cover and child care would be about $50,000 for a single adult, and one national amount would be too little in San Francisco and too much in rural Texas. Cash for rent is captured by landlords where homes are scarce: in France each extra euro of housing benefit raised rents by 78 cents ([Fack](https://ideas.repec.org/p/hal/journl/hal-00813573.html)). Health risk cannot be covered by an average cash amount. Child-care places are scarce.
+
+**Building homes alone has gone wrong before.** US public housing concentrated poverty and was starved of maintenance money; Pruitt-Igoe was demolished within twenty years. Sweden's fast-built estates on cheap land lost their middle-income tenants. A guarantee must be designed against slums from the start.
+
+---
+
+## 2. The package at a glance
+
+### 2.1 Components
+
+| ID | Component | Tagline | Main tools |
 |---|---|---|---|
-| P1 | **Citizen dividend** | An equal payment to every citizen, funded by an abundance account of rent, scarcity and fund revenue, plus a small money-financed top-up set by an independent board | Distribution, demand, timing |
-| P2 | **Citizen wealth fund** | Builds citizen ownership through a fixed 1% yearly levy of non-voting shares; pays into the account | Long-run funding through ownership |
-| P3 | **Rent tax on corporate profits** | Taxes profit above an allowance of half the normal return; domestic groups taxed on worldwide profit | Main funding source; reports excess profits to P4 |
-| P4 | **Competition and public options** | Antitrust for AI bottlenecks, price caps, public compute, advance market commitments, patent buyouts | Makes cost savings reach prices |
-| P5 | **Scarcity capture** | Land value tax, land-gain tax, resource rent taxes, self-assessed licences, fee-and-dividend charges | Stops gains leaking into rents; funds the account |
-| P6 | **Bottleneck supply build-out** | Zoning reform, fast permitting for power and grid, flexible data-center connections, mineral recycling | Shrinks scarcity |
-| P7 | **Tax neutrality and stage-aware taxes** | No tax bias toward automation; employer payroll taxes move onto consumption; temporary robot tax; capital take if AI capital dominates | Keeps the tax base working through every stage |
-| P8 | **Transition support** | Voluntary job guarantee in care and civic work; retraining; wage insurance | Bridges the years before P1 and P2 scale |
-| P9 | **Guardrails** | Limits on the board, a 1–3% inflation band, a necessities price index, constitutional protection, international rules | Keeps the system credible |
+| **N1** | **Cash floor** | Monthly cash for food, transport and daily life, paid in advance and withdrawn gradually | $17,200 per adult + $5,600 living alone + $8,400 first child + $5,800 each further child + $6,400 per disabled adult; paid in full to children, adults 65+ or disabled, adults for 24 months after a job loss and (by year 8) parents; 70% of the adult amount for other adults until three further steps are funded; withdrawn at 50% of take-home pay and 75% of other income after tax; every resident (defined in law) |
+| **N2** | **Payment rails and wage data** | Pays on the 1st, adjusts through payroll at source, and settles fairly each quarter | Withholding codes, new-hire matching, benefit netting, payday wage reports, shock mode |
+| **N3** | **Housing guarantee** | A decent home for every household: renters pay a capped share of income above the floor, owners get help with running costs and a mortgage bridge | Legal right, rent rule with a taper, owner element, mortgage bridge, Housing First, rent allowance with ceilings that follow rents but not faster than income per worker, half of any saving below the ceiling kept by the tenant, federal fallback |
+| **N4** | **Social housing builder** | A national bank and factory-built homes: up to nine million social homes in fifteen years, paced by measured capacity | National social-housing bank, public and limited-profit developers, multi-factory frameworks, robotics by performance contract, public land |
+| **N5** | **No-slum standards** | Mixed incomes, modest estates, good places, inspected homes and upkeep money that never runs dry, in social homes and allowance homes alike | Income mix, estate size, location, reserves, governance; a public rent register, inspection and escrow for every allowance home; stop-loss |
+| **N6** | **Health care for all** | One public plan for every resident under 65, with no work test and no charge until a household's floor and housing help have ended | Reverse 2025 Medicaid cuts, restore premium credits, auto-enrol the uninsured, a public plan for everyone under 65, a flat 10% employers' contribution in place of premiums, a charge phased in above the point where help ends and capped, federal plan where a state declines, Medicare top-up, home and community care waiting lists cleared |
+| **N7** | **Child care and early learning** | A care place for every child, free until a household's help has ended and then phased in to a capped fee | Place or care allowance from launch, fee of 7 cents per extra take-home dollar up to the cap, quality wage floor, pay premium for care workers, school-age care |
+| **N8** | **Everyday essentials** | Broadband, free school meals, better local transit and cheaper energy for all | Broadband credit, universal school meals, transit grant, energy social tariff |
+| **N9** | **Enforceable rights and automatic enrolment** | Each guarantee is a federal legal right with a deadline, a duty-holder, a federal fallback and automatic sign-up | Federal duty-holders, express cause of action, compensation paid by the United States, data matching, two-bill enactment |
+| **N10** | **Capital and land revenue** | Taxes that do not fall on work: land, wealth, inheritances, gains at death, investment income and excess profits, scored together | Land value tax (5% on main homes above an allowance, 8% on other land), wealth tax, inheritance tax, gains at death, investment income tax on pass-through profits, rent tax on excess profits, land-gain tax |
+| **N11** | **The dignity levy and the dignity account** | A flat levy on all income funds the rest; one behavioral model scores it with the cost and the lost output; a reserve, dated steps to the full standard and a shortfall rule | Dignity levy, base-broadeners, dignity account, reserve, legislated steps, shortfall rule |
+| **N12** | **Supply, competition and guardrails** | More homes and care places, fair prices, and brakes that stop money turning into rent | By-right zoning, public price-setting, necessities price index, step-up pause with catch-up, published delivery data, statute |
+| **N13** | **Public building corps** | Paid, voluntary jobs for jobless adults building and maintaining the social homes | Right to a place within 60 days, $20–24 an hour plus the $4 pay premium, registered apprenticeships, factory and retrofit crews, no sanctions |
 
 ### 2.2 How the pieces fit
 
 ```text
-                 ┌─────────────────────────────────────────────┐
-                 │  P9 Independent Dividend Board              │
-                 │  target: income path, inflation band 1–3%   │
-                 └──────────────┬──────────────────────────────┘
-                                │ sets the money top-up each quarter
-                                ▼
- money top-up ──────────► P1 CITIZEN DIVIDEND ──► households spend ──► firms compete
-                                ▲  (equal payment)                           │
- ABUNDANCE ACCOUNT ─────────────┘                                            │ P4 competition:
-   ├─ P3 rent tax ──── excess-profit reports ──► P4                          │ cost savings
-   ├─ P2 fund payout (fixed 1% share levy)                                   ▼ become lower prices
-   └─ P5 scarcity capture (resources, licences, land gains) ◄── P6 supply build-out
-            P7 tax neutrality and stage-aware taxes · P8 transition support
+  N10 land & capital taxes ──┐                    ┌─────────── N9 rights: federal duty-holders,
+  land value, wealth,        │                    │            deadlines, remedies, auto-enrolment
+  inheritance, rent tax      ├──► N11 DIGNITY ────┤
+  N6 employers' 10%          │    ACCOUNT          │
+  N11 dignity levy on all    ┘    reserve 6% GDP   │
+  income (27%; 15% at the top)    + dated steps    │
+                                                   ▼
+        ┌─────────────────────┬────────────────────┬──────────────────┬──────────────────┐
+        │ N1 CASH FLOOR       │ N3 HOUSING         │ N6 HEALTH CARE   │ N7 CHILD CARE    │
+        │ food, transport,    │ GUARANTEE          │ FOR ALL          │ place or care    │
+        │ phone, clothes,     │ renters: capped    │ no work test     │ allowance;       │
+        │ social life;        │ rent; owners: help │ Medicare top-up; │ fee phased in    │
+        │ disability element  │ with running costs │ home care        │ after help ends  │
+        └─────────────────────┴─────────┬──────────┴──────────────────┴──────────────────┘
+                                        │ homes from
+                       ┌────────────────┴────────────────┐
+                       │ N4 SOCIAL HOUSING BUILDER       │  ◄── N12 supply: land, by-right
+                       │ national bank → cost-rent loans │      approval, factory frameworks
+                       │ up to 9m homes in 15 years      │
+                       │ factories + robots on multi-    │
+                       │ year orders; design library     │
+                       │ N5 NO-SLUM STANDARDS            │
+                       └────────────────┬────────────────┘
+                                        │ pays the corps contractor rates
+                       ┌────────────────┴────────────────┐
+  N1 floor: 3+ months  │ N13 PUBLIC BUILDING CORPS       │
+  jobless may claim ──►│ 250,000–300,000 paid volunteers │
+  a place in 60 days   │ factory, retrofit, finishing,   │
+  pay reduces floor ◄──│ upkeep; apprenticeships         │
+                       └─────────────────────────────────┘
+        N8 essentials: broadband, school meals, transit, energy tariff
+        N12 guardrails: necessities price index, step-up pause with catch-up, capped allowance ceilings
 ```
 
-1. AI lowers production costs. P4 makes those savings show up as lower prices. P3 takes a large share of the remaining rent and flags markets with persistent excess returns for P4.
-2. The abundance account pays every citizen an equal share. Its sources are capital and scarcity income, so it grows as labor's share falls, with no new vote. A reserve absorbs year-to-year swings.
-3. The board adds a money-financed top-up only to keep nominal income on its path. It alone controls inflation.
-4. P5 and P6 stop the extra spending from raising rents on land and other bottlenecks.
-5. Goods get cheaper relative to incomes, so purchasing power rises.
+1. Taxes on land, wealth, inheritances, excess profits and all income, and employers' health contributions, fill the dignity account.
+2. The account pays the cash floor and the services. Housing, health care and child care are supplied directly, so extra spending does not bid up rents and fees.
+3. As people lose earnings, the floor, housing help and the owner element rise automatically. As AI raises capital income, the rent tax and land-gain tax rise with it.
+4. The full standard is paid first to those who cannot make up a shortfall by working: children, adults who are 65 or older or disabled, and adults who have just lost a job from launch; parents of young children from year 4; all parents from year 8. Three further steps bring every other adult to the standard and take effect as measured revenue covers them. The reserve, the land value tax and borrowing by the account cover years when costs rise faster than revenue; housing, health care, child care and every cash amount in force are never cut.
+5. The building corps (N13) gives jobless adults on the floor a right to a paid place building, retrofitting and maintaining the homes. N4 projects pay for the work at contractor rates, and corps pay reduces or ends the member's floor payment.
+6. Work that delivers the guarantee (home care, child care, building and keeping up the social homes) carries a pay premium of $4 an hour that is not taxed and not withdrawn, so these jobs pay noticeably more than not working.
 
-![Bar chart: from December 1997 to August 2015, PCs fell 96%, TVs 94%, software 63%, audio equipment 60% and photographic equipment 59%, while all-items CPI rose 47.7% and cable and satellite TV rose 80%.](charts/relative-prices.svg)
+### 2.3 What each household is guaranteed
 
-The overall price level rises slowly, near 2% a year, while AI-made goods fall in price relative to everything else. In 1997–2015, PCs and TVs fell more than 90% while overall prices rose 48% ([BLS](https://www.bls.gov/opub/ted/2015/long-term-price-trends-for-computers-tvs-and-related-items.htm)).
+The standard. Breakevens are gross pay, after income tax, payroll tax and the 27% levy, for a household paid the standard in full:
 
-### 2.3 Rollout and triggers
+| Household | Cash floor, no other income | Home | Health care | Child care | Withdrawal ends at gross pay of |
+|---|---|---|---|---|---|
+| Single adult living alone | **$22,800** ($1,900 a month) | 1-bedroom, rent-free with no income | Full cover, no charge until the floor and housing help have ended | — | ≈$91,800 (floor); ≈$147,600 (housing help, median rent) |
+| Parent + 1 child | **$31,200** | 2-bedroom | Full cover | Place, no fee until help has ended | ≈$135,200 |
+| Couple | **$34,400** | 1-bedroom | Full cover | — | ≈$128,000 |
+| Couple + 2 children | **$48,600** | 2-bedroom | Full cover | Places, no fee until help has ended; school meals | ≈$198,900 |
+| Single adult 65+ not on Medicaid | **$28,188** ($22,800 + $5,388 for Medicare costs), in full from launch | 1-bedroom | Medicare plus the top-up | — | — |
+| Any adult with a disability | **+$6,400** on top of the household's amount, and the adult's own amount at the full standard, from launch, whoever they live with | Accessible home | Full cover; home and community care without a waiting list | — | Withdrawn with the floor |
+| Homeowner household | The same floor | **Owner element:** help with property tax, insurance, utilities and upkeep (up to $8,519 a year at national prices, scaled to local costs) under the renters' rule; a **mortgage bridge** loan after job loss | Full cover | As above | As for renters |
 
-| Phase | Trigger | Actions |
+**Who is paid the standard in full, and when** (section 3). The share is set person by person, in this order:
+
+| From | Paid in full | People |
 |---|---|---|
-| **0: Build** (now) | None | Pass the dividend law with a small floor from the general budget. Set up the board, the account, its reserve and trend panel. Start the 1% share levy. Begin moving property taxes onto land and fix the land-gain base year. Introduce the rent tax (illustrative rate 50%). Start the supply build-out. |
-| **1: Scale** | Labor share or prime-age employment falls below a set threshold | The account grows on its own as capital income rises. The legislature may raise the rent-tax rate above 50%. Employer payroll taxes start moving onto consumption. The temporary robot tax and transition support run. |
-| **2: Ownership** | The wealth fund reaches a set share of national capital | The fund's payout becomes a main source of the account. The share levy may stop. |
-| **3: Autonomous capital** | AI systems reinvest most of their own output; labor share far below today's | A yearly take of about 4% of AI capital flows into the account. |
+| Launch (year 2) | Every adult who is 65 or older or meets N1's disability test, whoever they live with | 78.6 million adults |
+| Launch | Every child: the children's amounts are paid in full, and the child tax credit is folded into them | 72.1 million children |
+| Launch | Every adult for 24 months after losing a job through no fault of their own (the job-loss tier) | about 3.6 million adults a year |
+| Year 4 | Parents of a child under 6 | |
+| Year 8 | All parents of a child under 18 | 68.9 million adults in households with children |
+| When funded (N11) | Every other adult: the work allowance, then the full amount from age 60, then everyone | 27.9 million adults are below the standard until then |
 
-### 2.4 Funding by phase
+From year 8, 146 million of the 267 million adults are paid the full adult amount. **Every other adult is paid 70% of it: $15,960 for a single adult living alone and $24,080 for a couple.** That is the 2026 poverty guideline for one person. It is $6,840 a year below this proposal's own standard, and it does not meet it. The floor on this tier ends at gross pay of about $55,600 for a single adult and $81,200 for a couple under the 24% launch levy, and about $59,000 and $86,100 under the 27% levy from year 4, with a single renter's housing help ending at about $122,000. A parent with one child is guaranteed $24,360 at launch (the child's amount in full, the parent's at 70%) and $31,200 once the parents' step reaches them; a couple with two children $38,280 and then $48,600.
 
-Illustrative, as a share of GDP, for the extreme scenario. Each 1% of GDP pays about $1,250 per US adult at today's GDP.
+**Who is still below the standard.** At today's earnings, 48.7 million people live on less cash than the standard at launch, 11.9 million of them children. From year 8 it is 27.9 million, none of them children: adults under 65 without children who have not lost a job in the past two years. 13.0 million have no earnings. The other 14.9 million work, because a single renter on this tier reaches the standard's cash amount only at about $33,900 of pay, close to full time at the median child-care wage. **Food is covered in full on every tier**: the floor's food amount is $4,288 a year for a single adult, and the 70% amount is 3.7 times that. The disability element, the Medicare top-up, the home, the owner element, health care, child care and the essentials are guaranteed in full to everyone from launch.
 
-| Source | Phase 0 (now) | Phase 1 (about 2030) | Phase 2 (about 20 years in) |
-|---|---|---|---|
-| P2 fund payout | 0% | 0.3% | 1.2% |
-| P3 rent tax above today's yield | 0% | 1.8–3.1% | 1.8–3.1% |
-| P5 land-gain tax | 0% | 0.2% | 0.6% |
-| **Total** | **floor only** | **about 2.3–3.6%** | **about 3.6–4.9%** |
-| **Per adult, at today's GDP** | **small** | **about $2,900–4,500** | **about $4,500–6,100** |
-
-Key inputs:
-
-| Input | Value | Source |
-|---|---|---|
-| Rise in capital's share | 15 points of national income, or 12.6 points of GDP (national income is 84% of GDP) | [Anthropic](https://www.anthropic.com/institute/econ-scenarios); [FRED](https://fred.stlouisfed.org/series/A032RC1A027NBEA), [FRED](https://fred.stlouisfed.org/series/GDPA) |
-| Share of that rise that is rent | None (low case) to half (high case) | [Barkai](https://econpapers.repec.org/RePEc:bla:jfinan:v:75:y:2020:i:5:p:2421-2463); [Karabarbounis & Neiman](https://www.nber.org/papers/w24404) |
-| P3 revenue rate | 50% of rent; 25% of normal-return income at today's 5% return (the marginal rate on new capital is about 33%), cut 19% for lower investment and the P6 carve-out | Section 3.3; [Chirinko, Fazzari & Meyer](https://econpapers.repec.org/RePEc:eee:pubeco:v:74:y:1999:i:1:p:53-80) |
-| Profit shifting | Base cut 30% (reported profit falls ~1% per point of rate gap; rate rises 29 points) | [Beer, de Mooij & Liu](https://econpapers.repec.org/RePEc:bla:jecsur:v:34:y:2020:i:3:p:660-688) |
-| Wealth fund | 1% levy on $72 trillion of equity; equity stays at 2.2× GDP; 3% payout | [Fed Z.1](https://www.federalreserve.gov/releases/z1/20260319/html/l224.htm); [Norges Bank](https://www.norges-bank.no/en/news-events/publications/Annual-Report/2025-annual-report/web-report-2025-annual-report/) |
-| Land-gain tax | 2% a year on gains above the base year, counted before owner-occupier deferral; land values up 15% by Phase 1, 40% by Phase 2 | [BEA](https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states) ($23 trillion) |
-| Not counted | Board top-up, resource rents, licence fees, revenue-neutral tax swaps, worldwide coverage of domestic groups | — |
-
-How each row is computed:
-- **P3:** 12.6 points × (rent share × 50% + the rest × 25% × 0.81) × 0.7. The 0.81 is 0.90 for lower investment times 0.9 for the P6 carve-out. The 0.7 removes 30% for profit shifting.
-- **P2:** 3% payout × the fund's share of equity (1 − 0.99^years) × equity of 2.2× GDP.
-- **Land-gain tax:** 2% × $23 trillion of land × a gain of 15% or 40%, as a share of GDP, before owner-occupiers defer.
-
-What this shows:
-- The account replaces about a fifth to two-fifths of the labor income lost in the extreme scenario. A full $12,000 dividend needs higher rates, Phase 3's capital take or a larger fund.
-- It holds up if P4 competes rents away, because P3 also taxes the normal return. That is the low end of the P3 row.
-- In the modest scenario, capital's share rises by under 1 point, so the dividend stays near its floor and costs little.
+A household's cash floor plus the in-kind services reproduce the dignified budget: the floor equals the national cash need once housing, health care and child care are provided ($22,823, $31,254, $34,412 and $48,669). The disability element covers the extra living costs of disability: households with a disabled adult need about 28% more income for the same standard of living ([National Disability Institute](https://www.nationaldisabilityinstitute.org/wp-content/uploads/2020/10/extra-costs-living-with-disability-brief.pdf)), and 28% of a single adult's $22,823 is $6,400.
 
 ---
 
-## 3. Reasoning for each policy
+## 3. Rollout and triggers
 
-Each subsection gives the design, the reasons and evidence, the alternatives rejected, and the main risks.
-
-### 3.1 P1: Citizen dividend
-
-**Design.**
-
-| Element | Rule |
-|---|---|
-| Payment | Equal for every citizen |
-| Abundance account sources | P3 revenue above today's corporate-tax yield; P2's payout; P5's land-gain revenue and the rest of its resource and licence revenue (a fixed share goes to P2); P7's capital take in Phase 3 |
-| Payout | The year's trend inflow, estimated by an independent expert panel |
-| Reserve | Takes inflows above trend and covers shortfalls; capped at one year's payout; may borrow up to one more year's payout from the Treasury |
-| Money-financed top-up | Set quarterly by an independent board, like a central bank's rate committee; never repaid, earns no interest |
-| Board target | Nominal income per citizen grows at trend real growth plus 2% |
-| Inflation band | Core inflation, at constant tax rates, of 1–3%; the top-up pauses above it |
-| Board limits | May fund only the top-up, never other spending or state companies |
-| Optional | A 1–3% negative rate on large idle cash balances in slumps, above a generous household exemption |
-
-**Why.**
-- It answers Problem 1: citizens get a claim on output that does not depend on wages.
-- The funding grows with the problem. When labor's share falls, capital income rises by the same amount, and P3 taxes both its rent and its normal return.
-- Paying the trend, with a reserve, keeps profit swings out of the dividend. US corporate tax receipts fell 54.6% in fiscal 2009 ([Treasury](https://fiscal.treasury.gov/files/reports-statements/combined-statement/cs2009/receipt.pdf)). Chile's budget rule uses independent panels to estimate trends in the same way ([Frankel, 2011](https://www.nber.org/papers/w16945)).
-- Money-financed transfers raise demand more than debt-financed ones ([Galí, 2020](https://crei.cat/wp-content/uploads/2020/10/gali_jme2020-1.pdf); [Buiter, 2014](https://cepr.org/publications/dp9998)), so money is the right tool for the stabilizing top-up.
-- Measuring the band at constant tax rates, as Eurostat's HICP-CT does ([Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php/HICP_at_constant_tax_rates)), stops a one-time VAT change from switching off the top-up.
-
-**Why not the alternatives.**
-- *Inflation to punish hoarders:* it hits savers and the poor, not owners of land and shares (section 1.4).
-- *A deflation target:* falling prices raise the real burden of fixed debts as displaced workers' wages fall. Evidence that deflation is benign ([Bordo, Landon Lane & Redish](https://www.nber.org/papers/w10329); [Atkeson & Kehoe](https://minneapolisfed.org/research/staff-reports/deflation-and-depression-is-there-an-empirical-link)) comes mostly from mild episodes in which incomes held.
-- *Sizing the dividend to aggregate income:* in the extreme scenario total income rises while labor income stays flat, so the dividend would shrink when it is most needed.
-- *Money creation as the main funding source:* its capacity is small, and currency seigniorage already reaches the Treasury ([Federal Reserve, 2026](https://www.federalreserve.gov/publications/files/balance_sheet_developments_report_202611.pdf)).
-
-| Money base | % of GDP | Capacity at 3% growth | At 10% | At 15% |
+| Phase | When | What starts | Taxes that start | Trigger to move on |
 |---|---|---|---|---|
-| Currency (pays no interest) | 7.6% | 0.4% of GDP | 0.9% | 1.3% |
-| Monetary base (reserves earn 3.90%) | 16.5% | 0.8% | 2.0% | 2.8% |
-| Sovereign money (upper bound, needs a 100%-reserve reform) | 71% | 3.6% | 8.5% | 12.1% |
+| **0: Enact and build** | Years 0–2 | Health care for all residents (Medicaid cuts reversed, premium credits restored, uninsured auto-enrolled, federal plan where a state declines); home and community care waiting lists cleared; SNAP's three-month time limit waived; Housing First for everyone homeless; free school meals; broadband credit; energy tariff; the pay premium for home-care workers; the public rent register and inspectors for allowance homes; the social-housing bank, land inventory, design library and factory frameworks; the building corps at 25,000–50,000 places (retrofits, Housing First rehabilitation, pre-apprenticeship); N2's rails and data links | Wealth tax, gains at death, investment income tax on pass-through profits, foreign-income rule, transactions tax, repeal of itemized deductions, inheritance tax; land assessed separately from buildings in every county, ready for the land value tax | Launch date fixed in law. If N2's payroll withholding is not ready, the floor launches on monthly payments set from the last tax return and reconciled each quarter |
+| **1: Launch** | Year 2 | Cash floor at the full standard for every child, every adult who is 65 or older or disabled and every adult within 24 months of a job loss, and at 70% of the adult amount for other adults; disability element in full; housing guarantee live everywhere for renters and owners (social homes as built, rent allowance at capped ceilings, master leases, owner element, mortgage bridge); the public health plan for everyone under 65; child-care place or care allowance; the pay premium for child-care and building workers; transit grant; Medicare top-up | Dignity levy 24% (14% at the top); employers' health contribution of 10% of pay in place of premiums; land value tax at 3% on the land under main homes above a $150,000 allowance and 5% on other land; the child tax credit ends; rent tax on excess profits; carbon tax; land-gain tax enacted (it collects as land values rise) | — |
+| **2: Step up** | Years 3–8 | **Year 4:** the full adult amount for parents of a child under 6. **Year 8:** the full adult amount for all parents, so that no child lives in a household below the standard. Social-home building rises toward 750,000 a year from year 6 as measured capacity allows. Building corps grows to 100,000–150,000 in years 3–5 and 250,000–300,000 from year 6; robot pilots scale only after independent evaluation | Levy to 27% in year 4; top rate 15%. Land value tax 5% on main homes and 8% on other land from year 4. From year 8 the rent tax's rate on excess profits is 75% and the wealth tax 4% and 5% | The dates are fixed in law and each step is paid for at the central estimate. N12's necessities price index can pause a step for a year |
+| **3: Year 8** | Year 8 | Every child, every parent, every adult 65 or older or disabled and every adult within 24 months of a job loss at the full standard; other adults at 70% of the adult amount; up to 3.75 million social homes; corps at full size | Levy 27%, 15% at the top; land value tax 5% and 8% | **Remaining steps (N11):** the work allowance, then the full amount from age 60, then the full amount for every adult. Each takes effect in the first year the independent board certifies, from measured earnings and revenue, that the account pays for it with the reserve at its target |
+| **Steady state** | Year 15 | Up to 9 million social homes; the rent allowance still serves most renters who get help; the corps shifts toward permanent maintenance teams | Levy 27%, 15% at the top; land value tax 5% and 8% | The account balances and the reserve is above its target. The three remaining steps need 2.0% of GDP more at the central estimate (section 4); receipts from the AI-linked taxes and any reserve above target go to them first |
 
-![Line chart: money-creation capacity at 2% inflation rises with real growth. Currency reaches 1.3% of GDP and the monetary base 2.8% at 15% growth. Sovereign money reaches 12.1% and passes the 9.6% cost of a $12,000 adult dividend at about 11.5% growth.](charts/seigniorage-capacity.svg)
+**Automatic triggers at any time:**
 
-Capacity is roughly money base × (real growth + 2% target inflation), using FRED data and Q3 2026 GDP of $33.06 trillion.
-
-**Main risks.**
-- Political capture of money creation, the pattern behind every hyperinflation ([Fischer, Sahay & Végh](https://www.nber.org/papers/w8930)). P9's legal limits address it.
-- The dividend stays well below a full income for years ([section 2.4](#24-funding-by-phase)).
-- The panel may misjudge the trend during a fast AI surge, and a long slump can exhaust the reserve and Treasury loan.
-
-### 3.2 P2: Citizen wealth fund
-
-**Design.**
-- A public fund, run passively by an independent manager like Norway's, holding diversified non-voting shares at home and abroad.
-- **Share levy:** each year, every large company issues the fund new non-voting shares equal to 1% of its shares outstanding. It covers domestic companies and local subsidiaries of foreign groups, listed or private, with size measured on the consolidated group. It is framed as an excise on doing business in corporate form.
-- **Other inflow:** a fixed share of P5's resource and licence revenue, used to buy foreign shares.
-- **Shareholder protection:** equal economic rights with common shares, anti-dilution and tag-along rights, and a veto over related-party deals with controlling holders.
-- **Payout:** 3% of the fund's value a year into the abundance account, under a payout rule protected by the constitution, as Alaska's is.
-
-**Why.**
-- If labor's share keeps falling, income has to come from owning capital. The fund makes citizens part-owners.
-- Both models work. Alaska's dividend has paid out since 1982 with no drop in overall employment ([Jones & Marinescu](https://www.aeaweb.org/doi/10.1257/pol.20190299)), at a value-for-money ratio (MVPF) of 0.92 ([Hendren & Sprung-Keyser](https://par.nsf.gov/servlets/purl/10237586)). Norway's fund spends about 3% of its value a year and keeps its real value ([Norges Bank](https://www.norges-bank.no/en/news-events/publications/Annual-Report/2025-annual-report/web-report-2025-annual-report/)).
-- Paying in shares avoids valuing private firms and forcing them to raise cash ([Altman](https://moores.samaltman.com/); [Piketty, Saez & Zucman, 2023](http://piketty.pse.ens.fr/files/PikettySaezZucman2023RKT.pdf)).
-- The levy works like a 1% yearly tax on equity, paid in kind. It falls on the company, so shareholders cannot escape it by emigrating or by taking the firm private.
-- The US Supreme Court upheld the 1909 corporation tax as an excise on doing business in corporate form ([Flint v. Stone Tracy Co., 1911](https://supreme.justia.com/cases/federal/us/220/107/)).
-
-**Why not the alternatives.**
-- *A one-time seizure of AI firms' shares* misses future winners and invites legal battles.
-- *Voting stakes* invite political meddling in companies.
-- *A broad annual wealth tax* faces avoidance and migration: a 1-point rise in the top rate cuts the number of wealthy taxpayers by about 2% ([Jakobsen, Kleven et al., 2026](https://researchonline.lse.ac.uk/id/eprint/130959)).
-- *A levy that rises as labor's share falls* would raise the reward for exit just when the fund matters most.
-
-**Main risks.**
-- The fund builds slowly: about 10% of equity after 10 years, with a payout under 1% of GDP.
-- Firms may stay under the size threshold, redomicile, or swap equity for debt.
-- The US Supreme Court has not decided whether Congress may tax holdings without realization ([Moore v. United States, 2024](https://www.supremecourt.gov/opinions/23pdf/22-800_jg6o.pdf)).
-
-### 3.3 P3: Rent tax on corporate profits
-
-**Design.**
-
-| Element | Rule |
-|---|---|
-| Base | Profit above an allowance for capital, whether financed by debt or equity |
-| Rate | 50% (illustrative) |
-| Allowance | Half the normal return, permanently. Full allowance for P6 assets: power generation, transmission and grid, new housing |
-| Resulting marginal tax | About 33% on new capital; 50% on rent |
-| Losses | Carried forward with interest |
-| Domestic groups | Taxed on worldwide consolidated profit; foreign affiliates included each year, with credit for foreign tax |
-| Who is domestic | Parent incorporated here, or central management and control here ([HMRC test](https://www.gov.uk/hmrc-internal-manuals/international-manual/intm120060)), or majority-owned by residents at any time while private. A group stays domestic until it pays an exit charge on accrued gains |
-| Foreign groups | Local affiliates' profit, under existing source rules |
-| Treaty partners | May instead allocate global profit by sales |
-| Revenue | Revenue above today's corporate-tax yield, as a share of GDP, goes to the abundance account |
-| Reporting | Persistent excess returns in a market trigger a P4 market study |
-
-**Why.**
-- A tax on rent does not change a monopolist's best price, so lower prices are P4's job. P3 gives much of the rent to citizens and measures it. Competition authorities already compare profits with the cost of capital as evidence of weak competition ([UK Competition Commission, CC3](https://assets.publishing.service.gov.uk/media/5a7c1b7340f0b645ba3c6bcc/cc3_revised.pdf)).
-- It taxes both parts of capital income: rent at 50% and the normal return at a lower rate. So revenue continues if competition turns rent into normal returns.
-- It removes today's tax bias toward automation. US labor is taxed above 28.5%, against about 5% on equipment and software. The optimum Acemoglu, Manera & Restrepo find taxes capital at about 22% and labor at about 9% ([Brookings summary](https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/)). P3 and P7 move both rates in that direction.
-- Worldwide consolidation removes the gain from booking a domestic group's profit in a haven, where close to 40% of multinational profit goes ([Tørsløv, Wier & Zucman](https://www.nber.org/papers/w24701)). For the US, it also reaches frontier AI firms' rent on foreign sales. The residence test looks past incorporation because firms inverted to escape the pre-2017 US worldwide system ([CRS](https://sgp.fas.org/crs/misc/R43568.pdf)).
-- Rent taxes work in practice. The IMF estimates a 10% excess-profit tax would raise global corporate tax revenue by 16% ([IMF WP/22/187](https://www.imf.org/en/Publications/WP/Issues/2022/09/16/Excess-Profit-Taxes-Historical-Perspective-and-Contemporary-Relevance-523550)). Norway taxes petroleum rent at a 78% marginal rate ([Norsk Petroleum](https://norskpetroleum.no/en/economy/petroleum-tax)).
-
-**Why not the alternatives.**
-- *Paying investors a bonus for each price cut:* firms could cut quality, shrink packages, or claim credit for price falls they did not cause.
-- *Temporary windfall taxes:* firms expect them to recur, which deters investment.
-- *A full allowance:* the pure rent tax of the [Mirrlees Review](https://www.ifs.org.uk/sites/default/files/output_url_files/bond_mirrlees_review_jacquemin.pdf) sets the marginal tax on robots and software to zero while labor pays far more.
-- *A destination-based cash-flow tax:* it stops most profit shifting ([Auerbach, Devereux, Keen & Vella, 2017](https://eml.berkeley.edu/~auerbach/A04_Vella.pdf)), but it exempts the normal return, gives up tax on home firms' foreign sales, and its border adjustment invites trade disputes.
-
-**Main risks.**
-- Setting the normal-return benchmark. Use a published, risk-adjusted rate.
-- Foreign groups' local affiliates can still shift profit, and firms founded, funded and managed abroad stay outside worldwide coverage. Section 2.4 cuts the base by 30% and counts nothing for worldwide coverage.
-- It raises the marginal tax on new equipment from near zero, under permanent 100% bonus depreciation ([IRS](https://www.irs.gov/node/154111)), to about 33%. That lowers investment and, over time, wages: CBO assigns about a quarter of corporate tax to labor ([CBO](https://www.cbo.gov/publication/43373)), and the OECD ranks corporate taxes as the most harmful to growth ([OECD WP 620](https://www.oecd.org/economics/taxation-and-economic-growth_241216205486)).
-
-### 3.4 P4: Competition and public options
-
-**Design.**
-- **Antitrust** for AI bottlenecks (chips, cloud, frontier models): merger control, interoperability and data portability, and limits on exclusive cloud deals.
-- **Market studies** triggered by P3's reports of persistent excess profits.
-- **Price caps** (inflation minus X) for natural monopolies such as the grid and data-center interconnects, with quality standards attached.
-- **Public compute** and open models.
-- **Advance market commitments and patent buyouts** for breakthrough goods.
-
-**Why.**
-- Competition is the best-proven way to turn lower costs into lower prices. It is the package's main tool for Goal 2.
-
-![Column chart: generic drug prices fall 39% below the brand price with one maker, 54% with two, 79% with four, and more than 95% with six or more.](charts/generic-competition.svg)
-
-- Price caps let a monopoly keep savings until the next review, then pass them to customers ([Littlechild](https://www.jbs.cam.ac.uk/wp-content/uploads/2024/10/2024-eprg-littlechild-incentive-regulation.pdf)).
-- The pneumococcal advance market commitment produced three vaccines and immunized more than 150 million children at a capped price ([Kremer et al.](https://www.aeaweb.org/doi/10.1257/pandp.20201017)).
-- Patent buyouts pay inventors a lump sum and put the invention in the public domain, removing the monopoly price ([Kremer, 1998](http://www.cptech.org/ip/health/prizefund/files/kremer-buyouts.pdf)).
-
-**Main risk.** Weak enforcement and regulatory capture. Benchmark price caps against comparable firms' costs (yardstick competition, [Shleifer](https://ideas.repec.org/a/rje/randje/v16y1985iautumnp319-327.html)).
-
-### 3.5 P5: Scarcity capture
-
-**Design.**
-- Move property taxes onto land value, phased in over years. This swap is revenue-neutral.
-- A land-gain tax: a yearly tax on land value above its base-year level, indexed to inflation. Today's land wealth is not taxed; future gains are. Owner-occupiers may defer it until sale or inheritance.
-- Resource rent taxes on energy, minerals and water.
-- Self-assessed (Harberger) licences for spectrum, orbital slots and grid connections: owners declare a value, pay tax on it, and must sell at that price.
-- Fee-and-dividend charges on carbon and congested resources, refunded per person.
-
-**Why.**
-- It answers Problem 3 and is the best-supported part of the package.
-- Land cannot be created or moved, so a land tax does not reduce its supply. It pushes idle land into use. The OECD ranks recurrent property taxes as the least harmful to growth ([OECD WP 620](https://www.oecd.org/economics/taxation-and-economic-growth_241216205486)).
-- Pennsylvania towns that taxed land more than buildings got more housing ([Banzhaf & Lavery](https://www.lincolninst.edu/app/uploads/2024/04/banzhaf-wp08sb1.pdf)).
-- The land-gain tax, resource rents and licences fund the account, with the cost on owners of scarce assets.
-
-**Why not the alternatives.**
-- *Demurrage* (money that loses value if held) as the main anti-hoarding tool: it pushes savers into land and other assets.
-- *Vacancy taxes alone:* they work at the margin but barely move prices ([Segú](https://ideas.repec.org/a/eee/pubeco/v185y2020ics0047272719301409.html)).
-- *Harberger taxes on family homes:* forced sales of homes are too disruptive.
-- *Taxing all land rent at once:* it would wipe out existing household land wealth.
-
-**Main risk.** Land valuation and backlash after revaluations. Pittsburgh repealed its land tax after an 81% jump ([Governing](https://www.governing.com/archive/gov-land-tax.html)). Reassess often and phase changes in.
-
-### 3.6 P6: Bottleneck supply build-out
-
-**Design.**
-- Zoning reform for housing.
-- Fast permitting for power generation and transmission.
-- Flexible grid connections for data centers.
-- Water-efficiency standards and mineral recycling.
-- The full P3 allowance for power, grid and new housing.
-
-**Why.**
-- Taxing scarcity captures rent. Expanding supply shrinks it.
-- Data-center electricity use is projected to roughly double from 485 TWh in 2025 to 950 TWh in 2030 ([IEA](https://iea.org/reports/key-questions-on-energy-and-ai/executive-summary)).
-- Without new supply, P1's income would bid up power and housing prices instead of buying more goods.
-
-**Main risk.** Local opposition and long lead times. Start in Phase 0.
-
-### 3.7 P7: Tax neutrality and stage-aware taxes
-
-**Design.**
-- No tax bias toward automation: the marginal tax on new capital is at least labor's.
-  - P3's permanent half allowance puts about 33% on new capital.
-  - Employer payroll taxes, 7.65% of wages below the Social Security wage base ([IRS](https://www.irs.gov/taxtopics/tc751)), move onto consumption over time. That takes labor's effective tax from above 28.5% toward about 21%, somewhat less since a VAT also falls partly on wages.
-- A temporary robot tax of 5.1%, then 2.2%, then 0.6% over three decades, then zero ([Guerreiro, Rebelo & Teles](https://www.nber.org/papers/w23806)).
-- Consumption taxes, through VAT or sales-tax systems, take a larger share of revenue as wage income shrinks.
-- If autonomous AI capital comes to dominate, a yearly take of about 4% of that capital, paid into the abundance account ([Korinek & Lockwood](https://www.nber.org/papers/w34873)).
-
-**Why.**
-- US taxes on labor are higher than on capital, which pushes firms to automate beyond what is socially optimal. Optimal taxes could raise employment by about 4%; if they are out of reach, an extra automation tax helps ([Acemoglu, Manera & Restrepo](https://www.nber.org/papers/w27052)).
-- Their optimum taxes capital about 13 points above labor. The package's end state, about 33% on new capital and about 21% on labor, has a similar gap in the same direction.
-- A robot tax helps only while displaced workers cannot retrain. A permanent one slows useful adoption: after South Korea cut its automation tax credit, its industries installed about 28% fewer robots than Japan's ([ITIF](https://itif.org/publications/2026/02/09/industries-impacted-by-quasi-robot-tax-south-korea-reduced-industrial-robot-installations/)).
-- Each stage of automation has a different working tax base. Consumption reaches everyone's spending. A capital take reaches value that bypasses human spending.
-
-**Main risks.**
-- Defining "robot" and "autonomous capital". Start with tax neutrality, which needs no definition.
-- Labor stays taxed well above the 9% optimum, and the package names no source to cut it further.
-- The half allowance is a permanent tax on ordinary investment; the P6 carve-out keeps it off the main bottlenecks.
-- The payroll-to-consumption swap shifts tax from wage earners to everyone who spends. Households living on the dividend or savings get no payroll cut and lose roughly the new consumption-tax rate.
-
-### 3.8 P8: Transition support
-
-**Design.** A voluntary job guarantee in care, education and civic work, plus retraining and wage insurance for displaced mid-career workers.
-
-**Why.** P1 and P2 take years to scale. Work also gives status, structure and purpose. Austria's Marienthal job guarantee improved wellbeing and cut long-term unemployment ([Kasy & Lehner](https://docs.iza.org/dp16088.pdf)).
-
-**Main risk.** Make-work. Keep it voluntary, and focus on work that stays hard to automate.
-
-### 3.9 P9: Guardrails
-
-**Design.**
-- **Board:** independent, top-up-only mandate, published rule, forecasts and trend-growth estimate, and a duty to pause the top-up when core inflation at constant tax rates rises above 3%.
-- **Necessities price index** (housing, energy, food, care) published next to CPI. If dividends bid up a necessity, the response is supply and rent capture, not a larger dividend.
-- **Constitutional protection** of the wealth fund's payout rule and of the abundance account's sources, payout rule and reserve.
-- **International rules:**
-  - The share levy applies only to domestic companies and local subsidiaries of foreign groups, since no country can order a foreign company to issue shares.
-  - P3 allocates profit by sales only among treaty partners.
-  - Foreign digital services pay the same VAT as domestic ones, collected where they are consumed ([OECD VAT/GST Guidelines](https://www.oecd.org/taxation/international-vat-gst-guidelines_9789264271401-en)). This keeps sellers on equal terms; it taxes buyers, not foreign firms' rent.
-
-**Why.**
-- Every hyperinflation followed loss of control over money creation.
-- Canada's carbon rebate was repealed despite being progressive ([Canada.ca](https://www.canada.ca/en/department-finance/news/2025/03/removing-the-consumer-carbon-price-effective-april-1-2025.html)); Alaska's protected fund survived.
-- More than 100 jurisdictions apply the OECD VAT standards to cross-border digital sales ([OECD](https://www.oecd.org/en/topics/vat-policy-and-administration.html)). US trade actions in 2019–2021 targeted digital services taxes, not VAT ([USTR](https://ustr.gov/trade-topics/enforcement/section-301-investigations/section-301-digital-services-taxes)).
+- **Shock mode (N2):** when the prime-age employment rate falls a set amount below its 12-month average, switch-on works by self-declaration and checks follow payment.
+- **Shortfall rule (N11):** housing, health care, child care and every cash amount in force are never cut or delayed, including the 70% amount. If the reserve falls below 2% of GDP, both rates of the land value tax rise half a point a year and the remaining steps wait. The levy rises only if the independent board certifies that a higher rate still raises money after its effect on work, on the floor and on the existing taxes; at the central estimate it does not. The account borrows to cover any remaining gap and repays from later surpluses.
+- **Allowance brake (N12):** allowance ceilings start at pre-program median rents and follow local rents on homes without an allowance, but rise no faster than national income per worker and no slower than prices outside housing. Where rental vacancy is below a set threshold, delivery shifts to master leases and acquisitions.
+- **Federal fallback (N9):** where a state declines to run a guarantee or misses a statutory deadline, the federal duty-holder takes over delivery in that state.
+- **Slum stop-loss (N5):** vacancy above 5% or a reserve shortfall in any social estate triggers review and intervention. An allowance home that fails inspection has its allowance held in escrow until it is repaired.
+- **Corps intake (N13):** intake rises when construction unemployment rises and slows when the trades are short.
+- **Factory red flags (N4):** plant use below 60%, any supplier above 20% of volume, a supplier with under 12 months of cash, or labor hours not falling by year 5 trigger a procurement review.
 
 ---
 
-## 4. Remaining open questions
+## 4. Cost and funding by phase
 
-1. How much revenue could the land-gain tax, resource rents and licences raise in an AI economy?
-2. How should the board and the trend panel estimate trends during an AI surge, and how do their rules perform under the Korinek & Suh scenarios?
-3. Can the dividend be paid through tax systems or a digital currency without new surveillance risks ([IMF WP/25/211](https://www.imf.org/en/Publications/WP/Issues/2025/10/24/Can-Central-Bank-Digital-Currencies-Improve-the-Delivery-of-Social-Safety-Nets-568447))?
-4. Can a country that is not home to frontier AI firms capture any of their rent? The US has declared the OECD global tax deal void ([Federal Register, 2025](https://www.federalregister.gov/documents/full_text/html/2025/01/30/2025-02043.html)) and won an exemption for US-parented groups from key minimum-tax rules ([G7, 2025](https://g7.canada.ca/en/news-and-media/news/g7-statement-on-global-minimum-taxes)).
-5. Will the share levy survive legal challenge while courts have not settled taxes on unrealized holdings?
+% of today's GDP, central case, net of the programs replaced, the work response, errors and administration ([report, section 5](report.md#5-costs-and-funding)). Revenue is net of the capital, carbon and corporate tax lost when output falls with the work. Rows may not add exactly because of rounding.
 
-The stress test in [debate/debate-log.md](debate/debate-log.md) records the counterarguments raised against this package and how each was answered.
+| | Phase 0 | Launch (yr 2) | Year 4 | Year 6 | **Year 8** | Year 15 | Full standard for everyone (yr 15, not funded) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Children; adults 65+ or disabled; adults within 24 months of a job loss | — | 100% | 100% | 100% | **100%** | 100% | 100% |
+| Parents | — | 70% | 100% if a child is under 6 | 100% if a child is under 6 | **100%** | 100% | 100% |
+| Other adults | — | 70% | 70% | 70% | **70%** | 70% | 100% |
+| People below the standard's cash amount, million (children) | — | 48.7 (11.9) | 41.1 (6.4) | 41.1 (6.4) | **27.9 (0)** | 27.9 (0) | 0 |
+| N1 cash floor (incl. disability element) | — | 4.51 | 5.11 | 5.11 | **5.65** | 5.65 | 7.09 |
+| N3 housing guarantee (renters, owners, Housing First, new households) | 0.05 | 3.22 | 3.41 | 3.46 | **3.51** | 3.75 | 3.93 |
+| N4 credit cost on social-housing loans | — | 0.00 | 0.00 | 0.00 | **0.01** | 0.02 | 0.02 |
+| N5 inspection of allowance homes | — | 0.01 | 0.01 | 0.01 | **0.01** | 0.01 | 0.01 |
+| N6 health care (incl. home and community care), net of employers' contributions and charges | 0.96 | 1.81 | 1.96 | 1.96 | **1.98** | 1.98 | 2.07 |
+| N7 child care, net of fees | — | 0.60 | 0.62 | 0.62 | **0.63** | 0.63 | 0.63 |
+| N8 essentials | 0.09 | 0.09 | 0.09 | 0.09 | **0.09** | 0.09 | 0.09 |
+| SNAP time limit waived until launch | 0.04 | — | — | — | — | — | — |
+| N13 building corps, net | 0.003 | 0.003 | 0.011 | 0.024 | **0.024** | 0.024 | 0.024 |
+| Pay premium for care and building work | 0.11 | 0.15 | 0.15 | 0.16 | **0.16** | 0.16 | 0.16 |
+| **Cost** | **1.25** | **10.40** | **11.37** | **11.44** | **12.07** | **12.32** | **14.02** |
+| N10 land, wealth, inheritance and excess-profit taxes, base-broadeners, carbon, less corporate tax lost | 2.39 | 4.23 | 4.79 | 4.80 | **4.99** | 4.94 | 4.83 |
+| of which land value tax, net of the other taxes it lowers and of tax deferred (rate on main homes / other land) | — | 1.17 (3% / 5%) | 1.80 (5% / 8%) | 1.81 (5% / 8%) | **1.80 (5% / 8%)** | 1.83 (5% / 8%) | 1.78 (5% / 8%) |
+| N11 dignity levy, net of the work response and the existing taxes it erodes (main / top rate) | — | 6.77 (24/14%) | 7.48 (27/15%) | 7.48 (27/15%) | **7.44 (27/15%)** | 7.44 (27/15%) | 7.25 (27/15%) |
+| **Revenue** | **2.39** | **11.00** | **12.28** | **12.28** | **12.43** | **12.38** | **12.08** |
+| **Balance (to the reserve)** | **+1.14** | **+0.60** | **+0.91** | **+0.85** | **+0.36** | **+0.06** | **−1.95** |
+| Reserve at the end of the year, after the transition fund for land owners, % of GDP | 1.9 | 2.4 | 3.7 | 5.3 | **6.5** | 8.8 | — |
+| Output lost with the work (booked case) | — | 14.7% | 16.4% | 16.4% | 16.8% | 16.8% | 18.3% |
+| Social-housing lending (repaid by cost rents) | 0.12 | 0.12 | 0.33 | 0.61 | 0.61 | 0.60 | 0.61 |
+| Mortgage-bridge lending (repaid on sale or recovery) | — | 0.08 | 0.08 | 0.08 | 0.09 | 0.09 | 0.10 |
+
+In dollars of today's economy, the funded path costs about $3.4 trillion a year at launch, $4.0 trillion at year 8 and $4.1 trillion at year 15; the full standard for everyone would cost about $4.6 trillion. The N6 line is the public plan's whole cost less what employers pay into the account: at year 8 the plan costs 4.05% of GDP for the people who come to it from employer cover, employers contribute 3.36 and households above the point where help ends pay 0.21 in charges. The N1 line includes 0.06 for a wider count of the job-loss tier than the survey gives (N1). The reserve row is after a one-off transition fund for land owners, lenders and local governments of 0.80% of GDP, paid in years 0–5 (N10).
+
+**The result, stated plainly.** The plan people will live under is the year-15 column. At the central case it costs 12.32% of GDP, raises 12.38 and balances with 0.06 to spare; every earlier phase runs a surplus (+0.60 at launch, +0.91 at year 4, +0.85 at year 6, +0.36 at year 8), and the reserve reaches its target of 6% of GDP in year 7 and stands at 8.8% at year 15. The balance is struck with land owners protected, and with the land value tax scored on the lower land prices it causes, net of the other taxes it reduces and of tax that is deferred (N10). The year-15 margin is thin: several single risks priced in the report are larger than the year-15 surplus, and the reserve is what stands behind it. Housing, health care and child care are met for everyone from launch. **The cash standard is not yet met for everyone.** From year 8 it is met for every child, every parent, every adult who is 65 or older or disabled and every adult who has lost a job in the past two years. It is not met for 27.9 million other adults, who are paid 70% of the adult amount. Bringing them to the standard takes three more steps, in this order: a work allowance, under which pay first tops the floor up to the standard before anything is withdrawn (0.61% of GDP; 10.7 million people reach the standard and 1.7 million more work); the full amount from age 60 (0.24 on its own); and the full amount for every adult. Together they cost 2.01% of GDP a year (about $665bn): the full standard for everyone costs 14.02 against revenue of 12.08. The missing cash itself is only 0.27% of GDP. The steps cost seven times that because raising what a person receives when not working raises the tax on work for everyone in the floor's range, and the lost work costs floor payments, levy, existing taxes and output. No tax named in this proposal pays for these steps at the central estimate. Every named source that does not fall on work is already in the plan, one more point on both rates of the land value tax raises only 0.12, and 3 more points of levy net 0.03. The reserve above its target, 2.8% of GDP by year 15, would pay for the first step for about four and a half years, not for good.
+
+**Why the full standard is paid in this order.** The money goes first where it buys the standard without costing much work, and to the people who can least make up a shortfall. At year 8, paying each adult who is 65 or older or disabled in full whoever they live with, and not only where every adult in the household qualifies, costs 0.09% of GDP and reaches 8.6 million more adults. The job-loss tier costs 0.09: 0.03 for the adults the survey shows drawing unemployment benefit in one year, booked at three times that because the entitlement lasts 24 months and does not depend on claiming benefit. Paying children's amounts in full and bringing all parents to the standard costs 1.21 net of the child tax credit that is folded in, and 0.4 million fewer people work. The same step for the remaining adults costs 2.00 at year 8, because it reaches much further up the pay scale.
+
+**How work responses are scored.** One behavioral model scores the cost and the revenue together. Each household in the Census survey responds to its own effective tax rates: its marginal rate counts the existing taxes, the levy, the floor's withdrawal, the housing contribution and the health and child-care charges together, and its participation tax rate counts all it loses by working at all. Both are measured per dollar of labor cost, so the employer's payroll tax and its 10% health contribution are counted in the tax and in the dollar. People on the floor or housing help change their hours with an elasticity of 0.15 and their decision to work with 0.10; everyone else reports less taxable income with an elasticity of 0.25. The changed earnings then run through the floor, housing help, the levy and the existing income, payroll and state taxes ([report, section 3.2](report.md#32-the-cash-floor-n1)). In the central case at year 8 (year 15 is the same to the first decimal):
+
+- Earnings fall 23.8% (10.3% of GDP), and 20.1 million fewer people work (172.6 million to 152.5 million).
+- For people on the floor or housing help, the marginal rate rises from 30% to 82% of labor cost (about 79% of pay) and the participation tax rate from 23% to 82%. Their earnings fall 29%. A renter on the floor in the 12% bracket keeps 17.3 cents of an extra dollar of pay, which is 14.7 cents of an extra dollar of what the job costs the employer.
+- The levy would raise 14.35% of GDP before any response. The response cuts it to 11.38, and cuts existing taxes by 3.95, leaving 7.44. The employers' contribution would raise 4.40 on today's pay and raises 3.36.
+- The response adds 1.67 to the cost of the floor and housing help.
+- **Output falls with the work.** The booked case takes output down by 16.8%: all of the earnings lost by people on the floor or housing help, half of the reported income lost by everyone else (the rest is avoidance, not lost work), and the capital and profits that go with that work. The land value tax, the wealth tax, the rent tax, the inheritance tax, gains at death, the foreign-income rule, the transactions tax and the carbon tax shrink in step, and so does today's corporate income tax. Together that costs 1.01% of GDP at year 8. The booked case is applied from launch, which is cautious for the first years: before capital adjusts, output is about 5.9% lower and the year-15 balance would be +0.71. If all of the reported income lost above the floor's range is real work, output is 23.8% lower and the year-15 balance is −0.35. Because health care, child care and rents do not shrink with the economy, the package is 14.8% of the smaller economy, against 12.3% of today's.
+
+The central elasticities are set from the US income-maintenance experiments and raised because those experiments were short. The high case uses long-run estimates (0.30 for hours, 0.25 for working at all, 0.40 for taxable income). The low case is closer to the experiments' short-run results:
+
+| Balance, % of GDP | Launch | Year 4 | Year 6 | Year 8 | Year 15 | Full standard for everyone (yr 15) |
+|---|---:|---:|---:|---:|---:|---:|
+| Low response (hours 0.08, work 0.05, taxable income 0.12) | +5.18 | +6.06 | +6.00 | +5.59 | +5.30 | +3.52 |
+| **Central (0.15, 0.10, 0.25)** | **+0.60** | **+0.91** | **+0.85** | **+0.36** | **+0.06** | **−1.95** |
+| High response (0.30, 0.25, 0.40) | −7.16 | −7.71 | −7.77 | −8.45 | −8.74 | −11.27 |
+| Earnings fall, central | 21.8% | 23.6% | 23.6% | 23.8% | 23.8% | 24.5% |
+
+The remaining steps follow the case that is measured. In the low case all three are funded as soon as the board can certify the response, with 3.5% of GDP to spare at year 15. In the central case they are not funded. **In the high case even the launch package runs a deficit of about 7.2% of GDP**, and 8.7 at year 15: the shortfall rule holds every amount in force, the land value tax rises, and the rest is borrowed until Congress adds taxes. That case is not resolved by this proposal.
+
+**What is in the N10 line at year 8:** land value tax 1.80 (net of the other taxes it lowers and of tax deferred), wealth tax (4% above $50 million, 5% above $1 billion) 0.75, itemized deductions repealed 0.73, rent tax on today's excess profits at 75% 0.63 (net of the shareholder taxes it displaces), the child tax credit folded into the children's amounts 0.36, workers' former premium payments taxed as pay 0.26, carbon tax 0.22, inheritance tax 0.14, capital gains at death 0.11, net investment income tax extended to pass-through business profits 0.10, foreign income at the full rate 0.08, transactions tax 0.07, less 0.24 of today's corporate income tax lost as output falls. The capital taxes are scored together (N10): the wealth tax loses 8% of its base to avoidance for each point of rate, the wealth tax and gains at death are scored on equity values already lowered by the rent tax, the land value tax is scored on land prices already lowered by the tax itself from the day the law passes, the wealth tax, the inheritance tax and gains at death are scored on those lower land prices too, and every capital and land line is scaled down by the 16.8% of output lost. The income-based lines shrink with the levy's base. Taxes that do not fall on work (land, wealth, inheritance, gains at death, excess profits, foreign income, transactions) are 3.5% of GDP of the 12.4 at year 15.
+
+**Why the levy does not rise further.** At the central case, 3 more points of levy raise 0.58% of GDP but add 0.55 to the floor and housing help: a net gain of 0.03. In the high case the same 3 points lose 0.62, and in the first AI scenario they lose 0.03. The levy is at its limit. The combined top rate on wages is 37% federal + 3.8% Medicare + about 4% state + 15% = 59.8% (69.1% in California).
+
+**Why there is no allowance.** An allowance exempts the first $20,000 of every taxpayer's income, top earners included, and gains nothing in work incentives above it. The floor already protects every household's first dollars: it refunds half of the levy a household on the floor pays on its pay. Before any work response, at the full standard, dropping the allowance adds 3.68% of GDP to the levy and 2.39% to the floor and housing help, a net gain of 1.29%, without raising anyone's tax on an extra dollar above $20,000.
+
+**The levy, not a VAT.** A VAT was tested and dropped. Because the floor and housing help must rise with prices to protect the standard, a 21% VAT would raise 2.87% of GDP but cost 3.27% in protection and in its effect on the levy, a net loss of 0.41 ([report, section 5.4](report.md#54-funding-by-phase)). A guarantee indexed to prices cannot fund itself from a tax on prices.
+
+**Robotics and the corps in the totals.** The loan book includes a conservative robotics saving of $21bn over 15 years; larger savings are not counted. The N13 line is net of the floor saved, taxes recovered and the value of the corps's work, which N4 projects pay for at contractor rates; its gross cost is about $19–23bn a year at full size.
+
+**Who gains and who pays at year 8** (cash floor, housing help, owner element and levy, before any work response; health care, child care and other taxes not counted; the land value tax follows in the next table; [report, section 6.5](report.md#65-political-durability)): every household in the bottom tenth of income gains, on average $34,500 a year, and 98% of the second tenth, on average $21,100. In the fourth tenth 46% gain and the average is +$3,900; in the middle tenth (incomes of $70,900–90,300) 31% gain and the average is −$4,400. The top half pays on net, from $13,500 a year in the sixth tenth to $107,700 in the top tenth. A childless homeowner couple on the median income ($87,460) pays $23,614 of levy and receives $970 of owner element and no floor at 70%: a net cost of $22,644, 25.9% of its income. A couple with two children on the same income receives $24,195 of floor and $1,198 of owner element, pays the same levy and no longer gets $4,400 of child tax credit: a net cost of $2,621. Both couples get the owner element, so the land value tax on their plots is refunded; a plot worth what the average helped owner's is ($163,300) loses about $6,700 of value.
+
+**The land value tax in the same picture.** The Census survey has no home values, so plots are assigned by assumption ([report, section 6.5](report.md#65-political-durability)): half of taxed land lies under main homes; owners on housing help have plots worth 60% of the average; other owners' plots rise with the square root of income; and plots are spread widely around those averages. At the 5% rate, before any work response:
+
+| Income tenth | Owner households, million | Average plot | One-off fall in the plot's value, average owner | The same without the allowance | Land tax a year, average owner | Land tax a year, average of all households | Cash, housing help and levy less the land tax, average of all households |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 5.8 | $163,300 | $33,400 | $81,600 | $0 | $0 | +$34,500 |
+| 2 | 7.2 | $163,300 | $33,400 | $81,600 | $0 | $0 | +$21,100 |
+| 3 | 7.6 | $163,400 | $33,400 | $81,700 | $0 | $0 | +$12,800 |
+| 4 | 8.1 | $167,900 | $35,000 | $83,900 | $300 | $200 | +$3,700 |
+| 5 | 8.5 | $189,800 | $43,000 | $94,900 | $1,300 | $800 | −$5,200 |
+| 6 | 9.1 | $228,600 | $58,200 | $114,300 | $2,500 | $1,700 | −$15,200 |
+| 7 | 9.8 | $266,600 | $73,900 | $133,300 | $3,500 | $2,500 | −$25,700 |
+| 8 | 10.6 | $309,100 | $92,300 | $154,500 | $4,600 | $3,500 | −$40,600 |
+| 9 | 11.2 | $364,400 | $117,200 | $182,200 | $5,900 | $4,800 | −$60,000 |
+| 10 | 11.8 | $510,000 | $186,300 | $255,000 | $9,300 | $8,000 | −$115,800 |
+| All | 89.7 | $272,200 | $79,000 | $136,100 | $3,300 | $2,200 | |
+
+The fall in value is a one-off loss of wealth, not a yearly payment, so it is not added into the last column. In the bottom three tenths almost every owner is on housing help and has the tax refunded; their average fall of $33,400 comes from the third of them whose plots are worth more than the allowance. About half of all owners (49%) have a plot worth less than the allowance and lose nothing. The 48.6 million owners with a mortgage lose $90,400 on average and pay $4,000 a year; the 54.4 million owners who are not on housing help pay $5,400 a year on average, and 63% of them pay anything. The survey does not record what households owe, so the number left owing more than the home is worth is an assumption (1.5 million households, N10), not a count.
+
+**In AI scenarios** (year-8 plan, central case, % of each scenario's GDP), with the behavioral model re-run on each scenario's incomes, the rent tax on AI's rise in excess profits (1.2–2.4) and the land-gain tax (0.2) collecting, and payroll taxes falling by 1.4:
+
+| Scenario | Cost | Balance |
+|---|---:|---:|
+| Labor income −25%, spread evenly | 14.19 | −3.19 to −2.02 |
+| −25%, a random quarter of workers lose all | 14.63 | −3.51 to −2.33 |
+| −25%, falling on lower earners | 15.31 | −3.99 to −2.81 |
+| Extreme scenario: GDP +32.4%, earnings flat in total | 10.27 | +1.92 to +3.10 |
+
+These gaps are not closed by the measures in this proposal. The levy cannot close them: in the first scenario 3 more points lose 0.03 net. The scenarios also leave out the job-loss tier for the workers displaced: if 40 million were inside their 24 months at once, it would add about 40 million × $6,840 × 1.1 = $300bn, 0.9% of GDP, in those years. The reserve of about 6.5% of GDP at year 8 covers the gap for about a year and a half in the worst case and three in the mildest. After that the remaining steps wait, the land value tax rises under the shortfall rule (0.06% of GDP for each half point on both rates) and Congress must add taxes on capital or let the account borrow; no cash amount in force is cut, and housing, health care and child care are paid either way. Where AI raises output as well as displacing work, the last row, the AI-linked taxes more than pay for the three remaining steps ([report, section 6.2](report.md#62-cost-and-balance-in-four-ai-scenarios)).
+
+![Stacked columns of net cost by phase, % of GDP, central case. Phase 0: 1.3%. Launch: 10.4%. Year 4: 11.4%. Year 6: 11.4%. Year 8: 12.1%. Year 15: 12.3%, of which cash floor 5.65, housing 3.78, health 1.98, child care 0.63, and essentials, the building corps and the pay premium 0.28. The full standard for every adult at year 15, not funded: 14.0%, of which cash floor 7.09 and housing 3.95.](charts/cost-by-phase.svg)
+
+---
+
+## 5. The components
+
+### N1: Cash floor
+
+**Design.**
+
+- **Guarantee:** $17,200 per adult, plus $5,600 if the unit's only adult is the household's only adult (checked by address), plus $8,400 for the first child and $5,800 for each further child. Adults 65+ who are not on Medicaid get $5,388 more for Medicare costs (N6).
+- **Disability element:** $6,400 a year for each adult aged 18–64 with a cognitive, mobility, self-care or independent-living difficulty, and each adult 65+ with a self-care or independent-living difficulty, shown by existing SSI, disability insurance or veterans' records or by a functional assessment. It is paid in full from launch and withdrawn with the rest of the floor. About 21 million adults qualify.
+- **Who is paid the full amount, person by person.** The share of the standard is set for each person, not for the household:
+  - *From launch, every adult who is 65 or older or qualifies for the disability element* gets the full adult amount (and the full living-alone amount if they live alone), whoever they live with. 78.6 million adults: 65.2 million are 65 or older and 13.4 million under 65 meet the disability test. 8.6 million of them live with an adult who is neither; a household-wide test would leave them out and would pay a couple to live apart. The same records and assessment decide both the element and this tier, with a right of appeal and re-assessment no more than once every three years unless the person asks.
+  - *From launch, every child.* The children's amounts are paid in full for all 72.1 million children. The federal child tax credit ($2,200 a child) is folded into them and ends.
+  - *From launch, the job-loss tier.* An adult who loses a job through no fault of their own, by the test unemployment insurance already applies, gets the full adult amount for 24 months from the loss, with no job-search condition. About 3.6 million adults drew unemployment benefit in the survey year.
+  - *From year 4, parents of a child under 6; from year 8, all parents of a child under 18* (68.9 million adults live in households with children). From year 8 no child lives in a household below the standard.
+- **Other adults are paid 70% of the adult amount** ($15,960 for a single adult living alone, $24,080 for a couple). This is below the standard, and the law says so: it sets three further steps, in order, that end it (N11).
+  1. *The work allowance.* Pay first tops the floor up to the standard. A household on this tier keeps its take-home pay, with no withdrawal of the floor and no rent contribution, until that pay has filled the gap between its floor and its standard ($6,840 a year for a single adult, about 12 hours a week at the median child-care wage after tax). Every worker who earns at least that is then at the standard.
+  2. *The full amount from age 60.*
+  3. *The full amount for every adult.*
+- Amounts are re-set each January for prices, excluding shelter, health care and child care, which are provided in kind.
+- **Withdrawal:** 50 cents per dollar of take-home pay and 75 cents per dollar of other income (Social Security, pensions, UI, SSI, investment income) left after the income tax and levy that income adds. No dollar of income is withdrawn more than once.
+- **Units:** married couples pool income (spouses apart under a protection order are separate). So do two adults who live at the same address and either have a child together or hold the lease or mortgage jointly: the rule follows recorded facts, not a judgment about relationships. Adults 18–21 stay with a parent's unit unless they meet the federal student-aid tests of independence. Every other adult is a unit alone.
+- **Paid monthly, in advance**, on the 1st; **settled by quarter**, with the amount above a quarter's breakeven counting once against the next quarter.
+- **Annual limit:** the year's payments cannot exceed the guarantee minus two-thirds of the year's withdrawal amount, so payment stops at take-home income of three times the guarantee.
+- **No asset test, no work test.** Floor payments are tax-free, outside the levy and **disregarded** for SSI, Medicaid and other federal programs.
+- **Replaces** SNAP, the EITC and TANF basic cash (0.52% of GDP).
+- **Eligibility: every resident, defined in the statute.** A resident is a person whose main home is in the US and who either (a) is a citizen, national, lawful permanent resident, refugee or asylee, or (b) has lived in the US for the past 12 months, shown by records from at least two independent sources covering that period: tax returns or wage records, school enrolment, a lease, mortgage or utility account, or health, shelter or outreach records. Each adult needs a Social Security number or an ITIN. Immigration status beyond that is not asked.
+- **From day one, for everyone present:** the child elements in cash for every child, whatever the parents' status; a home through Housing First for anyone homeless; health care (N6); a child-care place and school meals (N7, N8); and, for adults still completing the 12 months, a food card worth the floor's food amount ($4,288 a year for a single adult) and a transit pass. The essentials are covered while residence is shown; only the adult cash elements wait.
+- **Identity standard:** a claim resting on an ITIN alone needs an in-person check, at a federal office or a contracted post office, against an original passport or two other original documents (the IRS's ITIN standard), with one claim per identity, a photo on file and payment only to an account or card in the claimant's name. Data matching across tax, wage, benefit and address records flags duplicate identities and addresses.
+- **Living-alone element:** checked within 90 days of the claim against postal, lease, utility or shelter records, or by a visit. If it cannot be checked, the element stops (the rest of the floor does not) and any amount paid is recovered at no more than 10% of each later payment. People with no fixed address are paid to an account or prepaid card and keep the element on a shelter's or outreach worker's confirmation.
+- **Costing:** all residents the Census survey counts, whatever their status, plus the full single floor for the 745,652 people counted as homeless. If 1–3 million more adults claim than the survey shows, each with no income and renting alone, the cost rises by 0.14–0.41% of GDP ($45,558 each at the 70% amount, with housing, errors and health cover); the reserve and the shortfall rule carry it. The costing also books adults who share a home today moving into homes of their own (N3).
+
+**Why.**
+
+- With housing, health care and child care in kind, a household's remaining cash needs vary by 15% or less across places, so one national amount works. The four elements reproduce those needs within $70 a year for each household type.
+- The full amount goes first to the people who cannot make up a shortfall by working more, and to children, because that is where it buys the standard at the least cost in lost work (section 4). An adult on the 70% tier has $15,960, which covers food in full but is $6,840 short of the standard.
+- Withdrawing from take-home pay rather than gross pay means income tax, the levy and the floor do not stack. With the levy at 27%, a worker keeps at least 25 cents of each extra dollar while on the floor, and at least 17 cents if also receiving housing help (20 and 14 cents in the 22% federal bracket).
+- Other income is withdrawn faster because retirees and UI recipients cannot change it by working less; this saves 0.73% of GDP against 50% at the full standard, before any work response. It is withdrawn after the tax and levy it adds, so a retiree or a laid-off worker keeps about 14–18 cents of each extra pension or UI dollar and is never worse off for receiving more. Withdrawing gross other income would take more than 100% of each pension dollar once the levy and income tax are counted; the after-tax rule costs 0.98% of GDP at the full standard, before any work response.
+- There is no levy allowance. The floor protects the lowest earners instead: it refunds half of the levy that a household on the floor pays on its pay.
+- Monthly payment in advance avoids Universal Credit's five-week wait; quarterly settlement protects a worker laid off mid-year from being judged on a good first half; the annual limit stops high earners collecting by bunching pay.
+- Covering every resident is what "everyone" means, and a child's floor should not depend on a parent's papers. A residence test written in the statute, an identity check for ITIN-only claims and a 90-day address check close the obvious routes to false claims, while the in-kind guarantees from day one mean no one waits without a home, health care or food.
+
+**Why not the alternatives.**
+
+- **A universal basic income** at $22,800 per adult would cost about $6.1 trillion a year before taxes claw it back, 18% of GDP, and most of the money would go to people who need none of it. The floor pays only the net amount.
+- **A poverty-line floor** without services leaves a single adult $35,000 short of a dignified budget. A cash floor high enough to cover rent, health care and child care would be about $50,900 for a single adult and would still be wrong in most places.
+- **A lower withdrawal rate.** Tested in the behavioral model against the year-8 plan (central case):
+
+  | Change to the plan | People kept in work | Balance, % of GDP | Cost per worker kept, a year | Mean marginal rate in the floor's range, of pay |
+  |---|---:|---:|---:|---:|
+  | Withdraw the floor at 40% of take-home pay | +1.7m | −0.24 | $49,000 | 75% |
+  | At 30% | +3.4m | −0.54 | $53,000 | 71% |
+  | At 20% | +5.2m | −0.88 | $56,000 | 67% |
+  | No rent contribution while the floor is paid | +2.6m | −1.20 | $154,000 | 75% |
+  | Withdraw at 60% | −1.6m | +0.18 | — | 81% |
+
+  Existing taxes and the levy already take 51–61% of an extra dollar before any withdrawal, so a lower withdrawal rate moves the total only a little and spreads the floor to many more households: at 20%, 211 million adults would be on it instead of 161 million. Each worker kept costs $49,000–154,000 a year. The work allowance in the first remaining step is the better-aimed version of the same idea: it lowers the rate only on the first dollars of pay of people below the standard. It costs 0.61% of GDP, keeps 1.7 million more people in work and lifts 10.7 million people to the standard.
+- **A higher rate (60%)** improves the balance by 0.18% of GDP but puts 1.6 million more people out of work, and renters on the floor would lose 82–86% of each extra dollar.
+- **A work test** cuts coverage through paperwork and fails precisely the people AI displaces.
+- **Keeping SNAP alongside the floor** would stack two phase-outs and push effective rates higher still.
+- **A separate disability benefit with its own test** would add a second withdrawal and a second application. The element rides on the floor's rules and uses records that already exist.
+
+**Main risks.**
+
+- **High effective marginal tax rates.** Counting the package's own levy, a working owner on the floor loses 67–75% of an extra dollar of pay, and a working renter on the floor 77–83% (about 80% and 86% in the 22% federal bracket). The range reaches $59,000 of pay for a single adult on the 70% tier, $91,800 for a single adult at the full standard, $135,200 for a parent with one child and $198,900 for a couple with two children. Above it, renters still getting help lose about 75–80%, and every earner pays the levy: a middle earner with no help faces about 61–63% on wages, and 67–68% while the health and child-care charges are being phased in (N6, N7). Measured per dollar of labor cost, which counts the employer's payroll tax and health contribution, the average rate in the floor's range rises from 30% to 82%. The behavioral model prices this in (section 4): at the central estimate, earnings fall 24% at year 8 and 20.1 million fewer people work; for people on the floor or housing help, earnings fall 29%. In the high case earnings fall 42% and the package runs a deficit in every phase.
+- **The tiers raise the stakes of their tests.** A working-age adult without children living alone gains $6,400 plus the step from 70% to the full amount, about $13,200 a year in all, by qualifying as disabled. If 10% more working-age adults qualify than the survey shows (1.3 million), the cost rises 0.06% of GDP. The test uses existing records and a functional assessment, with audits of assessors. The job-loss tier pays $6,840 a year more for 24 months to an adult who is laid off than to one who quits, so it relies on unemployment insurance's existing test of why a job ended, and employers and workers could agree to call a quit a layoff. In an AI downturn the tier would cover many more people: 40 million at once would cost 0.9% of GDP (section 4).
+- **27.9 million adults stay below the standard** until the three remaining steps are funded, and at the central estimate they are not (section 4). People displaced by AI are covered for 24 months and then fall to the 70% amount unless a step has taken effect by then.
+- **Living arrangements.** Unmarried partners with no child and no joint lease are separate units, so one partner's pay does not reduce the other's floor; pooling them would need a test of who lives as a couple, which is one of the main sources of error in the UK's Universal Credit. A married couple can gain by separating on paper only if they actually keep two addresses that pass the 90-day check. The cost of adults moving out of shared homes is booked in N3.
+- The living-alone and disability elements invite false claims; they rely on address checks and existing records. The 12-month record test may be hard for some newcomers to meet; they keep the in-kind guarantees meanwhile.
+- Self-employment income is hard to verify (misreported at 55% today where there is little reporting).
+
+### N2: Payment rails and wage data
+
+**Design.**
+
+- Treasury pays N1 on the 1st of each month to an account on file or a prepaid card.
+- The IRS issues a **withholding code**: employers withhold half of a switched-on worker's take-home pay from the next payroll and are liable for failures. Contract and platform payers withhold 30% of gross payments by default; workers can set a lower rate against expected costs and settle quarterly.
+- **New-hire matching:** the National Directory of New Hires already receives every new hire within 20 days; N2 sends the new employer the code at once.
+- **Benefits netted at source:** Treasury pays the floor net of 75% of federal benefits it pays and of UI reported by states.
+- **Automatic enrolment** from tax returns and SNAP, SSI, UI and Medicaid records; a portal for non-filers.
+- **No-threshold payment reporting** for anyone on the floor in the last two years.
+- **Payday wage reporting** by employers, built over several years, as in the UK.
+- **Shock mode:** self-declared switch-on with checks after payment when employment falls sharply.
+
+**Why.** The US has no real-time wage feed; quarterly records are months late. Withholding at source makes the floor track pay as it happens without one. Automatic payment reaches above 95% of eligible families in Canada, while the opt-in US Advance EITC reached 3%.
+
+**Why not the alternatives.**
+
+- **Annual settlement** treats a worker laid off in July as a high earner and turns the floor into a loan.
+- **Monthly settlement** overpays people whose pay swings from month to month.
+- **Means-testing each month in arrears** (Universal Credit) leaves new claimants five weeks without money.
+
+**Main risks.** An IT build on the scale of Universal Credit; employer compliance; fraud in shock mode (Canada's CERB overpaid about 6%).
+
+### N3: Housing guarantee
+
+**Design.**
+
+- **The right for renters:** every renting household is entitled to a decent home of the right size (at most two people per bedroom). Its rent is **30% of its take-home income above its N1 guarantee, up to the floor's breakeven, and 50% of take-home income above that point**, until it pays the full rent. A household with only the floor pays no rent; while the floor is paid, rent is 15% of take-home pay. For a single adult above the breakeven, rent is $4,788 plus half of take-home pay above $31,920 with the floor at 70% ($6,840 plus half above $45,600 at the full standard).
+- **The owner element:** every owner-occupier household gets the same rule applied to its running costs other than the mortgage (property tax, insurance, utilities and upkeep). These are set at the national median for owners without a mortgage, $8,519 a year ([Census](https://census.gov/library/stories/2025/09/20-years-housing.html), $664 a month in 2024, uprated), scaled by local rents and capped at the local median rent for the right size. It is paid monthly, to the household or directly to the tax collector and utilities. About 41.6 million owner households receive it at year 8.
+- **The mortgage bridge:** a working-age household with a mortgage whose earnings fall below its guarantee after a job loss or a spell on UI can have its mortgage principal and interest paid for up to two years, up to the local median rent less the owner element. It is a loan from the social-housing bank paid straight to the lender, secured behind the mortgage, carrying no real interest, and repaid when the home is sold or the household's income passes its breakeven. This follows the UK's Support for Mortgage Interest loan ([GOV.UK](https://www.gov.uk/support-for-mortgage-interest/what-youll-get)). Owners 65 and over get the owner element but not the bridge; one who cannot keep up a mortgage on a fixed income is guaranteed a home through the renters' route if the home is sold.
+- **Delivery for renters,** in order of preference: a social home (N4) at cost rent, with N3 paying the gap; a master-leased or acquired private home; a **rent allowance** paid to the landlord, minus the household's contribution.
+- **The allowance's limits:** it pays up to the lowest of the actual rent, a reasonable rent and a **ceiling** for the right size and neighborhood, less the household's contribution. Ceilings start at the pre-program HUD median rent. Each year they move with the local median rent on new leases of homes that receive no allowance, measured by an independent survey, but **rise no faster than national nominal GDP per worker and no slower than prices outside housing**. They are never re-measured from rents the allowance itself pays. Neither bound can be moved by the allowance, and GDP per worker, unlike GDP per person, does not fall when fewer people work.
+- **The tenant shares the saving.** A household that rents a decent home for less than its ceiling keeps half of the difference in cash, outside the floor's withdrawal. Tenants then have a reason to look for value and to resist a rent rise, which a payment that depends only on income does not give them.
+- **A public rent register.** Every home let with an allowance is registered with its address, size, owner, rent and inspection result (N5). The reasonable-rent test uses it: a home's allowance rent may not rise faster than the ceiling index from its registered pre-program rent unless an inspection confirms an improvement. This works even where few comparable homes are let without an allowance.
+- **New households.** An adult who shares a home today may claim a home of their own under the same rules as anyone else. The costing books 2% of the 68.9 million adults who share doing so by launch, 5% by year 8 (3.4 million) and 10% by year 15 (6.9 million), at about $23,000 a year each for the living-alone element and the home.
+- **Where the ceiling is below what homes can be found for,** the duty still holds: the agency master-leases at the market rent or acquires, and the household's contribution does not change. Every five years an independent review compares ceilings with unassisted rents by metro and reports where master leases at market rent are carrying the duty.
+- **Housing First:** everyone who is homeless is offered a permanent home with a normal lease and support, without preconditions.
+- **A Scotland-style duty:** settled housing must be offered within a statutory deadline; a stay in unsuitable temporary accommodation beyond 7 days is a breach; no priority-need, intentionality or local-connection tests. The duty-holder and the remedy are set out in N9.
+- **Eligibility:** every resident household, whatever its immigration status.
+- **Replaces** existing rental subsidies over time (0.10% of GDP).
+
+**Why.**
+
+- A dignified budget must still be there after the housing costs are paid, for owners as well as renters. The rule guarantees that: the floor's cash is never spent on rent or property tax.
+- The 50% taper above the breakeven ends help smoothly and narrows its reach: a single renter's help ends at about $122,000 of gross pay at the median rent on the 70% tier, rather than continuing at 30 cents a dollar.
+- A displaced worker with a mortgage should not have to sell or default before the guarantee applies. The bridge keeps them in their home at the cost of a loan, not a grant.
+- Housing is the item cash buys worst. Supplying homes rather than money, and capping how fast allowance ceilings can rise, keeps the guarantee from becoming landlords' income.
+- **Why this index.** Prices outside housing alone would have left ceilings at 79% of rents after 15 years: from October 2011 to October 2026 rents rose 76.6% and prices outside shelter 39.1% ([FRED rent](https://fred.stlouisfed.org/series/CUUR0000SEHA); [FRED less shelter](https://fred.stlouisfed.org/series/CUUR0000SA0L2)). Nominal GDP per worker rose 81.6% over the same years: GDP rose from $15,647.7bn to $33,056.2bn and employment from 139.9 million to 162.7 million ([FRED GDP](https://fred.stlouisfed.org/series/GDP); [FRED employment](https://fred.stlouisfed.org/series/CE16OV)). So the cap would not have bound nationally, while still stopping the allowance from pushing rents faster than incomes. GDP per person would be the wrong measure here: the package's own work response lowers it by up to 14%, which would tighten the cap exactly when more households need help. GDP per worker falls by about 4% in the same case, because the work lost is mostly lower-paid.
+- Finland cut long-term homelessness by a third with Housing First. Scotland's duty houses most homeless households because a named body owes it.
+
+**Why not the alternatives.**
+
+- **The usual 30%-of-total-income rule** costs 0.73% of GDP instead of 1.92% (full standard, before any work response), but a household on the floor would pay $6,840 of its $22,800 in rent and fall well short of its needs.
+- **Making tenants pay part of any rent above a lower reference rent** would resist rent rises, but it would make a household on the floor pay for a median home out of its food budget. Letting the tenant keep half of any saving below the ceiling gives the same reason to shop without lowering the standard: every household can still afford the median home.
+- **Letting the tenant keep the whole saving** would cost the full-capture amount (0.23% of GDP more) from the first day. Half costs what the central case already budgets if rents stay where they are, and no more than the full-capture case if landlords raise every rent to its ceiling.
+- **A cash bonus for adults who go on sharing** would have to be paid to all 68.9 million who share today, not only to those who would otherwise move. At $2,000 a year each it costs $138bn, 0.42% of GDP, more than the 0.27 booked for the moves at year 8. A sharer already keeps the whole per-adult floor with no rent to pay.
+- **Ceilings fixed to prices outside housing** fall behind rents within a decade and push the duty onto master leases or queues.
+- **An income cap on the allowance** (for example a multiple of area median income) would create a cliff where one more dollar of pay loses all help. The taper ends help without a cliff, and the households it reaches at high incomes pay far more in levy than they receive: a single renter in San Francisco earning $200,000 receives about $8,200 of help at the 70% floor ($13,000 at the full standard) and pays $54,000 of levy.
+- **Vouchers alone** are captured where supply is tight (78 cents per euro in France) and are rationed today to a quarter of eligible families.
+- **A right without supply** produces queues and temporary accommodation, as in France and Scotland.
+
+**Main risks.**
+
+- **The allowance is permanent for most.** About 41.8 million renting households receive help at year 8, and 43.3 million owner households the owner element. Social homes house at most 9 million households by year 15, so at least three-quarters of helped renters stay on the allowance. Housing costs rise from 3.43% to 3.67% of GDP between years 8 and 15, as new households form faster than social homes save rent help.
+- **Capture:** the costing assumes the allowance pays halfway between what sitting tenants pay today and the ceilings, whether the difference goes to tenants as their share of the saving or to landlords as higher rents. If every rent moves to its ceiling, the cost rises by 0.23% of GDP; with no capture and no tenant share it would be 0.22% lower.
+- **Ceilings behind the market:** if market rents run 10% above the ceilings everywhere and every helped household is master-leased at market rent, the cost rises by 0.58% of GDP; at 27% above (ceilings at 79% of market) by 1.17%. The reserve and the shortfall rule carry these cases. Where homes cannot be found at any rent, households wait for acquisitions and new building; each wait beyond the deadline costs the duty-holder compensation, but compensation does not build homes.
+- **New households need homes.** If twice as many sharing adults move as booked (10% by year 8, 6.9 million), the cost rises by 0.28% of GDP, and by 0.83% at 20%. The movers also need homes, when the social homes may add between none and 4.2 million to supply: in tight markets they will raise rents and lengthen queues until building catches up. The size of this response under a guarantee like this one is not known.
+- **Reach:** on the 70% tier, help extends to about $122,000 of gross pay for a single renter at the median rent and about $236,900 in San Francisco ($147,600 and $260,000 at the full standard).
+
+### N4: Social housing builder
+
+**Design.**
+
+- **A national social-housing bank** issues Treasury-backed bonds and lends to public developers and regulated limited-profit associations: subordinate loans of up to half of cost for 40–60 years at the Treasury rate, indexed to inflation, plus revolving five-year construction loans. Repayments are re-lent. It also makes the N3 mortgage-bridge loans.
+- **Builders:** state and metro public developers (the Montgomery County and Seattle model) and limited-profit associations with capped profits, mandatory reinvestment, supervisory boards and an audit federation. Where a state declines to take part, the bank lends to federally chartered limited-profit associations directly.
+- **Up to 9 million homes in 15 years:** 6 million new at about $280,000 and 3 million bought and renovated at about $250,000. The schedule is a ceiling: 150,000 a year in years 1–2, 400,000 in years 3–5 and 750,000 in years 6–15. **Each year's orders are set by measured capacity**: factory output under framework contracts and the workers available without bidding up site wages, certified each year by the independent board (N12). Building that capacity cannot support is postponed, and N3's allowance carries those households meanwhile.
+- **Acquisitions are an ownership change, not new supply.** The 3 million bought homes move existing homes into permanent social ownership and set a public rent benchmark. Only the 6 million new homes can add to supply, and how much they add depends on how far they displace private building.
+- **Factory procurement:** buy homes, not companies. The bank and developers hold no equity in manufacturers.
+  - Five-to-seven-year regional frameworks with at least three or four independent factories each; take-or-pay minimum orders that keep each plant at about 70% use; no supplier above 15–20% of national volume; orders held or raised when private building falls.
+  - An open component standard and a public library of 10–20 pre-approved building types, owned publicly so designs survive any supplier's failure.
+  - Technology-neutral performance contracts: a fixed indexed price per delivered, inspected home, bonuses for schedule, defects and falling labor hours, and a productivity target that ratchets up about 2% a year, as Singapore's public housing board achieved.
+  - Public data on cost, labor hours, schedule and defects from every supplier.
+  - Performance bonds or escrowed work in progress, stage payments per delivered home, and no supplier that depends on the next venture round.
+  - Volumetric factories within about 250 miles of their sites; panel and bathroom-pod plants regional; relocatable factories on large public sites.
+- **Robotics and automation:** robots take the precise, heavy and dangerous work: layout, overhead drilling, lifting, rebar, drywall finishing and factory framing. Contracts specify outcomes, not robots. A public pool leases site robots to contractors where volume justifies them, and each robot class scales only after an independent pilot shows it costs no more than manual work.
+- **Booked robotics saving:** none to year 5, 1.5% of a new home's cost by year 10 and 2.5% ($7,000) by year 15, the conservative case. That trims lending by about $21bn over 15 years. A central case (5–8% by year 15, $47–78bn) is used only for sensitivity; an upside (12–18%, $100–160bn), which needs general-purpose robots in plumbing, electrical work and finishes, is **not counted**.
+- **Land:** federal, state and transit land; a "social housing" zoning category with capped land prices; land value capture on upzoning.
+- **Workforce:** apprenticeship tracks for factory and robot-operator jobs, priority hiring for displaced workers and building-corps graduates (N13), and wage floors so automation does not undercut site wages.
+- Repeal the Faircloth cap on public-housing units.
+
+![Stacked columns of social homes added each year: 150,000 in years 1–2, 400,000 in years 3–5 and 750,000 in years 6–15, reaching 0.3 million by year 2, 1.5 million by year 5, 3.75 million by year 8 and 9 million by year 15.](charts/housing-buildout.svg)
+
+**Why.**
+
+- Vienna, Singapore and Montgomery County show that permanent public credit, cost rents and public developers can house a large share of a population well.
+- Cost rents repay the loans, so the $2.43 trillion is lending, not spending. Let under N5's income mix, each social home saves about $2,030 a year of rent help; the guarantee does not depend on them to balance.
+- Social homes give a permanent stock that cannot be sold or re-let at market rents, a public benchmark for rents and quality, and homes for households private landlords turn away.
+- Public land, by-right approval, fee waivers, standard designs and factory production cut costs an estimated 20–35% below today's subsidized $300,000–400,000. This is an estimate, not a measurement; if homes cost 15% more, the guarantee costs 0.04% of GDP more at year 8 and 0.09% more at year 15.
+- Factory production and robotics are first a **capacity** condition. At full rate the program's new homes alone need 250,000–350,000 full-time workers, and with retrofits, upkeep and site work about 440,000–530,000 (central), when the industry is already short about 350,000 a year. Robotics (15–25% fewer hours on new building by year 10) and the building corps (about 180,000 skilled-worker equivalents, less about 60,000 experienced leads) hold the program's draw on the existing workforce to about **300,000 a year** from year 6 to year 15. That narrows the bottleneck but does not close it, which is why orders follow measured capacity ([report, section 3.5](report.md#the-labor-bottleneck-robotics-and-the-building-corps-together)).
+
+**Why not the alternatives.**
+
+- **Tax-credit housing** costs more per unit (up to $708,000 in California), needs private equity and loses its affordability after 30 years.
+- **Owning the factories** failed at Katerra ($2 billion lost) and in the UK (Ilke, House by Urban Splash); Veev's venture-funded model shut down in 2023, and Factory_OS (now Harbinger) issued layoff notices in 2026 for lack of orders. Steady public orders from several suppliers make factories bankable without state ownership.
+- **Counting on robotics to cut costs** is premature: no source shows lower whole-building costs at scale, Singapore's volumetric homes still cost up to 8% more, and four of ten tested site robots cost more than manual work. The costing books only the small conservative saving.
+- **Mandating particular robots** would lock in vendors; performance contracts reward falling labor hours by any method.
+- **A fixed target regardless of capacity** would bid labor, land and materials away from private building.
+
+**Main risks.**
+
+- **Net supply may be far below 9 million.** Acquisitions add none. The best US estimate finds that "nearly 100%" of tax-credit housing was offset by fewer unsubsidized rentals, with a wide margin of error ([Eriksen & Rosenthal](https://ideas.repec.org/a/eee/pubeco/v94y2010i11-12p953-966.html)). If 30–100% of the new homes displace private ones, they add between 4.2 million and none. The costing does not count on added supply: it prices capture separately, and if supply does not grow at all the full-capture case costs 0.23% of GDP more.
+- A build rate the US has not attempted since the war; land and approvals in the places with the best opportunities; factory failures if orders falter; a remaining draw of about 300,000 workers a year on a short-handed industry, and construction wage inflation if capacity lags; robotics gains slower than Singapore's 2% a year.
+
+### N5: No-slum standards
+
+**Design.** Binding rules for every social home:
+
+- **Upkeep money** never depends on the poorest tenants' rent: a ring-fenced reserve of at least $4,700 per home a year inside the cost rent, plus N3's payment for every low-income tenant.
+- **Income mix:** at most 40% of homes in any building for households below 30% of area median income; 30% for households at 30–80%; at least 30% let at cost rent to households at 80–150%; income tested at entry only. Within each band, homes go by lottery or waiting time, not by who saves the program most.
+- **Size:** no single-tenure estate above about 300–400 homes; no new concentrated low-income homes in tracts above about 20% poverty.
+- **Location:** at least half of new homes in tracts above the county median for children's outcomes, near transit and jobs; Housing First homes scattered through existing buildings.
+- **Permanence:** no sale, no expiry of affordability.
+- **Governance:** supervisory boards, an independent audit federation, tenant councils with budget visibility, normal permanent leases.
+- **Quality:** land allocated by design competitions judged on design, cost, ecology and social mix, with the rent stated in the bid.
+- **Inspection and stop-loss:** annual public inspection; automatic review if vacancy passes 5% or reserves fall short.
+- **Price side:** the rent allowance pays up to the fixed local *median* rent, so households are not confined to the cheapest homes.
+
+Binding rules for every home let with a rent allowance (about 41 million homes, most of the helped renters at every stage):
+
+- **Registration:** the home is entered in the public rent register (N3) before the first allowance is paid.
+- **Inspection:** against a published standard for safety, heating, damp, pests, plumbing, wiring and space, before the first allowance lease, at least every three years after, and within 14 days of a tenant's complaint. At $200 an inspection and a third of homes a year this costs about $2.8bn a year, 0.008% of GDP, which is in the budget.
+- **Escrow:** while a home fails, the allowance is paid into escrow, not to the landlord, and released when the repair passes. The tenant's contribution does not change and the tenant cannot be evicted for the withheld amount. After 90 days the agency may do the repair from the escrow or offer the household another home.
+- **Published results** by landlord and building, so tenants can see a landlord's record before signing.
+- **No concentration by new leases:** in buildings of more than 50 homes in tracts above 20% poverty, no more than 40% of new allowance leases go to households below 30% of area median income, the same cap as in social homes. Households are offered homes elsewhere at the same ceiling.
+- **A reason to complain and to shop:** the tenant keeps half of any saving below the ceiling (N3), and a complaint cannot cost a household its home.
+
+**Why.** US public housing failed through underfunded upkeep and concentrated poverty, not design alone; Pruitt-Igoe was more than two-thirds empty by 1970, sixteen years after its first tenants arrived. Sweden's estates failed through location, tax rules that drew middle-income tenants away, and allocation. Children who move to lower-poverty areas before 13 earn 31% more as adults.
+
+**Why not the alternatives.** Large single-tenure estates for the poorest households are the model that failed. Time-limited affordability, as in tax-credit housing, lets homes drift back to market after 30 years. Placing homes where they save the program most would save $8,460 a home a year instead of $2,030, but only by filling estates with the poorest households. Applying the rules to social homes only would leave most helped renters in private homes with a guaranteed rent and no check on their condition, which is how private-landlord slums form.
+
+**Main risks.** Mixing caps and location rules slow building in the places that need it most and raise land costs; local opposition in high-opportunity tracts. Inspecting some 14 million allowance homes a year needs about 14,000 inspectors (at roughly 1,000 inspections each a year), who must be hired and trained in Phase 0; landlords in tight markets may leave the allowance rather than repair, which shifts those households to master leases and acquisitions.
+
+### N6: Health care for all
+
+**Design.**
+
+- Reverse the 2025 law's Medicaid cuts, including the work requirement and six-monthly re-checks.
+- Restore the enhanced ACA premium credits.
+- **Auto-enrol** every uninsured resident, whatever their immigration status, into Medicaid or a public plan.
+- **One public plan for everyone under 65, insured at work or not.** A household pays no premium and no cost sharing while its floor or its housing help is still being paid. The cash floor is sized on the assumption that health care is provided, so no household on the floor is left paying premiums and deductibles out of it. People may buy extra private cover on top.
+- **Employers pay one flat rate in place of premiums: 10% of all pay, at every employer.** Employers spend 3.44% of GDP on health cover today (premiums of $9,325 for single and $26,993 for family cover, less the worker's $1,440 and $6,850, [KFF](https://www.kff.org/health-costs/2025-employer-health-benefits-survey/), across 154 million people). A rate of 7.8% would raise that much only if nobody changed how much they worked. Because the package lowers earnings, the rate is set at 10%, which raises 3.44% of GDP at launch and 3.36 at year 8: employers as a group pay what they spend on cover today. A firm that offered no cover pays more and a firm with a costly plan pays less, but every firm faces the same rate, so there is nothing to gain by contracting work out, setting up a new company or dropping cover. The contribution is a tax on pay and the model treats it as one: it is in every marginal and participation rate, and its yield falls with earnings, from 4.40% of GDP on today's pay to 3.36 at year 8.
+- **Charges phase in only after help has ended.** Above the take-home income at which both the floor and the housing help have reached zero, a household pays 8.5 cents of each extra take-home dollar toward its health cover, up to a cap: what workers pay today under an employer plan ($3,071 a year for an adult, the average worker's premium plus average out-of-pocket costs, and $2,000 for a child) or, for a household with no employer behind it, the standard's health cost ($9,131 for an adult). There is no income at which one more dollar of pay brings a new bill.
+- **A federal public plan where a state declines:** in states that do not expand Medicaid or do not run N6's coverage, the federal government enrols residents directly in a public plan administered as Medicare is, fully federally funded.
+- **Home and community care:** clear the waiting lists for Medicaid home and community-based services (about 607,000 people in 41 states, waiting 32 months on average, [KFF](https://www.kff.org/medicaid/issue-brief/a-look-at-waiting-lists-for-medicaid-home-and-community-based-services-from-2016-to-2025/)) in Phase 0, so disabled and older people can get care at home.
+- **Medicare top-up:** $5,388 a year added to the N1 guarantee of each adult 65+ not on Medicaid, for Part B, supplemental cover and out-of-pocket costs, withdrawn with the floor.
+- Public price-setting for the plans N6 funds (N12).
+- **A pay premium for home-care workers:** $4 an hour, not taxed and not withdrawn (N7 sets out the rule), from Phase 0.
+
+**Why.** Health care is the item where insurance matters most and where a public buyer saves most: private plans pay hospitals 254% of Medicare prices. From 2027 the adult with no job and no children loses Medicaid after 30 days unless they log 80 hours of work a month. Ten states still had not expanded Medicaid in November 2026, despite a 90% federal match ([KFF](https://www.kff.org/medicaid/status-of-state-medicaid-expansion-decisions/)); a guarantee cannot have holes wherever a state says no. A free public plan beside paid employer plans would pull workers and firms toward it whatever the rules said, so the design makes the move complete and collects the employers' money at one rate. Of the people who have employer cover today, at year 8 about 77 million adults and 27 million children pay no charge, 34 million adults and 7 million children pay the charge as it phases in, and 8 million adults and 2 million children pay the capped charge. The plan costs 4.05% of GDP for them at public prices, employers contribute 3.36 and charges bring 0.21, a net cost of 0.48. The premiums workers pay today out of untaxed pay ($1,440 or $6,850 a year) become ordinary taxed pay, which brings in 0.26.
+
+**Why not the alternatives.**
+
+- **Cash for health care** cannot cover risk: an average amount is too little for the sick and too much for the healthy.
+- **Keeping the work requirement** removes 5.3 million people by 2034, many through paperwork.
+- **Relying on state take-up alone** leaves the residents of non-expansion states uncovered.
+- **Keeping workers with employer plans out of the free plan** would leave a family on the floor paying $6,850 in premiums plus a deductible out of cash sized for food and transport, or would pay firms to drop cover.
+- **Charging each employer what it spent on cover in a base year** would give every firm its own permanent payroll tax. Work would move to firms that never offered cover, and the firms that treated their workers best would pay most.
+- **A fixed amount per worker** would add thousands of dollars to the cost of every low-paid and part-time job.
+- **Ending free cover at a line** (the floor's breakeven) would hand a household a bill of $6,000–23,000 for one more dollar of pay. The charge rises with income instead.
+
+**Main risks.** The cost range for reversing the Medicaid cuts, restoring the premium credits and covering the uninsured (0.71–1.06% of GDP) rests on research-note arithmetic, not a CBO estimate. The public plan is costed at Medicaid-level prices, 79% of what employer plans and their members spend; if it had to pay employer-plan prices for the people who come from them, the cost would rise by 1.06% of GDP, and hospitals paid public prices for 154 million more people will resist or cut capacity. If the contribution brings in 20% less than scored, the cost rises 0.67. The contribution adds about 8.5 cents to the tax on each dollar of what a job costs, and the model holds pay fixed. For an employer whose workforce does not change, 10% is about a quarter more than the average employer spends on cover today, and in time that difference would come out of pay. Provider capacity where Medicaid pays least, and home-care workers for the cleared waiting lists: home care employs 4.7 million aides today and needs about 300,000 more.
+
+### N7: Child care and early learning
+
+**Design.**
+
+- Every resident child under 5 is entitled to a licensed place, whatever the parents' status. There is no fee while a household's floor or housing help is still being paid. Above that point the family pays 7 cents of each extra take-home dollar, up to the cost of the places it uses, and never more than 7% of its income. The fee and N6's health charge start at the same point, so a family there pays 15.5 cents of each extra take-home dollar in charges and never faces the floor's withdrawal, the rent taper and the charges at once.
+- **Place or care allowance from launch:** where no place exists within a set distance, the family receives a care allowance of the same value (about $12,800 a year per child), usable for licensed or registered home care, while capacity is built.
+- Before- and after-school and summer care for children 5–12 whose parents work, study or look for work.
+- Provider funding tied to staff wages, following New Mexico's $18–21 an hour.
+- **Pay premium for work that delivers the guarantee:** $4 an hour, paid by Treasury through payroll, not taxed, outside the levy and not counted in the floor's withdrawal or the rent rule, for child-care workers, home-care aides (N6), building-corps members (N13) and workers building and maintaining social homes (N4). For a full-time worker it is about $7,200 a year in hand. Without it a single renter who takes a median child-care job ($34,980 a year) is about $7,000 a year better off than not working, $3.40 an hour; with it, about $14,200, $6.80 an hour. The premium rises by formula if vacancies in these jobs stay above a set rate.
+- **Staffing plan, published each year:** child care employs about 1.0 million workers ([BLS](https://www.bls.gov/ooh/personal-care-and-service/childcare-workers.htm)) and needs about 0.8 million more for a place for every child; home care 4.7 million ([BLS](https://www.bls.gov/ooh/healthcare/home-health-aides-and-personal-care-aides.htm)) and about 0.3 million more; the building program up to 0.6 million.
+- Where a state declines to run N7, the federal Department of Health and Human Services contracts places and pays the care allowance directly.
+
+**Why.** Child care costs $11,500–20,700 a year nationally and up to $56,000 in San Francisco. Without it, a parent who starts work faces a cliff of that size. Care is only as real as the people who provide it, and the floor's withdrawal leaves low-paid workers little reason to take these jobs; the premium is aimed at that gap. Quebec's low-fee care raised women's employment 3.8%. New Mexico made care free for all families in 2025 at $12,804 per child.
+
+**Why not the alternatives.**
+
+- **A cash allowance only** bids up fees where places are scarce.
+- **Pre-K only** leaves infants, toddlers and school-age children out, and only 37% of 4-year-olds are in state pre-K today.
+- **A lower withdrawal rate for care and building pay** would do the same job as the premium but would put a second set of rates into payroll withholding; a flat hourly premium is simpler to pay and to explain.
+- **Raising the wage floor alone** raises the cost of a place by the full wage rise while the worker keeps about 20 cents of each dollar; the premium costs the budget $1 for each $1 the worker gains.
+
+**Main risks.** Workforce shortages (New Mexico alone needs 5,000 more workers): the premium may not be enough, and each extra $2 an hour costs 0.08% of GDP; quality during fast expansion, which harmed some Quebec children; allowance capture by providers; fees and health charges that add 15.5 cents to the rate on each extra take-home dollar for about 63 million workers above the point where help ends, whose combined rate averages 66% of labor cost.
+
+### N8: Everyday essentials
+
+**Design.**
+
+- **Broadband:** $30 a month toward home internet for households up to 200% of the poverty line ($8.3bn a year).
+- **School meals:** free breakfast and lunch for every pupil ($10–15bn).
+- **Transit:** a federal grant, capped at $10bn a year, for more frequent local buses and fare-free service.
+- **Energy:** a national social tariff on California's model, 30–35% off electricity and 20% off gas for low-income households, enrolled automatically and funded by a surcharge on other customers.
+
+**Why.** These are cheap to provide, reach families directly and avoid stigma. Transport is the largest item left in the cash budget; better buses lower what households need.
+
+**Why not the alternatives.** Adding these amounts to the cash floor would cost about the same but lose the bargaining power of a single buyer (broadband) and the universality that removes stigma (school meals). LIHEAP-style grants reach only 17% of eligible households.
+
+**Main risks.** The transit cap is a design choice, not an estimate of need; the energy surcharge is a real cost to other customers.
+
+### N9: Enforceable rights and automatic enrolment
+
+**Design.** Every guarantee in N1, N3, N6 and N7 is an individual federal right with:
+
+- **rights-creating words in the statute** ("each eligible individual has a right to ...") and an **express federal cause of action** against the duty-holder;
+- a **named federal duty-holder** that controls the means: the IRS for N1; a federal housing agency acting through the social-housing bank for N3; the Centers for Medicare & Medicaid Services for N6; the Department of Health and Human Services for N7. A state or metro agency may **opt in** to deliver a guarantee, with the money to do it. Where a state declines, or misses a deadline, the federal duty-holder delivers in that state directly;
+- a **deadline** and a **quality floor**;
+- a **remedy paid to the household by the United States** from the dignity account, not penalties recycled into a government fund. Where an opted-in state caused the breach, the cost is recovered from its N3, N6 or N7 funds;
+- a condition, stated clearly in the grant to each opted-in state, that the state **waives its immunity** for claims under these rights;
+- **no gatekeeping tests**;
+- **automatic enrolment** by data matching across tax, benefit and health records;
+- **published delivery data:** each month, by metro, the households owed a home, the share housed within the deadline, the number waiting and in temporary accommodation, and the rents paid under master leases against the ceilings; the same for child-care places and health enrolment;
+- a federal ombudsman and judicial review.
+
+**Enacted in two bills.** A budget bill under reconciliation carries the taxes, the cash floor, the disability and owner elements, the rent allowance and Housing First payments, the health coverage and its federal plan, child-care funding, the social-housing bank's lending and the dignity account. A second bill, needing 60 Senate votes, carries the rights, deadlines, remedies, by-right zoning and procurement rules. **If only the budget bill passes,** all the money still flows, paid by federal agencies, so every household still gets its floor, housing help, health cover and care place. What is lost is the power to sue over deadlines and quality, and the zoning rules; the guarantees then depend on administration and on Congress, as SNAP does today.
+
+**Why.** Scotland's duty works because the council that owes it also allocates the homes. France's right fails because the State owes it but does not control the housing, and pays its penalties to itself. Finland's constitutional duty to "promote" housing has eroded quietly as benefits were cut. In the US, Congress cannot order state agencies to run a federal program, and the Supreme Court held in 2025 that spending-power statutes create individually enforceable rights only in "atypical" cases, the "typical remedy" being to cut off the state's federal funds ([*Medina v. Planned Parenthood South Atlantic*](https://www.supremecourt.gov/opinions/24pdf/23-1275_e2pg.pdf)). Federal duty-holders, express rights and claims against the United States avoid both problems. The Senate's Byrd rule strikes from a reconciliation bill any provision that "does not produce a change in outlays or revenues" or whose budget effect is "merely incidental" ([2 U.S.C. 644](https://www.law.cornell.edu/uscode/text/2/644)), so the rights need their own bill.
+
+**Why not the alternatives.** A general duty to promote, or rights without automatic enrolment, leak through paperwork and budget cuts. Rights owed only by state agencies would leave holes wherever a state declines and could not be enforced where it fails.
+
+**Main risks.** Litigation cost; courts cannot create supply, so rights must be matched by N4's building; the 60-vote bill may not pass, leaving the guarantees without enforceable deadlines; federal delivery in a non-participating state needs federal staff and offices there.
+
+### N10: Capital and land revenue
+
+**Design.**
+
+- **Land value tax:** an annual federal tax on the unimproved value of privately owned land. Land under a main home is taxed only on its value above an allowance of $150,000, at 3% from launch and 5% from year 4. All other land (rented housing, farms, business sites, second homes, empty plots) is taxed on its whole value, at 5% from launch and 8% from year 4, and the tax is deductible like any other business cost. Both rates are in the law from the start and do not rise after year 4 unless the shortfall rule is triggered. Buildings and improvements are not taxed, so it does not discourage building or work. It is the largest tax in the plan that does not fall on work: 1.17% of GDP at launch, 1.80 at year 8 and 1.83 at year 15, net of everything set out below.
+  - *Base.* US land was worth $23 trillion in 2009, $1.8 trillion of it federal ([BEA](https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states)). Moved in line with the market value of owner-occupied real estate since ($19.5 trillion at the end of 2009, $49.8 trillion in mid-2026, [FRED](https://fred.stlouisfed.org/series/HOOREVLMHMV)), private land is worth about $54 trillion, 164% of GDP. A tenth is taken off for state, local and exempt land, leaving $48.8 trillion, and half of that is taken to lie under owner-occupied main homes (both assumptions).
+  - *Price and yield.* The tax lowers the price of land, because a buyer pays less for land that carries a tax. Buyers know the whole rate path from the day the law passes, so the fall comes then, two years before the first bill. With the same 5% gap between the discount rate and growth used for the rent tax, taxed land is worth 56–57% of its untaxed price at enactment and 50–51% from year 4, and every year's tax is scored on that lower price. The $150,000 under each main home carries no tax and keeps its value. At year 8, owners of other land pay 2.56% of GDP. Because the tax is deductible, the levy, income tax, corporation tax and rent tax on that land's income fall by 40% of it (an assumption; a quarter to a half is plausible), 1.03, which leaves 1.54. Owner-occupiers who are not on housing help are billed 0.71; 0.11 of that is deferred and 0.03 of earlier deferrals is repaid. That is 2.17 in cash, and 1.80 after the output lost with the work response. Both parts are after 15% is taken off for assessment error and non-payment (an assumption). Lower land prices also cut the wealth tax by 7% and the inheritance tax and gains at death by 12% (15% of large fortunes and 25% of estates are taken to be land, both assumptions), about 0.09 in all, which is counted in those lines. There is no official score.
+  - *Who pays.* Whoever owns land when the law passes. On the plots assigned in the model (section 4), the land under main homes loses $7.1 trillion of value, 29%, against $12.2 trillion without the allowance, and other land loses $12.0 trillion, 49%. About half of owner-occupiers have a plot worth less than the allowance; they pay nothing and lose nothing. An owner with the average plot ($272,000) loses about $61,000, 11% of the value of a home that is half land, and pays about $3,050 a year unless on housing help. In the top tenth of incomes the average owner's plot ($510,000) loses $186,000 and the bill is $9,300 a year. In principle the tax cannot be passed on to tenants, because it does not change how much land there is.
+  - *Protections, all inside the balance in section 4.*
+    1. *The allowance.* The first $150,000 of land value under every main home is free of the tax, indexed to land prices. It gives up 0.31% of GDP of yield at year 15 (an allowance of $100,000 would give up 0.23, one of $200,000 0.39) and keeps $5.1 trillion of owners' wealth from being lost.
+    2. *Owners on housing help.* The tax counts as a housing cost, so the owner element covers it (about 43 million of 90 million owner households at year 8). That part is not counted as revenue.
+    3. *Deferral for any owner-occupier.* The tax on a main home may be deferred, with interest, until the home is sold or passes on. The lien can never claim more than half of what the land sells for; anything above that is written off. The tables take 15% of the tax on main homes as deferred, repaid after 12 years on average, with 15% of it never recovered (assumptions), and count it as cash only when it is repaid. Liens outstanding reach 0.9% of GDP by year 15.
+    4. *A transition fund of 0.80% of GDP, paid once from the reserve in years 0–5.* 0.30 is relief for owner-occupiers who bought before the law passed and are left owing more than the home is worth: the Treasury pays the loan down to the home's new value and takes half of any later gain on sale. It is sized for 1.5 million households at $60,000 each ($90bn, 0.27% of GDP), which is an assumption, because the survey does not record what households owe. 0.10 is a guarantee fund for lenders' losses on farm and small-landlord loans secured on land. 0.40 is grants to states and localities over four years while they re-set their property-tax rates on a smaller land base; after that, local budgets are balanced by local rates.
+    5. *The mortgage bridge* (N3) covers owners who lose their jobs.
+  - *Who is not protected.* Owner-occupiers with plots worth more than the allowance still lose half of the value above it; the relief pays down loans but does not restore lost equity. Owners of rented housing, farms and business land bear the whole fall on their land, softened only by the deduction and the lenders' guarantee.
+- **Wealth tax:** 3% on net worth above $50 million and 4% above $1 billion, rising to 4% and 5% from year 8, with third-party reporting and an exit tax (0.75% of GDP at year 8, after the fall in land prices and the output lost with the work response).
+- **Inheritance tax:** heirs pay income tax and the levy on lifetime inheritances above a large exemption, from Phase 0. Estimates for such a tax range from $337bn to $1.4 trillion over ten years ([Hamilton Project](https://www.hamiltonproject.org/publication/policy-proposal/leveling-the-playing-field-between-inherited-income-and-income-from-work-through-an-inheritance-tax/)); the budget books half of the top of that range, 0.19% of GDP, to allow for overlap with taxing gains at death and for avoidance, and 0.14 at year 8 after the fall in land prices and output.
+- **The child tax credit is folded into the children's amounts** (N1): $118bn in 2022 ([CRS](https://www.everycrsreport.com/reports/R41873.html)), 0.36% of GDP. A family on the floor gets more from the full children's amounts than it loses; a family above the floor's range loses $2,200 a child.
+- **Rent tax on excess profits, from launch:** corporate profits above a normal return taxed at 60%, and at 75% from year 8, the normal return at 25%, in place of today's 21%. A quarter of the corporate tax base is the normal return and three-quarters is above it ([Treasury OTA](https://home.treasury.gov/system/files/131/wp-111.pdf)), so at 60% it raises 0.82% of GDP on today's profits after 30% is taken off for profit shifting. Net of the levy, income tax and investment income tax that shareholders would otherwise have paid on those profits, it adds 0.55, and 0.47 once the output lost with the work response is counted; the 75% rate takes it to 0.63 at year 8. On AI's rise in excess profits it adds 1.2–2.4 more in the AI scenarios.
+- **Capital gains taxed at death** (0.11).
+- **Net investment income tax extended to pass-through business profits** that escape it today (0.10).
+- **Land-gain tax:** 2% a year on land value above its base-year level, deferrable by owner-occupiers until sale (0.2% of GDP once land values rise 15%).
+- Also: foreign income taxed at the full corporate rate (0.08); a 0.01% financial transactions tax (0.07).
+- **Scored together.** The wealth tax loses 8% of its base to avoidance for each point of rate, applied at each family's own top rate, and above 3% its base grows more slowly ([Saez & Zucman](https://eml.berkeley.edu/~saez/saez-zucman-wealthtax-warren-feb21.pdf)). The rent tax lowers share values by about 7%, so the wealth tax and gains at death are scored on that lower base. The income-based lines shrink with the levy's base in the behavioral model. Every capital line, the carbon tax and today's corporate income tax (1.45% of GDP, [FRED](https://fred.stlouisfed.org/series/FCTAX)) are scaled down by the share of output lost with the work response: 16.8% at year 8 in the booked case. So are the land value tax and the inheritance tax.
+
+**Why.** A tax on work undoes part of itself here: 3 more points of levy net 0.03% of GDP. So every step toward the full standard has to be paid for by taxes that do not fall on work, and this component uses each one as far as it can be scored. Land is the largest, because it cannot move, shrink or be hidden. In an AI economy, income shifts from wages to capital. Taxes that grow with capital income keep the account's revenue rising as the floor's cost rises. They also carry less of the cost of an income levy: they do not lower take-home pay, so the floor refunds none of them, and excess profits are the part of income least likely to disappear when taxed. Land gains come from public investment and scarcity, so taxing them also curbs speculation. Higher wealth-tax rates add little under the avoidance rule: the step from 3% and 4% to 4% and 5% adds 0.07% of GDP.
+
+**Why not the alternatives.**
+
+- **Relying on a wealth tax alone** is fragile: yields vary twofold with avoidance, and most OECD countries that had one have repealed it.
+- **Wealth-tax rates higher still** raise less and less, because avoidance rises with the rate.
+- **A share levy** (listed companies issuing 2% of their shares a year to a public fund) was considered and dropped. Its cost falls on every shareholder, including pension and retirement savers, not only the rich. Markets would price it in at once: at the same 5% gap between the discount rate and growth used for the rent tax, a 2% yearly dilution lowers share values by 2 / (5 + 2), about 29%, so the fund would be worth nearly a third less than its face value and the wealth tax's base would shrink with it. It would also give companies a reason to leave the stock market.
+- **Raising the flat corporate rate** taxes normal returns and new investment along with excess profits; the rent tax puts most of the increase on profits above a normal return.
+- **Higher land value tax rates** raise little more, because the tax lowers the value it is charged on: one more point on both rates adds 0.12% of GDP and takes the fall in the price of taxed land to about 55%.
+- **A slower rise in the land value tax** would not protect owners. Buyers price in the whole path on the day the law passes, so a slow rise brings the fall in value at once and the revenue late. The allowance, deferral and the transition fund protect owners; the path does not.
+- **A land value tax that is not deductible** on rented, farm and business land would leave the other taxes untouched but would tax the same rent twice. The land would lose more of its value, and the yield would be about the same as the deductible tax at the higher rate.
+- **Taxing buildings as well as land** (a property tax) would raise more but would tax construction, which the housing guarantee needs more of.
+- **Raising the Social Security tax on earnings above $250,000:** that money belongs by law to Social Security's trust funds, whose retirement fund runs out in 2032, and a reconciliation bill may not change Social Security. It is left for Social Security's own repair.
+
+**Limits of the scoring.** Four simplifications remain in the tables. The Census survey has no home values or loan balances, so the land value tax's split between households, the share of plots under the allowance and the number of owners left in negative equity rest on the stated assumptions. The fall in share values caused by the rent tax is computed at its 60% rate, not the 75% rate that applies from year 8; at 75% the wealth tax would raise about 0.03% of GDP less. The rent tax on AI's rise in excess profits is scored at 60%, which understates it from year 8. The land-gain tax is scored on the 2009 land value of $23 trillion, not the $54 trillion used for the land value tax, and takes no account of the land value tax lowering land prices; it is booked only in the AI scenarios, at 0.2% of GDP.
+
+**Main risks.** The land value tax has no official score, and its yield rests on a 2009 estimate of land values moved forward, a 5% capitalisation rate and stated assumptions (half of land under main homes, the spread of plot values, 40% coming back through other taxes, 15% lost in collection, 15% deferred). A discount gap of 4% in place of 5% would lower the yield by about a ninth, and a deduction share of a half in place of 40% by 0.12% of GDP. It cuts the price of taxed land by half on the day the law passes. The allowance, the refund, deferral and the transition fund limit the harm to owner-occupiers but do not undo it; the fund is sized on an assumed number of owners in negative equity and could prove too small; lenders, farmers and landlords are covered only by the deduction and a guarantee fund; and after four years of grants, states and localities must raise their own rates to keep their revenue. Separate land assessments must be built in every county in Phase 0. For the other lines: avoidance beyond the 8% a point assumed; valuation of illiquid assets; capital flight; the rent tax's yield depends on how much of profit is above a normal return; and the capital and land lines shrink with output, by 1.0% of GDP in the booked case and more if the work response is larger.
+
+### N11: The dignity levy and the dignity account
+
+**Design.**
+
+- **Dignity levy:** a flat tax on adjusted gross income (wages, self-employment income, interest, dividends, capital gains, pensions and the taxable part of Social Security), with no allowance. The main rate is 24% at launch and 27% from year 4. On income above the start of the 32% federal bracket ($201,775 single, $403,550 married, indexed) the rate is 14% and then 15%. It is withheld at source like income tax. Floor payments are outside it.
+- **Base-broadeners:** itemized deductions repealed (everyone takes the standard deduction); a carbon tax of $25 a ton rising 5% a year. A broad base leaves fewer ways to make income disappear.
+- **Scoring rule in statute:** the independent board scores the package, and any change to it, with one behavioral model. Each household responds to its own effective marginal and participation tax rates, counting the existing taxes, the levy, the floor's withdrawal, the employers' health contribution, the housing contribution and the health and child-care charges together, per dollar of labor cost. The central elasticities are 0.15 for hours and 0.10 for the decision to work among people on the floor or housing help, and 0.25 for taxable income among everyone else; the low and high cases are published alongside. The changed earnings run through the floor, housing help, the levy and the existing income, payroll and state taxes, and the output lost with the work lowers the land, capital, carbon and corporate tax lines. A published test checks the model's rate for sample workers against the hand calculation.
+- **The dignity account:** all package revenue, including employers' health contributions (N6), flows into one account in statute; payments are mandatory spending without yearly appropriation.
+- **Dated steps, in statute.** The full standard is paid from launch to every child, every adult 65 or older or disabled and every adult within 24 months of a job loss; from year 4 to parents of a child under 6; from year 8 to all parents. These dates do not wait for certification: at the central estimate each is paid for.
+- **The three remaining steps, in order:** the work allowance; the full amount from age 60; the full amount for every adult (N1). From launch the board measures the actual work response each year from N2's wage data and publishes the balance each step would leave. A step takes effect in the first year the board certifies that the account pays for it over the next five years with the reserve at its target. While any adult is paid less than the standard, all receipts from the AI-linked taxes (the rent tax on the rise in excess profits and the land-gain tax) and any reserve above the target go to these steps and to nothing else. If all three are not in force by year 12, the board publishes the remaining gap and the options, and Congress must vote on them under fast-track rules.
+- **The limit, stated in the statute's findings:** at the central estimate, with no gain from AI, the taxes in this proposal do not pay for the three remaining steps. They cost 2.01% of GDP a year (about $665bn). Until they are funded, 27.9 million adults are paid less than the standard.
+- **Reserve:** target 6% of GDP, filled in Phase 0 (about 1.9% by launch, after the first payments from the transition fund for land owners, N10) and by the surpluses of each phase. At the central estimate it reaches its target in year 7, is 6.5% at year 8 and 8.8% at year 15. The 2.8% above target at year 15 would pay for the work allowance for about four and a half years; it does not fund a permanent step.
+- **Shortfall rule:** housing, health care, child care and every cash amount in force are never cut, including the 70% amount for adults still waiting for a step. A shortfall is met in this order: the reserve; when the reserve falls below 2% of GDP, both rates of the land value tax rise half a point a year (0.06% of GDP each) and the remaining steps wait; then the account borrows and repays from later surpluses. The levy rises only while the board certifies that a higher rate raises money net of its effect on work, the floor and the existing taxes; at the central estimate 3 more points net 0.03% of GDP. The rent tax's 75% rate and the higher wealth-tax rates, which could have been held back for bad years, are in the plan from year 8, because a floor below the standard is the first call on capital.
+
+**Why.** The US raises 8.7 points of GDP less tax than the OECD average. The levy's base is all income, so it taxes capital income as well as wages. Its yield is computed on each household's income in the Census survey, scaled to the official score of a 1-point surtax ([CRFB on CBO](https://www.crfb.org/blogs/cbos-revenue-savings-options)), and then run through the behavioral model. At year 8 it would raise 14.35% of GDP before any response; the response cuts it to 11.38 and costs 3.95 of existing taxes, leaving 7.44. The levy is at the most it can raise: 3 more points raise 0.58% of GDP but add 0.55 to the floor and housing help, a net 0.03. So the rest of the money comes from land and capital, and the remaining steps follow what is raised.
+
+**Why not the alternatives.**
+
+- **An allowance** of $20,000 per person would cost 1.29% of GDP net (full standard, before any work response) and lower no one's tax on an extra dollar above it; the floor protects the lowest incomes instead.
+- **A higher levy** nets only 0.03% of GDP for 3 points at the central estimate and loses 0.62 in the high case.
+- **A VAT** raises prices, and the guarantee must rise with them to protect the standard. Exempting rent, health care, child care and education leaves a base of about 57% of the typical worker's spending; a 21% VAT on it would raise 2.87% of GDP, but protecting the floor and housing help, with its effect on the levy, would cost 3.27: a net loss of 0.41. It would also raise Social Security's cost-of-living increase.
+- **Payroll taxes** fall on wages only and shrink as AI lowers labor's share.
+- **Borrowing** for a permanent guarantee would make it depend on interest rates and the debt limit.
+
+**Main risks.**
+
+- **A very large tax rise:** new taxes of about 12.4% of GDP at year 15 would take the US tax take to about 38% of GDP, above the OECD average of 34%, and to about 41% counting the employers' health contribution of 3.4% of GDP, which replaces premiums employers pay today. Combined rates are high: about 61–63% on wages for a middle earner with no help, and more once the employer's payroll tax and health contribution are counted.
+- **The work response.** At the central estimate earnings fall 23% at year 8 and output is about 17% lower than it would have been. If people respond as strongly as the high case, earnings fall 42% and the package runs 7.2% of GDP short at launch and 8.7% at year 15. The shortfall rule raises a few tenths, and the rest is borrowing until Congress adds taxes. This risk is not resolved.
+- **The full standard is not funded for everyone.** From year 8, 27.9 million adults are paid 70% of the adult amount. The three steps that end this cost 2.01% of GDP a year and are not funded at the central estimate. They are funded if people cut work less than the central estimate (in the low case with 3.5% of GDP to spare) or if AI raises output and the AI-linked taxes with it.
+- **The margin at year 15 is thin.** The central balance is +0.36 to +0.91% of GDP to year 8 and +0.06 at year 15, with a reserve of 8.8% of GDP by then. Any of the costed risks (twice the household formation, +0.28; the employers' contribution 20% lower, +0.67; the public plan at employer-plan prices, +1.06; the long lost-output case, −0.41 on the year-15 balance; half of the land value tax on other land coming back through other taxes in place of 40%, −0.12) would turn the year-15 balance negative, draw on the reserve and in time trigger the shortfall rule.
+- **AI.** If AI cuts earnings by a quarter and output does not rise, the year-8 plan runs 2.0–4.0% of GDP short each year (section 4), the reserve lasts about one and a half to three years, and the remaining steps do not happen without new taxes on capital.
+
+### N12: Supply, competition and guardrails
+
+**Design.**
+
+- **Supply:** by-right approval for social housing and in high-opportunity tracts; pre-approved national building types; fee waivers; AI completeness pre-screening of permits; a public-land pipeline; repeal of the Faircloth cap. Child-care capacity grants, a workforce pipeline and the pay premium for care and building work (N7).
+- **Competition and prices:** public price-setting for the health plans N6 funds; wholesale bargaining for broadband; allowance ceilings that start at pre-program median rents by neighborhood and follow unassisted rents, but rise no faster than national income per worker and no slower than prices outside housing, with a public rent register and a reasonable-rent test on every allowance.
+- **Guardrails:**
+  - a **necessities price index** (rent, food, energy, care) published monthly. It excludes the price effect of the package's own tax changes, such as the carbon tax, as central banks often set aside one-off tax effects. If it runs above its band for a year, the next N1 step-up pauses for one year and N12 targets supply where prices rise. A step can pause only once for prices, and a paused step is added to the next;
+  - the formula, step-ups, indexation and taxes written into one statute, with revenue enacted alongside spending, as the Senate's Byrd rule requires for a permanent program; the rights in a second bill (N9);
+  - an independent board certifies the account's trend revenue and reserve, each step of the floor (N11) and N4's build capacity each year, and publishes staffing against plan for child care, home care and building;
+  - published data on every pillar: take-up, waiting times, the share of households housed within the deadline by metro, rents against ceilings, construction cost and quality.
+
+**Why.** New spending on goods in short supply raises prices: pandemic support added about 2.5 points to inflation by meeting supply that did not adjust fast enough. Supply and price rules keep the guarantee's money buying real homes and care. The index's job is to catch prices driven up by demand, not the package's own one-off tax changes.
+
+**Why not the alternatives.** Indexing the floor to local rents or child-care fees would chase prices upward. Leaving the step-ups to annual appropriation would expose them to vetoes, as Alaska's universal payment was cut by veto in 2016. Price pauses without a catch-up could delay the floor's steps without limit.
+
+**Main risks.** Local resistance to by-right zoning; a pause delays dignity for floor households by a year; a later Congress can still repeal the statute by simple majority, as it cut SNAP in 2025.
+
+### N13: Public building corps
+
+**Design.**
+
+- **Voluntary, never workfare.** The cash floor never depends on taking a place, and there is no sanction for declining, leaving or being dismissed.
+- **A right to a place within 60 days** for any adult on the floor who has been jobless 3 months or more, or displaced by automation. Places go by queue. Recruitment is from the jobless, not from people already working in construction.
+- **Work, in order of priority:** factory stations in the modular plants on N4's framework orders; retrofit and accessibility crews for the acquired homes; finishing (paint, drywall, flooring, cabinets); permanent maintenance teams for the social stock; site preparation as helpers to certified operators. Contractors keep the complex and high-risk work. Robots take layout, overhead drilling, lifting and rebar.
+- **Pay and path:** a paid 2–4-week entry course (OSHA-10, fall protection, tool safety, math and reading support); corps work at $20–24 an hour (about $40,000–48,000 a year), full-time by default; a 120–180-hour pre-apprenticeship aiming to place 50–60% in registered apprenticeships at 60–90% of the journey rate (about $28–45 an hour); or a permanent maintenance or factory post. A move to a private construction job counts as success. About $3,000 a year of support covers case management, transport and child-care links.
+- **Safety:** one experienced lead per 4–5 members; no work at height for the first 6 months; factory placements first; injury rates published, with a stop-work review if they exceed the industry rate.
+- **Labor law:** on federally funded sites members work only as registered apprentices within approved ratios, as Davis-Bacon requires; project labor agreements on large site-built projects carry corps-entry quotas; factories bargain separately, and workers there may organize.
+- **Size:** 25,000–50,000 members in years 0–2, 100,000–150,000 in years 3–5 and 250,000–300,000 from year 6. Intake rises when construction unemployment rises.
+- **Link to N1:** corps pay is ordinary earnings. At launch a full-time $40,000 place leaves a single member $11,900 a year better off ($8,300 for a renter) before the premium. From year 8, with the 27% levy, a member keeps a reduced floor payment and gains $11,300–13,300 at $40,000–48,000 ($7,900–9,300 for a renter on the floor), at any floor level. The pay premium (N7) adds about $7,200 a year that is not taxed or withdrawn, taking the gain to $18,500–20,500 ($15,100–16,500 for a renter). Each full-time member saves the floor and housing help $14,700–17,200 a year and pays $10,800–13,000 of levy.
+- **Link to N4:** N4 projects pay the corps the contractor-equivalent value of its work out of the $280,000 per home, so the corps adds no lending and the homes cost the same.
+- **Funding:** multi-year authorization from the dignity account, not annual grants. Evaluation by random rollout across metros, using earnings records for 5 years or more.
+
+**Cost.** Gross about $77,000 a member a year (wage, payroll costs, training, supervision, support); about $55,000–62,000 after the floor saved and taxes recovered; **about $15,000–40,000 after the value of the work**. At full size: gross $19–23bn, net **$4–12bn a year (0.01–0.04% of GDP)**. The budget books $8bn (0.024% of GDP) from year 6, $3.6bn at year 4 and $1bn in years 0–2. The pay premium for corps members and for the workers building the homes is booked separately in the premium line (section 4).
+
+**Why.**
+
+- **The homes need workers the trades do not have.** The corps supplies about 163,000–195,000 skilled-worker equivalents at full size, roughly a third of the program's hours, from people who are not working, rather than bidding workers away from private builders ([report, section 3.10](report.md#310-public-building-corps-n13)).
+- **Voluntary paid work helps; compulsion does not.** Austria's Marienthal job guarantee ended long-term unemployment in the town and raised wellbeing at a net cost of €41–237 a participant a month. Paid, voluntary transitional jobs raise later employment modestly. In an economy where AI displaces work, the corps is worth its homes, income and wellbeing, not only its placements.
+- **It is a ladder into a shrinking, aging workforce.** Laid-off workers who entered apprenticeship in North Carolina had 17 points higher employment and $7,201 more earnings nine years later. Factory and robot-operator jobs need weeks of training, not years, so they suit career changers.
+
+**Why not the alternatives.**
+
+- **Workfare** (work as a condition of the floor): mandatory programs did not raise earnings or incomes and reduced job search. It would also put unwilling, untrained workers on safety-critical sites.
+- **A direct-hire WPA-style builder:** the WPA's labor-maximizing methods raised unit costs and lowered quality. The New Deal's lasting housing, and Red Vienna's, was built by contractors. The corps works beside contractors and robots, not instead of them.
+- **A mass job guarantee built on construction:** the program can usefully employ a few hundred thousand people, about 2% of the 12.3 million jobless adults who want work. A guarantee for millions would need other public work, such as care and local services.
+- **Training vouchers only:** they add no work experience and no homes, and pre-apprenticeship programs without a job attached place fewer than half their graduates.
+
+**Main risks.** Low productivity and higher unit costs, as at the WPA (the 65% productivity assumption rests on European apprenticeship data); injuries among new workers, who make up about 45% of injured construction workers; a modest cash gain because the floor withdraws half of take-home pay after the levy (a participation tax rate of about 72% for owners and 80% for renters on the floor before the premium, 54–57% and 62–66% with it); crowd-out in tight trades and union opposition if the corps looks like cheap labor; and factory places that vanish if N4's order book falters. It is not a solution to mass AI joblessness.
+
+---
+
+## 6. Open questions
+
+1. **Can the US raise about 13% of GDP in new taxes, and where would 2.1% more come from for the three remaining steps?** The funded path takes the US tax take to about 38% of GDP, above the OECD average; the full standard for everyone would need about 40%. The US never has done so outside wartime. Every tax named here that does not fall on work is already used. What else is there that can be scored and does not shrink with work?
+2. **How large will the work response be, and how much output goes with it?** It decides whether the remaining steps happen. The central estimate (earnings down 23% at year 8, output about 17% lower) funds the full standard for children, parents, adults who are 65 or older or disabled and adults who have just lost a job, with almost nothing to spare; the low case funds the full standard for everyone from year 8; the high case leaves even this path far short. The US experiments were short and small, and no one has tested a floor of this size for years. The trade-off between withdrawal rates and cost is set out in [report section 3.2](report.md#the-phase-out-trade-off).
+3. **Can 750,000 social homes a year be built** with the land, approvals, factories and workers available, and how many will they add to supply? Robotics and the building corps still leave a draw of about 300,000 workers a year on the existing trades.
+4. **What thresholds should trigger shock mode, the shortfall rule and the shift from allowances to master leases?**
+5. **Will the 60-vote rights bill pass**, and how well do the guarantees hold if only the budget bill does?
+6. **How many adults who share a home today will form their own households,** and can the homes be found for them without pushing rents past the ceilings?
+7. **Will hospitals and doctors accept public prices** for 154 million more people, and will a flat 10% employers' contribution hold up once pay adjusts to it?
+8. **Is $4 an hour enough** to staff child care, home care and the building program when the floor withdraws half of take-home pay?
+9. **Can a federal land value tax of 5% and 8% be assessed, collected and survived?** It has no official score, it halves the price of taxed land, and it lands on whoever owns land on the day it passes. Are the allowance, deferral and a transition fund of 0.8% of GDP enough protection, and how many owners would be left owing more than their home is worth?
+10. **What happens to a displaced worker after the job-loss tier's 24 months** if no remaining step has taken effect by then?
+
+---
+
+## What the stress test changed
+
+Two independent stress tests challenged this proposal. Each ran for at most three rounds. In each round a critic raised the strongest counterarguments it could find and judged the previous answers. A defender then answered each one with a fix, a rebuttal or an honest concession, and edited the proposal, the report and the cost model to match. After the last answers, each critic gave final verdicts.
+
+| Stress test | Agents | Counterarguments | Resolved | Accepted limitations | Log |
+|---|---|---|---|---|---|
+| First | Claude Opus 5.5 | 14 | 11 | 3 | [debate/debate-log.md](debate/debate-log.md) |
+| Second | Claude Fable 5.2 | 14 (13 issues) | 8 | 5 | [debate-fable/debate-log.md](debate-fable/debate-log.md) |
+
+**What changed.**
+
+- **Funding was rebuilt three times.**
+  - A value-added tax was dropped: protecting the floor from its price rise cost almost as much as it raised.
+  - The dignity levy is now scored with the elasticity of taxable income. The scoring counts the other taxes it erodes, and the top rate stays below the revenue-maximizing rate.
+  - Capital taxes were re-scored together, allowing for avoidance, and a share levy was dropped.
+  - A land value tax is priced on its legislated path from enactment.
+  - The employers' health contribution was set at a flat 10% of pay.
+- **One behavioral model now sets both cost and revenue.** Tax rates are measured per dollar of labor cost. Lost output is booked in every table, and new households formed by people moving apart are costed.
+- **Nobody falls through.** Homeowners, all residents, disabled people and people without a home are covered and costed. Every right is owed by a federal agency, with an express right to sue.
+- **The full cash standard is paid person by person, in a dated order.** From launch: every child, every adult who is 65 or older or disabled, and every adult for 24 months after a job loss. Parents of young children follow in year 4, and all parents by year 8.
+- **No cliffs.** Health and child-care charges phase in gradually, and pensions and unemployment benefits are withdrawn after tax.
+- **No slums.** Rent-allowance ceilings follow local unassisted rents. Every allowance home is covered by the inspection and concentration rules.
+- **Owners are protected from the land value tax.** A $150,000 allowance per main home, capped deferral and a one-off transition fund are all costed inside the balance.
+
+**Accepted limitations.**
+
+1. **The full standard is not yet funded for everyone.** About 27.9 million working-age adults without children receive 70% of the cash amount. Their housing, health care, child care and food are covered in full. The remaining steps cost about 2% of GDP and have no named tax at the central estimate.
+2. **The margin is thin and rests on untested ground.** The year-15 balance is +0.06% of GDP, and the reserve stands behind it. The land value tax has no official score, and the 10% employer contribution may come out of pay over time.
+3. **The work response is large.** The model expects about 20 million fewer people in work, because people in the floor's range keep only about 15 cents of each extra dollar of labor cost. If people respond as strongly as the high case assumes, the package is 7–9% of GDP short.
+4. **Social homes may add few net homes** if they displace private building. The costing does not rely on added supply.
+5. **The incentive to live apart is costed but uncertain.** Partners with no child or joint lease remain two households.
+6. **The building and care workforce is uncertain.** A $4-an-hour premium is booked, but whether it staffs the jobs is an assumption.
+7. **Political durability.** New taxes of about 12.4% of GDP would take the US tax take to about 38% of GDP (about 41% counting the employers' health contribution), and the top half of households pays on net.
