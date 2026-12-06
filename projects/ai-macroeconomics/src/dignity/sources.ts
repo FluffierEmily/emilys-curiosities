@@ -78,6 +78,7 @@ export const sources = {
   reportFloor: { label: 'Dignity Guarantee report, section 3.2: the cash floor', url: R('### 3.2 The cash floor (N1)') },
   reportRecords: { label: 'Dignity Guarantee report, section 3.3: records that answer software', url: R('#### Records that answer software') },
   reportHousing: { label: 'Dignity Guarantee report, section 3.4: housing guarantee', url: R('### 3.4 Housing guarantee (N3)') },
+  reportMoving: { label: 'Dignity Guarantee report, section 3.4: staying put after a job loss', url: R('#### Staying put after a job loss') },
   reportBuilder: { label: 'Dignity Guarantee report, section 3.5: the social-housing builder', url: R('### 3.5 The social-housing builder (N4)') },
   reportCorps: { label: 'Dignity Guarantee report, section 3.10: public building corps', url: R('### 3.10 Public building corps (N13)') },
   reportSlums: { label: 'Dignity Guarantee report, section 4: avoiding slums', url: R('## 4. Avoiding slums') },

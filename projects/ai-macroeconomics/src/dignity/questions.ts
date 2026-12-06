@@ -45,6 +45,12 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       chart: 'ceilings',
     },
     {
+      question: 'Doesn’t losing a job force people out of their home, and who pays for the move?',
+      verdict: 'Not for 24 months, and after that the plan pays for any move its rules require.',
+      answer:
+        'Renters within the ceiling and owners whose mortgage the bridge covers stay put {{proposalN3}}. Others would pay a gap from the floor: the bridge’s cap, $13,045 a year for a two-bedroom household, is below a typical payment of $17,590{{calc:bridgeCap}}. For 24 months after a job loss the allowance pays the rent, and the bridge the payment, up to one and a half times the ceiling {{proposalN3}}. After that, a move the rules require has its costs paid, and no sitting tenant is moved into a social home. Neither cost is modeled {{proposalN3}}.',
+    },
+    {
       question: 'Doesn’t this pay adults to move out and live alone?',
       verdict: 'Yes, and the moves are costed, but their true size is unknown.',
       answer:

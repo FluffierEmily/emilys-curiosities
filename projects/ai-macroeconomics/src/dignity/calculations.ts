@@ -560,6 +560,19 @@ export const calculations = {
     code: ['codeFormation'],
     figures: ['0.28%'],
   },
+  bridgeCap: {
+    title: 'The mortgage bridge’s usual cap against a typical mortgage payment',
+    result: 'Cap $13,045 a year, against a typical payment of $17,590',
+    kind: 'arithmetic',
+    inputs: [
+      { label: 'National median two-bedroom rent', value: '$1,797 a month', source: 'reportMoving' },
+      { label: 'Owner element at national prices', value: '$8,519 a year', source: 'reportMoving' },
+      { label: 'Median principal and interest', value: '$17,590 a year', source: 'reportMoving' },
+    ],
+    steps: ['$1,797 × 12 = $21,564 a year', 'Cap: $21,564 − $8,519 = $13,045', 'Short: $17,590 − $13,045 = $4,545 a year'],
+    figures: ['$13,045', '$17,590'],
+    note: 'The cap is the local median rent for the right size less the owner element, here for a household whose right size is two bedrooms, with no income, at national prices.',
+  },
   rentCapture: {
     title: 'If every rent moves to its ceiling',
     result: '+0.23% of GDP',

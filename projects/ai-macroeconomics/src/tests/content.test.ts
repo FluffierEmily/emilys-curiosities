@@ -144,7 +144,7 @@ describe('dignity page', () => {
 
   test('questions follow walkthrough steps, and nine are flagged as not solved', () => {
     const qs = p.walkthrough.steps.flatMap((w) => w.questions ?? []);
-    expect(qs).toHaveLength(56);
+    expect(qs).toHaveLength(57);
     for (const q of qs) expect(q.question).toMatch(/[?.]$/);
     expect(qs.filter((q) => q.unsolved).map((q) => q.question)).toEqual([
       'Won’t the market pull the social homes back out over time?',
@@ -257,6 +257,7 @@ describe('the walkthrough without the map', () => {
       ['health', /20% less than scored/],
       ['build', /add nine million homes/],
       ['home', /move out and live alone/],
+      ['home', /force people out of their home/],
       ['care', /0\.8 million more child-care jobs/],
       ['build', /short of workers/],
       ['when', /AI takes the jobs/],

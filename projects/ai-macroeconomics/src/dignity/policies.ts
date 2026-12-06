@@ -34,6 +34,11 @@ export const policySources = {
   fredLessShelter: { label: 'FRED, CPI for all items less shelter', url: 'https://fred.stlouisfed.org/series/CUUR0000SA0L2' },
   fredGdp: { label: 'FRED, US gross domestic product', url: 'https://fred.stlouisfed.org/series/GDP' },
   fredEmployment: { label: 'FRED, US civilian employment', url: 'https://fred.stlouisfed.org/series/CE16OV' },
+  sgb22: { label: 'SGB II § 22, housing and heating costs in Germany’s basic income support', url: 'https://www.gesetze-im-internet.de/sgb_2/__22.html' },
+  desmondGershenson: {
+    label: 'Desmond & Gershenson (2016), housing and employment insecurity among the working poor',
+    url: 'https://collaborate.princeton.edu/en/publications/housing-and-employment-insecurity-among-the-working-poor/',
+  },
   varke: { label: 'Varke (2025), homelessness in Finland', url: 'https://www.varke.fi/en/statistics/homelessness/homeless-people-2025' },
   scotland: {
     label: 'Scottish Government, Homelessness in Scotland 2024–25: current legislation',
@@ -250,7 +255,8 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Rent is 30% of take-home income above the household’s floor guarantee, up to the floor’s [[breakeven]], and 50% above that until it pays the full rent {{proposalN3}}. A household with only the floor pays nothing {{proposalN3}}.',
       'The [[ownerElement|owner element]] applies the same rule to owners’ running costs (property tax, insurance, utilities and upkeep), set at the national median of $8,519 a year {{censusOwnerCosts}} and scaled by local rents.',
       'A [[mortgageBridge|mortgage bridge]] pays a jobless owner’s mortgage for up to two years, as a loan with no real interest repaid on sale or when income recovers, like the UK’s Support for Mortgage Interest {{govukSmi}}.',
-      'Renters are housed, in order of preference, in a [[socialHome|social home]] at [[costRent|cost rent]], in a [[masterLease|master-leased]] or bought private home, or with a [[rentAllowance|rent allowance]] paid to the landlord {{proposalN3}}.',
+      'Renters are housed, in order of preference, in a [[socialHome|social home]] at [[costRent|cost rent]], in a [[masterLease|master-leased]] or bought private home, or with a [[rentAllowance|rent allowance]] paid to the landlord {{proposalN3}}. No sitting tenant is made to leave a decent home for a social one.',
+      'For 24 months after a job loss, the allowance pays the registered rent and the mortgage bridge the payment, each up to one and a half times the ceiling {{proposalN3}}. A move that a rule requires has its moving costs paid, and an owner who still cannot pay after 24 months may sell or stay as the agency’s tenant {{proposalN3}}.',
       'Allowance ceilings start at pre-program median rents and follow rents on homes without an allowance, but rise no faster than GDP per worker and no slower than prices outside housing {{proposalN3}}.',
       'A tenant who rents a decent home below the ceiling keeps half of the difference in cash. Every allowance home goes on a public rent register, which also answers the floor’s residence and living-alone checks, so landlords need no systems of their own {{proposalN3}}.',
       '[[housingFirst|Housing First]] for everyone who is homeless, and a Scotland-style duty: a stay in unsuitable temporary housing beyond 7 days is a breach {{proposalN3}}.',
@@ -273,6 +279,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'The 50% taper ends help smoothly, with no cliff where one more dollar of pay loses all help {{proposalN3}}.',
       'Why this ceiling index: from 2011 to 2026 rents rose 76.6% {{fredRent}} and prices outside shelter 39.1% {{fredLessShelter}}, while GDP per worker rose 81.6% ({{fredGdp}}; {{fredEmployment}}).',
       'GDP per worker, unlike GDP per person, does not fall when fewer people work: the package’s work response lowers GDP per person by up to 14% but GDP per worker by about 4% {{proposalN3}}.',
+      'A household that loses a job should not lose its home while it looks for work: a forced move raised low-income working renters’ chance of losing a job by 11–22 percentage points {{desmondGershenson}}. Germany pays a jobless household’s actual rent for its first year, up to one and a half times the usual limit, and pays moving costs when the agency causes a move {{sgb22}}.',
       'Finland cut long-term homelessness by a third with Housing First {{varke}}. Scotland’s duty houses most homeless households because a named body owes it {{scotland}}.',
     ],
     alternatives: [
@@ -288,6 +295,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Capture: if every rent rises to its ceiling, the cost rises by 0.23% of GDP {{proposalN3}}.',
       'Ceilings behind the market: if rents run 10% above them everywhere and every helped household is master-leased, the cost rises 0.58% of GDP; at 27% above, 1.17% {{proposalN3}}.',
       'New households: if twice as many sharing adults move out as booked, the cost rises 0.28% of GDP, and the movers need homes that may not exist yet {{proposalN3}}.',
+      'Staying put and moving costs after a job loss are not modeled and not in the budget, and no source counts how many people who lose a job rent above the ceiling {{proposalN3}}.',
       'The owner element uses national median costs scaled by local rents, not each home’s actual costs, and owners 65 and over get no mortgage bridge {{reportRisks}}.',
     ],
   },
