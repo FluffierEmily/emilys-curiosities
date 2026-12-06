@@ -969,6 +969,85 @@ export const calculations = {
     figures: ['10,178', '1.08 million'],
   },
 
+  // ---------- Records that answer software ----------
+  adminSavings: {
+    title: 'What records that answer software could save in checking costs',
+    result: '$2.8bn to $14.3bn a year, 0.008% to 0.043% of GDP',
+    kind: 'arithmetic',
+    inputs: [
+      {
+        label: 'SNAP, FY2023',
+        source: 'fnsSnapSar',
+        parts: [
+          { label: 'States’ administrative cost before federal cost sharing', value: '$11.122bn' },
+          { label: 'Federal reimbursement', value: '$5.2bn' },
+          { label: 'Of which certification', value: '$3.4bn' },
+        ],
+      },
+      { label: 'Medicaid eligibility systems, FY2023', value: '$8.501bn', source: 'macpacAdmin' },
+      { label: 'Housing-voucher administrative fees, FY2023', value: '$2,777.6m', source: 'hudVoucherFees' },
+      {
+        label: 'Housing agencies’ front-line time',
+        source: 'hudFeeStudy',
+        parts: [
+          { label: 'Existing tenants, mainly annual income re-checks', value: '50%' },
+          { label: 'Intake, eligibility and lease-up', value: '16%' },
+        ],
+      },
+      {
+        label: 'IRS cost per case',
+        source: 'gaoCaseCosts',
+        parts: [
+          { label: 'Worked from matched records', value: '$52' },
+          { label: 'Correspondence exam that asks for proof', value: '$274' },
+        ],
+      },
+      {
+        label: 'Denmark’s mandatory digital post, central government',
+        source: 'rigsrevisionen',
+        parts: [
+          { label: 'Saving realised in 2015', value: 'DKK 48m' },
+          { label: 'Saving forecast', value: 'DKK 244m' },
+        ],
+      },
+      {
+        label: 'Universal Credit, 2022–23',
+        source: 'naoUcProgress',
+        parts: [
+          { label: 'Estimated cost of the benefits it replaced', value: '£1,637m' },
+          { label: 'Saving against that cost', value: '£349m' },
+        ],
+      },
+      { label: '1% of GDP', value: '$331bn', source: 'proposalWork' },
+    ],
+    steps: [
+      'SNAP: $3.4bn ÷ $5.2bn = 65.4% certification; 65.4% × $11.122bn = $7.27bn',
+      'Medicaid: $8.50bn',
+      'Housing vouchers: 50% + 16% = 66%; 66% × $2,777.6m = $1.83bn',
+      'Today’s checking cost: $7.27bn + $8.50bn + $1.83bn = $17.6bn a year',
+      'High rate: 1 − $52 ÷ $274 = 81.0% less per check',
+      'High end: 81.0% × $17.6bn = $14.3bn a year; $14.3bn ÷ $331bn = 0.043% of GDP',
+      'Share realised in Denmark: DKK 48m ÷ DKK 244m = 19.7%',
+      'Low end: 81.0% × 19.7% = 15.9%; 15.9% × $17.6bn = $2.8bn a year; $2.8bn ÷ $331bn = 0.008% of GDP',
+      'Check: £349m ÷ £1,637m = 21.3%; 21.3% × $17.6bn = $3.75bn, about $3.8bn a year',
+    ],
+    figures: ['$17.6bn', '$14.3bn', '$2.8bn'],
+    note: 'A range of potential savings, not a costing, and not in the budget: the plan’s administration line already assumes checks this cheap. The high end assumes every check moves to a records match. Both rates come from other settings (US tax cases, Danish digital post), so the range shows size, not a forecast. The cost of building the interfaces is not modeled.',
+  },
+  adminPerAdult: {
+    title: 'The plan’s administration line for each adult paid',
+    result: 'about $78 a year for each adult paid, against SNAP’s $499 a household',
+    kind: 'arithmetic',
+    inputs: [
+      { label: 'Administration of the floor at year 8 (0.7% of its cost)', value: '0.038% of GDP', model: 'fullBudget' },
+      { label: 'Adults on the floor at year 8', value: '161.5 million', model: 'fullCentral' },
+      { label: '1% of GDP', value: '$331bn', source: 'proposalWork' },
+      { label: 'SNAP administration per household a month, FY2023', value: '$41.62', source: 'fnsSnapSar' },
+    ],
+    steps: ['0.038% × $331bn = $12.6bn a year', '$12.6bn ÷ 161.5 million = about $78 a year for each adult', 'SNAP: $41.62 × 12 = $499 a household a year'],
+    figures: ['$78', '$499'],
+  },
+
   // ---------- Figures the proposal states without a derivation ----------
   breakevens: {
     title: 'Where help ends for a single adult on the 70% tier',

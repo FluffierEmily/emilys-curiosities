@@ -185,6 +185,25 @@ export const questionCharts = {
       },
     ],
   },
+  // delivery: Will records that answer software save money? (report 3.3, records that answer software)
+  adminSavings: {
+    kind: 'bars',
+    title: 'What checking eligibility costs today, and what records that answer software could save',
+    source: 'reportRecords',
+    calc: 'adminSavings',
+    unit: '$bn a year; a range of potential savings, not a costing, and not in the budget',
+    max: 20,
+    groups: [
+      {
+        rows: [
+          { label: 'Checking eligibility today: SNAP, Medicaid and housing vouchers', value: 17.6, display: '$17.6bn', tone: 'slate' },
+          { label: 'Possible saving, high: the IRS’s cost gap for matched records', value: 14.3, display: '$14.3bn', tone: 'blue' },
+          { label: 'Check: Universal Credit’s 21% lower running cost', value: 3.8, display: '$3.8bn', tone: 'indigo' },
+          { label: 'Possible saving, low: a fifth realised, as in Denmark', value: 2.8, display: '$2.8bn', tone: 'blue' },
+        ],
+      },
+    ],
+  },
   // taxes: Is a federal tax on land or wealth constitutional? (proposal N10)
   constitutional: {
     kind: 'bars',

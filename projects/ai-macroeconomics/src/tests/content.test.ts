@@ -144,7 +144,7 @@ describe('dignity page', () => {
 
   test('questions follow walkthrough steps, and nine are flagged as not solved', () => {
     const qs = p.walkthrough.steps.flatMap((w) => w.questions ?? []);
-    expect(qs).toHaveLength(57);
+    expect(qs).toHaveLength(58);
     for (const q of qs) expect(q.question).toMatch(/[?.]$/);
     expect(qs.filter((q) => q.unsolved).map((q) => q.question)).toEqual([
       'Won’t the market pull the social homes back out over time?',
@@ -163,9 +163,9 @@ describe('dignity page', () => {
   describe('question charts', () => {
     const asked = p.walkthrough.steps.flatMap((w) => w.questions ?? []).filter((q) => q.chart);
 
-    test('seventeen question cards carry a chart, each a different one', () => {
-      expect(asked).toHaveLength(17);
-      expect(new Set(asked.map((q) => q.chart)).size).toBe(17);
+    test('eighteen question cards carry a chart, each a different one', () => {
+      expect(asked).toHaveLength(18);
+      expect(new Set(asked.map((q) => q.chart)).size).toBe(18);
     });
 
     test.each(asked.map((q) => [q.chart!, q] as const))('%s resolves, names its source and fits its scale', (k, q) => {

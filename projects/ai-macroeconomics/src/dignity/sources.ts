@@ -134,6 +134,23 @@ export const sources = {
   vivalt: { label: 'Vivalt et al. (2026), The Employment Effects of a Guaranteed Income', url: 'https://www.nber.org/papers/w32719' },
   saezSlemrodGiertz: { label: 'Saez, Slemrod & Giertz (2012), The Elasticity of Taxable Income', url: 'https://eml.berkeley.edu/~saez/saez-slemrod-giertzJEL12.pdf' },
   dolls: { label: 'Dolls, Fuest & Peichl (2009), Automatic Stabilizers and Economic Crisis', url: 'https://docs.iza.org/dp4310.pdf' },
+  // What checking eligibility costs, and what records could save
+  fnsSnapSar: { label: 'FNS, SNAP State Activity Report, FY2023', url: 'https://fns-prod.azureedge.us/sites/default/files/resource-files/snap-sar-fy23.pdf' },
+  macpacAdmin: {
+    label: 'MACPAC, Medicaid administrative spending by state and category, FY2023 (Exhibit 31)',
+    url: 'https://macpac.gov/wp-content/uploads/2024/12/EXHIBIT-31.-Total-Medicaid-Administrative-Spending-by-State-and-Category-FY-2023.pdf',
+  },
+  hudVoucherFees: { label: 'HUD FY2025 budget justification, tenant-based rental assistance', url: 'https://archives.hud.gov/budget/fy25/2025_CJ_Program_-_TBRA_v3.pdf' },
+  hudFeeStudy: {
+    label: 'HUD (2015), Housing Choice Voucher Program Administrative Fee Study, executive summary',
+    url: 'https://www.huduser.gov/publications/pdf/AdminFeeStudy2015ExecSummary.pdf',
+  },
+  gaoCaseCosts: { label: 'GAO-13-151 (2012), IRS enforcement: cost and revenue per case', url: 'https://www.gao.gov/assets/d13151.pdf' },
+  rigsrevisionen: { label: 'Rigsrevisionen, report 9/2015 on the savings from mandatory Digital Post', url: 'https://cdn.rigsrevisionen.dk/rigsrevisionen/Media/7/1/9-2015.pdf' },
+  naoUcProgress: {
+    label: 'NAO (2024), progress in implementing Universal Credit',
+    url: 'https://www.nao.org.uk/wp-content/uploads/2024/02/progress-in-implementing-universal-credit-report.pdf',
+  },
   // Law
   medina: { label: 'Medina v. Planned Parenthood South Atlantic (2025)', url: 'https://www.supremecourt.gov/opinions/24pdf/23-1275_e2pg.pdf' },
   byrd: { label: '2 U.S.C. 644, the Senate’s Byrd rule', url: 'https://www.law.cornell.edu/uscode/text/2/644' },

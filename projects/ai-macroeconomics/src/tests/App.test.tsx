@@ -93,7 +93,7 @@ test('each question follows the step it is about, and unsolved ones are flagged'
 test('each question chart has a title, a text alternative, a table and its source', () => {
   render(<App />);
   const charts = [...document.querySelectorAll<HTMLElement>('[data-question-chart]')];
-  expect(charts).toHaveLength(17);
+  expect(charts).toHaveLength(18);
   for (const c of charts) {
     const title = c.querySelector('figcaption')?.textContent ?? '';
     expect(title.length).toBeGreaterThan(10);

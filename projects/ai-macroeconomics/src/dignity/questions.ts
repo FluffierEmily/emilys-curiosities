@@ -250,6 +250,13 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
         'Australia’s Robodebt raised debts from averaged income and was called “a crude and cruel mechanism, neither fair nor legal” {{robodebt}}. In 2023 faulty automatic Medicaid renewals in 30 states removed nearly 500,000 people, who had to be reinstated {{cmsReinstated}}. Here an automatic match may enrol a person or raise a payment; a cut, stop or debt needs a named official, plain reasons and 30 days to answer {{proposalN2}}. The rules are published, and an independent board audits error rates and can suspend a rule {{proposalN12}}. One access point to everyone’s records is also a target for fraud, which narrow, logged, read-only answers reduce but do not remove {{reportRecords}}.',
     },
     {
+      question: 'Will records that answer software save money?',
+      verdict: 'Somewhat: about $2.8bn to $14.3bn a year in checking costs, none of it booked.',
+      answer:
+        'SNAP, Medicaid and housing vouchers spend about $17.6bn{{calc:adminSavings}} a year checking who is eligible {{reportRecords}}. A tax case worked from matched records cost the IRS $52, against $274 for one that writes to ask for proof {{gaoCaseCosts}}. At that ratio, the most that could be saved is $14.3bn{{calc:adminSavings}} a year. Denmark’s auditor found that only about a fifth of a forecast digital saving reached budgets {{rigsrevisionen}}, which gives $2.8bn{{calc:adminSavings}}. The UK’s Universal Credit cost 21% less to run than the benefits it replaced {{naoUcProgress}}, which would give $3.8bn here {{reportRecords}}. The plan’s administration line, about $78 a year for each adult paid against SNAP’s $499 a household{{calc:adminPerAdult}}, already assumes checks this cheap, so nothing is added on top {{reportRecords}}. The cost of building the interfaces is not modeled.',
+      chart: 'adminSavings',
+    },
+    {
       question: 'Congress cannot order states to run a federal program. What if a state refuses?',
       verdict: 'Then the federal government delivers there directly.',
       answer:

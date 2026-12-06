@@ -242,7 +242,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Employers must apply the codes correctly and on time.',
       'Fraud in shock mode: Canada’s pandemic benefit (CERB) overpaid about 6% {{cerbAudit}}.',
       'Until the payday wage feed is built, settling on quarterly records brings errors; how fast it can be built is an open question {{reportRisks}}.',
-      'Automated checks can still cut people off wrongly, and one access route to income, tenancy and residence records is a target for fraud. The interfaces’ cost is not modeled and no saving is booked {{reportRecords}}.',
+      'Automated checks can still cut people off wrongly, and one access route to income, tenancy and residence records is a target for fraud. The interfaces’ build cost is not modeled, and the $2.8bn–$14.3bn a year they could save in checking costs is not booked {{reportRecords}}.',
     ],
   },
   {
