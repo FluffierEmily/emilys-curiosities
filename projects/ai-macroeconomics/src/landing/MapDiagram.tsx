@@ -216,7 +216,7 @@ function FlowLabel({ f, on }: { f: Flow; on: boolean }) {
           label={`Arrow from ${nodeName(f.from)} to ${nodeName(f.to)}: ${f.label}`}
           width={260}
           estHeight={120}
-          className={`${look} cursor-help underline decoration-current/40 decoration-dotted underline-offset-[3px] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700`}
+          className={`${look} underline decoration-current/40 decoration-dotted underline-offset-[3px] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700`}
           tip={
             <>
               <span className="mb-0.5 block font-semibold text-slate-900">
@@ -480,7 +480,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
                   ref={canvas}
                   onClickCapture={tapToZoom}
                   className={`absolute top-0 left-0 origin-top-left overflow-hidden rounded-[2rem] bg-white/75 shadow-[0_24px_60px_-30px_rgba(30,90,160,0.45)] ring-1 ring-blue-100 select-none ${
-                    zoom < ZOOM_TINY ? 'cursor-zoom-in' : ''
+                    zoom < ZOOM_TINY ? 'cursor-zoom-in [&_button]:cursor-zoom-in' : ''
                   }`}
                   style={{
                     width: MAP_W,

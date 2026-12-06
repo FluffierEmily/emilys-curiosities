@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CalcMarker } from './Calc';
+import { HIT_PAD, HIT_PAD_Y, MARKER_WRAP } from './marker';
 import { usePage, type Rich } from './page';
 
 /** The light panel shared by glossary and source tooltips. */
@@ -11,16 +12,18 @@ type Placement = { left: number; width: number; above: boolean; top?: number; bo
 
 /**
  * Places a popover in viewport coordinates, centred on its trigger but clamped inside the
- * nearest [data-tip-boundary] (the dialog body) or the viewport.
+ * nearest [data-tip-boundary] (the dialog body) or the viewport. `outset` is how far the trigger's hit area
+ * reaches past its box above and below; the popover starts beyond it, so its hover bridge never covers that area.
  */
-function place(trigger: HTMLElement, maxWidth: number, estHeight: number): Placement {
+function place(trigger: HTMLElement, maxWidth: number, estHeight: number, outset = 0): Placement {
   const boundary = trigger.closest('[data-tip-boundary]')?.getBoundingClientRect();
   const vw = document.documentElement.clientWidth || window.innerWidth;
   const vh = document.documentElement.clientHeight || window.innerHeight;
   const left0 = Math.max(boundary?.left ?? 0, 0);
   const right0 = Math.min(boundary?.right ?? vw, vw);
   const top0 = Math.max(boundary?.top ?? 0, 0);
-  const r = trigger.getBoundingClientRect();
+  const box = trigger.getBoundingClientRect();
+  const r = { left: box.left, width: box.width, top: box.top - outset, bottom: box.bottom + outset };
   const width = Math.max(160, Math.min(maxWidth, right0 - left0 - 16));
   const ideal = r.left + r.width / 2 - width / 2;
   const left = Math.max(left0 + 8, Math.min(ideal, right0 - width - 8));
@@ -45,7 +48,7 @@ function focusAfter(el: HTMLElement) {
  * never clipped by scrolling containers and always sits above the sticky nav.
  * Mouse hover opens it, tapping pins it; tapping elsewhere, Esc, or scrolling the page away closes it.
  */
-function usePopover<T extends HTMLElement = HTMLElement>(maxWidth: number, estHeight: number) {
+function usePopover<T extends HTMLElement = HTMLElement>(maxWidth: number, estHeight: number, outset = 0) {
   const anchor = useRef<T>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
@@ -60,8 +63,8 @@ function usePopover<T extends HTMLElement = HTMLElement>(maxWidth: number, estHe
   }, []);
 
   const reposition = useCallback(() => {
-    if (anchor.current) setPos(place(anchor.current, maxWidth, estHeight));
-  }, [maxWidth, estHeight]);
+    if (anchor.current) setPos(place(anchor.current, maxWidth, estHeight, outset));
+  }, [maxWidth, estHeight, outset]);
 
   const show = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -256,7 +259,7 @@ export function Term({ id, children }: { id: string; children: ReactNode }) {
   const src = g.source ? sources[g.source] : undefined;
   return (
     <InfoTip
-      className="cursor-help rounded-md px-0.5 font-medium text-blue-900 underline decoration-blue-500 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:bg-blue-100 focus-visible:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+      className="rounded-md px-0.5 font-medium text-blue-900 underline decoration-blue-500 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:bg-blue-100 focus-visible:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
       tip={
         <>
           <span className="mb-1 block font-semibold text-[#1d1d1f]">{g.term}</span>
@@ -287,19 +290,20 @@ export function Cite({ id }: { id: string }) {
   const { sources, sourceNumber } = usePage();
   const s = sources[id];
   const n = sourceNumber(id);
-  const { anchorRef, tipRef, ...p } = usePopover<HTMLAnchorElement>(260, 130);
+  // The preview clears the bubble's hit pad, so the pad stays clickable while the preview is open.
+  const { anchorRef, tipRef, ...p } = usePopover<HTMLAnchorElement>(260, 130, HIT_PAD_Y);
   const pointer = useRef('mouse');
 
   return (
-    <span className="relative -top-[0.45em] ml-0.5 inline-block align-baseline leading-none">
+    <span data-marker className={MARKER_WRAP}>
       <a
         ref={anchorRef}
         href={s.url}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Source ${n}: ${s.label} (opens in a new tab)`}
-        // The ::before pad grows the tap target to about 35px without changing the bubble's size.
-        className="relative inline-flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-green-100 px-1 text-[0.68rem] font-semibold text-green-800 ring-1 ring-green-200 transition before:absolute before:-inset-2 before:content-[''] hover:bg-green-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green-600"
+        // The ::before pad grows the tap target past 24px without changing the bubble's size.
+        className={`relative inline-flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-green-100 px-1 text-[0.68rem] font-semibold text-green-800 ring-1 ring-green-200 transition ${HIT_PAD} hover:bg-green-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green-600`}
         onPointerDown={(e) => {
           pointer.current = e.pointerType;
         }}

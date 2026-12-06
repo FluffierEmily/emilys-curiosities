@@ -398,7 +398,7 @@ export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof cha
   {
     id: 'taxes',
     title: 'Who pays, and at what rates',
-    body: 'First come taxes that don’t fall on work. A [[lvt|land value tax]] on land, not buildings, is charged at 3% from launch and 5% from year 4 on main-home land above a $150,000 allowance, and at 5% and then 8% on other land {{proposalN10}}. A [[wealthTax|wealth tax]] of 3% above $50 million and 4% above $1 billion rises to 4% and 5% from year 8, heirs pay tax on large inheritances, and a [[rentTax|rent tax]] takes 60% of excess corporate profits, 75% from year 8 {{proposalN10}}. Owners on housing help have the land tax refunded, any owner-occupier may defer it, and a one-off [[transitionFund|transition fund]] helps owners left owing more than their home is worth {{proposalN10}}. Then a flat [[levy|dignity levy]] on all income: 24% at launch and 27% from year 4, and 14% and then 15% above $201,775 for a single person {{proposalN11}}. A carbon tax of $25 a ton, rising 5% a year, and the repeal of itemized deductions broaden the base {{proposalN11}}. Employers pay a flat 10% of pay in place of health premiums ([[employerContribution|employers’ contribution]]) {{proposalN6}}.',
+    body: 'First come taxes that don’t fall on work. A [[lvt|land value tax]] on land, not buildings, is charged at 3% from launch and 5% from year 4 on main-home land above a $150,000 allowance, and at 5% and then 8% on other land {{proposalN10}}. A [[wealthTax|wealth tax]] takes 3% above $50 million (4% from year 8) and 4% above $1 billion (5% from year 8), heirs pay tax on large inheritances, and a [[rentTax|rent tax]] takes 60% of excess corporate profits, 75% from year 8 {{proposalN10}}. Owners on housing help have the land tax refunded, any owner-occupier may defer it, and a one-off [[transitionFund|transition fund]] helps owners left owing more than their home is worth {{proposalN10}}. Then a flat [[levy|dignity levy]] on all income: 24% at launch and 27% from year 4, and 14% and then 15% above $201,775 for a single person {{proposalN11}}. A carbon tax of $25 a ton, rising 5% a year, and the repeal of itemized deductions broaden the base {{proposalN11}}. Employers pay a flat 10% of pay in place of health premiums ([[employerContribution|employers’ contribution]]) {{proposalN6}}.',
     visual: 'paying',
     policies: ['N10', 'N11'],
   },
@@ -443,13 +443,13 @@ export const timeline: Timeline = {
         'The housing guarantee everywhere, for renters and owners; the public health plan for everyone under 65; a child-care place or care allowance; the pay premium for child-care and building workers; the transit grant; the Medicare top-up {{proposalRollout}}.',
         'If payroll withholding is not ready, the floor starts on monthly payments set from the last tax return and settled each quarter.',
       ],
-      taxes: 'The levy at 24% (14% at the top), the employers’ 10%, the land value tax at 3% and 5%, the rent tax and the carbon tax; the child tax credit ends {{proposalRollout}}.',
+      taxes: 'The levy at 24% (14% at the top), the employers’ 10%, the land value tax at 3% on main homes and 5% on other land, the rent tax and the carbon tax; the child tax credit ends {{proposalRollout}}.',
     },
     {
       when: 'Year 4',
       title: 'Parents of young children',
       starts: ['The full adult amount for parents of a child under 6 {{proposalRollout}}.'],
-      taxes: 'The levy rises to 27% (15% at the top), and the land value tax to 5% and 8% {{proposalRollout}}.',
+      taxes: 'The levy rises to 27% (15% at the top), and the land value tax to 5% on main homes and 8% on other land {{proposalRollout}}.',
     },
     {
       when: 'Year 8',
@@ -458,7 +458,7 @@ export const timeline: Timeline = {
         'The full adult amount for all parents, so that no child lives in a household below the standard.',
         'Social-home building at up to 750,000 a year from year 6, up to 3.75 million social homes in all, and the building corps at full size, 250,000–300,000 members {{proposalRollout}}.',
       ],
-      taxes: 'The rent tax on excess profits rises to 75%, and the wealth tax to 4% and 5% {{proposalRollout}}.',
+      taxes: 'The rent tax on excess profits rises to 75%, and the wealth tax to 4% on its lower band and 5% on its top band {{proposalRollout}}.',
     },
     {
       when: 'Year 15',

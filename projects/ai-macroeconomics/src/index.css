@@ -38,3 +38,15 @@
   --color-indigo-900: #262565;
   --color-indigo-950: #1e1d52;
 }
+
+@layer base {
+  /* Tailwind's preflight leaves buttons with the default arrow. Everything a reader can click shows the pointer;
+     a utility class (cursor-grab, cursor-zoom-in) still overrides it where a control does something else. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  label[for],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { dignityPage as p } from '../dignity/index';
 import anchors from '../dignity/model-lines.json';
+import type { CalcInput } from '../landing/page';
 import { anchorRange, type LineAnchor } from '../research-lines';
 
 const RESEARCH = resolve(__dirname, '../../research');
@@ -53,6 +54,17 @@ const numberSet = (text: string) => new Set((text.replace(/\btwo-thirds\b/gi, '2
 
 /** Splits rich text into sentences; a citation before the full stop stays with its sentence. */
 const sentences = (rich: string) => rich.split(/(?<=[.?!])\s+(?=[A-Z0-9‘“$[−])/).filter((s) => s.trim());
+
+/** An input's figures as one text: its value, or each part's value. */
+const inputValues = (i: CalcInput) => i.value ?? i.parts.map((f) => f.value).join('; ');
+
+/**
+ * The pieces of a value or result that a list would separate: at ", ", "; ", " and " or " then ". A piece with a
+ * figure but no word of its own ("$34,400", "+0.67") is a figure cut off from its label.
+ */
+const pieces = (text: string) => text.split(/,\s|;\s|\sand\s|\sthen\s/).map((x) => x.trim());
+const withFigure = (text: string) => pieces(text).filter((x) => /\d/.test(x));
+const unlabelled = (piece: string) => !/[A-Za-z]{2,}/.test(piece.replace(/\d+(?:bn|m)\b/g, ''));
 
 const markers = (rich: string) => [...rich.matchAll(/\{\{(calc:)?([a-zA-Z0-9]+)\}\}/g)].map((m) => ({ calc: !!m[1], id: m[2] }));
 
@@ -175,7 +187,7 @@ describe('calculations', () => {
       // An outside source cannot be read here; a link into this repository must hold the value.
       if (text !== undefined) {
         const known = numberSet(text);
-        for (const n of numbers(i.value)) expect(known.has(n), `${id}: ${i.label} = ${i.value}: ${n} is not in ${ref.label}`).toBe(true);
+        for (const n of numbers(inputValues(i))) expect(known.has(n), `${id}: ${i.label} = ${inputValues(i)}: ${n} is not in ${ref.label}`).toBe(true);
       }
     }
     for (const k of [...(c.output ? [c.output] : []), ...(c.code ?? [])]) expect(p.modelLines[k], `${id}: ${k}`).toBeDefined();
@@ -197,12 +209,12 @@ describe('calculations', () => {
       expect(c.method && c.assumptions?.length, `${id} explains the model`).toBeTruthy();
       for (const n of result) expect(output.has(n) || stepNumbers.has(n), `${id}: ${n} is neither on the output line nor reached by the steps`).toBe(true);
     } else {
-      const stated = new Set(c.inputs.flatMap((i) => numbers(i.value)));
+      const stated = new Set(c.inputs.flatMap((i) => numbers(inputValues(i))));
       for (const n of result) expect(stated.has(n), `${id}: ${n} is not where it is stated`).toBe(true);
     }
     // The figures it explains come from the calculation, and every text that carries its marker writes them.
     expect(c.figures.length, id).toBeGreaterThan(0);
-    const own = new Set([...result, ...stepNumbers, ...output, ...c.inputs.flatMap((i) => numbers(i.value))]);
+    const own = new Set([...result, ...stepNumbers, ...output, ...c.inputs.flatMap((i) => numbers(inputValues(i)))]);
     for (const f of c.figures) for (const n of numbers(f)) expect(own.has(n), `${id}: figure ${f} does not come from the calculation`).toBe(true);
     const shows = (text: string, f: string) => numbers(f).every((n) => numbers(text).includes(n));
     for (const rich of calcUses.get(id) ?? []) for (const f of c.figures) expect(shows(plain(rich), f), `${id}: "${f}" is not in: ${plain(rich)}`).toBe(true);
@@ -214,6 +226,31 @@ describe('calculations', () => {
         for (const f of c.figures) expect(shows(text, f), `${k}: "${f}"`).toBe(true);
       }
     if (p.funding.calc === id) for (const f of c.figures) expect(shows(`${p.funding.note} ${JSON.stringify(p.funding, null, 1)}`, f), `funding: "${f}"`).toBe(true);
+  });
+});
+
+describe('every figure stays with its label', () => {
+  const calcs = Object.entries(p.calculations);
+
+  test('an input’s value is one figure; several figures from one reference are parts, each with its own label', () => {
+    const lists: string[] = [];
+    for (const [id, c] of calcs)
+      for (const i of c.inputs) {
+        if (i.value !== undefined && withFigure(i.value).length > 1) lists.push(`${id}: ${i.label} = ${i.value}`);
+        for (const f of i.parts ?? []) if (!f.label.trim() || withFigure(f.value).length !== 1) lists.push(`${id}: ${i.label}: ${f.label} = ${f.value}`);
+      }
+    expect(lists).toEqual([]);
+  });
+
+  test('a calculation’s result names what each figure after the first is (the title names the first)', () => {
+    const cut = calcs.flatMap(([id, c]) => (withFigure(c.result).slice(1).some(unlabelled) ? [`${id}: ${c.result}`] : []));
+    expect(cut).toEqual([]);
+  });
+
+  test('the rule catches a list of figures after a list of labels', () => {
+    expect(withFigure('$4,288, $8,611, $1,763').length).toBe(3);
+    expect(withFigure('$31,200, $34,400 and $48,600 a year').slice(1).some(unlabelled)).toBe(true);
+    expect(withFigure('$15,960 for a single adult; $24,080 for a couple').slice(1).some(unlabelled)).toBe(false);
   });
 });
 

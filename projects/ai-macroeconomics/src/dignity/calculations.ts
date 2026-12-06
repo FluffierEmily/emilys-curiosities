@@ -9,7 +9,12 @@ import type { ModelLineId } from './model-lines';
 import type { SourceId } from './sources';
 
 // Debate exchanges (`debateC11`, `debateF24`, …) are made from the logs’ headings, so their ids are checked by the figures test, not the type.
-type Input = { label: string; value: string; source?: SourceId | `debate${'C' | 'F'}${number}`; model?: ModelLineId };
+// An input with several figures from one reference lists them as `parts`, each with its own label (a test checks that a
+// `value` never lists figures).
+type Input = { label: string; source?: SourceId | `debate${'C' | 'F'}${number}`; model?: ModelLineId } & (
+  | { value: string; parts?: never }
+  | { parts: { label: string; value: string }[]; value?: never }
+);
 type Calc = Omit<Calculation, 'inputs' | 'output' | 'code'> & { inputs: Input[]; output?: ModelLineId; code?: ModelLineId[] };
 
 /** What the cost model does, in two sentences, for every model output. */
@@ -42,7 +47,7 @@ export const calculations = {
   },
   householdAmounts: {
     title: 'The full standard for other households',
-    result: '$31,200, $34,400 and $48,600 a year',
+    result: 'Parent + 1 child $31,200, couple $34,400 and couple + 2 children $48,600 a year',
     kind: 'arithmetic',
     inputs: [
       { label: 'Amount per adult', value: '$17,200', source: 'reportGuarantee' },
@@ -100,7 +105,11 @@ export const calculations = {
       { label: 'The 70% amount', value: '$15,960', source: 'proposalHouseholds' },
       { label: 'Median one-bedroom rent with utilities, a year', value: '$17,568', source: 'reportBudget' },
       { label: 'Withdrawal, per dollar of take-home pay', value: '50 cents', source: 'proposalN1' },
-      { label: 'Rent paid, share of take-home income above the guarantee', value: '30%, then 50% above the floor’s breakeven', source: 'proposalN3' },
+      {
+        label: 'Rent paid, share of take-home income above the guarantee',
+        parts: [{ label: 'Up to the floor’s breakeven', value: '30%' }, { label: 'Above the floor’s breakeven', value: '50%' }],
+        source: 'proposalN3',
+      },
     ],
     steps: [
       'Floor = $15,960 − 50% of take-home pay, down to zero',
@@ -120,7 +129,11 @@ export const calculations = {
     inputs: [
       { label: 'Housing with utilities', value: '$17,568', source: 'reportBudget' },
       { label: 'Health care', value: '$9,131', source: 'reportBudget' },
-      { label: 'Food, transport, phone, clothing, social life', value: '$4,288, $8,611, $1,763, $3,526, $3,549', source: 'reportBudget' },
+      {
+        label: 'Everyday costs',
+        parts: [{ label: 'Food', value: '$4,288' }, { label: 'Transport', value: '$8,611' }, { label: 'Phone', value: '$1,763' }, { label: 'Clothing', value: '$3,526' }, { label: 'Social life', value: '$3,549' }],
+        source: 'reportBudget',
+      },
       { label: 'Emergency reserve (5%)', value: '$2,422', source: 'reportBudget' },
     ],
     steps: ['$17,568 + $4,288 + $9,131 + $8,611 + $0 + $1,763 + $3,526 + $3,549 + $2,422 = $50,858', 'The report prints $50,857, because each item is rounded on its own.'],
@@ -134,7 +147,11 @@ export const calculations = {
       { label: 'Housing with utilities', value: '$21,564', source: 'reportBudget' },
       { label: 'Health care', value: '$27,160', source: 'reportBudget' },
       { label: 'Child care', value: '$20,678', source: 'reportBudget' },
-      { label: 'Food, transport, phone, clothing, social life', value: '$12,445, $14,443, $2,354, $8,112, $8,998', source: 'reportBudget' },
+      {
+        label: 'Everyday costs',
+        parts: [{ label: 'Food', value: '$12,445' }, { label: 'Transport', value: '$14,443' }, { label: 'Phone', value: '$2,354' }, { label: 'Clothing', value: '$8,112' }, { label: 'Social life', value: '$8,998' }],
+        source: 'reportBudget',
+      },
       { label: 'Emergency reserve (5%)', value: '$5,788', source: 'reportBudget' },
     ],
     steps: ['$21,564 + $12,445 + $27,160 + $14,443 + $20,678 + $2,354 + $8,112 + $8,998 + $5,788 = $121,542', 'The report prints $121,541, because each item is rounded on its own.'],
@@ -145,10 +162,26 @@ export const calculations = {
     result: '50–58%',
     kind: 'arithmetic',
     inputs: [
-      { label: 'Single adult: housing, health care, child care; total', value: '$17,568, $9,131, $0; $50,857', source: 'reportBudget' },
-      { label: 'Parent + child: housing, health care, child care; total', value: '$21,564, $13,385, $11,469; $79,993', source: 'reportBudget' },
-      { label: 'Couple: housing, health care; total', value: '$17,568, $18,153; $71,919', source: 'reportBudget' },
-      { label: 'Couple + 2: housing, health care, child care; total', value: '$21,564, $27,160, $20,678; $121,541', source: 'reportBudget' },
+      {
+        label: 'Single adult',
+        parts: [{ label: 'Housing', value: '$17,568' }, { label: 'Health care', value: '$9,131' }, { label: 'Child care', value: '$0' }, { label: 'Total', value: '$50,857' }],
+        source: 'reportBudget',
+      },
+      {
+        label: 'Parent + child',
+        parts: [{ label: 'Housing', value: '$21,564' }, { label: 'Health care', value: '$13,385' }, { label: 'Child care', value: '$11,469' }, { label: 'Total', value: '$79,993' }],
+        source: 'reportBudget',
+      },
+      {
+        label: 'Couple',
+        parts: [{ label: 'Housing', value: '$17,568' }, { label: 'Health care', value: '$18,153' }, { label: 'Total', value: '$71,919' }],
+        source: 'reportBudget',
+      },
+      {
+        label: 'Couple + 2',
+        parts: [{ label: 'Housing', value: '$21,564' }, { label: 'Health care', value: '$27,160' }, { label: 'Child care', value: '$20,678' }, { label: 'Total', value: '$121,541' }],
+        source: 'reportBudget',
+      },
     ],
     steps: [
       'Single adult: ($17,568 + $9,131) ÷ $50,857 = 52%',
@@ -164,7 +197,11 @@ export const calculations = {
     result: '$22,823 a year',
     kind: 'arithmetic',
     inputs: [
-      { label: 'Food, transport, phone, clothing, social life', value: '$4,288, $8,611, $1,763, $3,526, $3,549', source: 'reportNeeds' },
+      {
+        label: 'Everyday costs',
+        parts: [{ label: 'Food', value: '$4,288' }, { label: 'Transport', value: '$8,611' }, { label: 'Phone', value: '$1,763' }, { label: 'Clothing', value: '$3,526' }, { label: 'Social life', value: '$3,549' }],
+        source: 'reportNeeds',
+      },
       { label: 'Emergency reserve', value: '5%', source: 'reportBudget' },
       { label: 'The whole budget', value: '$50,857', source: 'reportBudget' },
     ],
@@ -195,7 +232,11 @@ export const calculations = {
     inputs: [
       { label: 'Boston, single adult', value: '$62,119', source: 'reportSpread' },
       { label: 'San Francisco, couple + 2', value: '$187,500', source: 'reportSpread' },
-      { label: 'National median: single adult; couple + 2', value: '$50,857; $121,541', source: 'reportSpread' },
+      {
+        label: 'National median',
+        parts: [{ label: 'Single adult', value: '$50,857' }, { label: 'Couple + 2', value: '$121,541' }],
+        source: 'reportSpread',
+      },
     ],
     steps: ['Boston, single adult: $62,119 ÷ $50,857 = 1.22, so 22% more', 'San Francisco, couple + 2: $187,500 ÷ $121,541 = 1.54, so 54% more'],
     figures: ['22–54%'],
@@ -250,15 +291,31 @@ export const calculations = {
   },
   surplus: {
     title: 'The surplus in each phase',
-    result: '+0.60, +0.91, +0.36 and +0.06% of GDP',
+    result: 'Launch +0.60, year 4 +0.91, year 8 +0.36 and year 15 +0.06% of GDP',
     kind: 'model',
     method: `${MODEL} Revenue is scored on the same changed earnings, net of the existing taxes the levy erodes and of the taxes lost with output.`,
     assumptions: CENTRAL,
     inputs: [
-      { label: 'Launch: revenue, cost', value: '11.00, 10.40', model: 'launchCentral' },
-      { label: 'Year 4: revenue, cost', value: '12.28, 11.37', model: 'phases' },
-      { label: 'Year 8: revenue, cost', value: '12.43, 12.07', model: 'fullCentral' },
-      { label: 'Year 15: revenue, cost', value: '12.38, 12.32', model: 'steadyCentral' },
+      {
+        label: 'Launch',
+        parts: [{ label: 'Revenue', value: '11.00' }, { label: 'Cost', value: '10.40' }],
+        model: 'launchCentral',
+      },
+      {
+        label: 'Year 4',
+        parts: [{ label: 'Revenue', value: '12.28' }, { label: 'Cost', value: '11.37' }],
+        model: 'phases',
+      },
+      {
+        label: 'Year 8',
+        parts: [{ label: 'Revenue', value: '12.43' }, { label: 'Cost', value: '12.07' }],
+        model: 'fullCentral',
+      },
+      {
+        label: 'Year 15',
+        parts: [{ label: 'Revenue', value: '12.38' }, { label: 'Cost', value: '12.32' }],
+        model: 'steadyCentral',
+      },
     ],
     steps: ['Launch: 11.00 − 10.40 = +0.60', 'Year 4: 12.28 − 11.37 = +0.91', 'Year 8: 12.43 − 12.07 = +0.36', 'Year 15: 12.38 − 12.32 = +0.06'],
     output: 'phases',
@@ -303,7 +360,11 @@ export const calculations = {
     method: 'Each year’s surplus goes into the reserve, after a one-off transition fund for land owners, lenders and local governments paid in years 0–5.',
     assumptions: [...CENTRAL, 'The transition fund is 0.80% of GDP in all.'],
     inputs: [
-      { label: 'The surplus in each phase', value: '+0.60, +0.91, +0.85, +0.36, +0.06', model: 'phases' },
+      {
+        label: 'The surplus in each phase',
+        parts: [{ label: 'Launch', value: '+0.60' }, { label: 'Year 4', value: '+0.91' }, { label: 'Year 6', value: '+0.85' }, { label: 'Year 8', value: '+0.36' }, { label: 'Year 15', value: '+0.06' }],
+        model: 'phases',
+      },
       { label: 'Transition fund', value: '0.80% of GDP', model: 'transitionFund' },
     ],
     steps: ['End of year 2 (launch): 2.4% of GDP', 'End of year 7: 6.2%, the first year at or above the 6% target', 'End of year 15: 8.8%'],
@@ -318,7 +379,11 @@ export const calculations = {
     method: `${MODEL} Here it is run with every adult paid the full standard at year 15.`,
     assumptions: CENTRAL,
     inputs: [
-      { label: 'Year 15, full standard for every adult: cost, revenue', value: '14.02, 12.08', model: 'steady100' },
+      {
+        label: 'Year 15, full standard for every adult',
+        parts: [{ label: 'Cost', value: '14.02' }, { label: 'Revenue', value: '12.08' }],
+        model: 'steady100',
+      },
       { label: 'Change in the balance against the plan', value: '−2.01', model: 'steady100' },
     ],
     steps: ['14.02 − 12.08 = 1.95 short, after rounding', 'Against the plan’s +0.06: 2.01% of GDP worse, about 2.0%'],
@@ -397,8 +462,16 @@ export const calculations = {
     method: `${MODEL} Here the year-15 plan is run with the work allowance in force.`,
     assumptions: CENTRAL,
     inputs: [
-      { label: 'People below the standard: the plan, with the allowance', value: '27.9 million, 17.2 million', model: 'remainingSteps' },
-      { label: 'People in work: the plan, with the allowance', value: '152.5 million, 154.2 million', model: 'remainingSteps' },
+      {
+        label: 'People below the standard',
+        parts: [{ label: 'The plan', value: '27.9 million' }, { label: 'With the allowance', value: '17.2 million' }],
+        model: 'remainingSteps',
+      },
+      {
+        label: 'People in work',
+        parts: [{ label: 'The plan', value: '152.5 million' }, { label: 'With the allowance', value: '154.2 million' }],
+        model: 'remainingSteps',
+      },
       { label: 'Change in the balance', value: '−0.61% of GDP', model: 'steadyAllow' },
     ],
     steps: ['27.9 million − 17.2 million = 10.7 million reach the standard', '154.2 million − 152.5 million = 1.7 million more in work'],
@@ -416,7 +489,11 @@ export const calculations = {
       'High case: 0.30, 0.25 and 0.40, from long-run estimates.',
     ],
     inputs: [
-      { label: 'High case: launch and year-15 balance', value: '−7.16, −8.74', model: 'phases' },
+      {
+        label: 'High case, balance',
+        parts: [{ label: 'Launch', value: '−7.16' }, { label: 'Year 15', value: '−8.74' }],
+        model: 'phases',
+      },
       { label: 'High case: earnings at year 8', value: '−42.2%', model: 'phases' },
       { label: 'Low case: launch balance', value: '+5.18', model: 'phases' },
     ],
@@ -498,7 +575,13 @@ export const calculations = {
     kind: 'model',
     method: SENSITIVITY,
     assumptions: ['Each social home costs 15% more to build, which raises its cost rent.'],
-    inputs: [{ label: 'Cost at year 8 and year 15', value: '12.11 (+0.04), 12.41 (+0.09)', model: 'sensitivity' }],
+    inputs: [
+      {
+        label: 'Cost',
+        parts: [{ label: 'Year 8', value: '12.11 (+0.04)' }, { label: 'Year 15', value: '12.41 (+0.09)' }],
+        model: 'sensitivity',
+      },
+    ],
     steps: ['Year 8: 12.11 − 12.07 = +0.04', 'Year 15: 12.41 − 12.32 = +0.09'],
     output: 'sensitivity',
     code: ['codeHousing'],
@@ -560,7 +643,7 @@ export const calculations = {
   },
   thinMargin: {
     title: 'Single risks larger than the year-15 margin',
-    result: '+0.28 and +0.67, against a margin of +0.06',
+    result: 'Household formation +0.28 and employers’ contribution +0.67, against a margin of +0.06',
     kind: 'model',
     method: SENSITIVITY,
     assumptions: CENTRAL,
@@ -608,7 +691,11 @@ export const calculations = {
     method: `${MODEL} Here the year-8 plan is run with a 30% levy.`,
     assumptions: CENTRAL,
     inputs: [
-      { label: 'Central: extra revenue, extra cost', value: '+0.58, +0.55', model: 'levers' },
+      {
+        label: 'Central case',
+        parts: [{ label: 'Extra revenue', value: '+0.58' }, { label: 'Extra cost', value: '+0.55' }],
+        model: 'levers',
+      },
       { label: 'High case: net', value: '−0.62', model: 'levers' },
     ],
     steps: ['0.58 − 0.55 = 0.03', 'High case: −0.62'],
@@ -635,9 +722,21 @@ export const calculations = {
     method: 'For each household the model adds the cash floor, housing help and owner element it receives and takes off the levy it pays, before any work response. Health care, child care and other taxes are left out.',
     assumptions: ['Today’s incomes, the year-8 rules.'],
     inputs: [
-      { label: 'Middle (5th) tenth: gain, levy', value: '$15,622.824, $20,004.355', model: 'whoPays' },
-      { label: 'Sixth tenth: gain, levy', value: '$12,447.791, $25,988.621', model: 'whoPays' },
-      { label: 'Top tenth: gain, levy', value: '$2,026.625, $109,744.911', model: 'whoPays' },
+      {
+        label: 'Middle (5th) tenth',
+        parts: [{ label: 'Gain', value: '$15,622.824' }, { label: 'Levy', value: '$20,004.355' }],
+        model: 'whoPays',
+      },
+      {
+        label: 'Sixth tenth',
+        parts: [{ label: 'Gain', value: '$12,447.791' }, { label: 'Levy', value: '$25,988.621' }],
+        model: 'whoPays',
+      },
+      {
+        label: 'Top tenth',
+        parts: [{ label: 'Gain', value: '$2,026.625' }, { label: 'Levy', value: '$109,744.911' }],
+        model: 'whoPays',
+      },
     ],
     steps: [
       'Middle tenth: $15,623 − $20,004 = −$4,381, about −$4,400',
@@ -691,8 +790,16 @@ export const calculations = {
     result: '81.6%',
     kind: 'arithmetic',
     inputs: [
-      { label: 'Nominal GDP and employment, 2026', value: '$33,056.2bn; 162.7 million', source: 'proposalN3' },
-      { label: 'Nominal GDP and employment, 2011', value: '$15,647.7bn; 139.9 million', source: 'proposalN3' },
+      {
+        label: '2026',
+        parts: [{ label: 'Nominal GDP', value: '$33,056.2bn' }, { label: 'Employment', value: '162.7 million' }],
+        source: 'proposalN3',
+      },
+      {
+        label: '2011',
+        parts: [{ label: 'Nominal GDP', value: '$15,647.7bn' }, { label: 'Employment', value: '139.9 million' }],
+        source: 'proposalN3',
+      },
     ],
     steps: ['($33,056.2bn ÷ 162.7 million) ÷ ($15,647.7bn ÷ 139.9 million) = 1.816, a rise of 81.6%'],
     figures: ['81.6%'],
@@ -736,7 +843,13 @@ export const calculations = {
     title: 'Social homes added, running total',
     result: '9 million by year 15',
     kind: 'arithmetic',
-    inputs: [{ label: 'Ceiling on homes a year', value: '150,000, then 400,000, then 750,000', source: 'proposalN4' }],
+    inputs: [
+      {
+        label: 'Ceiling on homes a year',
+        parts: [{ label: 'Years 1–2', value: '150,000' }, { label: 'Years 3–5', value: '400,000' }, { label: 'Years 6–15', value: '750,000' }],
+        source: 'proposalN4',
+      },
+    ],
     steps: [
       'Years 1–2: 2 × 150,000 = 0.3 million',
       'Years 3–5: 0.3 million + 3 × 400,000 = 1.5 million',
@@ -775,7 +888,11 @@ export const calculations = {
     result: '$18,500 for an owner, $15,100 for a renter',
     kind: 'arithmetic',
     inputs: [
-      { label: 'Better off on $40,000 of pay: owner, renter', value: '$11,300, $7,900', source: 'proposalN13' },
+      {
+        label: 'Better off on $40,000 of pay',
+        parts: [{ label: 'Owner', value: '$11,300' }, { label: 'Renter', value: '$7,900' }],
+        source: 'proposalN13',
+      },
       { label: 'Pay premium, not taxed or withdrawn', value: '$7,200', source: 'proposalN13' },
     ],
     steps: ['Owner: $11,300 + $7,200 = $18,500', 'Renter: $7,900 + $7,200 = $15,100'],
@@ -811,7 +928,13 @@ export const calculations = {
     title: 'Where help ends for a single adult on the 70% tier',
     result: 'about $59,000 for the floor; about $122,000 for housing help',
     kind: 'stated',
-    inputs: [{ label: 'Floor ends; housing help ends (gross pay, 27% levy)', value: 'about $59,000; about $122,000', source: 'proposalHouseholds' }],
+    inputs: [
+      {
+        label: 'Gross pay where help ends, at the 27% levy',
+        parts: [{ label: 'Floor ends', value: 'about $59,000' }, { label: 'Housing help ends', value: 'about $122,000' }],
+        source: 'proposalHouseholds',
+      },
+    ],
     steps: [],
     figures: ['$59,000', '$122,000'],
     note: 'The proposal gives these points but not the arithmetic behind them. The chart’s curves are computed from the rules and cross these points.',
@@ -829,7 +952,13 @@ export const calculations = {
     title: 'The workers the building program needs',
     result: '440,000–530,000 full-time workers; a draw of about 300,000',
     kind: 'stated',
-    inputs: [{ label: 'Workers needed; draw on the existing trades', value: '440,000–530,000; about 300,000', source: 'proposalN4' }],
+    inputs: [
+      {
+        label: 'The building program',
+        parts: [{ label: 'Workers needed', value: '440,000–530,000' }, { label: 'Draw on the existing trades', value: 'about 300,000' }],
+        source: 'proposalN4',
+      },
+    ],
     steps: [],
     figures: ['440,000', '530,000', '300,000'],
     note: 'The proposal states these figures without the arithmetic behind them.',

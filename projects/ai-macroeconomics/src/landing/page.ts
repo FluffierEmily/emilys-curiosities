@@ -13,6 +13,10 @@ export type Rich = string;
 export type Source = { label: string; url: string };
 export type GlossaryEntry = { term: string; definition: string; source?: string };
 
+/** One labelled figure. The label always comes first and stays with its figure. */
+export type LabelledFigure = { label: string; value: string };
+export type CalcInput = { label: string; source?: string; model?: string } & ({ value: string; parts?: never } | { parts: LabelledFigure[]; value?: never });
+
 /**
  * How a figure was calculated. `kind` says what it is:
  * - `arithmetic`: arithmetic on published figures, each input with its own source;
@@ -25,8 +29,12 @@ export type Calculation = {
   /** The result as the page writes it, such as "$22,800 a year". */
   result: string;
   kind: 'arithmetic' | 'model' | 'stated';
-  /** Each input with its value, unit and own reference: a page source id or a model line id. */
-  inputs: { label: string; value: string; source?: string; model?: string }[];
+  /**
+   * Each input with its value, unit and own reference: a page source id or a model line id. An input that gives
+   * several figures from one reference lists them as `parts`, each figure with its own label, never as a list of
+   * labels followed by a list of figures.
+   */
+  inputs: CalcInput[];
   /** The arithmetic, one line per step, with the signs ×, ÷ and −. */
   steps: string[];
   /** Model outputs: what the model does, in one or two plain sentences. */

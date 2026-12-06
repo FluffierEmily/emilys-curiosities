@@ -1,7 +1,8 @@
 // The calculation marker and the dialog it opens, which lays out how a figure was calculated.
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { usePage, type Calculation, type Source } from './page';
+import { HIT_PAD, MARKER_WRAP } from './marker';
+import { usePage, type Calculation, type LabelledFigure, type Source } from './page';
 
 const KIND: Record<Calculation['kind'], string> = {
   arithmetic: 'Arithmetic on published figures',
@@ -23,6 +24,15 @@ function RefLink({ s, prefix }: { s: Source; prefix?: string }) {
       {s.label}
       <span className="sr-only"> (opens in a new tab)</span> ↗
     </a>
+  );
+}
+
+/** A label and its figure in one element, label first, so the figure never wraps away from it. */
+function Figure({ f }: { f: LabelledFigure }) {
+  return (
+    <span data-figure>
+      <span className="text-[#424245]">{f.label}</span> <span className="font-semibold whitespace-nowrap text-[#1d1d1f] tabular-nums">{f.value}</span>
+    </span>
   );
 }
 
@@ -98,7 +108,7 @@ export function CalcModal({ id, onClose }: { id: string; onClose: () => void }) 
         aria-labelledby={titleId}
         data-calc-dialog
         onKeyDown={onKeyDown}
-        className="relative flex max-h-[92svh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-2xl ring-1 ring-black/5 sm:max-h-[88vh] sm:rounded-[2rem]"
+        className="relative flex max-h-[92svh] w-full flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-2xl ring-1 ring-black/5 sm:max-h-[88vh] sm:max-w-xl sm:rounded-[2rem] md:max-w-2xl lg:max-w-3xl xl:max-w-[52rem]"
       >
         <div className="flex shrink-0 items-start gap-3 border-b border-black/5 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
           <div className="min-w-0 flex-1">
@@ -109,7 +119,7 @@ export function CalcModal({ id, onClose }: { id: string; onClose: () => void }) 
             <h2 id={titleId} className="text-lg font-bold tracking-tight text-[#1d1d1f] sm:text-xl">
               {c.title}
             </h2>
-            <p className="lp-grad mt-1 text-[1.9rem] leading-tight font-bold tracking-[-0.03em]">{c.result}</p>
+            <p className={`lp-grad mt-1 leading-tight font-bold tracking-[-0.03em] ${c.result.length > 40 ? 'text-[1.4rem] sm:text-[1.6rem]' : 'text-[1.9rem]'}`}>{c.result}</p>
           </div>
           <button
             ref={closeBtn}
@@ -134,11 +144,22 @@ export function CalcModal({ id, onClose }: { id: string; onClose: () => void }) 
                 {c.inputs.map((i) => {
                   const s = ref(i);
                   return (
-                    <li key={i.label} className="rounded-2xl bg-[#f5f5f7] px-3.5 py-2.5">
-                      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <span className="text-[#1d1d1f]">{i.label}</span>
-                        <span className="font-semibold text-[#1d1d1f] tabular-nums">{i.value}</span>
-                      </span>
+                    <li key={i.label} data-calc-input className="rounded-2xl bg-[#f5f5f7] px-3.5 py-2.5">
+                      {i.parts ? (
+                        <>
+                          <span className="block text-[#1d1d1f]">{i.label}</span>
+                          {/* Each figure stays with its own label; the pairs wrap as wholes. */}
+                          <span className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5">
+                            {i.parts.map((f) => (
+                              <Figure key={f.label} f={f} />
+                            ))}
+                          </span>
+                        </>
+                      ) : (
+                        <span data-figure className="block">
+                          <span className="text-[#1d1d1f]">{i.label}:</span> <span className="font-semibold text-[#1d1d1f] tabular-nums">{i.value}</span>
+                        </span>
+                      )}
                       {s && (
                         <span className="mt-0.5 block text-xs">
                           <RefLink s={s} prefix={i.model ? 'Model: ' : 'Source: '} />
@@ -202,9 +223,9 @@ export function CalcModal({ id, onClose }: { id: string; onClose: () => void }) 
 }
 
 /**
- * The marker after a calculated figure: a small indigo square with an equals sign, unlike the round green
+ * The marker after a calculated figure: a small indigo square with a question mark, unlike the round green
  * citation bubble. It opens the calculation dialog; closing the dialog returns focus here.
- * With `label`, it shows that text beside the sign (used under charts and tables).
+ * With `label`, it shows that text beside the square (used under charts and tables).
  */
 export function CalcMarker({ id, label }: { id: string; label?: string }) {
   const { calculations } = usePage();
@@ -221,7 +242,7 @@ export function CalcMarker({ id, label }: { id: string; label?: string }) {
       aria-hidden
       className="inline-flex h-[1.2rem] w-[1.2rem] items-center justify-center rounded-[0.3rem] bg-indigo-50 text-[0.8rem] leading-none font-bold text-indigo-800 ring-1 ring-indigo-200"
     >
-      =
+      ?
     </span>
   );
   return (
@@ -239,7 +260,7 @@ export function CalcMarker({ id, label }: { id: string; label?: string }) {
           {label}
         </button>
       ) : (
-        <span className="relative -top-[0.45em] ml-0.5 inline-block align-baseline leading-none">
+        <span data-marker className={MARKER_WRAP}>
           <button
             ref={btn}
             type="button"
@@ -247,7 +268,7 @@ export function CalcMarker({ id, label }: { id: string; label?: string }) {
             aria-haspopup="dialog"
             aria-label={`How this figure was calculated: ${c.title}`}
             // The ::before pad grows the tap target without changing the marker's size.
-            className="relative inline-flex rounded-[0.3rem] transition before:absolute before:-inset-2 before:content-[''] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600"
+            className={`relative inline-flex rounded-[0.3rem] transition ${HIT_PAD} hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600`}
             onClick={() => setOpen(true)}
           >
             {sign}

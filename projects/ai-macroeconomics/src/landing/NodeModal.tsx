@@ -130,7 +130,7 @@ function Connections({ id, onOpen }: { id: string; onOpen: (id: string) => void 
   return (
     <nav aria-label="Connected parts of the package" className="rounded-3xl border border-blue-100 bg-white/90 px-4 py-3 sm:px-5">
       <p className="mb-2 text-sm font-semibold text-slate-900">How it connects</p>
-      <ul className="grid gap-1.5 sm:grid-cols-2">
+      <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
         {rows.map((r) => (
           <li key={r.key}>
             <button
@@ -173,8 +173,11 @@ export function NodeModal({
   onOpen: (id: string) => void;
   back?: { id: string; onBack: () => void };
 }) {
-  const { nodeView, nodeName, debateFor, groupLabel, fundingNode, debate: debateContent } = usePage();
+  const { nodeView, nodeName, debateFor, flowsFor, groupLabel, fundingNode, debate: debateContent } = usePage();
   const view = nodeView(id);
+  const flows = flowsFor(id);
+  // On a wide screen the connections move to a side column, so the dialog can widen while its text keeps a readable measure.
+  const side = flows.incoming.length + flows.outgoing.length > 0;
   const debate = debateFor(id);
   const panel = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
@@ -224,7 +227,9 @@ export function NodeModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex max-h-[92svh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] bg-gradient-to-b from-blue-50 via-white to-green-50 shadow-2xl ring-1 ring-white sm:max-h-[88vh] sm:rounded-[2rem]"
+        className={`relative flex max-h-[92svh] w-full flex-col overflow-hidden rounded-t-[2rem] bg-gradient-to-b from-blue-50 via-white to-green-50 shadow-2xl ring-1 ring-white sm:max-h-[88vh] sm:max-w-2xl sm:rounded-[2rem] md:max-w-3xl ${
+          side ? 'lg:max-w-[64rem]' : ''
+        }`}
       >
         {/* The title block stays put while the body below it scrolls. */}
         <div className="relative z-10 shrink-0 overflow-hidden border-b border-blue-100 bg-blue-50/95 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
@@ -247,7 +252,7 @@ export function NodeModal({
               <h2 id={titleId} className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                 {view.name}
               </h2>
-              <p className="mt-1 text-slate-700">{view.tagline}</p>
+              <p className="mt-1 max-w-3xl text-slate-700">{view.tagline}</p>
             </div>
             <button
               ref={closeBtn}
@@ -262,70 +267,81 @@ export function NodeModal({
             </button>
           </div>
         </div>
-        <div data-tip-boundary className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
-          <Connections id={id} onOpen={onOpen} />
-          {p ? (
-            <>
-              <Accordion title="What it does" defaultOpen>
-                <RichList items={p.design} />
-              </Accordion>
-              {p.more?.map((m) => (
-                <Accordion key={m.title} title={m.title}>
-                  <RichList items={m.items} />
+        <div
+          data-tip-boundary
+          className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6 ${
+            side ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-6' : ''
+          }`}
+        >
+          {side && (
+            <div className="mb-3 lg:sticky lg:top-0 lg:col-start-2 lg:row-start-1 lg:mb-0">
+              <Connections id={id} onOpen={onOpen} />
+            </div>
+          )}
+          <div className="space-y-3 lg:col-start-1 lg:row-start-1">
+            {p ? (
+              <>
+                <Accordion title="What it does" defaultOpen>
+                  <RichList items={p.design} />
                 </Accordion>
-              ))}
-              <Accordion title="Why">
-                <RichList items={p.why} marker="bg-green-300" />
+                {p.more?.map((m) => (
+                  <Accordion key={m.title} title={m.title}>
+                    <RichList items={m.items} />
+                  </Accordion>
+                ))}
+                <Accordion title="Why">
+                  <RichList items={p.why} marker="bg-green-300" />
+                </Accordion>
+                <Accordion title="Alternatives considered">
+                  <RichList items={p.alternatives} />
+                </Accordion>
+                <Accordion title="Risks" tone="green">
+                  <RichList items={p.risks} marker="bg-green-300" />
+                </Accordion>
+              </>
+            ) : (
+              <Accordion title="Why it matters" defaultOpen>
+                <RichList items={view.why} />
               </Accordion>
-              <Accordion title="Alternatives considered">
-                <RichList items={p.alternatives} />
+            )}
+            {id === fundingNode && (
+              <Accordion title="Where the money comes from">
+                <FundingTable />
               </Accordion>
-              <Accordion title="Risks" tone="green">
-                <RichList items={p.risks} marker="bg-green-300" />
+            )}
+            {debate.length ? (
+              <Accordion title="Counterarguments" count={debate.length} tone="green">
+                <div className="space-y-2.5">
+                  <p className="text-sm text-slate-600">
+                    While stress-testing the package, we argued against this {p ? 'policy' : 'part of the system'}. Each objection below comes with the answer it got, in plain words first; the full exchange is inside.
+                  </p>
+                  {debateContent.reviews.length > 1
+                    ? debateContent.reviews.map((r, i) => {
+                        const items = debate.filter((d) => d.review === i);
+                        if (!items.length) return null;
+                        return (
+                          <section key={r.label} aria-label={r.label} className="space-y-2.5 pt-1">
+                            <h3 className="flex items-center gap-2 text-sm font-semibold text-indigo-900">
+                              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-indigo-300" />
+                              {r.label}
+                              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-100">{items.length}</span>
+                            </h3>
+                            {items.map((d) => (
+                              <DebateItem key={d.id} pair={d} />
+                            ))}
+                          </section>
+                        );
+                      })
+                    : debate.map((d) => <DebateItem key={d.id} pair={d} />)}
+                </div>
               </Accordion>
-            </>
-          ) : (
-            <Accordion title="Why it matters" defaultOpen>
-              <RichList items={view.why} />
-            </Accordion>
-          )}
-          {id === fundingNode && (
-            <Accordion title="Where the money comes from">
-              <FundingTable />
-            </Accordion>
-          )}
-          {debate.length ? (
-            <Accordion title="Counterarguments" count={debate.length} tone="green">
-              <div className="space-y-2.5">
-                <p className="text-sm text-slate-600">
-                  While stress-testing the package, we argued against this {p ? 'policy' : 'part of the system'}. Each objection below comes with the answer it got, in plain words first; the full exchange is inside.
-                </p>
-                {debateContent.reviews.length > 1
-                  ? debateContent.reviews.map((r, i) => {
-                      const items = debate.filter((d) => d.review === i);
-                      if (!items.length) return null;
-                      return (
-                        <section key={r.label} aria-label={r.label} className="space-y-2.5 pt-1">
-                          <h3 className="flex items-center gap-2 text-sm font-semibold text-indigo-900">
-                            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-indigo-300" />
-                            {r.label}
-                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-100">{items.length}</span>
-                          </h3>
-                          {items.map((d) => (
-                            <DebateItem key={d.id} pair={d} />
-                          ))}
-                        </section>
-                      );
-                    })
-                  : debate.map((d) => <DebateItem key={d.id} pair={d} />)}
-              </div>
-            </Accordion>
-          ) : (
-            <p className="px-1 text-sm text-slate-600">No objections in the stress test targeted this directly.</p>
-          )}
-          <p className="px-1 pt-1 text-xs text-slate-600">
-            Dotted words explain themselves when you hover, focus or tap them; numbered bubbles link to sources; an “=” box opens how a figure was calculated.
-          </p>
+            ) : (
+              <p className="px-1 text-sm text-slate-600">No objections in the stress test targeted this directly.</p>
+            )}
+            <p className="px-1 pt-1 text-xs text-slate-600">
+              Dotted words explain themselves when you hover, focus or tap them; numbered bubbles link to sources; a “?” box opens how a figure was calculated.
+            </p>
+          </div>
         </div>
       </div>
     </div>

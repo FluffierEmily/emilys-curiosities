@@ -137,6 +137,25 @@ test('a calculation marker on the page opens its dialog; Esc closes it and focus
   expect(document.documentElement.style.overflow).toBe('');
 });
 
+test('a calculation marker shows a question mark', () => {
+  render(<App />);
+  const markers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-calc]'));
+  expect(markers.length).toBeGreaterThan(0);
+  for (const m of markers) expect(m.querySelector('[aria-hidden]')).toHaveTextContent(/^\?$/);
+});
+
+test('the calculation dialog shows each input’s label and figure together, label first', () => {
+  render(<App />);
+  fireEvent.click(document.querySelector<HTMLButtonElement>('[data-calc="budgetSingle"]')!);
+  const dialog = calcDialog()!;
+  const figures = Array.from(dialog.querySelectorAll('[data-figure]')).map((f) => f.textContent?.replace(/\s+/g, ' ').trim());
+  expect(figures).toEqual(
+    expect.arrayContaining(['Housing with utilities: $17,568', 'Food $4,288', 'Transport $8,611', 'Phone $1,763', 'Clothing $3,526', 'Social life $3,549']),
+  );
+  // Every input row holds its figures inside labelled elements, never as a bare list after a list of labels.
+  for (const row of Array.from(dialog.querySelectorAll('[data-calc-input]'))) expect(row.querySelector('[data-figure]'), row.textContent ?? '').not.toBeNull();
+});
+
 test('a calculation marker inside the map dialog closes on its own and leaves the map dialog open', () => {
   render(<App />);
   const map = document.getElementById('diagram')!;
