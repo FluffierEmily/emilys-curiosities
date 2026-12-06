@@ -44,6 +44,7 @@ export const sources = {
   proposalRollout: { label: 'Dignity Guarantee proposal, section 3: rollout and triggers', url: P('## 3. Rollout and triggers') },
   proposalCost: { label: 'Dignity Guarantee proposal, section 5: cost and funding by phase', url: P('## 5. Cost and funding by phase') },
   proposalSustain: { label: 'Dignity Guarantee proposal, section 6: long-run sustainability', url: P('## 6. Long-run sustainability') },
+  proposalScarce: { label: 'Dignity Guarantee proposal, section 6.3: if growth depends on scarce resources', url: P('### 6.3 If growth depends on scarce resources') },
   proposalN1: { label: 'Dignity Guarantee proposal, N1: cash floor', url: P('### N1: Cash floor') },
   proposalN2: { label: 'Dignity Guarantee proposal, N2: payment rails and wage data', url: P('### N2: Payment rails and wage data') },
   proposalN3: { label: 'Dignity Guarantee proposal, N3: housing guarantee', url: P('### N3: Housing guarantee') },

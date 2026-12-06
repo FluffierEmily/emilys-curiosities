@@ -142,13 +142,15 @@ describe('dignity page', () => {
     expect(new Set(n1.map((d) => d.review))).toEqual(new Set([0, 1]));
   });
 
-  test('questions follow walkthrough steps, and six are flagged as not solved', () => {
+  test('questions follow walkthrough steps, and eight are flagged as not solved', () => {
     const qs = p.walkthrough.steps.flatMap((w) => w.questions ?? []);
-    expect(qs).toHaveLength(27);
+    expect(qs).toHaveLength(32);
     for (const q of qs) expect(q.question).toMatch(/[?.]$/);
     expect(qs.filter((q) => q.unsolved).map((q) => q.question)).toEqual([
+      'Won’t the market pull the social homes back out over time?',
       'Will hospitals and doctors accept public prices?',
       'What if AI takes the jobs?',
+      'What if growth comes to depend on scarce resources, not on work?',
       'Does it really balance, or only on paper?',
       'What if people cut work more than the central estimate?',
       'Is a federal tax on land or wealth constitutional?',

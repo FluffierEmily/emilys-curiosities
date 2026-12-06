@@ -60,6 +60,12 @@ export const stepQuestions: Record<string, Question[]> = {
         'The 3 million bought homes add none: they change who owns existing homes. Of the 6 million new homes, some will replace homes that private builders would have built {{eriksenRosenthal}}. If 30% are displaced, the program adds 4.2 million homes; if 100%, none. The budget does not count on added supply {{proposalN4}}.',
     },
     {
+      question: 'Won’t social homes undercut private landlords and lower rents and house prices?',
+      verdict: 'A little, and mostly in particular places, and the budget does not count on it.',
+      answer:
+        'In Austria, where non-profit rentals are 24% of homes, they make private rents about 5% cheaper, and the effect is weak where the sector is small {{proposalN4}}. Nine million homes are about 6% of the US stock {{proposalN4}}. Nearby house prices tend to rise in poor areas and fall 2.5% in richer ones, and at least half of the new homes go to richer ones {{proposalN4}}. In Europe private landlords challenged middle-income social housing and won income caps, and the main US landlords’ group already opposes it {{proposalN4}}.',
+    },
+    {
       question: 'Who builds them? The industry is already short of workers.',
       verdict: 'This is the binding limit, and the schedule gives way to it.',
       answer:
@@ -71,6 +77,12 @@ export const stepQuestions: Record<string, Question[]> = {
       answer:
         'Katerra lost $2 billion, and Veev shut down in 2023. The bank buys homes, not companies: take-or-pay orders keep each plant at about 70% use, each region has at least three or four independent factories, and the designs are public so they survive any supplier’s failure. Nor does the budget count on robots to cut costs: it books only 2.5% of a new home’s cost by year 15 {{proposalN4}}.',
     },
+    {
+      question: 'Won’t factory-built estates all look the same?',
+      verdict: 'They need not, but no program has shown good, varied design at this scale.',
+      answer:
+        'Past monotony came from what programs asked for: Sweden’s 1966 loan rules rewarded uniform estates, and site-built English estates are criticized for the same thing {{proposalN4}}. Factories can vary what people see: Lindbäcks runs about 80% standard and 20% custom {{ternerLindbacks}}. So the design library fixes the structure and offers several facades for each building type, and every estate passes a design competition or review that scores appearance {{proposalN5}}. But 6 million homes from 20 types is 300,000 a type, on 15,000–20,000 estates {{proposalN4}}.',
+    },
   ],
   w6: [
     {
@@ -78,6 +90,13 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'Because each cause of that failure has a rule against it.',
       answer:
         'Against underfunded upkeep, the reserve sits inside the cost rent and never depends on the poorest tenants’ rent. Against concentrated poverty, the income mix, the estate size limit and the location rule apply to every building. Against slow decline, vacancy above 5% or a reserve shortfall triggers review. The rules have a cost: they slow building where need is greatest, raise land costs and meet local opposition {{proposalN5}}.',
+    },
+    {
+      question: 'Won’t the market pull the social homes back out over time?',
+      verdict: 'It has wherever the law allowed sale, expiry or a profit mandate; the plan forbids all three, but a later Congress could change that.',
+      answer:
+        'England sold over 2 million council homes to tenants. In London 42% of those sold were later let privately, and only 38% of sales since 2012–13 have been replaced {{proposalN5}}. Germany lost 243,261 social homes to expiring terms in five years, and Sweden sold blocks to tenants and told the rest to run like businesses {{proposalN5}}. Here tenants have no right to buy, a home can be sold only to another public or limited-profit owner with the terms on its title, and income is tested only at entry. None of that binds a later Congress {{proposalN5}}.',
+      unsolved: true,
     },
     {
       question: 'Can anyone inspect 41 million private rentals?',
@@ -93,6 +112,12 @@ export const stepQuestions: Record<string, Question[]> = {
       answer:
         'The plan is costed at Medicaid-level prices, 79% of what employer plans and their members spend. If it had to pay employer-plan prices for the people who come from them, the cost would rise by 1.06% of GDP, more than the surplus in any phase after launch. Hospitals paid public prices for 154 million more people will resist or cut capacity. Public price-setting is the tool; the proposal does not show that it holds {{proposalN6}}.',
       unsolved: true,
+    },
+    {
+      question: 'Couldn’t the public plan hire the people that training limits keep out of medicine?',
+      verdict: 'At the margin and in time, but not soon enough to settle whether hospitals and doctors accept public prices.',
+      answer:
+        'In 2026, 10,178 residency applicants got no training post, about 8,140 of them trained abroad {{proposalN6}}. Even if all of them trained, that is under 1% of 1.08 million licensed physicians, and residency takes three to five more years {{proposalN6}}. Programs that trade service for training support are oversubscribed, so posts tied to service in the public plan could build a public workforce over a decade. They are not in the budget {{proposalN6}}.',
     },
     {
       question: 'Isn’t the 10% employers’ contribution just a new payroll tax?',
@@ -125,6 +150,13 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'Costs rise automatically and the taxes on AI’s gains rise with them, but not by enough unless output rises too.',
       answer:
         'A displaced worker gets the full amount for 24 months, then falls to the 70% amount unless a remaining step has taken effect. If labor income falls 25% and output does not rise, the year-8 plan runs 2.0–4.0% of GDP short each year. The reserve covers that for about a year and a half to three years. After that Congress must add taxes on capital or let the account borrow. Where AI raises output as well, the plan runs a surplus of 1.92–3.10% of GDP {{proposalSustain}}.',
+      unsolved: true,
+    },
+    {
+      question: 'What if growth comes to depend on scarce resources, not on work?',
+      verdict: 'Then the money must come from rents, not pay, and the plan does not yet do that.',
+      answer:
+        'The levy and the employers’ contribution shrink with pay. In the scenario where AI raises output, they fall from 7.44% and 3.36% of GDP to 5.70 and 2.57 {{proposalScarce}}. The land and rent taxes grow. The bigger risk is to growth: the plan taxes the return on new power plants, chip plants and mines. The proposal sets out what would need to change, such as deducting that investment at once and auctioning public resources. None of it is in the budget or modeled {{proposalScarce}}.',
       unsolved: true,
     },
   ],
