@@ -226,19 +226,60 @@ const scenes: Record<Visual, () => ReactNode> = {
       <rect x="112" y="120" width="76" height="11" rx="5.5" fill="#abb4f8" {...line} />
     </Scene>
   ),
-  limits: () => (
-    <Scene>
-      {/* a clipboard of accepted limits, each marked half done */}
-      <rect x="96" y="30" width="128" height="140" rx="14" fill="#fff" {...line} />
-      <rect x="130" y="22" width="60" height="18" rx="7" fill="#abb4f8" {...line} strokeWidth={2} />
-      {[62, 90, 118, 146].map((ly) => (
-        <g key={ly}>
-          <circle cx="120" cy={ly} r="8" fill="#fff" {...line} strokeWidth={2} />
-          <path d={`M120 ${ly - 8}a8 8 0 0 1 0 16Z`} fill="#828af0" />
-          <path d={`M138 ${ly}h66`} {...line} strokeWidth={2} />
+  corps: () => (
+    <Scene ground="#dfecfd">
+      {/* a building corps crew in hard hats, carrying a wall panel toward a home going up */}
+      <path d="M196 160v-58l44-34 44 34v58Z" fill="#fff" {...line} />
+      <path d="M196 120h88" {...line} strokeWidth={2} strokeDasharray="4 6" />
+      <rect x="230" y="128" width="20" height="32" rx="3" fill="#cae9d0" {...line} strokeWidth={2} />
+      <rect x="52" y="114" width="96" height="12" rx="4" fill="#c0d9fb" {...line} strokeWidth={2} />
+      {[70, 130].map((x) => (
+        <g key={x}>
+          <Person x={x} y={160} s={0.72} fill="#a3d9b0" />
+          {/* a hard hat over the head (the head is centred 30 units above the feet, scaled with the person) */}
+          <path d={`M${x - 8} ${160 - 0.72 * 30 - 1}a8 8 0 0 1 16 0Z`} fill="#fde68a" {...line} strokeWidth={1.8} />
         </g>
       ))}
-      <Person x={268} y={160} s={0.75} fill="#a3d9b0" />
+    </Scene>
+  ),
+  health: () => (
+    <Scene>
+      {/* one public plan for everyone under 65: a clinic, and people of different ages at its door */}
+      <path d="M150 160V82h120v78Z" fill="#fff" {...line} />
+      <rect x="194" y="96" width="32" height="32" rx="8" fill="#cae9d0" {...line} strokeWidth={2} />
+      <path d="M210 102v20M200 112h20" {...line} strokeWidth={2.6} />
+      <rect x="198" y="136" width="24" height="24" rx="3" fill="#c0d9fb" {...line} strokeWidth={2} />
+      <Person x={60} y={160} s={0.8} fill="#cdd3fc" />
+      <Person x={92} y={160} s={0.55} fill="#a3d9b0" />
+      <Person x={122} y={160} s={0.72} fill="#c0d9fb" />
+    </Scene>
+  ),
+  rails: () => (
+    <Scene>
+      {/* a calendar showing the 1st, a payment travelling to a home, and the seal of a legal right */}
+      <rect x="28" y="46" width="70" height="72" rx="10" fill="#fff" {...line} />
+      <rect x="28" y="46" width="70" height="20" rx="10" fill="#abb4f8" {...line} strokeWidth={2} />
+      <text x="63" y="104" textAnchor="middle" fontSize="28" fontWeight="800" fill="#334155">1</text>
+      <path d="M110 84h84" stroke="#93bdf6" strokeWidth={6} strokeLinecap="round" strokeDasharray="2 12" />
+      <Coin x={152} y={84} r={10} />
+      <path d="M206 160v-50l38-30 38 30v50Z" fill="#dfecfd" {...line} />
+      <rect x="234" y="132" width="20" height="28" rx="3" fill="#cae9d0" {...line} strokeWidth={2} />
+      <circle cx="96" cy="140" r="16" fill="#cae9d0" {...line} strokeWidth={2} />
+      <path d="M89 140l5 5 9-10" fill="none" stroke="#005cbb" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+    </Scene>
+  ),
+  reserve: () => (
+    <Scene ground="#dfecfd">
+      {/* one account: money in at the top, a reserve kept at its line, help paid out below */}
+      <rect x="112" y="40" width="96" height="116" rx="16" fill="#fff" {...line} />
+      <path d="M116 100h88v40a12 12 0 0 1-12 12h-64a12 12 0 0 1-12-12Z" fill="#93bdf6" />
+      <path d="M104 96h112" stroke="#1fae5b" strokeWidth={2.5} strokeLinecap="round" strokeDasharray="5 5" />
+      <Coin x={142} y={24} r={9} />
+      <Coin x={178} y={24} r={9} />
+      <path d="M208 130h44" {...line} strokeWidth={2} />
+      <path d="M244 122l8 8-8 8" fill="none" {...line} strokeWidth={2} />
+      <Person x={278} y={160} s={0.7} fill="#a3d9b0" />
+      <Person x={48} y={160} s={0.7} fill="#cdd3fc" />
     </Scene>
   ),
 };

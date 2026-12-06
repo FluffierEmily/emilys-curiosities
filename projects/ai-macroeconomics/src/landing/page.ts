@@ -147,7 +147,10 @@ export type Visual =
   | 'care'
   | 'tiers'
   | 'paying'
-  | 'limits';
+  | 'corps'
+  | 'health'
+  | 'rails'
+  | 'reserve';
 
 export type Layout = 'left' | 'right' | 'center' | 'feature' | 'summary';
 
@@ -169,9 +172,17 @@ export type Step = {
   funding?: boolean;
   /** A short list shown with this step (summary layout). */
   points?: { title: string; items: Rich[] };
+  /** Show the page's timeline of phases with this step. */
+  timeline?: boolean;
   /** Hard questions about this step, shown after it in order. */
   questions?: Question[];
 };
+
+/** One phase on the timeline. `pending` marks a phase with no date, one that waits for funding. */
+export type Phase = { when: string; title: string; starts: Rich[]; taxes?: Rich; pending?: boolean };
+
+/** The plan's timeline: the phases in order, then the rules that run in every phase. */
+export type Timeline = { title: string; phases: Phase[]; rules: { title: string; items: Rich[] } };
 
 /** Everything the page shows. The landing components render it. */
 export type PageContent = {
@@ -187,6 +198,8 @@ export type PageContent = {
   carousel: string[];
   map: {
     intro: string;
+    /** One plain sentence saying the map is optional, shown before the link that skips it. */
+    optional: string;
     /** The stress-test note above the map; shown after a bold "How we stress-tested it:". */
     stressTest: Rich;
     /** Stress-test totals as rows of small figures, one row per review. */
@@ -212,7 +225,10 @@ export type PageContent = {
     /** Extra nodes per exchange id: where an exchange aimed at "SYSTEM" is also shown. */
     routes?: Record<string, string[]>;
   };
-  walkthrough: { intro: string; steps: Step[]; layouts: Record<string, Layout> };
+  /** `note` is the paragraph under the walkthrough heading: how to read the steps and their question cards. */
+  walkthrough: { intro: string; note: Rich; steps: Step[]; layouts: Record<string, Layout> };
+  /** Shown with the step whose `timeline` is set. */
+  timeline: Timeline;
   glossary: Record<string, GlossaryEntry>;
   sources: Record<string, Source>;
 };
@@ -261,15 +277,27 @@ export function buildPage(c: PageContent): Page {
   /**
    * Rich text in the order the page renders it, so citation bubbles count up as you read:
    * hero, problem tiles (stat label and its source, then the body), trends, carousel takeaways,
-   * the map's notes, walkthrough steps (body, its chart, its points, its questions), and last the dialog content.
+   * the map's notes, the walkthrough's note, walkthrough steps (body, its chart, its points, its timeline, its questions),
+   * and last the dialog content.
    */
+  const timelineText = [
+    ...c.timeline.phases.flatMap((ph) => [...ph.starts, ...(ph.taxes ? [ph.taxes] : [])]),
+    ...c.timeline.rules.items,
+  ];
   const readingOrder: (Rich | { cite: string })[] = [
     c.headline,
     ...c.overview.problems.flatMap((p) => [p.stat.label, { cite: p.stat.source }, p.body]),
     ...c.overview.trends,
     ...c.carousel.flatMap((k) => chartTakeaway(k) ?? []),
     c.map.stressTest,
-    ...c.walkthrough.steps.flatMap((w) => [w.body, ...(w.chart ? (chartTakeaway(w.chart) ?? []) : []), ...(w.points?.items ?? []), ...(w.questions ?? []).map((q) => q.answer)]),
+    c.walkthrough.note,
+    ...c.walkthrough.steps.flatMap((w) => [
+      w.body,
+      ...(w.chart ? (chartTakeaway(w.chart) ?? []) : []),
+      ...(w.points?.items ?? []),
+      ...(w.timeline ? timelineText : []),
+      ...(w.questions ?? []).map((q) => q.answer),
+    ]),
     ...c.policies.flatMap((p) => [...p.design, ...(p.more ?? []).flatMap((m) => m.items), ...p.why, ...p.alternatives, ...p.risks]),
     ...c.actors.flatMap((a) => a.why),
     ...Object.values(c.debate.plain).flatMap((d) => [d.objection, d.answer]),

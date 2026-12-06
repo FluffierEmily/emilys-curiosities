@@ -144,23 +144,84 @@ describe('dignity page', () => {
 
   test('questions follow walkthrough steps, and eight are flagged as not solved', () => {
     const qs = p.walkthrough.steps.flatMap((w) => w.questions ?? []);
-    expect(qs).toHaveLength(32);
+    expect(qs).toHaveLength(55);
     for (const q of qs) expect(q.question).toMatch(/[?.]$/);
     expect(qs.filter((q) => q.unsolved).map((q) => q.question)).toEqual([
       'Won’t the market pull the social homes back out over time?',
       'Will hospitals and doctors accept public prices?',
-      'What if AI takes the jobs?',
-      'What if growth comes to depend on scarce resources, not on work?',
+      'Is a federal tax on land or wealth constitutional?',
       'Does it really balance, or only on paper?',
       'What if people cut work more than the central estimate?',
-      'Is a federal tax on land or wealth constitutional?',
+      'What if growth comes to depend on scarce resources, not on work?',
+      'What if AI takes the jobs?',
       'What stops a later Congress from repealing it?',
     ]);
-    expect(JSON.stringify(p.walkthrough.steps) + JSON.stringify(p.sections)).not.toMatch(/sceptic|skeptic/i);
+    expect(JSON.stringify(p.walkthrough.steps) + JSON.stringify(p.sections) + JSON.stringify(p.timeline) + p.walkthrough.note).not.toMatch(/sceptic|skeptic/i);
   });
 
   test('never mentions another proposal', () => {
     const text = JSON.stringify(p.debate.plain) + allRich().join(' ') + JSON.stringify(p.policies) + JSON.stringify(p.actors) + JSON.stringify(p.flowNotes);
     expect(text).not.toMatch(/abundance|earlier proposal|other proposal|alternative proposal|previous proposal/i);
+  });
+});
+
+/** The page must make sense to a reader who skips the map and its dialogs: the steps, their questions and the timeline. */
+describe('the walkthrough without the map', () => {
+  const steps = dignityPage.walkthrough.steps;
+  const stepOf = (id: string) => steps.find((s) => s.id === id)!;
+  const questionsOf = (id: string) => (stepOf(id).questions ?? []).map((q) => `${q.question} ${q.verdict} ${q.answer}`).join('\n');
+
+  test('every one of the thirteen parts is explained in some step', () => {
+    const named = new Set(steps.flatMap((s) => s.policies));
+    for (const x of dignityPage.policies) expect(named.has(x.id), `${x.id} ${x.name}`).toBe(true);
+    // The parts that used to appear only in dialogs now have a step that explains them in its own text.
+    expect(stepOf('delivery').body).toMatch(/withholding code/);
+    expect(stepOf('delivery').body).toMatch(/federal right/);
+    expect(stepOf('care').body).toMatch(/\$30 a month/);
+    expect(stepOf('corps').body).toMatch(/within 60 days/);
+    expect(stepOf('when').timeline).toBe(true);
+  });
+
+  test('the timeline lists every phase, the remaining steps and the shortfall rule', () => {
+    const { phases, rules } = dignityPage.timeline;
+    expect(phases.map((ph) => ph.when)).toEqual(['Years 0–2', 'Year 2', 'Year 4', 'Year 8', 'Year 15', 'When funded']);
+    expect(phases.filter((ph) => ph.pending).map((ph) => ph.title)).toEqual(['The three remaining steps']);
+    const remaining = phases.at(-1)!.starts.join(' ');
+    expect(remaining).toMatch(/work allowance.*age 60.*every adult/);
+    expect(remaining).toMatch(/certifies/);
+    expect(rules.items.join(' ')).toMatch(/shortfallRule/);
+    expect(rules.items.join(' ')).toMatch(/below 2% of GDP/);
+  });
+
+  test('every limitation in section 7 of the proposal has a question card after the step it concerns', () => {
+    const limits: [string, RegExp][] = [
+      ['when', /27\.9 million adults/],
+      ['balance', /cut work more than the central estimate/],
+      ['taxes', /no official score/],
+      ['taxes', /constitutional/],
+      ['taxes', /wipe out homeowners/],
+      ['balance', /\+0\.06% of GDP/],
+      ['taxes', /Has the US ever taxed this much/],
+      ['when', /repealing it/],
+      ['balance', /scarce resources/],
+      ['slums', /pull the social homes back out/],
+      ['health', /accept public prices/],
+      ['health', /20% less than scored/],
+      ['build', /add nine million homes/],
+      ['home', /move out and live alone/],
+      ['care', /0\.8 million more child-care jobs/],
+      ['build', /short of workers/],
+      ['when', /AI takes the jobs/],
+      ['delivery', /60 Senate votes/],
+      ['when', /shock mode, the shortfall rule and the move to master leases/],
+    ];
+    for (const [step, pattern] of limits) expect(questionsOf(step), `${pattern} after ${step}`).toMatch(pattern);
+  });
+
+  test('the walkthrough explains how to read it and fits a phone-sized pager', () => {
+    expect(dignityPage.walkthrough.note).toMatch(/thirteen parts/);
+    expect(dignityPage.walkthrough.note).toMatch(/red card/);
+    // The dot pager gives each step a 24px button inside 8px of padding a side; it must fit 390px with a 16px gutter.
+    expect(steps.length * 24 + 16).toBeLessThanOrEqual(390 - 2 * 16);
   });
 });

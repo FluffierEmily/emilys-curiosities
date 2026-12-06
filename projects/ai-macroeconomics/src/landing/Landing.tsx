@@ -1,6 +1,7 @@
 // The proposal page, one idea per screen: a sticky local nav whose bottom edge is the reading-progress line,
 // a centred title and a full-width band for the rest of the headline, two-tone section headings,
-// large white cards that scale in, the policy map, and the walkthrough with its dot pager.
+// large white cards that scale in, the policy map (an optional overview, with a link past it), and the walkthrough
+// with its dot pager, which tells the whole proposal on its own.
 // The page renders this component with the content bundle from dignity/.
 import { useCallback, useState, type ReactNode } from 'react';
 import { ChartCarousel } from './Charts';
@@ -227,6 +228,21 @@ function LandingBody() {
               {mapRest}
             </p>
           )}
+          {/* The map is optional: the walkthrough carries the whole proposal, so keyboard and screen-reader users can jump
+              past the map's many buttons. The link moves focus to the walkthrough section, as the nav does. */}
+          <p data-reveal className="mt-6 max-w-2xl text-[1.15rem] leading-relaxed text-[#424245]">
+            {map.optional}{' '}
+            <a
+              href="#walkthrough"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('walkthrough');
+              }}
+              className="inline-flex min-h-11 items-center font-medium whitespace-nowrap text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            >
+              Skip to the step-by-step <span aria-hidden>&nbsp;›</span>
+            </a>
+          </p>
           <p data-reveal className="mt-10 max-w-2xl text-[1.05rem] leading-relaxed text-[#424245]">
             <span className="font-semibold text-[#1d1d1f]">How we stress-tested it:</span> <RichText text={map.stressTest} />
           </p>
@@ -240,6 +256,9 @@ function LandingBody() {
           <TwoTone id="lp-walk" lead={label('walkthrough') + '.'} className={sectionHeading}>
             {walkthrough.intro}
           </TwoTone>
+          <p data-reveal className="mt-6 max-w-2xl text-[1.15rem] leading-relaxed text-[#424245]">
+            <RichText text={walkthrough.note} />
+          </p>
           <Walkthrough onOpen={open} />
         </section>
 

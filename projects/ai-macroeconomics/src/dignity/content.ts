@@ -1,10 +1,10 @@
 // Content for the Dignity Guarantee page: overview, charts, the map's non-policy nodes and flows,
-// the funding table and the walkthrough. The policy cards are in policies.ts, the debate summaries in plain-debate.ts.
+// the funding table, the walkthrough and its timeline. The policy cards are in policies.ts, the debate summaries in plain-debate.ts.
 // Everything here comes from research/policy-proposal.md, research/report.md and
 // research/charts/build-charts.mjs. Rich text: [[termId|shown]] = glossary tooltip; {{sourceId}} = citation.
 import debate1 from '../../research/debate/debate.json';
 import debate2 from '../../research/debate-fable/debate.json';
-import type { Actor, ChartSpec, Evidence, Flow, FundingTable, Problem, RawExchange, Rich, Step } from '../landing/page';
+import type { Actor, ChartSpec, Evidence, Flow, FundingTable, Problem, RawExchange, Rich, Step, Timeline } from '../landing/page';
 import type { PolicyId } from './policies';
 import { type SourceId } from './sources';
 
@@ -310,9 +310,13 @@ export const stressStats = [
 
 // ---------- Walkthrough ----------
 
+/** The paragraph under the walkthrough heading. */
+export const walkthroughNote: Rich =
+  'The package has thirteen parts, N1 to N13, and each step names the parts it explains. After each step come the hardest questions about it, each with the proposal’s answer. A red card marks a criticism the proposal does not solve and that threatens whether the plan can be built or can last. Two independent stress tests argued against the plan: in the first, 11 of 14 counterarguments were resolved, and in the second 8 of 14; the rest are accepted as limits {{reportStress}}.';
+
 export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof charts })[] = [
   {
-    id: 'w1',
+    id: 'cost',
     title: 'What a dignified life costs',
     body: 'At national median prices, a modest, [[dignifiedBudget|dignified life]] costs $50,857 a year after tax for a single adult and $121,541 for a couple with two children {{reportBudget}}. About 41–45% of households fall short of an even lower survival budget today {{alice}}.',
     visual: 'budget',
@@ -320,77 +324,162 @@ export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof cha
     chart: 'budgets',
   },
   {
-    id: 'w2',
+    id: 'split',
     title: 'Three costs come in kind, the rest as cash',
     body: 'Housing, health care and child care vary most from place to place and are what cash buys worst: rent subsidies are captured where homes are scarce, health risk can’t be met with an average amount, and care places are scarce {{proposalProblem}}. So those three are provided [[inKind|in kind]]. A cash floor covers food, transport, phone, clothes and social life, which vary by 15% or less across places once the big three are covered {{proposalN1}}.',
     visual: 'split',
     policies: ['N3', 'N6', 'N7', 'N1'],
   },
   {
-    id: 'w3',
+    id: 'floor',
     title: 'How the cash floor works',
-    body: 'The floor is $17,200 per adult, plus $5,600 for living alone, $8,400 for the first child, $5,800 for each further child and $6,400 for each adult with a disability {{proposalN1}}. A single adult gets $22,800 ($1,900 a month), a parent with one child $31,200, a couple $34,400 and a couple with two children $48,600 {{proposalHouseholds}}. It is paid on the 1st, in advance, and [[withdrawal|withdrawn]] at 50 cents per dollar of [[takeHome|take-home pay]], so a worker on the floor keeps at least 25 cents of each extra dollar {{proposalN1}}.',
+    body: 'The floor is $17,200 per adult, plus $5,600 for living alone, $8,400 for the first child, $5,800 for each further child and $6,400 for each adult with a disability {{proposalN1}}. A single adult gets $22,800 ($1,900 a month), a parent with one child $31,200, a couple $34,400 and a couple with two children $48,600, and an adult 65 or older who is not on Medicaid gets $5,388 more for Medicare costs {{proposalHouseholds}}. It is paid on the 1st, in advance, with no work test and no asset test, and [[withdrawal|withdrawn]] at 50 cents per dollar of [[takeHome|take-home pay]] and 75 cents per dollar of other income after tax, so a worker on the floor keeps at least 25 cents of each extra dollar {{proposalN1}}. It replaces [[snap|SNAP]], the [[eitc|EITC]] and [[tanf|TANF]] cash, and the child tax credit is folded into the children’s amounts. Every [[resident]] qualifies; while an adult’s 12 months of records build up, everyone present gets the children’s amounts, a home, health care, child care and a food card {{proposalN1}}. Adults who are not yet paid in full get 70% of the adult amount; the last step shows who is paid in full, and when {{proposalN1}}.',
     visual: 'households',
-    policies: ['N1', 'N2'],
+    policies: ['N1'],
     chart: 'schedule',
   },
   {
-    id: 'w4',
+    id: 'home',
     title: 'A decent home for every household',
-    body: 'Every renting household is entitled to a decent home of the right size. Rent is 30% of take-home income above the floor’s [[guarantee]], rising to 50% above [[breakeven]], so a household living on the floor alone pays no rent {{proposalN3}}. Owners get the same help with property tax, insurance, utilities and upkeep (the [[ownerElement|owner element]]) and a [[mortgageBridge|mortgage bridge]] after a job loss. Everyone who is homeless is offered a permanent home through [[housingFirst|Housing First]].',
+    body: 'Every renting household is entitled to a decent home of the right size. Rent is 30% of take-home income above the floor’s [[guarantee]], rising to 50% above [[breakeven]], so a household living on the floor alone pays no rent {{proposalN3}}. Renters are housed in a [[socialHome|social home]] at [[costRent|cost rent]] where one exists, otherwise in a [[masterLease|master-leased]] private home or with a [[rentAllowance|rent allowance]] paid to the landlord, and a stay in unsuitable temporary housing beyond 7 days breaches the duty {{proposalN3}}. Owners get the same help with property tax, insurance, utilities and upkeep, up to $8,519 a year at national prices (the [[ownerElement|owner element]]), and a [[mortgageBridge|mortgage bridge]] for up to two years after a job loss {{proposalN3}}. Everyone who is homeless is offered a permanent home through [[housingFirst|Housing First]].',
     visual: 'home',
-    policies: ['N3', 'N9'],
+    policies: ['N3'],
   },
   {
-    id: 'w5',
+    id: 'build',
     title: 'How the homes get built',
-    body: 'A national social-housing bank lends to public and limited-profit builders, repaid from [[costRent|cost rents]]: up to 6 million new homes, [[offsite|factory-built]] on multi-year orders from three or four factories per region, and 3 million bought and renovated {{proposalN4}}. Robots take precise, heavy and dangerous work, but the budget books only a small saving, 2.5% of a new home’s cost by year 15; anything more is upside {{proposalN4}}. A voluntary public building corps gives 250,000–300,000 jobless adults paid work on the homes at $20–24 an hour {{proposalN13}}.',
+    body: 'A national social-housing bank lends to public and limited-profit builders, repaid from [[costRent|cost rents]]: up to 6 million new homes, [[offsite|factory-built]] on multi-year orders from three or four factories per region, and 3 million bought and renovated {{proposalN4}}. The pace is a ceiling, 150,000 homes a year in years 1–2, 400,000 in years 3–5 and 750,000 from year 6, and each year’s orders follow the capacity an independent board measures {{proposalN4}}. Public land, [[byRight|by-right approval]], fee waivers and a public library of pre-approved designs cut costs. Robots take precise, heavy and dangerous work, but the budget books only a small saving, 2.5% of a new home’s cost by year 15; anything more is upside {{proposalN4}}.',
     visual: 'factory',
-    policies: ['N4', 'N13', 'N12'],
+    policies: ['N4', 'N12'],
     chart: 'buildout',
   },
   {
-    id: 'w6',
+    id: 'corps',
+    title: 'Paid work building the homes',
+    body: 'A voluntary public building corps gives any adult on the floor who has been jobless for 3 months or more, or displaced by automation, the right to a place within 60 days {{proposalN13}}. Members work in the home factories, on retrofit and maintenance crews and as site helpers, at $20–24 an hour, plus a [[payPremium|pay premium]] worth about $7,200 a year, with a path into [[apprenticeship|registered apprenticeships]] {{proposalN13}}. The floor never depends on taking a place, and there is no sanction for declining or leaving. The corps grows from 25,000–50,000 members in years 0–2 to 250,000–300,000 from year 6, and building projects pay it the contractor value of its work, so the homes cost the same {{proposalN13}}.',
+    visual: 'corps',
+    policies: ['N13', 'N4'],
+  },
+  {
+    id: 'slums',
     title: 'Rules that stop slums',
     body: 'US public housing failed through underfunded upkeep and concentrated poverty, not design alone {{proposalN5}}. So every social home carries a ring-fenced upkeep reserve of at least $4,700 a year; at most 40% of a building goes to the lowest incomes; estates stay below about 300–400 homes; and half of new homes go where children do well {{proposalN5}}. Every home let with a [[rentAllowance|rent allowance]] is registered and inspected, and a failing home’s allowance is held in escrow until it is fixed ([[stopLoss|stop-loss]]).',
     visual: 'estate',
     policies: ['N5', 'N3'],
   },
   {
-    id: 'w7',
-    title: 'Health and child care, with no cliffs',
-    body: 'One public health plan covers every resident under 65, with no work test and no charge until a household’s floor and housing help have ended ([[helpEnds|the point where help ends]]); above it a capped charge phases in {{proposalN6}}. Every child gets a care place or a care allowance, free until help ends, then a fee of 7 cents per extra take-home dollar up to a cap {{proposalN7}}. Broadband, school meals, transit and an energy tariff come to everyone {{proposalN8}}.',
+    id: 'health',
+    title: 'Health care for everyone',
+    body: 'The Medicaid cuts in the 2025 budget law are reversed, every uninsured resident is enrolled automatically, and one public plan covers every resident under 65, at work or not, with no work test {{proposalN6}}. A household pays nothing until its floor and housing help have ended ([[helpEnds|the point where help ends]]); above it, it pays 8.5 cents of each extra take-home dollar, up to $3,071 a year for an adult and $2,000 for a child {{proposalN6}}. Every employer pays a flat [[employerContribution|10% of pay]] in place of premiums, and the public sets the prices the plan pays {{proposalN6}}. Where a state declines, a federal plan enrols its residents directly. People 65 and over keep [[medicare|Medicare]], with a $5,388 top-up on the floor, and the waiting lists for [[hcbs|home and community care]], about 607,000 people, are cleared before launch {{proposalN6}}.',
+    visual: 'health',
+    policies: ['N6', 'N12'],
+  },
+  {
+    id: 'care',
+    title: 'Child care and everyday essentials',
+    body: 'Every child under 5 is entitled to a licensed care place, free until a household’s help ends, then 7 cents of each extra take-home dollar, up to the cost of the places used and never more than 7% of income {{proposalN7}}. Where no place exists nearby, a care allowance of the same value, about $12,800 a year per child, pays for licensed or registered home care while places are built; children aged 5–12 whose parents work, study or look for work get before- and after-school and summer care {{proposalN7}}. Child-care workers, home-care aides and the people who build the social homes get a $4-an-hour [[payPremium|pay premium]] that is not taxed or withdrawn {{proposalN7}}. Four everyday essentials cost 0.09% of GDP together: $30 a month toward home internet for households up to 200% of the poverty line, free breakfast and lunch for every pupil, a transit grant capped at $10bn a year, and an energy [[socialTariff|social tariff]] for low-income households {{proposalN8}}.',
     visual: 'care',
-    policies: ['N6', 'N7', 'N8'],
+    policies: ['N7', 'N8'],
   },
   {
-    id: 'w8',
-    title: 'Who gets the full standard, and when',
-    body: 'From launch, the full amount goes to every child, every adult who is 65 or older or disabled, and every adult for 24 months after losing a job (the [[jobLossTier|job-loss tier]]). Parents of a child under 6 follow in year 4 and all parents in year 8 {{proposalHouseholds}}. Other adults get 70% of the adult amount: $15,960 for a single adult living alone, which covers food in full but is $6,840 below [[standard|the standard]]. Three further steps reach them as measured revenue allows {{proposalN1}}.',
-    visual: 'tiers',
-    policies: ['N1', 'PEOPLE', 'ACCOUNT'],
+    id: 'delivery',
+    title: 'Paid automatically, owed by law',
+    body: 'Treasury pays the floor on the 1st of each month to an account or a prepaid card, and people are enrolled automatically from tax, benefit and health records {{proposalN2}}. When pay changes, the floor is adjusted at source: the IRS gives the employer a [[withholdingCode|withholding code]], every new hire is matched within 20 days, and each quarter is settled {{proposalN2}}. In a sharp downturn, [[shockMode|shock mode]] lets people switch the floor on by declaring their circumstances, with checks after payment. The cash floor, the home, health care and child care are each an individual federal right, owed by a named federal agency by a deadline, with a right to sue and compensation paid by the United States. A state may opt in to deliver a guarantee; where it declines or misses a deadline, the federal agency delivers there directly {{proposalN9}}.',
+    visual: 'rails',
+    policies: ['N2', 'N9'],
   },
   {
-    id: 'w9',
-    title: 'Paying for it',
-    body: 'First come taxes that don’t fall on work: a [[lvt|land value tax]] of 5% on main-home land above a $150,000 allowance and 8% on other land, and wealth, inheritance and [[rentTax|excess-profit]] taxes {{proposalN10}}. Owners on housing help have the land tax refunded, any owner-occupier may defer it, and a one-off [[transitionFund|transition fund]] helps owners left owing more than their home is worth {{proposalN10}}. Then a flat [[levy|dignity levy]] on all income, 24% at launch and 27% from year 4 {{proposalN11}}, and employers’ flat 10% of pay in place of health premiums ([[employerContribution|employers’ contribution]]) {{proposalN6}}.',
+    id: 'taxes',
+    title: 'Who pays, and at what rates',
+    body: 'First come taxes that don’t fall on work. A [[lvt|land value tax]] on land, not buildings, is charged at 3% from launch and 5% from year 4 on main-home land above a $150,000 allowance, and at 5% and then 8% on other land {{proposalN10}}. A [[wealthTax|wealth tax]] of 3% above $50 million and 4% above $1 billion rises to 4% and 5% from year 8, heirs pay tax on large inheritances, and a [[rentTax|rent tax]] takes 60% of excess corporate profits, 75% from year 8 {{proposalN10}}. Owners on housing help have the land tax refunded, any owner-occupier may defer it, and a one-off [[transitionFund|transition fund]] helps owners left owing more than their home is worth {{proposalN10}}. Then a flat [[levy|dignity levy]] on all income: 24% at launch and 27% from year 4, and 14% and then 15% above $201,775 for a single person {{proposalN11}}. A carbon tax of $25 a ton, rising 5% a year, and the repeal of itemized deductions broaden the base {{proposalN11}}. Employers pay a flat 10% of pay in place of health premiums ([[employerContribution|employers’ contribution]]) {{proposalN6}}.',
     visual: 'paying',
-    policies: ['N10', 'N11', 'ACCOUNT'],
+    policies: ['N10', 'N11'],
+  },
+  {
+    id: 'balance',
+    title: 'Does it add up?',
+    body: 'All the money flows into one [[dignityAccount|dignity account]], which pays the guarantees as mandatory spending, with no yearly vote {{proposalN11}}. One [[behavioralModel|behavioral model]] scores cost and revenue together, because the same lost earnings raise the floor’s cost and cut the taxes that fund it. At the central estimate the plan costs 10.40% of [[gdp|GDP]] at launch and 12.32% at year 15, and revenue covers it in every phase {{proposalCost}}. The [[reserve]] reaches its target of 6% of GDP in year 7 and 8.8% at year 15, after a one-off transition fund of 0.80% of GDP for land owners, lenders and local governments {{proposalCost}}.',
+    visual: 'reserve',
+    policies: ['N11', 'N10', 'ACCOUNT'],
+    chart: 'costByPhase',
     funding: true,
   },
   {
-    id: 'w10',
-    title: 'The honest limits',
-    body: 'Two independent stress tests argued against the plan. In the first, 11 of 14 counterarguments were resolved; in the second, 8 were, and the rest are accepted as limits {{reportStress}}. Three limits matter most.',
-    visual: 'limits',
-    policies: ['N1', 'N11', 'ACCOUNT'],
-    points: {
-      title: 'What the plan does not yet solve',
-      items: [
-        'From year 8, 27.9 million adults under 65 without children get 70% of the cash amount; their home, health care, child care and food are covered in full. The steps to the full standard cost about 2% of [[gdp|GDP]], and no named tax pays for them at the central estimate {{proposalCost}}.',
-        'The margin is thin: the year-15 balance is +0.06% of GDP, several single risks are larger, and the [[reserve]] is what stands behind it. The land value tax has no official score {{reportStress}}.',
-        'The work response is large: about 20 million fewer people in work, because people in the floor’s range keep only about 15 cents of each extra dollar of [[laborCost|labor cost]]. If people respond as strongly as the high case assumes, the package is 7–9% of GDP short {{reportStress}}.',
-      ],
-    },
+    id: 'when',
+    title: 'Who gets the full standard, and when',
+    body: 'From launch in year 2, the full amount goes to every child, every adult who is 65 or older or disabled, and every adult for 24 months after losing a job (the [[jobLossTier|job-loss tier]]); parents of a child under 6 follow in year 4 and all parents in year 8 {{proposalHouseholds}}. Other adults get 70% of the adult amount: $15,960 for a single adult living alone, which covers food in full but is $6,840 below [[standard|the standard]], and $24,080 for a couple {{proposalHouseholds}}. From year 8, 146 million of the 267 million adults are paid in full {{proposalHouseholds}}. The rest of the plan starts on the same dated path, and three further steps follow when measured revenue pays for them.',
+    visual: 'tiers',
+    policies: ['N1', 'N11', 'N12', 'PEOPLE', 'ACCOUNT'],
+    timeline: true,
   },
 ];
+
+/** The phases from enactment to year 15, from policy-proposal.md section 3, shown with the last step. */
+export const timeline: Timeline = {
+  title: 'The timeline',
+  phases: [
+    {
+      when: 'Years 0–2',
+      title: 'Enact and build',
+      starts: [
+        'Health care for every resident: the Medicaid cuts reversed, premium credits restored, the uninsured enrolled automatically and a federal plan where a state declines.',
+        'Home-care waiting lists cleared, SNAP’s three-month time limit waived, Housing First for everyone homeless, free school meals, the broadband credit, the energy tariff and the pay premium for home-care workers {{proposalRollout}}.',
+        'The machinery: the social-housing bank, land inventory, design library and factory frameworks; the rent register and inspectors; the payment rails; and the building corps at 25,000–50,000 places {{proposalRollout}}.',
+      ],
+      taxes: 'The wealth tax, the inheritance tax, gains taxed at death and the other capital taxes start, itemized deductions are repealed, and every county assesses land separately from buildings, ready for the land value tax {{proposalRollout}}.',
+    },
+    {
+      when: 'Year 2',
+      title: 'Launch',
+      starts: [
+        'The cash floor: in full for every child, every adult who is 65 or older or disabled and every adult within 24 months of a job loss, and 70% of the adult amount for other adults {{proposalRollout}}.',
+        'The housing guarantee everywhere, for renters and owners; the public health plan for everyone under 65; a child-care place or care allowance; the pay premium for child-care and building workers; the transit grant; the Medicare top-up {{proposalRollout}}.',
+        'If payroll withholding is not ready, the floor starts on monthly payments set from the last tax return and settled each quarter.',
+      ],
+      taxes: 'The levy at 24% (14% at the top), the employers’ 10%, the land value tax at 3% and 5%, the rent tax and the carbon tax; the child tax credit ends {{proposalRollout}}.',
+    },
+    {
+      when: 'Year 4',
+      title: 'Parents of young children',
+      starts: ['The full adult amount for parents of a child under 6 {{proposalRollout}}.'],
+      taxes: 'The levy rises to 27% (15% at the top), and the land value tax to 5% and 8% {{proposalRollout}}.',
+    },
+    {
+      when: 'Year 8',
+      title: 'All parents',
+      starts: [
+        'The full adult amount for all parents, so that no child lives in a household below the standard.',
+        'Social-home building at up to 750,000 a year from year 6, up to 3.75 million social homes in all, and the building corps at full size, 250,000–300,000 members {{proposalRollout}}.',
+      ],
+      taxes: 'The rent tax on excess profits rises to 75%, and the wealth tax to 4% and 5% {{proposalRollout}}.',
+    },
+    {
+      when: 'Year 15',
+      title: 'Steady state',
+      starts: [
+        'Up to 9 million social homes; the rent allowance still serves most renters who get help; the corps turns toward permanent maintenance teams {{proposalRollout}}.',
+        'The account balances and the reserve is above its target, but the three remaining steps need 2.0% of GDP more at the central estimate {{proposalRollout}}.',
+      ],
+    },
+    {
+      when: 'When funded',
+      title: 'The three remaining steps',
+      pending: true,
+      starts: [
+        'In order: the [[workAllowance|work allowance]], then the full amount from age 60, then the full amount for every adult {{proposalRollout}}.',
+        'Each takes effect in the first year the independent board certifies, from measured earnings and revenue, that the account pays for it with the reserve at its target. Receipts from the AI-linked taxes and any reserve above the target go to these steps first {{proposalRollout}}.',
+        'If all three are not in force by year 12, the board publishes the gap and the options, and Congress must vote on them under fast-track rules {{proposalN11}}.',
+      ],
+    },
+  ],
+  rules: {
+    title: 'Rules that run in every phase',
+    items: [
+      '[[shortfallRule|The shortfall rule]]: housing, health care, child care and every cash amount in force, the 70% amount included, are never cut or delayed. If the reserve falls below 2% of GDP, both land value tax rates rise half a point a year and the remaining steps wait; the account borrows any remaining gap and repays it from later surpluses {{proposalRollout}}.',
+      'The price pause: if the [[necessitiesIndex|necessities price index]] runs above its band for a year, the next step of the floor pauses for one year. A step can pause only once, and a paused step is added to the next {{proposalN12}}.',
+      'The [[allowanceBrake|allowance brake]]: rent ceilings rise no faster than national income per worker, and where few homes are vacant, delivery shifts to master leases and bought homes.',
+      '[[shockMode|Shock mode]] when employment falls sharply; federal delivery where a state declines or misses a deadline; review of any estate whose vacancy passes 5%; corps intake that rises with construction unemployment; and a procurement review if a factory runs below 60% of capacity {{proposalRollout}}.',
+      'Each year an independent board certifies the account’s trend revenue and reserve, each step of the floor and the builder’s capacity, and publishes staffing against plan for care and building {{proposalN12}}.',
+    ],
+  },
+};

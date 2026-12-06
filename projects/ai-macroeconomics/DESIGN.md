@@ -15,6 +15,7 @@ Draw inspiration from pages that explain a public-interest programme or commitme
 - **Calm to walk through.** Slow pacing, generous whitespace and clear hierarchy, so the page is never overwhelming.
 - **One idea per screen.** Each problem, trend, walkthrough step and question gets a card of its own.
 - **Questions follow what they question.** The hard questions about a step come straight after it, each with its answer, before the next step. They are never collected in a section of their own.
+- **The walkthrough stands alone.** A reader who skips the map and never opens a dialog still learns every part (N1–N13), who gets what, who pays at what rates, every limitation and the timeline. Each part has a step that explains it in its own text, and each limitation in the proposal's section 7 is a question card after the step it concerns. The "Read the details" links that open a dialog are an optional extra.
 - **Works on phones.** The page has no horizontal scroll at 390px.
 - **Presentation only.** A design change never alters the content or breaks the interactive parts: the map and its dialogs, the tooltips, the walkthrough and the charts.
 
@@ -24,7 +25,7 @@ The page keeps a persistent progress indicator with a clickable checkpoint for e
 
 - **Sticky local nav (`LocalNav.tsx`).** The nav shows a link home, the page name and a link to each section. On phones, the section links fold into a menu.
 - **Progress line.** The bottom edge of the nav is the reading-progress line. A tick marks where each section starts.
-- **Dot pager.** During the walkthrough, a pager of dots floats at the bottom of the screen. The current step's dot stretches, and tapping a dot jumps to that step.
+- **Dot pager.** During the walkthrough, a pager of dots floats at the bottom of the screen. The current step's dot stretches, and tapping a dot jumps to that step. Each dot is 24px wide, so the walkthrough has at most 14 steps to fit a 390px phone.
 
 ## Look
 
@@ -38,10 +39,17 @@ The page keeps a persistent progress indicator with a clickable checkpoint for e
 
 ## The policy map
 
+- **Optional.** The map is an overview, not a step in the argument. Its intro says so in one plain sentence and ends with a "Skip to the step-by-step" link, placed before the map's first button, that moves focus to the walkthrough.
 - **No card around the map.** The map sits directly on the page.
 - **Width.** The map breaks out of the 1024px text column, up to 1400px wide, centred on the viewport. It never goes past the viewport and always stops 24px short of the edges (12px on phones).
 - **No scrollbar on desktop.** The map opens fitted to show the whole map at every screen size, so a desktop reader never has to scroll it. "Zoom in to read" lets the reader zoom in.
 - **Centred controls.** The legend, the zoom controls and the hint under the map are centred. The sticky zoom controls sit below the sticky nav, never under it.
+
+## The timeline
+
+- **Inside the step on who gets the full standard, and when.** The last step's card carries the timeline below its illustration, so the plan's order and its dates are read together.
+- **A vertical rail.** Each phase (years 0–2, year 2, year 4, year 8, year 15) is a dot on a solid green rail, with what starts as a short list and the taxes that start in a white box. The three remaining steps, which have no date and wait for funding, sit on a dashed indigo rail. The rules that run in every phase (the shortfall rule, the price pause and the other automatic triggers) follow in a white card.
+- **Plain HTML, not a drawing.** The timeline is a list, so it reflows at any width and reads to a screen reader.
 
 ## Tooltips and dialogs
 

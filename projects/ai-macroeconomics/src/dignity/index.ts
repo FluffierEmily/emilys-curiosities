@@ -1,6 +1,6 @@
 // The Dignity Guarantee page, assembled from its content files.
 import { buildPage, type Layout, type PageContent } from '../landing/page';
-import { actors, charts, flows, funding, headline, problems, reviews, sections, stressStats, trends, walkthrough } from './content';
+import { actors, charts, flows, funding, headline, problems, reviews, sections, stressStats, timeline, trends, walkthrough, walkthroughNote } from './content';
 import { flowNotes } from './flow-notes';
 import { layout } from './map-layout';
 import { plainDebate, systemRoutes } from './plain-debate';
@@ -10,16 +10,19 @@ import { glossary, sources } from './sources';
 
 /** Which layout each walkthrough step uses (presentation only). */
 const layouts: Record<string, Layout> = {
-  w1: 'feature',
-  w2: 'right',
-  w3: 'center',
-  w4: 'left',
-  w5: 'feature',
-  w6: 'right',
-  w7: 'left',
-  w8: 'center',
-  w9: 'feature',
-  w10: 'summary',
+  cost: 'feature',
+  split: 'right',
+  floor: 'center',
+  home: 'left',
+  build: 'feature',
+  corps: 'right',
+  slums: 'right',
+  health: 'left',
+  care: 'left',
+  delivery: 'center',
+  taxes: 'feature',
+  balance: 'feature',
+  when: 'summary',
 };
 
 export const dignityContent: PageContent = {
@@ -39,6 +42,7 @@ export const dignityContent: PageContent = {
   map: {
     intro:
       'Thirteen parts around one reservoir. Taxes on land and capital and a flat levy on all income fill the dignity account. It pays the cash floor through the payment rails, and pays for homes, health care, child care and everyday essentials. The homes come from a social-housing builder, held to no-slum rules and helped by a public building corps. Tap any card to look closer.',
+    optional: 'The map is an optional overview: every part, its limits and the timeline are explained step by step below it.',
     stressTest:
       'two independent reviews argued against this package for three rounds each. In the first (Claude Opus 5.5), 11 of 14 counterarguments were resolved and 3 are accepted as limits {{debateLog1}}. In the second (Claude Fable 5.2), 14 counterarguments raised 13 issues: 8 were resolved and 5 are accepted as limits {{debateLog2}}. Open any card and expand Counterarguments to read both.',
     stressStats,
@@ -63,10 +67,12 @@ export const dignityContent: PageContent = {
   // Exchanges aimed at the whole package ("SYSTEM") are also shown on their most relevant card.
   debate: { reviews, plain: plainDebate, routes: systemRoutes },
   walkthrough: {
-    intro: 'The guarantee as a short story: what it covers, how the homes get built, who gets the full standard and when, how it is paid for, and its honest limits.',
+    intro: 'The whole proposal, one part at a time: what it covers, how the homes get built, how people are paid, who pays, and who gets the full standard when.',
+    note: walkthroughNote,
     steps: walkthrough.map((w) => ({ ...w, questions: stepQuestions[w.id] })),
     layouts,
   },
+  timeline,
   glossary: { ...glossary, ...policyGlossary },
   sources: { ...sources, ...policySources },
 };

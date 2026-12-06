@@ -14,9 +14,12 @@ test('the progress nav has a clickable checkpoint for each section', () => {
   expect(pins.map((p) => p.getAttribute('aria-label'))).toEqual(['The problem', 'The package', 'Step by step']);
 });
 
-test('the walkthrough shows all ten steps without a stepper', () => {
+test('the walkthrough shows all thirteen steps without a stepper, and a pager dot for each', () => {
   render(<App />);
-  for (let n = 1; n <= 10; n++) expect(screen.getByText(new RegExp(`step ${n} of 10`, 'i'))).toBeInTheDocument();
+  for (let n = 1; n <= 13; n++) expect(screen.getByText(new RegExp(`step ${n} of 13`, 'i'))).toBeInTheDocument();
+  // The pager is hidden until the walkthrough is on screen, so find it by its label.
+  const pager = document.querySelector('nav[aria-label="Walkthrough steps"]')!;
+  expect(pager.querySelectorAll('button')).toHaveLength(13);
   expect(screen.queryByText(/show all steps/i)).toBeNull();
   const walkthrough = document.getElementById('walkthrough')!;
   expect(within(walkthrough).queryByRole('button', { name: /^(next|back|previous)/i })).toBeNull();
@@ -44,10 +47,42 @@ test('clicking the N1 map card opens a dialog with counterarguments from both re
   expect(groups.some((t) => t.startsWith('Second review (Claude Fable 5.2)'))).toBe(true);
 });
 
+test('the map says it is optional and its skip link moves focus to the step-by-step', () => {
+  render(<App />);
+  const map = document.getElementById('diagram')!;
+  expect(map).toHaveTextContent(/the map is an optional overview/i);
+  const skip = within(map).getByRole('link', { name: /skip to the step-by-step/i });
+  expect(skip).toHaveAttribute('href', '#walkthrough');
+  // The skip link comes before the map's first card button, so keyboard users meet it first.
+  const firstCard = within(map).getByRole('button', { name: /^cash floor:/i });
+  expect(skip.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // jsdom does not scroll.
+  Element.prototype.scrollIntoView ??= () => {};
+  fireEvent.click(skip);
+  expect(document.activeElement).toBe(document.getElementById('walkthrough'));
+});
+
+test('the last step shows the timeline of phases', () => {
+  render(<App />);
+  const step = document.getElementById('lp-step-13')!;
+  expect(within(step).getByRole('heading', { level: 3 })).toHaveTextContent('Who gets the full standard, and when');
+  const phases = within(step).getByRole('list', { name: /phases of the plan/i });
+  const labels = [...phases.querySelectorAll('h5')].map((h) => h.textContent);
+  expect(labels).toEqual([
+    'Years 0–2Enact and build',
+    'Year 2Launch',
+    'Year 4Parents of young children',
+    'Year 8All parents',
+    'Year 15Steady state',
+    'When fundedThe three remaining steps',
+  ]);
+  expect(step).toHaveTextContent(/rules that run in every phase/i);
+});
+
 test('each question follows the step it is about, and unsolved ones are flagged', () => {
   render(<App />);
-  const step = document.getElementById('lp-step-9')!;
-  expect(within(step).getByRole('heading', { level: 3 })).toHaveTextContent('Paying for it');
+  const step = document.getElementById('lp-step-12')!;
+  expect(within(step).getByRole('heading', { level: 3 })).toHaveTextContent('Does it add up?');
   const questions = [...step.querySelectorAll<HTMLElement>('section h4')];
   expect(questions[0]).toHaveTextContent(/^Does it really balance, or only on paper\? At the central estimate/);
   expect(questions[0].closest('section')).toHaveTextContent(/not solved/i);
@@ -61,6 +96,8 @@ test('the page does not link to or mention another proposal', () => {
   expect(text).not.toMatch(/abundance|earlier proposal|other proposal|alternative proposal/i);
   for (const a of document.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href')!;
-    expect(href === '/' || href.startsWith('http'), href).toBe(true);
+    // In-page links (the map's skip link) must point at an element on the page.
+    if (href.startsWith('#')) expect(document.getElementById(href.slice(1)), href).not.toBeNull();
+    else expect(href === '/' || href.startsWith('http'), href).toBe(true);
   }
 });

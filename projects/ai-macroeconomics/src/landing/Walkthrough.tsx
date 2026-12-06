@@ -1,10 +1,12 @@
-// The walkthrough: one step per large card, centred, with its illustration, chart, funding table or
-// short list below the text. The hard questions about a step follow it, each on a card of its own. A floating dot pager follows the reader through the steps.
+// The walkthrough: one step per large card, centred, with its illustration, chart, funding table, short list or
+// timeline below the text. The hard questions about a step follow it, each on a card of its own. A floating dot pager follows the reader through the steps.
+// The steps carry the whole proposal on their own: the "Read the details" links open the map's dialogs as an optional extra.
 import { ChartCard, FundingTable } from './Charts';
 import { Illustration } from './Illustrations';
 import { scrollToSection, usePage, type Question } from './page';
 import { RichList, RichText } from './Rich';
 import { stepId, type Progress } from './scroll';
+import { Timeline } from './Timeline';
 
 const panel = 'rounded-[22px] bg-[#f5f5f7]';
 
@@ -44,6 +46,11 @@ export function Walkthrough({ onOpen }: { onOpen: (id: string) => void }) {
                 <div className={`${panel} mt-10 p-6 sm:p-8`}>
                   <h4 className="mb-4 text-[1.2rem] font-semibold text-[#1d1d1f]">{s.points.title}</h4>
                   <RichList items={s.points.items} marker="bg-green-500" />
+                </div>
+              )}
+              {s.timeline && (
+                <div className="mt-10">
+                  <Timeline />
                 </div>
               )}
               {s.policies.length > 0 && (
