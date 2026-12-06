@@ -144,7 +144,7 @@ describe('dignity page', () => {
 
   test('questions follow walkthrough steps, and eight are flagged as not solved', () => {
     const qs = p.walkthrough.steps.flatMap((w) => w.questions ?? []);
-    expect(qs).toHaveLength(55);
+    expect(qs).toHaveLength(56);
     for (const q of qs) expect(q.question).toMatch(/[?.]$/);
     expect(qs.filter((q) => q.unsolved).map((q) => q.question)).toEqual([
       'Won’t the market pull the social homes back out over time?',
@@ -215,6 +215,7 @@ describe('the walkthrough without the map', () => {
     // The parts that used to appear only in dialogs now have a step that explains them in its own text.
     expect(stepOf('delivery').body).toMatch(/withholding code/);
     expect(stepOf('delivery').body).toMatch(/federal right/);
+    expect(stepOf('delivery').body).toMatch(/only a named official can cut or stop one/);
     expect(stepOf('care').body).toMatch(/\$30 a month/);
     expect(stepOf('corps').body).toMatch(/within 60 days/);
     expect(stepOf('when').timeline).toBe(true);
@@ -251,6 +252,7 @@ describe('the walkthrough without the map', () => {
       ['build', /short of workers/],
       ['when', /AI takes the jobs/],
       ['delivery', /60 Senate votes/],
+      ['delivery', /automated checks wrongly cut people off/],
       ['when', /shock mode, the shortfall rule and the move to master leases/],
     ];
     for (const [step, pattern] of limits) expect(questionsOf(step), `${pattern} after ${step}`).toMatch(pattern);

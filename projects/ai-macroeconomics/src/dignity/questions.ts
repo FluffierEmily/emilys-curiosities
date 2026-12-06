@@ -238,6 +238,12 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
         'Canada’s pandemic benefit, built the same way, overpaid about 6% {{proposalN2}}. Shock mode applies only when prime-age employment falls sharply, when a late payment does more harm than a wrong one. In normal times claims rest on tax, wage and benefit records {{proposalN2}}.',
     },
     {
+      question: 'Won’t automated checks wrongly cut people off, as Robodebt did?',
+      verdict: 'Not if software can grant help but only a person can take it away.',
+      answer:
+        'Australia’s Robodebt raised debts from averaged income and was called “a crude and cruel mechanism, neither fair nor legal” {{robodebt}}. In 2023 faulty automatic Medicaid renewals in 30 states removed nearly 500,000 people, who had to be reinstated {{cmsReinstated}}. Here an automatic match may enrol a person or raise a payment; a cut, stop or debt needs a named official, plain reasons and 30 days to answer {{proposalN2}}. The rules are published, and an independent board audits error rates and can suspend a rule {{proposalN12}}. One access point to everyone’s records is also a target for fraud, which narrow, logged, read-only answers reduce but do not remove {{reportRecords}}.',
+    },
+    {
       question: 'Congress cannot order states to run a federal program. What if a state refuses?',
       verdict: 'Then the federal government delivers there directly.',
       answer:

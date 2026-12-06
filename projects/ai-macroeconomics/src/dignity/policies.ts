@@ -19,6 +19,14 @@ export const policySources = {
     url: 'https://www.canada.ca/en/auditor-general/our-work/audit-reports/parl-oag-202212-10-e.html',
   },
   irsTaxGap: { label: 'IRS, Tax Gap Projections (Publication 5869)', url: 'https://www.irs.gov/pub/irs-pdf/p5869.pdf' },
+  robodebt: {
+    label: 'Prime Minister of Australia (2023), final report of the Royal Commission into the Robodebt Scheme',
+    url: 'https://www.pm.gov.au/media/final-report-royal-commission-robodebt-scheme',
+  },
+  cmsReinstated: {
+    label: 'CMS (2023), coverage for half a million children and families to be reinstated',
+    url: 'https://www.cms.gov/newsroom/press-releases/coverage-half-million-children-families-will-be-reinstated-thanks-hhs-swift-action',
+  },
   // Housing
   censusOwnerCosts: { label: 'Census (2025), 20 years of housing costs', url: 'https://census.gov/library/stories/2025/09/20-years-housing.html' },
   govukSmi: { label: 'GOV.UK, Support for Mortgage Interest', url: 'https://www.gov.uk/support-for-mortgage-interest/what-youll-get' },
@@ -101,6 +109,11 @@ export const policyGlossary: Record<string, { term: string; definition: string; 
   withholdingCode: {
     term: 'withholding code',
     definition: 'An IRS code that tells an employer to withhold half of a switched-on worker’s take-home pay, so the floor adjusts with each payroll.',
+    source: 'proposalN2',
+  },
+  mcp: {
+    term: 'Model Context Protocol (MCP)',
+    definition: 'An open protocol through which AI software connects to data sources and tools. Here it is one of the protocols a record holder may use to answer the guarantee’s checks.',
     source: 'proposalN2',
   },
   limitedProfit: {
@@ -200,6 +213,10 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'New-hire matching: the National Directory of New Hires already receives every new hire within 20 days, and the new employer gets the code at once {{proposalN2}}.',
       'Benefits are netted at source: the floor is paid net of 75% of the federal benefits Treasury pays and of UI reported by states {{proposalN2}}.',
       'Automatic enrolment from tax returns and SNAP, SSI, UI and Medicaid records, with a portal for people who don’t file {{proposalN2}}.',
+      'Records answer software, not paper: federal agencies and the public rent register answer the guarantee’s checks through secure, logged interfaces from Phase 0, state wage records by launch, and payroll providers and large employers as payday reporting is built {{proposalN2}}.',
+      'The law names the outcome, not a product: an open, published protocol, every request authenticated, access limited to one program’s purpose, and every access logged. A federal list of compliant protocols, reviewed every two years, starts with the [[mcp|Model Context Protocol]] for software agents {{proposalN2}}.',
+      'Small employers use a free federal portal and landlords build nothing. Each interface answers only the question asked, no central database is built, and a household can read the log of every check on its records {{proposalN2}}.',
+      'Software may enrol a person or raise a payment; only a named official can reduce, stop or recover one, after plain reasons and 30 days to answer {{proposalN2}}.',
       'Payday wage reporting by employers, built over several years as in the UK, and payment reporting with no threshold for anyone on the floor in the last two years {{proposalN2}}.',
       '[[shockMode|Shock mode]]: when employment falls sharply, people switch the floor on by declaring their circumstances, and checks follow payment {{proposalRollout}}.',
       'If payroll withholding is not ready at launch, the floor starts on monthly payments set from the last tax return and settled each quarter {{proposalRollout}}.',
@@ -219,6 +236,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Employers must apply the codes correctly and on time.',
       'Fraud in shock mode: Canada’s pandemic benefit (CERB) overpaid about 6% {{cerbAudit}}.',
       'Until the payday wage feed is built, settling on quarterly records brings errors; how fast it can be built is an open question {{reportRisks}}.',
+      'Automated checks can still cut people off wrongly, and one access route to income, tenancy and residence records is a target for fraud. The interfaces’ cost is not modeled and no saving is booked {{reportRecords}}.',
     ],
   },
   {
@@ -233,7 +251,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'A [[mortgageBridge|mortgage bridge]] pays a jobless owner’s mortgage for up to two years, as a loan with no real interest repaid on sale or when income recovers, like the UK’s Support for Mortgage Interest {{govukSmi}}.',
       'Renters are housed, in order of preference, in a [[socialHome|social home]] at [[costRent|cost rent]], in a [[masterLease|master-leased]] or bought private home, or with a [[rentAllowance|rent allowance]] paid to the landlord {{proposalN3}}.',
       'Allowance ceilings start at pre-program median rents and follow rents on homes without an allowance, but rise no faster than GDP per worker and no slower than prices outside housing {{proposalN3}}.',
-      'A tenant who rents a decent home below the ceiling keeps half of the difference in cash. Every allowance home goes on a public rent register {{proposalN3}}.',
+      'A tenant who rents a decent home below the ceiling keeps half of the difference in cash. Every allowance home goes on a public rent register, which also answers the floor’s residence and living-alone checks, so landlords need no systems of their own {{proposalN3}}.',
       '[[housingFirst|Housing First]] for everyone who is homeless, and a Scotland-style duty: a stay in unsuitable temporary housing beyond 7 days is a breach {{proposalN3}}.',
       'Every resident household qualifies, whatever its immigration status, and an adult who shares a home today may claim one of their own {{proposalN3}}.',
     ],
@@ -454,6 +472,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'A state may opt in to deliver a guarantee, with the money to do it. Where a state declines or misses a deadline, the federal duty-holder delivers there directly.',
       'Each right has a deadline and a quality floor. A breach is compensated by the United States from the dignity account, not by penalties paid into a government fund.',
       'Opted-in states waive their immunity for claims under these rights. No gatekeeping tests, and enrolment is automatic through data matching.',
+      'A right to a human decision: no payment, home, care place or cover is reduced, stopped or recovered on an automated match alone, and there is an appeal to a person, with payment continued while a timely appeal is heard {{proposalN9}}.',
       'Monthly delivery data by metro: households owed a home, the share housed within the deadline, the number waiting, and master-lease rents against the ceilings.',
       'Enacted in two bills: a [[reconciliation]] bill carries all the money; a second bill, needing 60 Senate votes, carries the rights, deadlines, remedies, zoning and procurement rules {{proposalN9}}.',
       'If only the budget bill passes, all the money still flows through federal agencies. What is lost is the power to sue over deadlines and quality.',
@@ -589,6 +608,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'If it runs above its band for a year, the next step-up pauses for one year and is added to the next. A step can pause only once for prices {{proposalN12}}.',
       'The formula, step-ups, indexation and taxes are written into one statute, with revenue enacted alongside spending; the rights are in a second bill.',
       'An independent board certifies trend revenue, the reserve, each step and the builder’s capacity each year, and publishes staffing against plan for care and building.',
+      'The same board samples automated decisions each year, publishes error rates by program and by rule, and can suspend a rule that wrongly cuts too many payments {{proposalN12}}.',
       'Published data on every pillar: take-up, waiting times, the share housed within the deadline by metro, rents against ceilings, building cost and quality.',
     ],
     why: [
