@@ -81,6 +81,7 @@ function modelLines(): Plugin {
 export default mergeConfig(defineProjectConfig(import.meta.url), {
   plugins: [bareBaseRedirect(), markdownSections(), modelLines()],
   // The commit that links to this repository's files point at: the commit being built in GitHub Actions,
-  // so each link opens the same file the line numbers were computed from. Elsewhere, main.
-  define: { __SOURCE_REF__: JSON.stringify(process.env.GITHUB_SHA || 'main') },
+  // so each link opens the same file the line numbers were computed from. Elsewhere SOURCE_REF if set (to check
+  // the links against a pushed commit or branch, see src/tests/github-links.test.ts), else main.
+  define: { __SOURCE_REF__: JSON.stringify(process.env.GITHUB_SHA || process.env.SOURCE_REF || 'main') },
 });

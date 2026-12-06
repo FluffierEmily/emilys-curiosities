@@ -18,6 +18,15 @@
             "dependsOn": [
                 "^typecheck"
             ],
+            "env": [
+                "GITHUB_SHA",
+                "SOURCE_REF",
+                "CHECK_GITHUB_LINKS"
+            ],
+            "passThroughEnv": [
+                "CI",
+                "GITHUB_TOKEN"
+            ],
             "outputs": []
         },
         "bundle": {
@@ -26,7 +35,8 @@
             ],
             "env": [
                 "VITE_*",
-                "GITHUB_SHA"
+                "GITHUB_SHA",
+                "SOURCE_REF"
             ],
             "outputs": [
                 "dist/**"
