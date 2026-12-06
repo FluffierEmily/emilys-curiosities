@@ -142,7 +142,7 @@ describe('dignity page', () => {
     expect(new Set(n1.map((d) => d.review))).toEqual(new Set([0, 1]));
   });
 
-  test('questions follow walkthrough steps, and eight are flagged as not solved', () => {
+  test('questions follow walkthrough steps, and nine are flagged as not solved', () => {
     const qs = p.walkthrough.steps.flatMap((w) => w.questions ?? []);
     expect(qs).toHaveLength(56);
     for (const q of qs) expect(q.question).toMatch(/[?.]$/);
@@ -153,6 +153,7 @@ describe('dignity page', () => {
       'Does it really balance, or only on paper?',
       'What if people cut work more than the central estimate?',
       'What if growth comes to depend on scarce resources, not on work?',
+      'Why are 27.9 million adults paid less than the standard?',
       'What if AI takes the jobs?',
       'What stops a later Congress from repealing it?',
     ]);

@@ -356,6 +356,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       answer:
         'All the missing cash together is 0.27% of GDP {{proposalN1}}. Paying it costs 2.01%{{calc:missingCash}}, because raising what a person receives when not working raises the tax on work for everyone in the floor’s range {{proposalN1}}. So the full amount goes first to children and to adults who cannot make up a shortfall by working. The 70% amount covers food 3.7 times{{calc:foodCover}} over, and housing, health care and child care are met in full {{proposalN1}}. It still does not meet the standard, and the law says so {{proposalN1}}.',
       chart: 'missingCash',
+      unsolved: true,
     },
     {
       question: 'What if AI takes the jobs?',

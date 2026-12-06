@@ -319,7 +319,7 @@ export const stressStats = [
 
 /** The paragraph under the walkthrough heading. */
 export const walkthroughNote: Rich =
-  'The package has thirteen parts, N1 to N13, and each step names the parts it explains. After each step come the hardest questions about it, each with the proposal’s answer. A red card marks a criticism the proposal does not solve and that threatens whether the plan can be built or can last. Two independent stress tests argued against the plan: in the first, 11 of 14 counterarguments were resolved, and in the second 8 of 14; the rest are accepted as limits {{reportStress}}.';
+  'The package has thirteen parts, N1 to N13, and each step names the parts it explains. After each step come the hardest questions about it, each with the proposal’s answer. A red card marks a criticism the proposal does not solve and that threatens whether the plan can be built or can last, or that leaves a large group short of the plan’s own standard. Two independent stress tests argued against the plan: in the first, 11 of 14 counterarguments were resolved, and in the second 8 of 14; the rest are accepted as limits {{reportStress}}.';
 
 export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof charts })[] = [
   {

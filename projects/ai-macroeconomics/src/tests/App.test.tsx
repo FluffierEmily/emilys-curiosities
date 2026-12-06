@@ -86,7 +86,7 @@ test('each question follows the step it is about, and unsolved ones are flagged'
   const questions = [...step.querySelectorAll<HTMLElement>('section h4')];
   expect(questions[0]).toHaveTextContent(/^Does it really balance, or only on paper\? At the central estimate/);
   expect(questions[0].closest('section')).toHaveTextContent(/not solved/i);
-  expect(document.querySelectorAll('[data-unsolved]')).toHaveLength(8);
+  expect(document.querySelectorAll('[data-unsolved]')).toHaveLength(9);
   expect(document.body.textContent).not.toMatch(/sceptic|skeptic/i);
 });
 

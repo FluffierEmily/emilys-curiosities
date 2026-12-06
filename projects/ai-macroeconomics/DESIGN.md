@@ -33,7 +33,7 @@ The page keeps a persistent progress indicator with a clickable checkpoint for e
 - **Type.** Inter, with tight tracking on large text. Headings are two-tone: a bold lead in near-black, then a grey continuation ("The package. Thirteen parts around one reservoir.").
 - **Hero.** A centred title and the first sentence of the headline. A full-width band of soft green and blue carries the rest of the headline.
 - **Palette.** The primary colour is blue, `#0071e3`. The second accent is green, `#1fae5b`, and the third is indigo, `#5e5ce6`. In code these are the Tailwind colours `blue`, `green` and `indigo`, whose shades are redefined in `src/index.css`. The SVGs use the same hex values.
-- **Red means not solved.** Red (`#c4001a` text on a `#fff2f1` card) is reserved for a criticism that the proposal does not solve and that threatens whether the plan can be built or can last. Nothing else on the page is red.
+- **Red means not solved.** Red (`#c4001a` text on a `#fff2f1` card) is reserved for a criticism that the proposal does not solve and that threatens whether the plan can be built or can last, or that leaves a large group short of the plan’s own standard (the 27.9 million adults on the 70% amount). Nothing else on the page is red.
 - **Stat numerals.** Large numbers use a green-to-blue gradient.
 - **Restrained decoration.** Type, cards and colour carry the page. The only drawings are the walkthrough illustrations.
 
