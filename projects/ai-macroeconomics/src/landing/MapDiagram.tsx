@@ -241,7 +241,7 @@ function Legend() {
   const { policyKey, layout } = usePage().map;
   const hasLater = Object.values(layout.routes).some((r) => r.later);
   return (
-    <ul aria-label="Map key" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8rem] text-slate-700 sm:gap-x-5 sm:text-sm">
+    <ul aria-label="Map key" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[0.8rem] text-slate-700 sm:gap-x-5 sm:text-sm">
       <li className="flex items-center gap-1.5">
         <svg aria-hidden width="30" height="12">
           <path d="M3 6h24" stroke="#c0d9fb" strokeWidth="10" strokeLinecap="round" />
@@ -341,19 +341,13 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
     const f = Math.max(0.12, w > 0 ? Math.min(1, w / MAP_W, Math.max(h, 200) / MAP_H) : 1);
     setPad(p);
     setFit(f);
-    // First measurement: phones and tablets start on the whole map. Desktops start at the largest zoom
-    // (up to 100%) that shows every card in full and fits the screen height.
+    // First measurement: every screen starts on the whole map, so a desktop needs no scrolling.
     if (!started.current) {
       started.current = true;
       pending.current = 'initial';
-      if (window.innerWidth >= 1024) {
-        const byHeight = (window.innerHeight - 130) / MAP_H;
-        const byWidth = (el.clientWidth - 2 * p) / (CONTENT_R - CONTENT_L);
-        setFree(Math.max(f, Math.min(1, byHeight, byWidth)));
-        setMode('free');
-      } else setMode('fit');
+      setMode('fit');
     }
-  }, [MAP_W, MAP_H, CONTENT_L, CONTENT_R]);
+  }, [MAP_W, MAP_H]);
 
   useLayoutEffect(() => {
     if (box) measureFit();
@@ -435,11 +429,11 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <div>
       <style>{CSS}</style>
-      <div className="mb-3">
+      <div className="mb-3 flex justify-center">
         <Legend />
       </div>
       {/* The zoom controls stay in reach while the map is on screen. */}
-      <div className="pointer-events-none sticky top-2 z-20 mb-2 flex justify-end">
+      <div className="pointer-events-none sticky top-16 z-20 mb-3 flex justify-center">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/85 p-1 shadow-sm ring-1 ring-sky-100 backdrop-blur" role="group" aria-label="Map zoom">
           <button type="button" className={iconBtn} onClick={zoomOut} disabled={isFit} aria-label="Zoom out">
             <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
@@ -531,7 +525,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
         </div>
       </div>
 
-      <p className="mt-3 text-center text-sm font-medium text-sky-900 sm:text-right">
+      <p className="mt-3 text-center text-sm font-medium text-sky-900">
         <span className="inline-block rounded-2xl bg-white/90 px-3 py-1 shadow-sm ring-1 ring-sky-100 sm:rounded-full">
           {[zoom < ZOOM_READABLE && 'Tap to zoom', scrollable && 'drag to move', 'tap a card or arrow label for details']
             .filter(Boolean)

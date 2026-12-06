@@ -3,6 +3,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { createPortal } from 'react-dom';
 import { usePage, type Rich } from './page';
 
+/** The light panel shared by glossary and source tooltips. */
+const TIP_PANEL = 'block rounded-2xl border border-black/10 bg-white/95 text-left font-normal text-[#424245] normal-case shadow-[0_12px_32px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl';
+
 type Placement = { left: number; width: number; above: boolean; top?: number; bottom?: number };
 
 /**
@@ -236,7 +239,7 @@ export function InfoTip({
           onBlur={(e) => {
             if (!p.contains(e.relatedTarget)) p.hide();
           }}
-          className="block rounded-2xl border border-sky-100 bg-white px-4 py-3 text-left text-sm leading-relaxed font-normal text-slate-700 normal-case shadow-[0_18px_40px_-14px_rgba(30,64,120,0.35)]"
+          className={`${TIP_PANEL} px-4 py-3 text-sm leading-relaxed`}
         >
           {tip}
         </span>
@@ -255,17 +258,14 @@ export function Term({ id, children }: { id: string; children: ReactNode }) {
       className="cursor-help rounded-md px-0.5 font-medium text-sky-900 underline decoration-sky-500 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:bg-sky-100 focus-visible:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600"
       tip={
         <>
-          <span className="mb-1 flex items-center gap-1.5 font-semibold text-slate-900">
-            <span aria-hidden className="inline-block h-2 w-2 rounded-full bg-pink-300" />
-            {g.term}
-          </span>
+          <span className="mb-1 block font-semibold text-[#1d1d1f]">{g.term}</span>
           <span className="block">{g.definition}</span>
           {src && (
             <a
               href={src.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 block text-xs font-medium text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-950"
+              className="mt-2 block text-xs font-medium text-sky-600 hover:underline"
             >
               Source: {src.label} ↗<span className="sr-only"> (opens in a new tab)</span>
             </a>
@@ -331,9 +331,9 @@ export function Cite({ id }: { id: string }) {
         {n}
       </a>
       <Popover p={p} tipRef={tipRef} decorative>
-        <span className="block rounded-xl bg-slate-800 px-3 py-2 text-left text-xs leading-snug font-medium text-white shadow-lg">
+        <span className={`${TIP_PANEL} px-3.5 py-2.5 text-xs leading-snug`}>
           <span className="block">
-            <span className="text-pink-200">Source {n}:</span> {s.label}
+            <span className="font-semibold text-[#1d1d1f]">Source {n}:</span> {s.label}
           </span>
           <a
             href={s.url}
@@ -341,7 +341,7 @@ export function Cite({ id }: { id: string }) {
             rel="noopener noreferrer"
             tabIndex={-1}
             onClick={p.hide}
-            className="mt-1.5 inline-flex min-h-8 items-center rounded-full bg-white/15 px-3 font-semibold text-white underline-offset-2 hover:bg-white/25 hover:underline"
+            className="mt-1 inline-flex min-h-8 items-center font-semibold text-sky-600 hover:underline"
           >
             Open source ↗
           </a>
