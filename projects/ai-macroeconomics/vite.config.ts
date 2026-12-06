@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { defineProjectConfig } from '@curiosities/config/vite';
 import { mergeConfig, type Connect, type Plugin } from 'vite';
+import { anchorRange, type LineAnchor, type LineRange } from './src/research-lines.ts';
 import { sectionRanges } from './src/research-sections.ts';
 
 /**
@@ -45,9 +47,39 @@ function markdownSections(): Plugin {
   };
 }
 
+/**
+ * `import lines from 'virtual:model-lines'` gives the line range of every anchor in src/dignity/model-lines.json
+ * (see src/research-lines.ts), keyed like the JSON. The build fails if an anchor is missing or not unique.
+ */
+function modelLines(): Plugin {
+  const ID = 'virtual:model-lines';
+  const anchorsFile = fileURLToPath(new URL('./src/dignity/model-lines.json', import.meta.url));
+  const research = fileURLToPath(new URL('./research/', import.meta.url));
+  return {
+    name: 'model-lines',
+    resolveId: (id) => (id === ID ? `\0${ID}` : null),
+    async load(id) {
+      if (id !== `\0${ID}`) return null;
+      this.addWatchFile(anchorsFile);
+      const anchors = JSON.parse(await readFile(anchorsFile, 'utf8')) as Record<string, LineAnchor>;
+      const texts = new Map<string, string>();
+      const out: Record<string, LineRange> = {};
+      for (const [key, a] of Object.entries(anchors)) {
+        const path = research + a.file;
+        if (!texts.has(path)) {
+          this.addWatchFile(path);
+          texts.set(path, await readFile(path, 'utf8'));
+        }
+        out[key] = anchorRange(texts.get(path)!, a);
+      }
+      return `export default ${JSON.stringify(out)};`;
+    },
+  };
+}
+
 // Served at /<folder name>/ in production.
 export default mergeConfig(defineProjectConfig(import.meta.url), {
-  plugins: [bareBaseRedirect(), markdownSections()],
+  plugins: [bareBaseRedirect(), markdownSections(), modelLines()],
   // The commit that links to this repository's files point at: the commit being built in GitHub Actions,
   // so each link opens the same file the line numbers were computed from. Elsewhere, main.
   define: { __SOURCE_REF__: JSON.stringify(process.env.GITHUB_SHA || 'main') },

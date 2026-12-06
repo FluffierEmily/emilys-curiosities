@@ -11,6 +11,7 @@ import {
   type StackChartSpec,
   type StackTone,
 } from './page';
+import { CalcMarker } from './Calc';
 import { RichText, SourceLink } from './Rich';
 
 /** Fills for stacked charts, as CSS classes (HTML bars) and colours (SVG columns). */
@@ -452,7 +453,10 @@ export function ChartCard({ k, compact = false }: { k: string; compact?: boolean
           <ColumnChart spec={spec} />
         )}
       </div>
-      <SourceLink id={spec.source} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <SourceLink id={spec.source} />
+        {spec.calc && <CalcMarker id={spec.calc} label="How the plotted figures were calculated" />}
+      </div>
     </figure>
   );
 }
@@ -506,8 +510,9 @@ export function FundingTable() {
           </tr>
         </tbody>
       </table>
-      <div className="mt-2">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         <SourceLink id={funding.source} />
+        {funding.calc && <CalcMarker id={funding.calc} label="How these figures were calculated" />}
       </div>
     </div>
   );

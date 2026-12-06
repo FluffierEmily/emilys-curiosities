@@ -142,9 +142,9 @@ export const policies: (Policy & { id: PolicyId })[] = [
     design: [
       'The [[guarantee]] is $17,200 per adult, plus $5,600 for an adult who lives alone, $8,400 for the first child and $5,800 for each further child {{proposalN1}}.',
       'That makes [[standard|the standard]]: $22,800 a year for a single adult living alone, $31,200 for a single parent with one child, $34,400 for a couple and $48,600 for a couple with two children {{proposalHouseholds}}.',
-      'A disability element adds $6,400 a year for each adult with a qualifying difficulty, shown by existing records or a functional assessment; about 21 million adults qualify. Adults 65+ not on Medicaid get $5,388 more for Medicare costs {{proposalN1}}.',
-      'Adults not yet paid the full amount get 70% of the adult amount: $15,960 for a single adult living alone and $24,080 for a couple. The law sets three further steps, in order, that end this tier {{proposalN1}}.',
-      'The floor is withdrawn at 50 cents per dollar of [[takeHome|take-home pay]] and 75 cents per dollar of other income left after the tax and levy it adds. No dollar is withdrawn twice {{proposalN1}}.',
+      'A disability element adds $6,400 a year for each adult with a qualifying difficulty, shown by existing records or a functional assessment; about 21 million adults qualify {{proposalN1}}. Adults 65+ not on Medicaid get $5,388 more for Medicare costs {{proposalN1}}.',
+      'Adults not yet paid the full amount get 70% of the adult amount: $15,960{{calc:seventy}} for a single adult living alone and $24,080 for a couple {{proposalN1}}. The law sets three further steps, in order, that end this tier {{proposalN1}}.',
+      'The floor is withdrawn at 50 cents per dollar of [[takeHome|take-home pay]] and 75 cents per dollar of other income left after the tax and levy it adds {{proposalN1}}. No dollar is withdrawn twice {{proposalN1}}.',
       'Paid monthly in advance on the 1st, with [[quarterlySettlement|settlement each quarter]]. No asset test and no work test; payments are tax-free and outside the levy {{proposalN1}}.',
       'Married couples pool income, as do two adults at one address with a child or a lease or mortgage in common. Every other adult is a unit alone {{proposalN1}}.',
       'Every [[resident]] qualifies, whatever their immigration status beyond that. From day one everyone present gets the child amounts, a home, health care, child care and, while the 12 months of records build up, a food card worth $4,288 a year {{proposalN1}}.',
@@ -154,12 +154,12 @@ export const policies: (Policy & { id: PolicyId })[] = [
       {
         title: 'Who gets the full amount, and when',
         items: [
-          'From launch (year 2): every adult who is 65 or older or meets the disability test, whoever they live with. That is 78.6 million adults {{proposalN1}}.',
+          'From launch (year 2): every adult who is 65 or older or meets the disability test, whoever they live with {{proposalN1}}. That is 78.6 million adults {{proposalN1}}.',
           'From launch: every child. The children’s amounts are paid in full for all 72.1 million children {{proposalN1}}.',
-          'From launch: the [[jobLossTier]], the full adult amount for 24 months after losing a job through no fault of one’s own, with no job-search condition. About 3.6 million adults drew unemployment benefit in the survey year {{proposalN1}}.',
+          'From launch: the [[jobLossTier]], the full adult amount for 24 months after losing a job through no fault of one’s own, with no job-search condition {{proposalN1}}. About 3.6 million adults drew unemployment benefit in the survey year {{proposalN1}}.',
           'From year 4, parents of a child under 6; from year 8, all parents of a child under 18, so no child lives in a household below the standard {{proposalN1}}.',
-          'When funded: the [[workAllowance|work allowance]], then the full amount from age 60, then every adult. Each starts in the first year an independent board certifies the account can pay for it {{proposalN11}}.',
-          'From year 8, 146 million of the 267 million adults are paid the full adult amount. 27.9 million adults under 65 without children stay below the standard until the steps are funded {{proposalHouseholds}}.',
+          'When funded: the [[workAllowance|work allowance]], then the full amount from age 60, then every adult {{proposalN1}}. Each starts in the first year an independent board certifies the account can pay for it {{proposalN11}}.',
+          'From year 8, 146 million of the 267 million adults are paid the full adult amount {{proposalHouseholds}}. 27.9 million adults under 65 without children stay below the standard until the steps are funded {{proposalHouseholds}}.',
         ],
       },
     ],
@@ -175,15 +175,15 @@ export const policies: (Policy & { id: PolicyId })[] = [
     alternatives: [
       'A universal basic income of $22,800 per adult would cost about $6.1 trillion a year before taxes claw it back, 18% of GDP, mostly paid to people who need none of it {{proposalN1}}.',
       'A poverty-line floor without services leaves a single adult $35,000 short of a dignified budget {{proposalN1}}.',
-      'A lower [[withdrawal|withdrawal rate]] spreads the floor much further up the pay scale: each worker kept in work costs $49,000–154,000 a year. The work allowance is the better-aimed version {{proposalN1}}.',
+      'A lower [[withdrawal|withdrawal rate]] spreads the floor much further up the pay scale: each worker kept in work costs $49,000–154,000 a year {{proposalN1}}. The work allowance is the better-aimed version {{proposalN1}}.',
       'A higher rate of 60% improves the balance by 0.18% of GDP but puts 1.6 million more people out of work {{proposalN1}}.',
       'A work test cuts coverage through paperwork and fails precisely the people AI displaces.',
       'Keeping SNAP alongside the floor would stack two phase-outs and push effective rates higher still.',
     ],
     risks: [
       'High [[emtr|effective marginal tax rates]]: a working renter on the floor loses 77–83% of an extra dollar of pay {{proposalN1}}, and the average rate in the floor’s range rises from 30% to 82% of labor cost {{proposalCost}}.',
-      'The [[behavioralModel|behavioral model]] expects earnings to fall 24% at year 8 and 20.1 million fewer people to work. In the high case earnings fall 42% {{proposalN1}}.',
-      '27.9 million adults stay on 70% of the adult amount until the remaining steps are funded, which at the central estimate they are not. Workers displaced by AI fall to 70% after 24 months {{reportRisks}}.',
+      'The [[behavioralModel|behavioral model]] expects earnings to fall 24% at year 8 and 20.1 million{{calc:workResponse}} fewer people to work {{proposalN1}}. In the high case earnings fall 42% {{proposalN1}}.',
+      '27.9 million adults stay on 70% of the adult amount until the remaining steps are funded, which at the central estimate they are not {{proposalN1}}. Workers displaced by AI fall to 70% after 24 months {{reportRisks}}.',
       'The tiers raise the stakes of their tests: qualifying as disabled is worth about $13,200 a year to an adult living alone, and calling a quit a layoff is worth $6,840 a year for two years {{reportRisks}}.',
       'The living-alone element invites false claims, and self-employment income is misreported at 55% where there is little third-party reporting {{irsTaxGap}}.',
     ],
@@ -228,7 +228,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
     group: 'housing',
     design: [
       'Every renting household has a right to a decent home of the right size, with at most two people per bedroom {{proposalN3}}.',
-      'Rent is 30% of take-home income above the household’s floor guarantee, up to the floor’s [[breakeven]], and 50% above that until it pays the full rent. A household with only the floor pays nothing {{proposalN3}}.',
+      'Rent is 30% of take-home income above the household’s floor guarantee, up to the floor’s [[breakeven]], and 50% above that until it pays the full rent {{proposalN3}}. A household with only the floor pays nothing {{proposalN3}}.',
       'The [[ownerElement|owner element]] applies the same rule to owners’ running costs (property tax, insurance, utilities and upkeep), set at the national median of $8,519 a year {{censusOwnerCosts}} and scaled by local rents.',
       'A [[mortgageBridge|mortgage bridge]] pays a jobless owner’s mortgage for up to two years, as a loan with no real interest repaid on sale or when income recovers, like the UK’s Support for Mortgage Interest {{govukSmi}}.',
       'Renters are housed, in order of preference, in a [[socialHome|social home]] at [[costRent|cost rent]], in a [[masterLease|master-leased]] or bought private home, or with a [[rentAllowance|rent allowance]] paid to the landlord {{proposalN3}}.',
@@ -281,7 +281,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'A national social-housing bank issues Treasury-backed bonds and lends to public developers and [[limitedProfit|limited-profit associations]]: loans of up to half of cost for 40–60 years at the Treasury rate {{proposalN4}}.',
       'Builders are state and metro public developers on the Montgomery County model {{hoc}}, and limited-profit associations with capped profits and mandatory reinvestment.',
       'Up to 9 million homes in 15 years: 6 million new at about $280,000 each and 3 million bought and renovated at about $250,000 {{proposalN4}}.',
-      'The schedule is a ceiling: 150,000 a year in years 1–2, 400,000 in years 3–5 and 750,000 from year 6. Each year’s orders follow capacity measured by an independent board {{proposalN4}}.',
+      'The schedule is a ceiling: 150,000 a year in years 1–2, 400,000 in years 3–5 and 750,000 from year 6 {{proposalN4}}. Each year’s orders follow capacity measured by an independent board {{proposalN4}}.',
       'Buy homes, not companies: five-to-seven-year regional frameworks with at least three or four independent factories, [[takeOrPay|take-or-pay orders]] that keep plants about 70% used, and no supplier above 15–20% of national volume {{proposalN4}}.',
       'A public library of 10–20 pre-approved building types and an open component standard, so designs survive any supplier’s failure {{proposalN4}}.',
       'Robots take the precise, heavy and dangerous work under performance contracts. Each robot class scales only after an independent pilot shows it costs no more than manual work.',
@@ -290,7 +290,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
     ],
     why: [
       'Vienna {{austria}}, Singapore {{hdb}} and Montgomery County {{hoc}} show that permanent public credit, cost rents and public developers can house a large share of people well.',
-      'Cost rents repay the loans, so the $2.43 trillion is lending, not spending. Each social home saves about $2,030 a year of rent help {{proposalN4}}.',
+      'Cost rents repay the loans, so the $2.43 trillion{{calc:lending}} is lending, not spending {{proposalN4}}. Each social home saves about $2,030 a year of rent help {{proposalN4}}.',
       'Social homes are a permanent stock that cannot be sold off, a public benchmark for rents and quality, and homes for households private landlords turn away.',
       'Public land, by-right approval, standard designs and [[offsite|factory-built homes]] cut an estimated 20–35% off today’s subsidized cost of $300,000–400,000 a home {{proposalN4}}.',
       'Capacity comes first: the industry is already short about 350,000 workers a year {{abc}}. Robots and the building corps hold the program’s draw on existing workers to about 300,000 a year {{reportBuilder}}.',
@@ -303,7 +303,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'A fixed target regardless of capacity would bid labor, land and materials away from private building.',
     ],
     risks: [
-      'Net supply may be far below 9 million. Acquisitions add none, and the best US estimate finds nearly full offset for tax-credit housing {{eriksenRosenthal}}: the new homes could add between 4.2 million and none {{proposalN4}}.',
+      'Net supply may be far below 9 million {{proposalN4}}. Acquisitions add none, and the best US estimate finds nearly full offset for tax-credit housing {{eriksenRosenthal}}: the new homes could add between 4.2 million and none {{proposalN4}}.',
       'A build rate the US has not attempted since the war, still drawing about 300,000 workers a year from a short-handed industry {{proposalN4}}.',
       'Factories fail if orders falter: Factory_OS issued layoff notices in 2026 for lack of new business {{factoryOs}}.',
       'If homes cost 15% more than estimated, the guarantee costs 0.04% of GDP more at year 8 and 0.09% more at year 15 {{proposalN4}}.',
@@ -324,7 +324,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Land goes by design competition, judged on design, cost, ecology and social mix, with the rent stated in the bid.',
       'Every allowance home is registered and inspected before the first allowance, at least every three years after and within 14 days of a complaint, for about $2.8bn a year {{proposalN5}}.',
       'While a home fails, the allowance is held in [[escrow]], not paid to the landlord, and the tenant cannot be evicted for it. After 90 days the agency may do the repair {{proposalN5}}.',
-      'A [[stopLoss|slum stop-loss]]: vacancy above 5% or a reserve shortfall in any estate triggers review. Results are published by landlord and building {{proposalN5}}.',
+      'A [[stopLoss|slum stop-loss]]: vacancy above 5% or a reserve shortfall in any estate triggers review {{proposalN5}}. Results are published by landlord and building {{proposalN5}}.',
     ],
     why: [
       'US public housing failed through underfunded upkeep and concentrated poverty: Pruitt-Igoe was more than two-thirds empty by 1970, sixteen years after its first tenants arrived {{pruittIgoe}}.',
@@ -354,7 +354,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Reverse the 2025 law’s Medicaid cuts, including the work requirement and six-monthly re-checks {{crsMedicaid}}, and restore the enhanced premium credits.',
       'Auto-enrol every uninsured resident, whatever their immigration status, into Medicaid or a public plan {{proposalN6}}.',
       'One public plan for everyone under 65, insured at work or not, with no premium and no cost sharing while a household’s floor or housing help is still being paid {{proposalN6}}.',
-      'Every employer pays a flat [[employerContribution|10% of all pay]] in place of premiums. It raises 3.44% of GDP at launch and 3.36 at year 8, about what employers spend on cover today {{proposalN6}}.',
+      'Every employer pays a flat [[employerContribution|10% of all pay]] in place of premiums {{proposalN6}}. It raises 3.44% of GDP at launch and 3.36 at year 8, about what employers spend on cover today {{proposalN6}}.',
       'Above the [[helpEnds|point where help ends]], a household pays 8.5 cents of each extra take-home dollar toward its cover, up to $3,071 a year for an adult ($9,131 with no employer) and $2,000 for a child {{proposalN6}}.',
       'Where a state declines, the federal government enrols residents directly in a fully federal public plan run like Medicare {{proposalN6}}.',
       'Clear the [[hcbs|home and community care]] waiting lists, about 607,000 people waiting 32 months on average {{hcbs}}, before launch.',
@@ -376,8 +376,8 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Ending free cover at a line would hand a household a bill of $6,000–23,000 for one more dollar of pay {{proposalN6}}.',
     ],
     risks: [
-      'The plan is costed at Medicaid-level prices, 79% of employer-plan spending. At employer-plan prices it would cost 1.06% of GDP more, and hospitals may resist or cut capacity {{proposalN6}}.',
-      'The contribution adds about 8.5 cents to the tax on each dollar a job costs. Where it exceeds what an employer spends today, the difference would in time come out of pay {{proposalN6}}.',
+      'The plan is costed at Medicaid-level prices, 79% of employer-plan spending {{proposalN6}}. At employer-plan prices it would cost 1.06% of GDP more, and hospitals may resist or cut capacity {{proposalN6}}.',
+      'The contribution adds about 8.5 cents to the tax on each dollar a job costs {{proposalN6}}. Where it exceeds what an employer spends today, the difference would in time come out of pay {{proposalN6}}.',
       'If the contribution raised 20% less than scored, the cost would rise by 0.67% of GDP {{reportRisks}}.',
       'The cost of reversing the cuts and covering the uninsured (0.71–1.06% of GDP) rests on research-note arithmetic, not a CBO estimate {{proposalN6}}.',
       'Home care employs 4.7 million aides {{blsHomeCare}} and needs about 300,000 more for the cleared waiting lists.',
@@ -400,7 +400,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Where a state declines, the federal health department contracts places and pays the care allowance directly.',
     ],
     why: [
-      'Child care costs $11,500–20,700 a year nationally and up to $56,000 in San Francisco. Without it, a parent who starts work faces a cliff of that size {{proposalN7}}.',
+      'Child care costs $11,500–20,700 a year nationally and up to $56,000 in San Francisco {{proposalN7}}. Without it, a parent who starts work faces a cliff of that size {{proposalN7}}.',
       'Care is only as real as the people who provide it. Without the premium, a single renter who takes a median child-care job is $3.40 an hour better off than not working; with it, $6.80 {{proposalN7}}.',
       'Quebec’s low-fee care raised women’s employment 3.8% {{quebec}}.',
       'New Mexico made care free for all families in 2025, at $12,804 per child {{newMexico}}.',
@@ -412,10 +412,10 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Raising the wage floor alone raises a place’s cost by the full wage rise while the worker keeps about 20 cents of each dollar {{proposalN7}}.',
     ],
     risks: [
-      'Workforce shortages: New Mexico alone needs 5,000 more workers. The premium may not be enough, and each extra $2 an hour costs 0.08% of GDP {{proposalN7}}.',
+      'Workforce shortages: New Mexico alone needs 5,000 more workers {{proposalN7}}. The premium may not be enough, and each extra $2 an hour costs 0.08% of GDP {{proposalN7}}.',
       'Quality during fast expansion, which harmed some Quebec children {{bakerGruberMilligan}}.',
       'Providers may capture the care allowance where places are scarce.',
-      'Above the point where help ends, fees and health charges add 15.5 cents per take-home dollar, and the combined rate averages 66% of labor cost {{proposalN7}}.',
+      'Above the point where help ends, fees and health charges add 15.5 cents per take-home dollar, and at year 8 the marginal rate of the 53.5 million workers in the range where a charge is still rising averages 68% of labor cost {{proposalN7}}.',
     ],
   },
   {
@@ -481,7 +481,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
     group: 'funding',
     design: [
       '[[lvt|Land value tax]]: an annual federal tax on the value of privately owned land alone. Buildings are not taxed, so it does not discourage building or work.',
-      'Land under a main home is taxed only above a $150,000 allowance, at 3% from launch and 5% from year 4. All other land pays 5% and then 8%, deductible as a business cost {{proposalN10}}.',
+      'Land under a main home is taxed only above a $150,000 allowance, at 3% from launch and 5% from year 4 {{proposalN10}}. All other land pays 5% and then 8%, deductible as a business cost {{proposalN10}}.',
       'It yields 1.17% of GDP at launch and 1.80 at year 8, net of the other taxes it lowers, of deferral and of the output lost with the work response {{proposalN10}}.',
       '[[wealthTax|Wealth tax]]: 3% on net worth above $50 million and 4% above $1 billion, rising to 4% and 5% from year 8, with third-party reporting and an exit tax: 0.75% of GDP at year 8 {{proposalN10}}.',
       'Inheritance tax: heirs pay income tax and the levy on lifetime inheritances above a large exemption, 0.14% of GDP at year 8 {{proposalCost}}.',
@@ -494,7 +494,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       {
         title: 'How owners are protected',
         items: [
-          'The first $150,000 of land value under every main home is free of the tax, indexed to land prices. About half of owners have a plot worth less and pay nothing {{proposalN10}}.',
+          'The first $150,000 of land value under every main home is free of the tax, indexed to land prices {{proposalN10}}. About half of owners have a plot worth less and pay nothing {{proposalN10}}.',
           'For owners on housing help the tax counts as a housing cost, so the [[ownerElement|owner element]] covers it: about 43 million of 90 million owner households at year 8 {{proposalN10}}.',
           'Any owner-occupier may defer the tax, with interest, until the home is sold or passes on. The lien can never claim more than half of what the land sells for {{proposalN10}}.',
           'A one-off [[transitionFund|transition fund]] of 0.80% of GDP in years 0–5 pays down loans for owners left in [[negativeEquity|negative equity]], backs lenders and helps local governments re-set their rates {{proposalN10}}.',
@@ -533,7 +533,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
     group: 'funding',
     design: [
       'The [[levy|dignity levy]] is a flat tax on all income (wages, self-employment, interest, dividends, gains, pensions and taxable Social Security), with no allowance, withheld at source {{proposalN11}}.',
-      'The main rate is 24% at launch and 27% from year 4. On income above $201,775 for a single person ($403,550 for a couple) it is 14% and then 15% {{proposalN11}}.',
+      'The main rate is 24% at launch and 27% from year 4 {{proposalN11}}. On income above $201,775 for a single person ($403,550 for a couple) it is 14% and then 15% {{proposalN11}}.',
       'Base-broadeners: itemized deductions repealed, and a carbon tax of $25 a ton rising 5% a year {{proposalN11}}.',
       'All revenue, including the [[employerContribution|employers’ health contribution]], flows into one [[dignityAccount|dignity account]]. Payments are mandatory, with no yearly appropriation.',
       'An independent board scores the package with one [[behavioralModel|behavioral model]], with central elasticities of 0.15 for hours, 0.10 for working at all and 0.25 for taxable income {{proposalN11}}.',
@@ -546,10 +546,10 @@ export const policies: (Policy & { id: PolicyId })[] = [
       {
         title: 'The balance, stated plainly',
         items: [
-          'At the central estimate the plan costs 12.32% of GDP at year 15 and raises 12.38, a surplus of 0.06. Every phase before it runs a surplus too {{proposalCost}}.',
+          'At the central estimate the plan costs 12.32% of GDP at year 15 and raises 12.38, a surplus of 0.06{{calc:balance15}} {{proposalCost}}. Every phase before it runs a surplus too {{proposalCost}}.',
           'At year 8 the levy would raise 14.35% of GDP before any work response; the response cuts it to 11.38 and costs 3.95 of existing taxes, leaving 7.44 {{proposalCost}}.',
           'The three remaining steps cost 2.01% of GDP a year, about $665bn, and no tax named here pays for them at the central estimate {{proposalN11}}.',
-          'If people cut work less, all three are funded with 3.5% of GDP to spare. If they cut it more, even the launch package runs about 7.2% of GDP short {{proposalSustain}}.',
+          'If people cut work less, all three are funded with 3.5% of GDP to spare {{proposalSustain}}. If they cut it more, even the launch package runs about 7.2% of GDP short {{proposalSustain}}.',
         ],
       },
     ],
@@ -569,7 +569,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
     ],
     risks: [
       'A very large tax rise: about 12.4% of GDP in new taxes would take the US tax take to about 38% of GDP, or 41% counting the employers’ contribution {{proposalCost}}.',
-      'The work response: at the central estimate earnings fall 24% at year 8. In the high case they fall 42%, and the package runs 7.2% of GDP short at launch and 8.7% at year 15, which this plan does not resolve {{proposalN11}}.',
+      'The work response: at the central estimate earnings fall 24% at year 8 {{proposalN11}}. In the high case they fall 42%, and the package runs 7.2% of GDP short at launch and 8.7% at year 15, which this plan does not resolve {{proposalN11}}.',
       'The year-15 margin of 0.06% of GDP is smaller than several single costed risks, such as public-plan prices (1.06% of GDP) or a weaker employers’ contribution (0.67%) {{proposalCost}}.',
       'If AI cuts earnings by a quarter without raising output, the plan runs 2.0–4.0% of GDP short a year, and the reserve lasts about one and a half to three years {{reportAi}}.',
       'The middle pays: from the fifth income tenth up, households pay more levy on average than they get in cash and housing help {{reportDurability}}.',
@@ -614,10 +614,10 @@ export const policies: (Policy & { id: PolicyId })[] = [
     group: 'housing',
     design: [
       'Voluntary, never workfare: the floor never depends on taking a place, and there is no sanction for declining, leaving or being dismissed.',
-      'A right to a place within 60 days for any adult on the floor who has been jobless 3 months or more, or displaced by automation. Recruits come from the jobless, not from construction {{proposalN13}}.',
+      'A right to a place within 60 days for any adult on the floor who has been jobless 3 months or more, or displaced by automation {{proposalN13}}. Recruits come from the jobless, not from construction {{proposalN13}}.',
       'Work in order of priority: factory stations, retrofit and accessibility crews, finishing, maintenance teams and site helpers. Contractors keep the complex and high-risk work.',
       'Pay of $20–24 an hour (about $40,000–48,000 a year), full-time by default, plus the $4 [[payPremium|pay premium]], after a paid 2–4-week entry course {{proposalN13}}.',
-      'A 120–180-hour pre-apprenticeship aims to place 50–60% in [[apprenticeship|registered apprenticeships]] at 60–90% of the [[journeyRate|journey rate]]. A move to a private construction job counts as success {{proposalN13}}.',
+      'A 120–180-hour pre-apprenticeship aims to place 50–60% in [[apprenticeship|registered apprenticeships]] at 60–90% of the [[journeyRate|journey rate]] {{proposalN13}}. A move to a private construction job counts as success {{proposalN13}}.',
       'Safety: one experienced lead per 4–5 members, no work at height for the first 6 months, factory placements first and published injury rates {{proposalN13}}.',
       'On federally funded sites members work only as registered apprentices within approved ratios, as [[davisBacon|Davis-Bacon]] requires; [[pla|project labor agreements]] carry corps-entry quotas.',
       'Size: 25,000–50,000 members in years 0–2, 100,000–150,000 in years 3–5 and 250,000–300,000 from year 6, with intake rising when construction unemployment rises {{proposalN13}}.',

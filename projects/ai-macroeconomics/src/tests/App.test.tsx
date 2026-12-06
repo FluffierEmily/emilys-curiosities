@@ -117,3 +117,45 @@ test('the page does not link to or mention another proposal', () => {
     else expect(href === '/' || href.startsWith('http'), href).toBe(true);
   }
 });
+
+const calcDialog = () => document.querySelector<HTMLElement>('[data-calc-dialog]');
+
+test('a calculation marker on the page opens its dialog; Esc closes it and focus returns to the marker', () => {
+  render(<App />);
+  const marker = document.querySelector<HTMLButtonElement>('[data-calc]')!;
+  expect(marker).toHaveAccessibleName(/^how this figure was calculated:/i);
+  marker.focus();
+  fireEvent.click(marker);
+  const dialog = calcDialog()!;
+  expect(dialog).toHaveAttribute('role', 'dialog');
+  expect(within(dialog).getByText('How it was calculated')).toBeInTheDocument();
+  expect(dialog.contains(document.activeElement)).toBe(true);
+  expect(document.documentElement.style.overflow).toBe('hidden');
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(calcDialog()).toBeNull();
+  expect(document.activeElement).toBe(marker);
+  expect(document.documentElement.style.overflow).toBe('');
+});
+
+test('a calculation marker inside the map dialog closes on its own and leaves the map dialog open', () => {
+  render(<App />);
+  const map = document.getElementById('diagram')!;
+  fireEvent.click(within(map).getByRole('button', { name: /^cash floor:/i }));
+  const node = screen.getByRole('dialog');
+  expect(document.documentElement.style.overflow).toBe('hidden');
+  const marker = node.querySelector<HTMLButtonElement>('[data-calc="seventy"]')!;
+  marker.focus();
+  fireEvent.click(marker);
+  const dialog = calcDialog()!;
+  expect(dialog).toBeInTheDocument();
+  // Tab stays inside the calculation dialog.
+  fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+  expect(dialog.contains(document.activeElement)).toBe(true);
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(calcDialog()).toBeNull();
+  expect(node).toBeInTheDocument();
+  expect(document.activeElement).toBe(marker);
+  expect(document.documentElement.style.overflow).toBe('hidden');
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

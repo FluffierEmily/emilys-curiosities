@@ -527,7 +527,7 @@ Secondary objections:
 - *Does fast expansion harm quality?*
   It can. Fast expansion harmed some Quebec children. The defenses are licensed places, provider funding tied to wages of $18–21 an hour on New Mexico's model, and a staffing plan published each year against need. They reduce the risk; they do not remove it.
 - *Is the fee another tax on work?*
-  Yes, for households above the point where help ends, and it is in the model's rates. The fee is 7 cents of each extra take-home dollar, never more than 7% of income. With N6's health charge of 8.5 cents, a family there pays 15.5 cents of each extra take-home dollar in charges. That applies to about 63 million workers, whose combined rate averages 66% of labor cost. Both charges start only where the floor and housing help have ended, so no family faces the floor's withdrawal, the rent taper and the charges at once.
+  Yes, for households above the point where help ends, and it is in the model's rates. The fee is 7 cents of each extra take-home dollar, never more than 7% of income. With N6's health charge of 8.5 cents, a family there pays 15.5 cents of each extra take-home dollar in charges. At year 8, 53.5 million workers are in households in the range where a charge is still rising, and their marginal rate averages 68% of labor cost. Both charges start only where the floor and housing help have ended, so no family faces the floor's withdrawal, the rent taper and the charges at once.
 
 ### N8: Everyday essentials
 

@@ -324,7 +324,7 @@ export function NodeModal({
             <p className="px-1 text-sm text-slate-600">No objections in the stress test targeted this directly.</p>
           )}
           <p className="px-1 pt-1 text-xs text-slate-600">
-            Dotted words explain themselves when you hover, focus or tap them; numbered bubbles link to sources.
+            Dotted words explain themselves when you hover, focus or tap them; numbered bubbles link to sources; an “=” box opens how a figure was calculated.
           </p>
         </div>
       </div>

@@ -10,12 +10,12 @@ export const plainDebate: Record<string, PlainExchange> = {
     objection:
       'Several errors all pushed the same way. A [[vat|VAT]] with many exemptions raises less than booked, protecting the floor from its price rise costs far more, the Social Security tax legally belongs to Social Security, and the levy was costed as a tax on wages, not all income.',
     answer:
-      'Agreed, and the cost model was re-run. Once the floor is protected from the price rise, the VAT would net only about 0.6% of GDP, not 3.1, so it was dropped, along with the Social Security tax {{debateC11}}. The levy was rebuilt as a tax on all income, at a much higher rate.',
+      'Agreed, and the cost model was re-run. Once the floor is protected from the price rise, the VAT would net only about 0.6%{{calc:vatNet}} of GDP, not 3.1, so it was dropped, along with the Social Security tax {{debateC11}}. The levy was rebuilt as a tax on all income, at a much higher rate.',
   },
   'C1-2': {
     title: 'Renters on the floor keep only 20–25 cents of a raise',
     objection:
-      'The published tax rates left out the package’s own new taxes. Counting them, a renter on the floor would keep only 20–25 cents of each extra dollar earned, close to the rates the first draft itself said make extra work pointless.',
+      'The published tax rates left out the package’s own new taxes. Counting them, a renter on the floor would keep only 20–25 cents of each extra dollar earned, close to the rates the first draft itself said make extra work pointless {{debateC12}}.',
     answer:
       'Accepted as a limit. The rates now include the package’s own taxes and are published, and the VAT that pushed them higher is gone. They stay high: a renter on the floor loses about 83 cents of each extra dollar of pay {{debateC12}}. Lowering the guarantee or the housing standard to cut them was ruled out.',
   },
@@ -78,7 +78,7 @@ export const plainDebate: Record<string, PlainExchange> = {
   'C2-3': {
     title: 'Pensions and unemployment pay could leave people worse off',
     objection:
-      'The floor withdrew 75 cents of each dollar of pension or unemployment pay before tax, on top of the levy and income tax. That took more than a dollar per dollar, so a bigger pension could leave a retiree poorer.',
+      'The floor withdrew 75 cents of each dollar of pension or unemployment pay before tax, on top of the levy and income tax {{debateC23}}. That took more than a dollar per dollar, so a bigger pension could leave a retiree poorer.',
     answer:
       'Agreed. Other income is now withdrawn only after the tax and levy it adds, so a pension or unemployment dollar leaves the household 14–18 cents better off and more income never makes it poorer {{debateC23}}.',
   },
@@ -87,7 +87,7 @@ export const plainDebate: Record<string, PlainExchange> = {
     objection:
       'The floor went to any resident with an [[itin|ITIN]], but residence was never defined, and ITINs and self-declared living alone are weak checks. The cost could not allow for people who arrive because the guarantee exists.',
     answer:
-      'Agreed. A [[resident]] is now defined in law: lawful status or 12 months of US records from two independent sources. Whatever the residence test, children’s amounts, housing, health care, child care and food help start from day one, ITIN claims need an in-person identity check, living alone is verified within 90 days, and 1–3 million extra claimants are costed {{debateC24}}.',
+      'Agreed. A [[resident]] is now defined in law: lawful status or 12 months of US records from two independent sources {{debateC24}}. Whatever the residence test, children’s amounts, housing, health care, child care and food help start from day one, ITIN claims need an in-person identity check, living alone is verified within 90 days, and 1–3 million extra claimants are costed {{debateC24}}.',
   },
   'C3-1': {
     title: 'The cost and revenue sides assumed different work responses',
@@ -143,16 +143,16 @@ export const plainDebate: Record<string, PlainExchange> = {
   'F1-6': {
     title: 'Holding back pensioners and disabled people saves almost nothing',
     objection:
-      'The plan paid every household 80% of the cash standard because paying everyone in full costs too much. But most of that cost comes from working households, so holding back pensioners and disabled people saves almost nothing.',
+      'The plan paid every household 80% of the cash standard because paying everyone in full costs too much {{debateF16}}. But most of that cost comes from working households, so holding back pensioners and disabled people saves almost nothing.',
     answer:
-      'Agreed. Adults who are 65 or older or disabled now get the full cash standard from launch, at little cost in lost work. The other ways of lowering the tax on work were tested and published with their cost per job kept.',
+      'Agreed. Adults who are 65 or older or disabled now get the full cash standard from launch, at little cost in lost work {{debateF16}}. The other ways of lowering the tax on work were tested and published with their cost per job kept.',
   },
   'F1-7': {
     title: 'Care and building jobs leave workers only $3.40 an hour better off',
     objection:
-      'Housing, health care and child care need many more care and building workers, yet a full-time child-care worker on the floor would end up only about $3.40 an hour better off than not working. Without higher pay the jobs won’t be filled.',
+      'Housing, health care and child care need many more care and building workers, yet a full-time child-care worker on the floor would end up only about $3.40 an hour better off than not working {{debateF17}}. Without higher pay the jobs won’t be filled.',
     answer:
-      'Partly fixed, and accepted as a limit. Work that delivers the guarantee now earns a [[payPremium|pay premium]] of $4 an hour that isn’t taxed or withdrawn, and staffing plans are published each year {{debateF17}}. Whether $4 fills the jobs is an assumption, since the model has no wages in it.',
+      'Partly fixed, and accepted as a limit. Work that delivers the guarantee now earns a [[payPremium|pay premium]] of $4 an hour that isn’t taxed or withdrawn, and staffing plans are published each year {{debateF17}}. Whether $4 fills the jobs is an assumption, since the model has no wages in it {{debateF17}}.',
   },
   'F1-8': {
     title: 'The no-slum rules covered social homes but not allowance homes',
@@ -164,7 +164,7 @@ export const plainDebate: Record<string, PlainExchange> = {
   'F2-1': {
     title: 'The 70% floor doesn’t meet the goal, and no step up is funded',
     objection:
-      'Most working-age adults were paid 70% of the [[standard]], leaving tens of millions short, and the rule for raising it would in practice never trigger. The 70% amount had also been described as if it were the standard.',
+      'Most working-age adults were paid 70% of the [[standard]], leaving tens of millions short, and the rule for raising it would in practice never trigger {{debateF21}}. The 70% amount had also been described as if it were the standard {{debateF21}}.',
     answer:
       'Partly fixed, and accepted as a limit. The full standard is now paid in a dated order fixed in law, children and the newly jobless first, paid for mainly by a [[lvt|land value tax]]. About 27.9 million adults under 65 without children stay at 70%, and the steps that would reach them cost about 2% of GDP a year with no named tax to pay for them {{debateF21}}.',
   },
@@ -185,9 +185,9 @@ export const plainDebate: Record<string, PlainExchange> = {
   'F2-4': {
     title: 'Older or disabled adults living with a worker got the reduced amount',
     objection:
-      'The full standard went only to households where every adult was 65 or older or disabled, so millions of older or disabled adults living with a working-age adult were left on 70%. It also paid couples to live apart.',
+      'The full standard went only to households where every adult was 65 or older or disabled, so millions of older or disabled adults living with a working-age adult were left on 70% {{debateF24}}. It also paid couples to live apart.',
     answer:
-      'Agreed. The full amount now follows each person: every adult who is 65 or older or disabled gets it, whoever they live with, and every other tier works the same way.',
+      'Agreed. The full amount now follows each person: every adult who is 65 or older or disabled gets it, whoever they live with, and every other tier works the same way {{debateF24}}.',
   },
   'F3-1': {
     title: 'The land value tax was over-scored, leaving the plan in deficit',

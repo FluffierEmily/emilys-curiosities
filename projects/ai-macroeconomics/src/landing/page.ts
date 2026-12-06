@@ -4,21 +4,57 @@
 import { createContext, useContext } from 'react';
 import type { MapLayout } from './map-geometry';
 
-/** Rich text markup: [[termId]] or [[termId|shown text]] = glossary tooltip; {{sourceId}} = citation. */
+/**
+ * Rich text markup: [[termId]] or [[termId|shown text]] = glossary tooltip; {{sourceId}} = citation;
+ * {{calc:calcId}} = a calculation marker, which opens a dialog that lays out how the figure before it was calculated.
+ */
 export type Rich = string;
 
 export type Source = { label: string; url: string };
 export type GlossaryEntry = { term: string; definition: string; source?: string };
 
+/**
+ * How a figure was calculated. `kind` says what it is:
+ * - `arithmetic`: arithmetic on published figures, each input with its own source;
+ * - `model`: an output of the project's cost model, with what the model does, its driving assumptions and a link to the output line;
+ * - `stated`: stated in the proposal without a derivation; the dialog says so and links to where it is stated.
+ */
+export type Calculation = {
+  /** A plain title, such as "The full standard for a single adult". */
+  title: string;
+  /** The result as the page writes it, such as "$22,800 a year". */
+  result: string;
+  kind: 'arithmetic' | 'model' | 'stated';
+  /** Each input with its value, unit and own reference: a page source id or a model line id. */
+  inputs: { label: string; value: string; source?: string; model?: string }[];
+  /** The arithmetic, one line per step, with the signs ×, ÷ and −. */
+  steps: string[];
+  /** Model outputs: what the model does, in one or two plain sentences. */
+  method?: string;
+  /** Model outputs: the assumptions that drive the result. */
+  assumptions?: string[];
+  /** Model outputs: the model line that prints the result. */
+  output?: string;
+  /** Model outputs: the code that computes it. */
+  code?: string[];
+  /** The figures as written in each text that carries this marker (checked by a test). */
+  figures: string[];
+  /** A short closing note, such as a rounding difference. */
+  note?: string;
+};
+
 export type SectionId = 'overview' | 'diagram' | 'walkthrough';
 export type Tone = 'blue' | 'green' | 'indigo';
 
-/** Problem tiles. `stat.label` may use [[term]] markup but not citations; the stat's own source is cited after it. */
+/**
+ * Problem tiles. `stat.label` may use [[term]] and {{calc:id}} markup but not citations; the stat's own source is cited after it.
+ */
 export type Problem = { id: string; title: string; body: Rich; stat: { value: string; label: Rich; source: string }; tone?: Tone; wide?: boolean };
 
 // ---------- Charts ----------
 
-type ChartBase = { title: string; source: string; takeaway?: Rich };
+/** `calc` names the calculation behind the values a chart plots, when they were calculated rather than quoted. */
+type ChartBase = { title: string; source: string; takeaway?: Rich; calc?: string };
 
 /** Piecewise-linear dollar schedules against income, with a picker for a few income levels. */
 export type ScheduleChartSpec = ChartBase & {
@@ -112,6 +148,8 @@ export type FundingTable = {
   total: { label: string; values: string[] };
   /** The closing green row, such as the amount per adult. */
   highlight: { label: string; values: string[] };
+  /** The calculation behind the table's values. */
+  calc?: string;
 };
 
 // ---------- The package ----------
@@ -238,8 +276,8 @@ export type PageContent = {
     optional: string;
     /** The stress-test note above the map; shown after a bold "How we stress-tested it:". */
     stressTest: Rich;
-    /** Stress-test totals as rows of small figures, one row per review. */
-    stressStats?: { label: string; stats: { value: string; label: string }[] }[];
+    /** Stress-test totals as rows of small figures, one row per review, each row with its source. */
+    stressStats?: { label: string; source: string; stats: { value: string; label: string }[] }[];
     /** The badge letter of the policy cards and the legend line for them. */
     policyKey: { letter: string; label: string };
     layout: MapLayout;
@@ -267,21 +305,30 @@ export type PageContent = {
   timeline: Timeline;
   glossary: Record<string, GlossaryEntry>;
   sources: Record<string, Source>;
+  /** Calculations behind figures, opened from {{calc:id}} markers and from charts and tables that name one. */
+  calculations: Record<string, Calculation>;
+  /** Line-accurate links into the cost model's files, used by calculations. */
+  modelLines: Record<string, Source>;
 };
 
 // ---------- Derived lookups ----------
 
-export type Segment = { kind: 'text'; text: string } | { kind: 'term'; id: string; text: string } | { kind: 'cite'; id: string };
+export type Segment =
+  | { kind: 'text'; text: string }
+  | { kind: 'term'; id: string; text: string }
+  | { kind: 'cite'; id: string }
+  | { kind: 'calc'; id: string };
 
-/** Splits rich text into plain text, glossary terms and citations. */
+/** Splits rich text into plain text, glossary terms, citations and calculation markers. */
 export function parseRich(rich: Rich, glossary: Record<string, GlossaryEntry>): Segment[] {
   const out: Segment[] = [];
-  const re = /\[\[([a-zA-Z]+)(?:\|([^\]]+))?\]\]|\{\{([a-zA-Z0-9]+)\}\}/g;
+  const re = /\[\[([a-zA-Z]+)(?:\|([^\]]+))?\]\]|\{\{(calc:)?([a-zA-Z0-9]+)\}\}/g;
   let last = 0;
   for (const m of rich.matchAll(re)) {
     if (m.index > last) out.push({ kind: 'text', text: rich.slice(last, m.index) });
     if (m[1]) out.push({ kind: 'term', id: m[1], text: m[2] ?? glossary[m[1]]?.term ?? m[1] });
-    else out.push({ kind: 'cite', id: m[3] });
+    else if (m[3]) out.push({ kind: 'calc', id: m[4] });
+    else out.push({ kind: 'cite', id: m[4] });
     last = m.index + m[0].length;
   }
   if (last < rich.length) out.push({ kind: 'text', text: rich.slice(last) });
@@ -326,6 +373,7 @@ export function buildPage(c: PageContent): Page {
     ...c.overview.trends,
     ...c.carousel.flatMap((k) => chartTakeaway(k) ?? []),
     c.map.stressTest,
+    ...(c.map.stressStats ?? []).map((row) => ({ cite: row.source })),
     c.walkthrough.note,
     ...c.walkthrough.steps.flatMap((w) => [
       w.body,
@@ -358,6 +406,8 @@ export function buildPage(c: PageContent): Page {
   }
   for (const ch of Object.values(c.charts)) addSource(ch.source);
   addSource(c.funding.source);
+  // Then the sources only named inside calculation dialogs.
+  for (const calc of Object.values(c.calculations)) for (const i of calc.inputs) if (i.source) addSource(i.source);
 
   const nodeView = (id: string): NodeView => {
     const policy = c.policies.find((p) => p.id === id);

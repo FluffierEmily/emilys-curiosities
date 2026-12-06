@@ -9,3 +9,10 @@ declare module '*.md?sections' {
   const sections: Record<string, readonly [start: number, end: number]>;
   export default sections;
 }
+
+/** Line ranges in the cost model's files, served by the model-lines plugin in vite.config.ts from src/dignity/model-lines.json. */
+declare module 'virtual:model-lines' {
+  // The same shape as LineRange in research-lines.ts.
+  const lines: Record<string, { file: string; label: string; start: number; end: number }>;
+  export default lines;
+}

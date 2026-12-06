@@ -1,6 +1,7 @@
-// Rich text with glossary tooltips and citation markers, plus the shared tooltip machinery.
+// Rich text with glossary tooltips, citation bubbles and calculation markers, plus the shared tooltip machinery.
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { CalcMarker } from './Calc';
 import { usePage, type Rich } from './page';
 
 /** The light panel shared by glossary and source tooltips. */
@@ -364,6 +365,7 @@ export function RichText({ text }: { text: Rich }) {
               {seg.text}
             </Term>
           );
+        if (seg.kind === 'calc') return <CalcMarker key={i} id={seg.id} />;
         return <Cite key={i} id={seg.id} />;
       })}
     </>

@@ -1,8 +1,10 @@
 // The Dignity Guarantee page, assembled from its content files.
 import { buildPage, type Layout, type PageContent } from '../landing/page';
+import { calculations } from './calculations';
 import { actors, charts, flows, funding, headline, problems, reviews, sections, stressStats, timeline, trends, walkthrough, walkthroughNote } from './content';
 import { flowNotes } from './flow-notes';
 import { layout } from './map-layout';
+import { modelLines } from './model-lines';
 import { plainDebate, systemRoutes } from './plain-debate';
 import { policies, policyGlossary, policySources } from './policies';
 import { questionCharts } from './question-charts';
@@ -77,6 +79,8 @@ export const dignityContent: PageContent = {
   timeline,
   glossary: { ...glossary, ...policyGlossary },
   sources: { ...sources, ...policySources },
+  calculations,
+  modelLines,
 };
 
 export const dignityPage = buildPage(dignityContent);

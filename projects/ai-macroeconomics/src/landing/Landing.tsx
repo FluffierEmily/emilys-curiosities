@@ -123,7 +123,10 @@ function StressStats() {
     <div className="mt-10 grid gap-5 sm:grid-cols-2">
       {rows.map((row) => (
         <div key={row.label} data-reveal className={`${card} p-7`}>
-          <p className="text-[0.9rem] font-semibold text-[#6e6e73]">{row.label}</p>
+          <p className="text-[0.9rem] font-semibold text-[#6e6e73]">
+            {row.label}
+            <Cite id={row.source} />
+          </p>
           <ul aria-label={`${row.label} in numbers`} className="mt-4 grid grid-cols-2 gap-5">
             {row.stats.map((s) => (
               <li key={s.label}>

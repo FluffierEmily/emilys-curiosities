@@ -60,6 +60,9 @@ The page keeps a persistent progress indicator with a clickable checkpoint for e
 
 - **One light tooltip style.** Glossary tooltips and source previews share one light panel: white, a thin border, a soft shadow, dark text and blue links. Do not use dark slate tooltips or accent-coloured labels.
 - **Plain dialog header.** The map dialog follows the palette, and its header has no decoration.
+- **Two kinds of reference.** A numbered blue bubble cites a source whose text contains the figure. An indigo “=” box opens a calculation. Under a chart or table, the same box comes with a short label. Write `{{sourceId}}` for a citation and `{{calc:calcId}}` for a calculation, straight after the figure.
+- **What the calculation dialog shows.** It shows the title, the result and the kind: arithmetic on published figures, an output of the project’s cost model, or stated in the proposal without a derivation. Then it lists each input with its value and source, and gives the steps with ×, ÷ and −. A model output also gets its method, what drives it, and line-accurate links to the output and the code. Keep each dialog short enough to read in under a minute.
+- **When a figure needs one.** Every number on the page needs a citation whose text contains it, a calculation, or both. Ids, years, step and phase labels, model names and ordinals are not figures. A figure that is worked out from other figures, or that comes from the model, needs a calculation. Do this even when its source states it.
 
 ## Open points
 
