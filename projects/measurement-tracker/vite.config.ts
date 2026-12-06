@@ -12,6 +12,7 @@ export default mergeConfig(defineProjectConfig(import.meta.url), {
     VitePWA({
       disable: Boolean(process.env.VITEST),
       registerType: 'autoUpdate',
+      includeManifestIcons: false, // globPatterns already precaches them
       injectRegister: 'script-defer',
       scope: SCOPE,
       manifest: {
