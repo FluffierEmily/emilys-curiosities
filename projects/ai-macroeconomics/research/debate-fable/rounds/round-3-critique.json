@@ -1,0 +1,79 @@
+{
+  "round": 3,
+  "reviewer": "Fable (second, independent critic)",
+  "verdicts": [
+    {
+      "id": "F2-1",
+      "status": "accepted-limitation",
+      "note": "A large, real improvement. The full standard is now paid in a dated order written into law: every child, every adult who is 65 or older or disabled and every adult for 24 months after losing a job from launch, parents of under-6s from year 4, all parents from year 8. The tables confirm no child is below the standard from year 8, and the proposal no longer calls the poverty guideline the standard. But the goal is still not met for everyone: 27.9 million adults under 65 without children stay at 70% (13.0m of them with no earnings), the three steps that would end this cost 2.08% of GDP a year, and no tax is named to pay for them. The defender says so plainly, which is why this is an accepted limit and not a reopened one. Two cautions: the steps that are funded rest on the land value tax, whose score I challenge in F3-1; and the job-loss tier is costed (0.03% of GDP) by counting only adults who drew unemployment benefit in a single year, which looks small for a 24-month entitlement open to anyone who loses a job."
+    },
+    {
+      "id": "F2-2",
+      "status": "resolved",
+      "note": "Fixed as asked. The employer health charge is one flat 7.8% of all pay at every employer, so no firm gains by contracting out or by never having offered cover. I checked the code: the charge is inside every marginal and participation rate and inside labor cost, and its yield is taken on the earnings left after people respond (2.63% of GDP, not 2.81). The defender reports that the correction alone moved year 8 to about -1.0, which confirms the size of the earlier overcount. The cost is visible too: a worker on the floor now keeps about 15 cents of each extra dollar of labor cost, and 19.8 million fewer people work."
+    },
+    {
+      "id": "F2-3",
+      "status": "reopened",
+      "note": "On the published tables the plan now balances in every phase (+0.09, +0.21, +0.49, +0.28, +0.07) and the reserve reaches 6% in year 14, and year 15 is the headline. But all of that surplus, and more, comes from the new land value tax (2.24% of GDP at year 15), and its score is too high for reasons set out in F3-1. With those corrected the plan is in deficit at launch, at year 4 and at year 15, and the reserve does not reach its target. The new shortfall rule (no cash amount is ever cut) is a genuine improvement and I accept it."
+    },
+    {
+      "id": "F2-4",
+      "status": "resolved",
+      "note": "Adopted and costed. Each adult who is 65 or older or disabled now gets the full amount whoever they live with (code: adult_scale), at 0.08% of GDP, lifting 1.6 million people to the standard and removing the cash reason for such couples to live apart."
+    }
+  ],
+  "objections": [
+    {
+      "id": "F3-1",
+      "reopens": "F2-3",
+      "targets": ["N10", "N11", "SYSTEM"],
+      "severity": "major",
+      "title": "Land value tax is over-scored; corrected, the plan is in deficit",
+      "argument": "The land value tax is now the largest new source of money (1.07% of GDP at launch, 2.24 at year 15) and the only reason the plan balances. Its score has two errors that the proposal's own text exposes, and one cost that is left out. The defender has already been candid that there is no official score and that a 4% capitalisation rate would cut the yield by a ninth; these points are separate from that.\n\n1. The early years are scored as if buyers did not know the tax was going to rise. The model works out each year's land price from that year's rate alone: a 23% fall at the 1.5% launch rate, 33% at 2.5%, and so on. But the whole path to 5% is in the law, and the proposal itself says 'most of the fall comes at enactment'. A buyer who knows the rate will be 5% pays a price close to the 5% price from day one. The tax is then charged on that lower price. I solved the price path using the proposal's own 5% discount gap and its own schedule: land falls about 40% at enactment and is 45% down by launch, not 23%. On that price the tax raises 0.77% of GDP at launch, not 1.07 (-0.30); 1.19 at year 4, not 1.50 (-0.31); 1.61 at year 6, not 1.86 (-0.25); 2.02 at year 8, not 2.12 (-0.10). The launch balance becomes about -0.21 and year 4 about -0.10, and the reserve is roughly 1.9% of GDP lower by year 9, so it ends near 4% and never reaches its 6% target. The proposal cannot have it both ways: either the fall comes at enactment and the early revenue is lower, or it does not and the 'who pays' paragraph is wrong.\n\n2. No allowance for the other taxes that the land tax displaces. About half the taxed land is not under owner-occupied homes (the proposal's assumption): it belongs to landlords, farms and companies. For them the land tax is a cost of doing business. Every dollar of it is a dollar less of rent or profit, and that rent or profit was going to pay the dignity levy (27%), income tax or corporation tax, and for companies the 75% rent tax on excess profits. At year 15 the land tax takes about 1.3% of GDP from these owners after lost output. If it is deductible, as business costs are, the other taxes fall by a quarter to a half of that: roughly 0.3 to 0.6% of GDP. If it is not deductible, a landlord pays half the land rent in land tax and then levy and income tax on rent he no longer receives, which takes more than all of it in many cases; land prices would then fall far more than the model's 50% and the land tax itself would raise less. Either way the net gain is smaller than booked. The model nets the rent tax against 'shareholder taxes lost' but nets the land tax against nothing. Falling land prices also shrink the wealth tax, the inheritance tax and gains taxed at death, which are scored on unchanged land values.\n\n3. Deferral is free in the tables. Owners who are 65 or older or on low incomes may defer the tax until the home is sold. That money does not arrive for years or decades, and (see F3-2) the deferred bill can outgrow the land. The cash tables count it as paid.\n\nPut together: the year-15 surplus is +0.07 and the year-8 surplus +0.28. Point 2 alone (0.3 to 0.6) puts both in deficit; point 1 puts launch and year 4 in deficit even without it. The steps to the standard that the proposal says are 'paid for' (parents from year 4 and year 8, 1.21% of GDP) are therefore not securely paid for, and the 2.08% of unfunded steps is on top.\n\nWhat would fix it: price land on the legislated path, not the current rate, in every phase; state whether the tax is deductible and book the loss to the levy, income tax, corporation tax and rent tax (or re-solve the land price with those taxes in it); score the wealth, inheritance and gains-at-death lines on the lower land values; show deferred tax as deferred. Then re-run and say which dated steps are still funded. If the answer is that parents from year 8 are not, the law should say what gives: a later date, or a named extra tax.",
+      "evidence": [
+        {
+          "claim": "Code: land_tax(t) = base x t x 5%/(5%+t) x 0.85, using only the current year's rate t, less the part refunded to helped owners; no offset against any other tax (lines 204-219, 258).",
+          "url": "model/tables.py"
+        },
+        {
+          "claim": "Proposal N10: rate '1.5% at launch and rising half a point a year to 4.5% at year 8 and 5% from year 9'; 'because the whole path is in the law, most of the fall comes at enactment'; deferral for owners 65+ or on low incomes; nothing on deductibility (lines 572-576, 599-601).",
+          "url": "policy-proposal.md"
+        },
+        {
+          "claim": "Tables: land value tax 1.07, 1.50, 1.86, 2.12, 2.24 by phase; balances +0.09, +0.21, +0.49, +0.28, +0.07; reserve path reaching 6.0 in year 14; 'fall in land values at each rate: 23%, 33%, 41%, 47%, 50%'.",
+          "url": "model/tables.txt"
+        },
+        {
+          "claim": "My calculation (r3a.py): land price on the legislated path with a 5% discount gap is 60% of the untaxed price at enactment and 55%, 53%, 51%, 50% in years 2, 4, 6, 8, against the 77%, 67%, 59%, 53% the model uses; yield is 72%, 79%, 87%, 95% of the published figure."
+        }
+      ]
+    },
+    {
+      "id": "F3-2",
+      "targets": ["N10", "N3", "SYSTEM"],
+      "severity": "major",
+      "title": "Land tax takes about $24tn from owners, many of whom cannot pay",
+      "argument": "The user's standard includes 'affordable'. The land value tax makes the plan balance by taking, on the day the law passes, about half the value of all private land from whoever owns it. On the proposal's own figures the taxed land is worth about $49 trillion (148% of GDP), so the one-off loss is about $24 trillion, three quarters of a year's GDP. The proposal says a home that is half land loses about a quarter of its value. That is roughly $12 trillion off owner-occupied homes, spread over 90 million households for most of whom the home is their main saving. The table of 'who gains and who pays' leaves this out: it counts the floor, housing help and levy only. So the plan's central fairness claim is made without its largest single charge.\n\nThen there is the yearly bill. Using the model's own numbers (half the land under owner-occupied homes, 89.7m owner households), the average owner's plot is worth about $272,000 today and about $136,000 after the fall, and 5% of that is about $6,800 a year, on top of today's property taxes and the 27% levy. The 43m owners on housing help have it refunded. The other 46m, whose plots the model takes to be worth more than average, pay about $8,900 a year on average. In expensive cities, where most of a home's value is land, both the capital loss and the bill are much larger than the average.\n\nThree groups cannot absorb this, and the protections do not reach them.\n\n- Recent buyers with mortgages. A quarter off the price of an average home, and more where land is most of the value, wipes out a normal deposit. The owner then owes more than the home is worth, cannot sell or move, and owes a new yearly tax. The mortgage bridge only helps owners who lose their jobs. Lenders' losses and the effect on new lending are named as a risk but nothing is provided for them.\n\n- Older and low-income owners who defer. The tax is 5% of the land's value every year. Deferred with interest, the debt passes the whole value of the land in under 20 years. For a 65-year-old that means the state ends up owning the land under the home, and the family inherits a building on a plot that carries a lien bigger than its worth. Deferral postpones the problem; it does not solve it.\n\n- Farmers and small landlords with loans secured on land. Their collateral halves overnight while the debt does not.\n\nThere is also a knock-on cost to the public purse that sits outside the federal tables: states and localities tax the same land, so their property-tax base falls with it, and they must raise rates on the same owners or cut schools and services. And because the owner element refunds the tax to 43 million owner households, nearly half of all owners, the housing-help rolls and their paperwork grow with every half-point of the tax.\n\nThis matters for the conclusion because the proposal's answer to 'who pays for the standard' is now, in large part, 'home owners, once, heavily, and without warning'. That may be defensible, but it has to be shown and chosen, not left out of the distribution table.\n\nWhat would fix it: (1) add the land tax and the fall in home values to the 'who gains and who pays' table, by income group and for owners with mortgages; (2) decide the transition and price it: for example a per-home allowance of land value free of tax, or relief for owners whose loan exceeds the new value, each of which costs revenue that must then be found elsewhere; (3) cap what deferral can ever claim to a stated share of the land's sale value; (4) set aside money for lender losses and for the fall in state and local tax bases, or say who bears them; (5) show the plan's balance with those protections in, since they come straight off the 2.24% of GDP. If the plan only balances when owners are left unprotected, the summary should say that in one sentence.",
+      "evidence": [
+        {
+          "claim": "Proposal N10: land prices fall 'about 23% at a rate of 1.5% and 50% at 5%'; 'A home whose value is half land loses about a quarter of its value'; 'Whoever owns land when the law passes'; protections limited to helped owners (43m of 90m), deferral for owners 65+ or on low incomes, and the mortgage bridge; risks: 'recent buyers with large mortgages can be left owing more than their home is worth, lenders take losses, and states and localities lose property-tax base' (lines 572-576, 601).",
+          "url": "policy-proposal.md"
+        },
+        {
+          "claim": "Proposal: 'Who gains and who pays at year 8 (cash floor, housing help, owner element and levy only...)' (line 250); owner-occupied real estate $49.8 trillion.",
+          "url": "policy-proposal.md"
+        },
+        {
+          "claim": "Model constants: land base 147.7% of GDP (GDP $33,060bn, so about $48.8tn); half taken to lie under owner-occupied homes; helped owners' plots at 60% of average; helped owners 43.3m of 89.7m. My arithmetic: 0.5 x 48.8tn / 89.7m = $272,000 average plot; halved = $136,000; 5% = $6,800; non-helped owners' plots 1.3 times average = about $8,900; 20 years x 5% = 100% of value before interest.",
+          "url": "model/tables.py"
+        },
+        {
+          "claim": "Tables: 'land value tax: base 147.7% of GDP ... helped owners 43.3m of 89.7m'.",
+          "url": "model/tables.txt"
+        }
+      ]
+    }
+  ],
+  "assessment": "The proposal now delivers housing, health care and child care for everyone and the full cash standard for children, parents, the old, the disabled and the newly jobless, and it is honest that 27.9 million working-age adults stay at 70% with 2.08% of GDP of steps unfunded. Its balance rests on a land value tax that is over-scored and that takes about half of land value from owners without protection, so until F3-1 and F3-2 are answered the plan is neither shown to pay for itself nor shown to be affordable for the households that fund it."
+}

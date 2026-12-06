@@ -1,26 +1,29 @@
-// Rich text with glossary tooltips and citation markers, plus the shared tooltip machinery.
+// Rich text with glossary tooltips, citation bubbles and calculation markers, plus the shared tooltip machinery.
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { glossary, parseRich, sources, type Rich, type SourceId } from './content';
-import { sourceNumber } from './data';
+import { CalcMarker } from './Calc';
+import { HIT_PAD, HIT_PAD_Y, MARKER_WRAP } from './marker';
+import { usePage, type Rich } from './page';
+
+/** The light panel shared by glossary and source tooltips. */
+const TIP_PANEL = 'block rounded-2xl border border-black/10 bg-white/95 text-left font-normal text-[#424245] normal-case shadow-[0_12px_32px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl';
 
 type Placement = { left: number; width: number; above: boolean; top?: number; bottom?: number };
 
-/** Width kept clear for the fixed progress track on the left (see ScrollTrack). */
-const trackClearance = (vw: number) => (vw < 640 ? 44 : 64);
-
 /**
  * Places a popover in viewport coordinates, centred on its trigger but clamped inside the
- * nearest [data-tip-boundary] (the dialog body) or the viewport right of the progress track.
+ * nearest [data-tip-boundary] (the dialog body) or the viewport. `outset` is how far the trigger's hit area
+ * reaches past its box above and below; the popover starts beyond it, so its hover bridge never covers that area.
  */
-function place(trigger: HTMLElement, maxWidth: number, estHeight: number): Placement {
+function place(trigger: HTMLElement, maxWidth: number, estHeight: number, outset = 0): Placement {
   const boundary = trigger.closest('[data-tip-boundary]')?.getBoundingClientRect();
   const vw = document.documentElement.clientWidth || window.innerWidth;
   const vh = document.documentElement.clientHeight || window.innerHeight;
-  const left0 = Math.max(boundary?.left ?? trackClearance(vw), 0);
+  const left0 = Math.max(boundary?.left ?? 0, 0);
   const right0 = Math.min(boundary?.right ?? vw, vw);
   const top0 = Math.max(boundary?.top ?? 0, 0);
-  const r = trigger.getBoundingClientRect();
+  const box = trigger.getBoundingClientRect();
+  const r = { left: box.left, width: box.width, top: box.top - outset, bottom: box.bottom + outset };
   const width = Math.max(160, Math.min(maxWidth, right0 - left0 - 16));
   const ideal = r.left + r.width / 2 - width / 2;
   const left = Math.max(left0 + 8, Math.min(ideal, right0 - width - 8));
@@ -42,10 +45,10 @@ function focusAfter(el: HTMLElement) {
 
 /**
  * Shared open/close state for a popover anchored to a trigger and rendered in a portal, so it is
- * never clipped by scrolling containers and always sits above the progress track.
+ * never clipped by scrolling containers and always sits above the sticky nav.
  * Mouse hover opens it, tapping pins it; tapping elsewhere, Esc, or scrolling the page away closes it.
  */
-function usePopover<T extends HTMLElement = HTMLElement>(maxWidth: number, estHeight: number) {
+function usePopover<T extends HTMLElement = HTMLElement>(maxWidth: number, estHeight: number, outset = 0) {
   const anchor = useRef<T>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
@@ -60,8 +63,8 @@ function usePopover<T extends HTMLElement = HTMLElement>(maxWidth: number, estHe
   }, []);
 
   const reposition = useCallback(() => {
-    if (anchor.current) setPos(place(anchor.current, maxWidth, estHeight));
-  }, [maxWidth, estHeight]);
+    if (anchor.current) setPos(place(anchor.current, maxWidth, estHeight, outset));
+  }, [maxWidth, estHeight, outset]);
 
   const show = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -240,7 +243,7 @@ export function InfoTip({
           onBlur={(e) => {
             if (!p.contains(e.relatedTarget)) p.hide();
           }}
-          className="block rounded-2xl border border-sky-100 bg-white px-4 py-3 text-left text-sm leading-relaxed font-normal text-slate-700 normal-case shadow-[0_18px_40px_-14px_rgba(30,64,120,0.35)]"
+          className={`${TIP_PANEL} px-4 py-3 text-sm leading-relaxed`}
         >
           {tip}
         </span>
@@ -250,25 +253,23 @@ export function InfoTip({
 }
 
 export function Term({ id, children }: { id: string; children: ReactNode }) {
+  const { glossary, sources } = usePage();
   const g = glossary[id];
   if (!g) return <>{children}</>;
   const src = g.source ? sources[g.source] : undefined;
   return (
     <InfoTip
-      className="cursor-help rounded-md px-0.5 font-medium text-sky-900 underline decoration-sky-500 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:bg-sky-100 focus-visible:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600"
+      className="rounded-md px-0.5 font-medium text-blue-900 underline decoration-blue-500 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:bg-blue-100 focus-visible:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
       tip={
         <>
-          <span className="mb-1 flex items-center gap-1.5 font-semibold text-slate-900">
-            <span aria-hidden className="inline-block h-2 w-2 rounded-full bg-pink-300" />
-            {g.term}
-          </span>
+          <span className="mb-1 block font-semibold text-[#1d1d1f]">{g.term}</span>
           <span className="block">{g.definition}</span>
           {src && (
             <a
               href={src.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 block text-xs font-medium text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-950"
+              className="mt-2 block text-xs font-medium text-blue-600 hover:underline"
             >
               Source: {src.label} ↗<span className="sr-only"> (opens in a new tab)</span>
             </a>
@@ -285,22 +286,24 @@ export function Term({ id, children }: { id: string; children: ReactNode }) {
  * A numbered source bubble. With a mouse, hovering previews the source and a click opens it.
  * On touch, the first tap shows the preview with an "Open source" link; a second tap opens it.
  */
-export function Cite({ id }: { id: SourceId }) {
+export function Cite({ id }: { id: string }) {
+  const { sources, sourceNumber } = usePage();
   const s = sources[id];
   const n = sourceNumber(id);
-  const { anchorRef, tipRef, ...p } = usePopover<HTMLAnchorElement>(260, 130);
+  // The preview clears the bubble's hit pad, so the pad stays clickable while the preview is open.
+  const { anchorRef, tipRef, ...p } = usePopover<HTMLAnchorElement>(260, 130, HIT_PAD_Y);
   const pointer = useRef('mouse');
 
   return (
-    <span className="relative -top-[0.45em] ml-0.5 inline-block align-baseline leading-none">
+    <span data-marker className={MARKER_WRAP}>
       <a
         ref={anchorRef}
         href={s.url}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Source ${n}: ${s.label} (opens in a new tab)`}
-        // The ::before pad grows the tap target to about 35px without changing the bubble's size.
-        className="relative inline-flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-pink-100 px-1 text-[0.68rem] font-semibold text-pink-800 ring-1 ring-pink-200 transition before:absolute before:-inset-2 before:content-[''] hover:bg-pink-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pink-600"
+        // The ::before pad grows the tap target past 24px without changing the bubble's size.
+        className={`relative inline-flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-green-100 px-1 text-[0.68rem] font-semibold text-green-800 ring-1 ring-green-200 transition ${HIT_PAD} hover:bg-green-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green-600`}
         onPointerDown={(e) => {
           pointer.current = e.pointerType;
         }}
@@ -333,9 +336,9 @@ export function Cite({ id }: { id: SourceId }) {
         {n}
       </a>
       <Popover p={p} tipRef={tipRef} decorative>
-        <span className="block rounded-xl bg-slate-800 px-3 py-2 text-left text-xs leading-snug font-medium text-white shadow-lg">
+        <span className={`${TIP_PANEL} px-3.5 py-2.5 text-xs leading-snug`}>
           <span className="block">
-            <span className="text-pink-200">Source {n}:</span> {s.label}
+            <span className="font-semibold text-[#1d1d1f]">Source {n}:</span> {s.label}
           </span>
           <a
             href={s.url}
@@ -343,7 +346,7 @@ export function Cite({ id }: { id: SourceId }) {
             rel="noopener noreferrer"
             tabIndex={-1}
             onClick={p.hide}
-            className="mt-1.5 inline-flex min-h-8 items-center rounded-full bg-white/15 px-3 font-semibold text-white underline-offset-2 hover:bg-white/25 hover:underline"
+            className="mt-1 inline-flex min-h-8 items-center font-semibold text-blue-600 hover:underline"
           >
             Open source ↗
           </a>
@@ -355,9 +358,10 @@ export function Cite({ id }: { id: SourceId }) {
 
 /** Renders a rich string: text, glossary terms and citations. */
 export function RichText({ text }: { text: Rich }) {
+  const { parse } = usePage();
   return (
     <>
-      {parseRich(text).map((seg, i) => {
+      {parse(text).map((seg, i) => {
         if (seg.kind === 'text') return <span key={i}>{seg.text}</span>;
         if (seg.kind === 'term')
           return (
@@ -365,13 +369,14 @@ export function RichText({ text }: { text: Rich }) {
               {seg.text}
             </Term>
           );
+        if (seg.kind === 'calc') return <CalcMarker key={i} id={seg.id} />;
         return <Cite key={i} id={seg.id} />;
       })}
     </>
   );
 }
 
-export function RichList({ items, marker = 'bg-sky-300' }: { items: Rich[]; marker?: string }) {
+export function RichList({ items, marker = 'bg-blue-300' }: { items: Rich[]; marker?: string }) {
   return (
     <ul className="space-y-2.5">
       {items.map((item, i) => (
@@ -386,8 +391,8 @@ export function RichList({ items, marker = 'bg-sky-300' }: { items: Rich[]; mark
   );
 }
 
-export function SourceLink({ id, prefix = 'Source:' }: { id: SourceId; prefix?: string }) {
-  const s = sources[id];
+export function SourceLink({ id, prefix = 'Source:' }: { id: string; prefix?: string }) {
+  const s = usePage().sources[id];
   return (
     <p className="text-xs text-slate-600">
       {prefix}{' '}
@@ -395,7 +400,7 @@ export function SourceLink({ id, prefix = 'Source:' }: { id: SourceId; prefix?: 
         href={s.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-medium text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-950"
+        className="font-medium text-blue-800 underline decoration-blue-300 underline-offset-2 hover:text-blue-950"
       >
         {s.label}
         <span className="sr-only"> (opens in a new tab)</span> ↗

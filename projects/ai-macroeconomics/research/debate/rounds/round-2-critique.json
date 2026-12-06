@@ -4,122 +4,113 @@
     {
       "id": "C1-1",
       "status": "resolved",
-      "reason": "P3 no longer claims to lower prices. Pricing now belongs to P4, and P3's new job of reporting excess profits is a real link to P4 that competition authorities already use. Whether P3 raises the revenue it is now counted on for is a separate issue (C2-2, C2-3)."
+      "reason": "The VAT, the Social Security tax and the income-tax points are dropped, the levy is re-sourced to an all-income surtax, and the AI scenarios now shrink the levy's base with earnings. The model was re-run and the totals add up (cost 11.99, revenue 2.76 + 9.56 = 12.32). The new levy has problems of its own, raised as C2-1."
     },
     {
       "id": "C1-2",
-      "status": "resolved",
-      "reason": "The board's aggregate rule now sets only a small top-up. The main source of the dividend is tied to capital and scarcity income, so it rises rather than shrinks as labor's share falls. Whether that source scales as claimed is contested in C2-1, C2-3 and C2-5, not here."
+      "status": "accepted-limitation",
+      "reason": "The rates now count the package's own taxes and are published: 68–83% for renters on the floor, about 86% in the 22% bracket, over a range covering 80.6 million earners. A 75% work response is the central case and 100% is tested. These rates are now the stated price of the standard. How the levy shrinks the tax base is a separate gap, raised in C2-1."
     },
     {
       "id": "C1-3",
-      "status": "reopened",
-      "reason": "The new funding table is a real improvement, but it does not add up on its own terms. It counts a tax on the normal return that the proposal itself removes by Phase 2. Its 'allowance for avoidance' range goes above the no-avoidance estimate. And it counts a stabilizer that pauses, plus seigniorage the Fed already earns, as steady revenue. See C2-1."
+      "status": "resolved",
+      "reason": "Ceilings are fixed in advance and never re-measured from subsidized rents. Capture is costed (−0.32 / +0.33% of GDP around the central case), the claim that allowances would be 'largely replaced' is corrected, and the 50% taper narrows reach. Fixing the ceilings to non-housing prices creates a new problem, raised in C2-2."
     },
     {
       "id": "C1-4",
-      "status": "resolved",
-      "reason": "The claim that P5 drains money is gone. Only the board controls inflation, through the size of the top-up, and the tax-funded part of the dividend is correctly described as a transfer that needs no offset."
+      "status": "accepted-limitation",
+      "reason": "Acquisitions are now treated as an ownership change, orders are paced by certified capacity, and homes are let by N5's income mix at a saving of $1,950 each. The costing no longer relies on added supply, and net supply of 4.2 million to none is stated openly. The queue risk in tight markets is admitted; C2-2 shows it grows over time."
     },
     {
       "id": "C1-5",
       "status": "resolved",
-      "reason": "A 1-3% core inflation band and a target of trend growth plus 2% remove the deflation path. AI-made goods can still fall in price relative to other goods, as the 1997-2015 BLS data show. How the board should estimate trend growth during an AI surge is honestly left as open question 2."
+      "reason": "An owner element, a mortgage bridge, eligibility for all residents including citizen children of any parent, a $6,400 disability element, cleared home-care waiting lists and a floor for people with no home are all designed and costed in the 11.99% total. How 'resident' is defined and checked is a new gap, raised in C2-4."
     },
     {
       "id": "C1-6",
-      "status": "reopened",
-      "reason": "The half allowance fixes the transition, but the stated end-state brings back the bias. Moving only employer payroll taxes to consumption takes about 7.65 points off a labor tax above 28.5%, while the allowance rises to full and the marginal tax on capital goes back to zero. See C2-4."
+      "status": "resolved",
+      "reason": "Every right now has a federal duty-holder with direct federal delivery where a state declines, an express cause of action and compensation paid by the United States. A two-bill plan states honestly what survives if only the budget bill passes."
     },
     {
       "id": "C1-7",
       "status": "accepted-limitation",
-      "reason": "The levy is now honestly described as a 1% yearly tax on equity value. It is fixed rather than rising, covers private firms and local subsidiaries, and protects minority holders. Debt substitution, threshold gaming, redomiciling and the open Moore question are all stated as risks."
+      "reason": "A distribution table by income tenth and tenure is published. It shows the bottom four tenths gain, the middle roughly breaks even, and the top half pays $5,300–109,800 a year net. The median childless owner couple pays a net 9.4% of income. Durability is stated as a risk, not solved, which is honest given 'no matter what it takes'."
     },
     {
       "id": "C1-8",
-      "status": "accepted-limitation",
-      "reason": "Taxing foreign firms by sales is dropped except among treaty partners, the levy is domestic-only, and capturing foreign AI rent is stated as open question 4. Destination VAT is a consumption tax paid by domestic buyers, not a tax on foreign rent, and section 3.9 should not imply otherwise. The new source-based P3 base also creates a contradiction, raised as C2-2."
+      "status": "resolved",
+      "reason": "The VAT is gone. The price index excludes the package's own tax changes, a step can pause only once and then catches up (full strength by year 9 at the latest), and SNAP's time limit is waived in Phase 0, with costs."
     }
   ],
   "objections": [
     {
       "id": "C2-1",
-      "targets": ["SYSTEM", "P1", "P3", "P5"],
+      "targets": [
+        "N11",
+        "SYSTEM"
+      ],
       "severity": "major",
-      "title": "The new funding table breaks its own assumptions",
-      "argument": "Four rows of section 2.4 conflict with the rest of the proposal. (1) The rent-tax row's 5.6% includes about 1.9 points from a 25% tax on the normal return, which exists only under the half allowance. Phase 1 starts moving payroll taxes onto consumption and raising the allowance in step, yet Phase 2 still counts 4-6%; at a full allowance the row is about 3.75% before avoidance. (2) The range 'allows for avoidance', but its 6% top is above the 5.6% no-avoidance estimate, and avoidance can only lower revenue. (3) The money top-up is a stabilizer that, by design, is zero when nominal income is on its path and pauses above the band, so it is not a steady 0.4-0.9% source. Currency seigniorage is also not new money: it already flows into Fed income, which today is still paying down a $233B deferred asset before remittances to Treasury resume. Diverting it is a fiscal cost. (4) P5's 'up to 1%' has no build-up. The table's own rate of 0.06% of GDP per $1T of gains means 1% needs about $16T of land gains above the base year, before owner-occupier deferral cuts the cash collected. With these fixed, the Phase 2 total is closer to 4-6% than 5.5-9.5%.",
+      "title": "A 27–41% levy erodes existing taxes, and the backstop feeds itself",
+      "argument": "The whole budget now rests on the levy (9.56 of 12.32% of GDP), and its score has two gaps. First, it ignores what a 27-point levy does to existing taxes. It is scaled linearly from a 1-point surtax, with 15% taken off for avoidance on the levy itself. But when people report less income in response to the levy, the existing federal income tax, payroll tax and state income taxes on that income are lost too. The standard survey of the evidence (Saez, Slemrod & Giertz) puts the best estimates of how much reported income falls when taxes rise at 0.12–0.40 (the elasticity of taxable income), and the losses grow faster than the rate. At 0.25, the rate that maximizes revenue from top earners, counting all taxes, is 72.7%. The package's top rate on wages would be about 37% federal plus 27% levy plus 3.8% Medicare and investment tax plus state tax, which is about 73% on average and 81% in California. That is at or above the point where a higher rate raises no more money. My estimate, using the model's decile table (the top tenth pays 44% of the levy): with an elasticity of 0.12–0.25, lost existing federal income and payroll tax comes to roughly 1–2.5% of GDP, against a margin of +0.34. Middle earners with no help, who face 51–61% rates, are not given any work response at all; only benefit costs carry one. Second, the backstop ignores its own feedback. I re-ran the model's own code with the full-strength levy at 39% instead of 27%. The floor, housing help and owner element cost 1.07% of GDP more in today's economy and 0.64 more in the worst AI scenario, because a higher levy lowers take-home pay and pushes breakevens up (138 to 152 million adults on the floor in today's economy). Each backstop point therefore nets about 0.23 in the worst AI case, not 0.287. Closing that case takes a levy of about 41%, not 39%, and the top rate on wages would then be around 87–95%, where extra points may raise nothing. The 30%-avoidance case likewise needs about 34%, not 33%. Fix: score the levy with an explicit range for how much reported income falls, applied to both the levy and the taxes it erodes (income tax, payroll tax and state tax), rather than a flat 15%. Write the backstop formula with the levy's feedback on the floor's cost. Cap the combined top marginal rate below the revenue-maximizing rate, and move the rest to capital, land and the excess-profit tax. State the highest guarantee the package can fund at a defensible levy.",
       "evidence": [
         {
-          "claim": "The Fed's consolidated deferred asset was $233B on September 30, 2026, and remittances to Treasury since March totaled about $7.4B.",
-          "url": "https://www.federalreserve.gov/publications/files/balance_sheet_developments_report_202611.pdf"
+          "claim": "Saez, Slemrod & Giertz (JEL 2012): 'the best available estimates range from 0.12 to 0.40'; with e = 0.25 and a = 1.5 'the revenue-maximizing tax rate would be 72.7 percent' (all taxes combined). Behavioral responses erase 12%, 31% and 62% of the mechanical gain at elasticities of 0.2, 0.5 and 1.0, and 28% more once offsets to payroll and state income taxes are counted.",
+          "url": "https://eml.berkeley.edu/~saez/saez-slemrod-giertzJEL12.pdf"
+        },
+        {
+          "claim": "The levy's source is a 1-point surtax on income above $20,000 / $40,000 ($1.5T over 2026–35); scaling it 27 times is linear extrapolation from a small change.",
+          "url": "https://www.crfb.org/blogs/cbos-revenue-savings-options"
         }
-      ],
-      "reopens": "C1-3"
+      ]
     },
     {
       "id": "C2-2",
-      "targets": ["P3", "P9"],
+      "targets": [
+        "N3",
+        "N5",
+        "N9"
+      ],
       "severity": "major",
-      "title": "A 50% source-based rent tax invites mass profit shifting",
-      "argument": "To fix C1-8, P3's base moved to 'domestic profit under existing source and residence rules', with sales allocation only among treaty partners. Yet section 3.3's main risk still says 'the consolidated base and treaty allocation limit' profit shifting, and that consolidated base no longer exists outside treaties. Meanwhile section 2.4 assumes a 50% rate, more than double today's 21%. AI rents sit in intangibles (model weights, IP, data), the easiest profits to move to low-tax affiliates. At a 50% source-based rate, booking frontier-model profit abroad is worth far more than it is today, so the 4-6% of GDP row is the least credible number in the package. The proposal needs a base that does not depend on where profit is booked, such as a domestic destination-based cash-flow tax with border adjustment, or a revenue estimate that reflects shifting at the higher rate.",
+      "title": "Ceilings tied to non-housing prices fall a fifth below rents",
+      "argument": "To stop capture, allowance ceilings are now fixed at pre-program median rents and rise 'only with prices outside housing'. But rents have outrun other prices for decades. From October 2011 to October 2026 the CPI for rent of primary residence rose 77% (255.7 to 451.5), against 39% for all items less shelter (218.6 to 303.9). If that repeats, by year 15 the ceilings sit about 21% below market rents (1.391 / 1.766 = 0.79), around the 30th percentile instead of the median. This happens because land and housing scarcity push rents up even when no subsidy does. Three things follow. (1) The guarantee cannot be met at the ceiling in a growing share of places, starting with the tightest metros. The N3 duty, with its 7-day temporary-accommodation breach, then forces master leases or acquisitions at market prices, or compensation paid by the United States. Neither is costed: the model prices every allowance at or below the ceiling. Meeting the duty at market rents for the households on allowances adds roughly 0.5–0.9% of GDP by year 15, on my estimate of about 2.3% of GDP in total rent for 38 million helped households. (2) If the duty is not met, the promise of 'a decent home for every household' becomes a queue, which the proposal concedes 'compensation does not build'. (3) N5's 'price side' of no slums ('households are not confined to the cheapest homes') reverses, as households holding falling real ceilings are steered into the cheaper part of the stock, the concentration N5 exists to prevent. There is no easy fix inside the current design. With 83% of renters on the allowance, any market rent index is mostly measured on subsidized homes, and the unsubsidized remainder is small and higher-income. Fix: index ceilings to a benchmark the allowance cannot move, such as cost rent (construction, land and operating costs on the social-housing bank's books) or a house-price-to-rent measure for owner-occupied homes. Allow a capped real increase each year. Cost the master-lease and acquisition route at market rents. Publish each year the share of households housed within the deadline in each metro.",
       "evidence": [
         {
-          "claim": "Close to 40% of multinational profits are shifted to tax havens each year, and US firms account for a large share of the shifted profit.",
-          "url": "https://www.nber.org/papers/w24701"
+          "claim": "FRED, CPI-U rent of primary residence (1982–84 = 100): 255.651 in October 2011 and 451.486 in October 2026.",
+          "url": "https://fred.stlouisfed.org/data/CUUR0000SEHA"
+        },
+        {
+          "claim": "FRED, CPI-U all items less shelter: 218.558 in October 2011 and 303.929 in October 2026.",
+          "url": "https://fred.stlouisfed.org/data/CUUR0000SA0L2"
         }
-      ],
-      "reopens": null
+      ]
     },
     {
       "id": "C2-3",
-      "targets": ["P3", "P4", "SYSTEM"],
-      "severity": "major",
-      "title": "The main funding source shrinks if competition policy succeeds",
-      "argument": "The account now rests mainly on taxing rent, and the table assumes half of capital's 15-point gain is pure rent. Two problems follow. First, P4's whole purpose is to compete AI rents away into lower prices. If P4 works, the rent base shrinks toward a normal return, which a full allowance exempts, so the dividend's main source depends on the package's pricing tool failing. Second, the 'half is rent' split is not supported. The proposal itself cites Karabarbounis & Neiman for the finding that about half the fall in labor's share came from cheaper capital goods, which is a return to capital, not rent. Karabarbounis & Neiman (2019) also argue that Barkai's 'pure profit' residual is better explained by mismeasured capital rental rates than by economic profit. In a Korinek-Suh world of competitive automation, displaced wages turn into normal returns on cheap compute, which a rent tax does not reach. The proposal should show the account's yield if P4 succeeds and say which instrument funds the dividend then: P7's capital take, consumption taxes, or the fund.",
-      "evidence": [
-        {
-          "claim": "Karabarbounis & Neiman doubt that 'factorless income' is economic profit. They favor rental-rate deviations from bond-based measures as the explanation, which undermines treating the residual as a taxable rent base.",
-          "url": "https://www.nber.org/papers/w24404"
-        },
-        {
-          "claim": "Karabarbounis & Neiman (2014), cited in the proposal's section 1.1, attribute about half of the global labor-share decline to cheaper investment goods.",
-          "url": "https://www.nber.org/papers/w19136"
-        }
+      "targets": [
+        "N1",
+        "N11"
       ],
-      "reopens": null
+      "severity": "minor",
+      "title": "Pensions and UI above $20,000 now lose more than a dollar per dollar",
+      "argument": "The levy now applies to all adjusted gross income, including pensions, interest, the taxable part of Social Security and unemployment insurance (which counts as adjusted gross income). The floor still withdraws 75 cents of each dollar of other income measured before tax, not after the levy. For a recipient whose other income is above the $20,000 allowance, the combined loss is 75% plus 27% plus 10–12% income tax, or 112–114% of each extra dollar. Example: a single person aged 65+ (guarantee $28,188) with a $20,000 pension keeps about $33,190 before income tax. With a $37,600 pension, at the breakeven, they keep about $32,840 before income tax, and less after it. The extra $17,600 of pension leaves them worse off. The report still says 'a laid-off worker on UI keeps 25 cents of each UI dollar'; above the allowance they now keep nothing. Saving for a modest pension or an IRA becomes worthless for anyone who will retire below about $38,000 of other income. The model does not show this, because it charges the levy only on earnings when computing the floor. Fix: withdraw other income from its after-tax, after-levy amount, as for earnings, or let floor recipients' other income use an allowance equal to their guarantee. Cost the change and correct the UI sentence.",
+      "evidence": []
     },
     {
       "id": "C2-4",
-      "targets": ["P3", "P7"],
+      "targets": [
+        "N1",
+        "N3",
+        "N9"
+      ],
       "severity": "major",
-      "title": "The end-state brings back a zero tax on capital",
-      "argument": "The fix raises P3's allowance to the full normal return 'as employer payroll taxes move onto consumption'. The employer payroll tax is about 7.65 points of wages, below the Social Security cap. Labor's effective tax is above 28.5%, so removing the employer share leaves labor at about 21% or more, from employee payroll and income taxes. By then the allowance is full, so capital's marginal tax is about zero, and the temporary robot tax has fallen to 0.6% and then zero. That end-state, labor at about 21% and new capital at 0%, has nearly the same gap as today's 28.5% versus 5% that P7 exists to close, and it is far from AMR's optimum of about 9% on labor and 22% on capital. Either the allowance must stay partial for good, which is a permanent tax on ordinary investment and higher costs for P6's power, grid and housing build-out, or labor taxes must fall much further, with a named funding source.",
+      "title": "'Resident' is undefined, and ITINs plus self-declaration weaken checks",
+      "argument": "The floor ($22,800 a year for a single adult, $48,600 for a family of four, plus housing, health care and child care) now goes to 'every resident with a Social Security number or an ITIN, whatever their immigration status'. People with no fixed address get the living-alone element on their own declaration. The proposal never defines residence: there is no minimum period, no test of where a person lives, and no rule for people who arrive after enactment. An ITIN is issued to anyone who must file a US tax return, and it is a weaker identity check than a work-valid Social Security number. The 10% error budget was set from programs that rely on Social Security numbers (the EITC and Universal Credit). The defender says the model 'never applied a status test, so this was already in the cost'. But the CPS counts only people it reaches and who answer. It cannot price people who arrive because a $22,800-per-adult entitlement with housing exists. MPI notes that the unauthorized population 'has grown sharply in recent years' to 13.7 million by mid-2023, before any such pull. An open-ended entitlement with no residence rule is an uncosted risk to the budget and an easy target for repeal. Both matter for a promise that must be 'funded credibly' and must last. Fix: define residence in statute, for example 12 months of US address and tax-filing or school-enrolment history. Pay children's elements, Housing First, emergency health care and child care from day one regardless. Set an identity-verification standard for ITIN-only claims. Replace self-declaration of living alone with verification after payment within 90 days. Cost a sensitivity for 1–3 million additional adult claimants.",
       "evidence": [
         {
-          "claim": "AMR: US effective labor taxes are above 28.5% against about 5% on equipment and software. The optimum is about 9% on labor and 22% on capital.",
-          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
-        },
-        {
-          "claim": "The employer share of FICA is 7.65% of wages (6.2% Social Security, up to the wage base, plus 1.45% Medicare).",
-          "url": "https://www.irs.gov/taxtopics/tc751"
+          "claim": "MPI: the unauthorized population 'has grown sharply in recent years', reaching 13.7 million as of mid-2023.",
+          "url": "https://www.migrationpolicy.org/system/files/2026-08/mpi-unauthorized-immigrants-fact-sheet-2025-final.pdf"
         }
-      ],
-      "reopens": "C1-6"
-    },
-    {
-      "id": "C2-5",
-      "targets": ["P1", "P3", "P9"],
-      "severity": "major",
-      "title": "Paying out excess profits makes the dividend fall in recessions",
-      "argument": "The account 'pays out the whole balance each year', and its largest source is tax on profit above an allowance. Excess profit swings much more than total profit, because a fixed allowance is subtracted first. Losses carry forward with interest, so revenue stays low for years after a slump. In fiscal 2009, US corporate tax receipts fell 54.6% in a single year. A dividend funded mainly this way would be cut sharply in exactly the recessions when displaced households most need it. The board's top-up, capped near currency seigniorage of 0.4-0.9% of GDP, cannot fill a shortfall of several points. The proposal needs a smoothing rule, such as paying out a share of a multi-year average balance (Alaska's payout rule uses a five-year average of fund value), and a stated buffer.",
-      "evidence": [
-        {
-          "claim": "US corporate income tax receipts fell from about $304B in fiscal 2008 to $138.2B in fiscal 2009, a 54.6% decline.",
-          "url": "https://fiscal.treasury.gov/files/reports-statements/combined-statement/cs2009/receipt.pdf"
-        }
-      ],
-      "reopens": null
+      ]
     }
   ]
 }

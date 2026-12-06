@@ -4,95 +4,86 @@
     {
       "id": "C2-1",
       "type": "fix",
-      "title": "Funding table rebuilt: no top-up, real avoidance haircut, land build-up",
-      "response": "All four points are right, and the table is recomputed. The money top-up is removed from the funding rows: it is a stabilizer that averages near zero, and its seigniorage already reaches the Treasury. The rent-tax row now uses one allowance for every phase, because the half allowance is now permanent (C2-4). It runs from 3.75% of GDP if none of the gain is rent to 5.6% if half is, then takes an explicit 30% avoidance cut, giving 2.6-3.9%. The land-gain row is built up from BEA's land estimate: 0.14% of GDP per 10% rise above the base year, so 0.2% by Phase 1 and 0.6% by Phase 2, before deferral. Resource and licence revenue is no longer counted. Totals are now about 3.1-4.4% of GDP in Phase 1 and 4.4-6.1% in Phase 2, which replaces about a fifth to two-fifths of lost labor income. The proposal now says a full $12,000 dividend is not reached in Phases 1 and 2.",
+      "title": "Levy scored with ETI, top rate capped, backstop moved to capital",
+      "response": "The critic is right on both gaps, and the funding mix is rebuilt rather than defended. (1) Scoring. cost_model.py now scores the levy unit by unit. For each unit with levy base y and existing marginal rate t0 (2026 federal bracket rate + 4% state + payroll tax on the earnings share: 15.3% below the $184,500 wage base per earner, 2.9% above, +0.9% above $200,000/$250,000; + 3.8% investment income tax on the rest above the same thresholds), reported income falls to y x ((1 - t0 - m)/(1 - t0))^e. The net yield is the levy on the smaller income minus t0 x the income that disappears, so the income, payroll and state tax it erodes are counted. Every unit responds, middle earners with no help included. Incomes are calibrated so a 1-point surtax above $20,000/$40,000 yields CBO's 1,500/360,000 x 100 = 0.417% of GDP (factor 1.01). Scored this way the round-1 levy netted 6.59% of GDP, not 9.56: the critic's 1-2.5 point concern was, if anything, too small. (2) New mix. (a) The allowance is dropped: it exempts every taxpayer's first $20,000, top earners included, and lowers no one's rate on an extra dollar; dropping it adds 3.68 to the levy and 2.39 to the floor and housing help (which refund half of the extra levy paid on pay by households on the floor), net +1.29. (b) Two bands: 27% main, 15% above the start of the 32% bracket ($201,775/$403,550). The combined top rate on wages is 37 + 3.8 + 4 + 15 = 59.8% (69.1% in California), below the 72.7% revenue maximum at e = 0.25 and near 62.5% at 0.40. The highest combined rate anywhere is about 70% (24% bracket, full payroll tax). (c) More on capital and land: a rent tax on today's excess profits from launch, 25% on the normal return and 60% above it (140/360,000 x 100 x (0.25 x 4 x 0.81 + 0.75 x 39) x 0.7 = 0.82, normal return 25% of the base per Treasury OTA); the billionaire wealth-tax rate raised to 6% (0.75 x 3.9/3.0 = 0.97); a 2% share levy for the wealth fund (payout 0.98 at full strength, 1.73 by year 15); itemized deductions repealed (3,700/360,000 x 100 x 0.9 = 0.93). Capital, excess-profit and land taxes are now 3.2% of GDP at full strength. (d) Lower early levy rates: 10/14/20/27/25% by phase. (3) Result, re-run: cost 14.92% of GDP at full strength (the levy refunds through the floor and the C2-3 fix raise it), revenue 15.11, balance +0.18; steady state +0.82; every phase in surplus. Levy at full: 14.35 before response, 12.74 after, 2.34 of existing taxes lost, net 10.40. Balance by elasticity: +2.17 at 0.12, +0.18 at 0.25, -1.95 at 0.40. (4) Backstop feedback, run in the model with the levy 3 points higher: revenue +0.83, floor and housing help +0.71, net +0.12 at e = 0.25 (+0.45 at 0.12, -0.20 at 0.40, -0.01 in S1). So the levy is at its useful limit and the backstop no longer uses it. In order it raises the rent tax's excess-profit rate 60% to 75% (0.31 today, 0.97 when half of AI's gain is excess profit), both wealth-tax rates a point (0.75 x 1.7/3.0 = 0.42) and the share levy 2% to 4% (0.13 in year one, 0.63 after five). None touches take-home pay, so none feeds the floor's cost. Together 0.86-1.52 in year one and 1.37-2.03 after five; the reserve target rises to 6% of GDP. A VAT with its price effect on the floor fully costed was re-tested at 21%: 2.87 gross, 2.54 to protect the floor and housing help, 0.33 net, so it stays out. (5) Bounded residuals, stated in the proposal: at e = 0.40 the 1.95 gap closes in about ten years as the share levy's payout grows (0.31 + 0.42 + 1.21), drawing about 5% of GDP from the reserve; in the worst AI case (S1, no excess profit, -3.59) about 2.2% of GDP a year remains after five years, for Congress to add capital taxes or borrow; Treasury lends to the account so the guarantee is paid either way. The highest guarantee the package can fund is the full one: it balances at e = 0.25 with a 59.8% top rate, at a tax take of about 39% of GDP.",
       "evidence": [
         {
-          "claim": "The Fed's consolidated deferred asset was $233B on September 30, 2026; remittances to Treasury from March 25 to September 30, 2026 totaled about $7.4B.",
-          "url": "https://www.federalreserve.gov/publications/files/balance_sheet_developments_report_202611.pdf"
+          "claim": "The best available estimates of the elasticity of taxable income range from 0.12 to 0.40; with e = 0.25 and a = 1.5 the revenue-maximizing top rate is 72.7%, counting all taxes.",
+          "url": "https://eml.berkeley.edu/~saez/saez-slemrod-giertzJEL12.pdf"
         },
         {
-          "claim": "A 1-point lower corporate tax rate raises reported before-tax income by about 1%; used for the 30% haircut on a rate 29 points above 21%.",
-          "url": "https://econpapers.repec.org/RePEc:bla:jecsur:v:34:y:2020:i:3:p:660-688"
+          "claim": "CBO: a 1-point surtax on AGI above $20,000 ($40,000 married) raises $1.5 trillion over 2026-35; a 1-point corporate rate rise $140bn; repealing itemized deductions $3.7 trillion.",
+          "url": "https://www.crfb.org/blogs/cbos-revenue-savings-options"
         },
         {
-          "claim": "BEA estimates lower-48 US land at about $23 trillion (2009), the base for the land-gain row.",
-          "url": "https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states"
+          "claim": "Treasury OTA's distribution method treats about a quarter of the corporate income tax base as the normal return, the rest as supernormal return.",
+          "url": "https://home.treasury.gov/system/files/131/wp-111.pdf"
+        },
+        {
+          "claim": "Saez and Zucman score a 2% tax above $50m with a 3% billionaire rate at $3.0 trillion over ten years and with a 6% billionaire rate at $3.9 trillion.",
+          "url": "https://eml.berkeley.edu/~saez/saez-zucman-wealthtax-warren-feb21.pdf"
+        },
+        {
+          "claim": "2026 federal brackets: 32% starts at $201,775 single and $403,550 married; the 37% rate applies at the top.",
+          "url": "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill"
+        },
+        {
+          "claim": "Payroll tax is 12.4% Social Security up to the wage base and 2.9% Medicare, plus 0.9% Additional Medicare Tax above $200,000 single / $250,000 married.",
+          "url": "https://www.irs.gov/taxtopics/tc751"
         }
       ],
-      "proposal_change": "Section 2.4 is rebuilt: top-up and resource/licence revenue moved to 'not counted', rent-tax row derived step by step with an avoidance cut, land-gain row built up, totals and per-adult figures recomputed; 3.1 adds that seigniorage already reaches the Treasury and updates the replacement share in its main risk."
+      "proposal_change": "N11 and section 4 rewritten: two-band levy (10/7% at launch rising to 27/15%, 25/15% in steady state), no allowance, scoring rule (ETI 0.25, range 0.12-0.40, existing taxes counted) written into statute; rent tax on today's excess profits from launch; wealth tax 2%/6%; 2% share levy; itemized deductions repealed; backstop on capital (rent tax, wealth tax, share levy), levy raised only if the board certifies a positive net yield; reserve target 6% of GDP. Cost 14.9% / revenue 15.1% of GDP at full strength. Report sections 5.1-5.4, 6.2 and 7 and model/ updated."
     },
     {
       "id": "C2-2",
       "type": "fix",
-      "title": "Worldwide consolidation for domestic groups, plus explicit shifting haircut",
-      "response": "The critic is right that a 50% source-based rate invites shifting and that the 'consolidated base' wording no longer matched the design. Groups headquartered in the country are now taxed on worldwide consolidated profit, with foreign affiliates' profit included each year and credit for foreign tax paid. Booking a domestic group's profit in a haven then saves nothing. For the US, home to most frontier AI firms, this also reaches rent earned on foreign sales, which a destination-based cash-flow tax would give up. Foreign groups' local affiliates are still taxed at source and can still shift, so section 2.4 cuts the base by about 30%. A destination-based cash-flow tax is considered and rejected, because it exempts the normal return, gives up home firms' foreign sales and needs a border adjustment that invites trade disputes. A group that moves its headquarters abroad pays tax on accrued gains as it leaves. Residual inversion risk is stated.",
+      "title": "Ceilings follow unassisted rents, capped by income growth",
+      "response": "Accepted, and the FRED figures check: October 2011 to October 2026 rent rose from 255.651 to 451.486 (+76.6%) and prices less shelter from 218.558 to 303.929 (+39.1%), so ceilings tied to non-housing prices would have fallen to 1.391/1.766 = 79% of rents. The rule is replaced. Ceilings start at pre-program HUD median rents and follow local rents on new leases of homes without an allowance, but rise no faster than national nominal GDP per person and no slower than prices outside housing. The upper bound is the benchmark the allowance cannot move: it is set by the whole economy, not by subsidized rents. Over 2011-26 it would not have bound nationally (GDP per person rose from $15,647.7bn / 312.372m to $33,056.2bn / 342.909m, +92.4%), and because the costing is in today's rents as a share of GDP, ceilings that grow no faster than GDP per person keep the cost per helped household as budgeted. The lower bound stops ceilings drifting down in real terms. Where homes still cannot be found at the ceiling, the duty is met by master leases at market rent or acquisition, with the household's contribution unchanged. That route is now costed in the model: market rents 10% above every ceiling with every helped renter master-leased at market add 0.89% of GDP; 27% above (the critic's 79% case) add 1.80. These are within the critic's 0.5-0.9 estimate and above it in the extreme case, and are carried by the reserve and the capital backstop. Where vacancy falls below a set threshold, delivery shifts to master leases and acquisitions. Every five years an independent review compares ceilings with unassisted rents by metro, and N9 publishes monthly, by metro, the share housed within the deadline, the number waiting and in temporary accommodation, and master-lease rents against ceilings. The standard is not lowered: the ceiling sets what the allowance pays, never what the household is owed.",
       "evidence": [
         {
-          "claim": "Close to 40% of multinational profits are shifted to tax havens each year.",
-          "url": "https://www.nber.org/papers/w24701"
+          "claim": "CPI-U rent of primary residence, US city average: 255.651 in October 2011, 451.486 in October 2026.",
+          "url": "https://fred.stlouisfed.org/series/CUUR0000SEHA"
         },
         {
-          "claim": "A destination-based cash-flow tax would largely eliminate profit shifting through transfer pricing, debt and intangibles.",
-          "url": "https://eml.berkeley.edu/~auerbach/A04_Vella.pdf"
+          "claim": "CPI-U all items less shelter: 218.558 in October 2011, 303.929 in October 2026.",
+          "url": "https://fred.stlouisfed.org/series/CUUR0000SA0L2"
         },
         {
-          "claim": "Reported profit falls about 1% per point of tax-rate gap, the basis of the 30% haircut.",
-          "url": "https://econpapers.repec.org/RePEc:bla:jecsur:v:34:y:2020:i:3:p:660-688"
+          "claim": "Nominal GDP: $15,647.7bn in Q3 2011 and $33,056.2bn in Q3 2026 (annual rate).",
+          "url": "https://fred.stlouisfed.org/series/GDP"
+        },
+        {
+          "claim": "US population: 312.372 million in Q3 2011 and 342.909 million in Q3 2026.",
+          "url": "https://fred.stlouisfed.org/series/POPTHM"
         }
       ],
-      "proposal_change": "Section 3.3 redefines the base (worldwide for domestic groups, source for foreign groups, sales only by treaty, exit charge), adds the destination-cash-flow-tax alternative and rewrites the main risk; 2.1, 2.3 Phase 0 and 3.9 match; 3.9 now says VAT taxes domestic buyers and does not reach foreign rent, and open question 4 says the same."
+      "proposal_change": "N3 and N12: ceilings start at pre-program median rents and follow unassisted new-lease rents, bounded above by nominal GDP per person and below by prices outside housing; master leases at market rent where ceilings fall short, with a vacancy trigger; five-yearly metro review; monthly published delivery data under N9. Sensitivities +0.89 / +1.80% of GDP added to report sections 3.4, 5.3 and 7."
     },
     {
       "id": "C2-3",
       "type": "fix",
-      "title": "Permanent half allowance keeps revenue if P4 competes rents away",
-      "response": "The critic is right that a pure rent tax would lose its base if P4 succeeds, and that the 'half is rent' split is disputed. The fix comes from the C2-4 redesign: the half allowance is now permanent, so P3 taxes the normal return on new capital at about 25% as well as rent at 50%. If P4 turns all rent into normal returns, the extra 15 points of capital income still yield 3.75% of GDP before avoidance, which is the low end of the table's rent-tax row. The table now gives the full range from zero rent to half rent, and the proposal cites Karabarbounis and Neiman's challenge to Barkai alongside Barkai. The dividend's main source no longer depends on the pricing tool failing.",
+      "title": "Other income withdrawn after tax and levy; UI sentence corrected",
+      "response": "Correct: withdrawing 75% of gross other income on top of the levy and income tax took more than a dollar per dollar. The floor now withdraws other income at 75% of what is left after the income tax and levy that income adds to the household's bill, as it already did for earnings. A pension or UI dollar pays 27% levy plus 0-16% income tax, and the floor takes 75% of the rest: the household keeps 18 cents of each dollar below the standard deduction and about 14 cents in the 12% bracket. No dollar is taken twice, and a retiree with a $37,600 pension is now better off than one with $20,000. The model implements this (other_take_home_share in cost_model.py, using the full 2026 brackets for the income tax that other income adds). It costs 0.98% of GDP at full strength, including errors, and is in the 14.92 total. The UI sentence is corrected to 'a laid-off worker on UI keeps those 14-18 cents of each UI dollar on top of the floor'. A 100% rate on after-tax other income would save 0.47% of GDP but make UI and pensions worthless below the floor, so it is not used. With the allowance gone (C2-1) there is no longer a $20,000 threshold at which the rate jumps.",
       "evidence": [
         {
-          "claim": "Karabarbounis & Neiman argue that 'factorless income' reflects mismeasured capital rental rates rather than economic profit.",
-          "url": "https://www.nber.org/papers/w24404"
-        },
-        {
-          "claim": "Barkai finds pure profits rose by about 13.5 points of corporate value added since the early 1980s.",
-          "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:75:y:2020:i:5:p:2421-2463"
+          "claim": "2026 standard deduction and bracket thresholds used to compute the income tax that other income adds.",
+          "url": "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill"
         }
       ],
-      "proposal_change": "Section 2.4 shows the rent-tax yield with zero rent and with half rent and says the account does not depend on rents surviving; 1.2, 3.1 and 3.3 add the Karabarbounis & Neiman counter-evidence and explain why revenue holds either way."
+      "proposal_change": "N1: other income withdrawn at 75% after the income tax and levy it adds. Report section 3.2 'Why 75% on other income, after tax' rewritten with the 14-18 cent figure and the $37,600 example; cost +0.98% of GDP in sections 5.2 and 5.4."
     },
     {
       "id": "C2-4",
       "type": "fix",
-      "title": "Half allowance made permanent; P6 assets get full allowance",
-      "response": "The critic is right that raising the allowance to full while cutting only the employer payroll tax recreates the gap. The allowance now stays at half for good, so new capital bears about 25% at the margin, near the 22% capital rate Acemoglu, Manera and Restrepo find optimal. Moving the 7.65-point employer payroll tax onto consumption takes labor from above 28.5% toward about 21%. A VAT also falls partly on wages, so the real cut is somewhat smaller. Both factors then sit in roughly the 21-28% range. To keep this permanent tax off P6's build-out, power generation, transmission and grid, and new housing get the full allowance. The proposal also concedes that labor stays well above the 9% optimum, and that cutting it further needs a revenue source the package does not name.",
+      "title": "Residence defined in statute, ITIN identity standard, 1-3m costed",
+      "response": "Accepted. N1 now defines a resident in statute: a person whose main home is in the US and who either is a citizen, national, lawful permanent resident, refugee or asylee, or has lived in the US for the past 12 months, shown by records from at least two independent sources covering the period (tax or wage records, school enrolment, a lease, mortgage or utility account, health, shelter or outreach records). Each adult needs a Social Security number or an ITIN. From day one, regardless of residence: children's cash elements, Housing First, health care, child care, school meals, and for adults a food card ($4,288 a year) and a transit pass, so no one waits without a home, food or care. ITIN-only claims need an in-person check at a federal office or contracted post office against an original passport or two other original documents, with one claim per identity, a photo on file and payment only to an account in the claimant's name; data matching flags duplicate identities and addresses. The living-alone element is paid on declaration but verified within 90 days, and any overpayment is recovered at no more than 10% of each payment. Sensitivity, now in the model's tables: each extra adult with no income renting alone costs ($22,800 + $17,568 rent gap) x 1.10 errors + $8,677 health = $53,082, so 1, 2 and 3 million extra claimants add 0.16, 0.32 and 0.48% of GDP (full-strength total 15.08 / 15.24 / 15.40). The 12-month records rule means arrivals drawn by the floor cannot claim the cash elements for a year, which bounds the pull. The risk is stated in report section 7.",
       "evidence": [
         {
-          "claim": "The employer share of FICA is 7.65% of wages (6.2% Social Security up to the wage base, plus 1.45% Medicare).",
-          "url": "https://www.irs.gov/taxtopics/tc751"
-        },
-        {
-          "claim": "AMR: US effective labor taxes are above 28.5% against about 5% on equipment and software; the optimum is about 9% on labor and 22% on capital.",
-          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
+          "claim": "About 13.7 million unauthorized immigrants lived in the US in mid-2023, and most have lived in the US for five years or more.",
+          "url": "https://www.migrationpolicy.org/system/files/2026-08/mpi-unauthorized-immigrants-fact-sheet-2025-final.pdf"
         }
       ],
-      "proposal_change": "Section 3.3 makes the half allowance permanent and adds the full allowance for P6 assets; 3.7 states the illustrative end state and adds two main risks (labor above optimum; permanent tax on investment); 3.6 notes the P6 allowance; 2.1 (P3, P7) and 2.3 (Phases 0 and 1) no longer say the allowance rises."
-    },
-    {
-      "id": "C2-5",
-      "type": "fix",
-      "title": "Payout smoothed to a five-year average with Treasury-backed reserve",
-      "response": "The critic is right that paying out each year's excess-profit revenue would cut the dividend sharply in recessions; corporate receipts fell 54.6% in fiscal 2009. The account now puts inflows into a reserve and pays out the average of the previous five years' inflows, following Alaska's five-year-average draw rule. If the reserve runs low, it may borrow from the Treasury up to one year's payout, repaid from later inflows. A one-year fall like 2009's then cuts the payout by about a tenth instead of by half. A long slump can still drain the reserve, and the proposal states this as a risk.",
-      "evidence": [
-        {
-          "claim": "US corporate income tax receipts fell from about $304B in fiscal 2008 to $138.2B in fiscal 2009, a 54.6% decline.",
-          "url": "https://fiscal.treasury.gov/files/reports-statements/combined-statement/cs2009/receipt.pdf"
-        },
-        {
-          "claim": "Alaska's Permanent Fund draw is a percentage of the fund's average market value over the first five of the preceding six fiscal years, which smooths market swings.",
-          "url": "https://apfc.org/fund-structure/"
-        }
-      ],
-      "proposal_change": "Section 3.1 adds the reserve, the five-year-average payout, the Treasury loan cap, the 2009 evidence and a slump risk; 2.1 (P1), 2.2 step 2 and 2.3 Phase 0 mention the smoothing and reserve."
+      "proposal_change": "N1: statutory residence definition, day-one in-kind guarantees, ITIN in-person identity standard, 90-day living-alone verification with capped recovery. Report section 3.2 eligibility and identity bullets; sensitivity rows in 5.3 and model/tables.py; residence risk added to section 7."
     }
   ]
 }

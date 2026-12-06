@@ -4,141 +4,95 @@
     {
       "id": "C1-1",
       "type": "fix",
-      "title": "P3 captures and measures rent; P4 owns pricing",
-      "response": "The critic is right. A tax on pure rent does not change a monopolist's profit-maximizing price, so P3 cannot make savings show up as lower prices. P3 is now presented as a tool that captures rent for citizens. It also gains an information role: each firm's return reports its profit above the capital allowance, and persistent large excess returns across a market trigger a market study by the competition authority. Competition agencies already use profit against the cost of capital as evidence of weak competition. P4 is named as the main tool for Goal 2, and diagram step 1 now rests on P4.",
+      "title": "Model re-run: VAT and Social Security tax dropped, levy re-sourced",
+      "response": "The critic is right on every point, and the re-run of cost_model.py confirms it. We raised the guarantee by a 21% VAT's price effect (21% x 0.567, the taxed share of the typical worker's spending once rent, medical care, tuition, child care and financial services are exempt) and re-scored the VAT on that exempt base with a 10% compliance cut. It raises 2.87% of GDP, but keeping the floor and housing help whole costs 2.23, so it nets only 0.63, about 0.03 a point, not the 3.1 booked. A guarantee indexed to prices cannot fund itself from a tax on prices, so the VAT is dropped; that also removes the Social Security cost-of-living knock-on. The Social Security tax above $250,000 is dropped, because that money belongs to the trust funds and a reconciliation bill cannot touch Social Security. The two income-tax points are dropped too. The levy is re-sourced to CBO's real all-income option, a surtax on adjusted gross income above $20,000 single and $40,000 married ($1.5 trillion a point over 2026-35), cut 15% for avoidance: 1,500 / 360,000 x 100 x 0.85 = 0.354% of GDP a point. An investment income tax on pass-through business profits (0.12) is added. The same run also costs this round's other fixes (disability and owner elements, the levy inside take-home pay, a 75% work response, rent capture, homes let by N5's income mix). The rates that balance are a levy of 15% at launch, 18% in year 4, 22% in year 6, 27% at full strength and 25% in steady state. At full strength the package costs 11.99% of GDP against 12.32 of revenue. In the AI scenarios the levy's base now falls 19% with earnings, and the backstop needs about 11.7 more levy points in the worst case. The honest price of the standard is a much larger tax rise than before, not a lower standard.",
       "evidence": [
-        {
-          "claim": "UK market-investigation guidelines compare profits with the cost of capital; firms in a competitive market would generally earn no more than a normal rate of profit.",
-          "url": "https://assets.publishing.service.gov.uk/media/5a7c1b7340f0b645ba3c6bcc/cc3_revised.pdf"
-        },
-        {
-          "claim": "US pure profits rose by about 13.5 points of corporate value added since the early 1980s, a large rent base to measure and tax.",
-          "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:75:y:2020:i:5:p:2421-2463"
-        }
+        { "claim": "CBO's option for a 1-point surtax on adjusted gross income above $20,000 ($40,000 for couples) raises $1.5 trillion over 2026-35; extending the net investment income tax to pass-through business income raises $440 billion; a 5% broad-base VAT raises $3.5 trillion.", "url": "https://www.crfb.org/blogs/cbos-revenue-savings-options" },
+        { "claim": "The same surtax option is listed at $1.4 trillion over 2025-34.", "url": "https://www.americanactionforum.org/insight/highlights-of-cbos-2024-budget-options-report/" },
+        { "claim": "Exempting medical care removes about 20% and higher education about 2% of a broad VAT base, and a simple rate-times-base estimate works well only for low rates.", "url": "https://www.everycrsreport.com/files/20080930_RS22720_93d60783cef657688562b977abe1ed1af34c68e4.html" },
+        { "claim": "CPI-W weights: shelter 33.594, medical care 7.596, tuition and child care 2.018, financial services 0.137, so the taxed share is about 56.7%.", "url": "https://www.bls.gov/cpi/tables/relative-importance/2025.htm" },
+        { "claim": "Official VAT scores net out an income and payroll tax offset, and a VAT that lowers factor incomes at fixed prices is equivalent to one that raises prices with indexed transfers.", "url": "https://budgetlab.yale.edu/research/modeling-revenue-and-distributional-implications-value-added-tax" },
+        { "claim": "The EU's VAT compliance gap was 9.5% in 2023, the basis of the 10% compliance cut.", "url": "https://taxation-customs.ec.europa.eu/taxation/vat/fight-against-vat-fraud/vat-gap_en" },
+        { "claim": "CBO's February 2026 baseline has Social Security's retirement trust fund insolvent in 2032.", "url": "https://www.crfb.org/sites/default/files/media/documents/CRFB_CBO_February_2026_Budget_And_Economic_Outlook_5.pdf" }
       ],
-      "proposal_change": "Section 3.3 drops the claim that P3 lowers prices and adds excess-profit reports that trigger P4 market studies; 3.4 adds those market studies; 2.1 and 2.2 (diagram and step 1) now name P4 as the pricing tool."
+      "proposal_change": "Proposal: summary paragraph, 2.1, 2.2 and the words table (levy defined); section 3 rollout table (levy 15/18/22/27/25%, no VAT or income-tax points); section 4 cost and funding table, N10 line list, a note on why no VAT, and the AI table (backstop about 11.7 points); N10 (Social Security tax replaced by an investment income tax on pass-through profits, with the reason); N11 rewritten around the levy, with the VAT test under alternatives and a 30%-avoidance risk. Report: summary, 5.1-5.4 (new cost and funding tables, VAT test arithmetic, levy avoidance case), 6.2, 7 and method notes. Model: cost_model.py takes a tax plan, puts the levy in take-home pay and runs the VAT test; tables.py has the new funding lines; README.md updated; results, output and tables regenerated; both charts rebuilt."
     },
     {
       "id": "C1-2",
-      "type": "fix",
-      "title": "Dividend now funded from capital's share, not aggregate income",
-      "response": "The critic is right that an aggregate nominal-income rule would shrink the dividend in the extreme scenario, when total income grows and labor income stays flat. The dividend's main source is now an abundance account. By law it receives rent-tax revenue above today's corporate-tax yield, the fund's payout, and new scarcity revenue. These bases are capital and scarcity income, which rise one-for-one as labor's share falls, so the dividend scales up with no board decision or new vote. The board keeps only a small money-financed stabilizer. The account does not restore the full 15-point share loss: illustrative arithmetic gives a third to a half, and the proposal now says so.",
+      "type": "concession",
+      "title": "Rates with the package's own taxes are published, and they are high",
+      "response": "The critic is right that the published rates left out the package's own taxes. They are now in the proposal and report. Two of the requested fixes are adopted. First, the levy has an allowance of $20,000 single and $40,000 married, so a worker on the floor pays no levy on that first band; below it the rates are unchanged at 54% for owners and 68% for renters on the floor. Second, a 75% work response is now the central case, with 50% and 100% tested; 100% adds 1.08% of GDP, which the backstop would fund. The VAT is gone (C1-1), so it no longer adds to the rates. But fully funding the guarantee needs a 27% levy, so above the allowance the rates are higher than the critic's estimate. Owners on the floor lose up to 75% of an extra dollar, and renters on the floor up to 83% (0.5065 + 0.4935 x 0.65). In the 22% federal bracket those become about 80% and 86%. A renter taking a $40,000 corps job keeps $9,787, a participation tax rate of 75.5%. We did not remove the renters' 15% contribution while on the floor: that would only move the same withdrawal above the breakeven, where it would stack on the levy, and it would raise cost without raising anyone's standard. Lowering the guarantee or the housing standard to cut the rates is ruled out. The residual is bounded and stated. Renters on the floor face rates of 68-86% between the allowance and the breakeven ($75,700 for a single adult), and middle earners with no help face 51-61%. The cost risk is up to 1.08% of GDP if the work response is 100%.",
       "evidence": [
-        {
-          "claim": "In the extreme scenario, labor's share falls from about 60% to 45%, so capital's share rises by about 15 points of GDP.",
-          "url": "https://www.anthropic.com/institute/econ-scenarios"
-        },
-        {
-          "claim": "The past fall in labor's share was matched by rising pure profits, the base a rent tax reaches.",
-          "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:75:y:2020:i:5:p:2421-2463"
-        }
+        { "claim": "The levy is modeled on CBO's surtax on adjusted gross income above $20,000 ($40,000 for couples), so earnings below the allowance are untaxed by it.", "url": "https://www.americanactionforum.org/insight/highlights-of-cbos-2024-budget-options-report/" }
       ],
-      "proposal_change": "Section 3.1 redesigns P1 around the abundance account plus a money-financed top-up, and rejects an aggregate-income rule; 2.1, 2.2, 2.3 and the new 2.4 reflect the account; 3.1's main risk states the partial replacement."
+      "proposal_change": "Proposal: N1 design (floor payments outside the levy), Why (cents kept with the levy, the allowance), Why not (40-70% rates with the levy) and Main risks (54-75% owners, 68-83% renters, about 80-86% in the 22% bracket, 51-61% for middle earners, 75% work response with 100% tested); N11 risks; N13 link to N1 and risks (participation tax rates of 65-77%); open question 2. Report: 3.2 phase-out table and rate arithmetic with the levy, trials section (75% central), 3.10 corps gains, 5.1 method table, 5.3 sensitivity (50% and 100%), 7 risks 4 and 13."
     },
     {
       "id": "C1-3",
       "type": "fix",
-      "title": "Added a funding table by phase that adds up",
-      "response": "The critic's arithmetic on the fund is correct: a 1% levy on about $72 trillion of equity gives a payout under 1% of GDP after 10 years. P5's land swap and fee-and-dividend charges raise nothing net. A new section 2.4 builds the dividend source by source and phase by phase, counting only new revenue. The rent tax carries most of the weight: if half the 15-point rise in capital's share is rent taxed at 50%, and the rest bears about 25%, it raises about 5.6% of GDP (illustrative). P5 gains a land-gain tax that applies only to land value above a base year, so it reaches future AI-driven gains without wiping out existing household land wealth. The totals are about 0.4% of GDP now, 5-8% around 2030 in the extreme scenario, and 5.5-9.5% after 20 years. A full $12,000 dividend comes only late, and the proposal says so.",
+      "title": "Allowance ceilings fixed in advance, capture costed, claim corrected",
+      "response": "The critic is right that the allowance is permanent for most renters, that its ceiling could feed on itself, that the model assumed no capture, and that the steady-state claim was wrong. All four are fixed. Ceilings are now set at the pre-program HUD median rents by size and neighborhood and rise only with prices outside housing. They are never re-measured from rents the allowance pays. The allowance also pays no more than a reasonable rent for comparable homes that do not get it. Capture is now in the costing: allowance rents move halfway from what sitting tenants pay to the fixed ceilings. That adds 0.32% of GDP against no capture, and full capture would add 0.33 more. The steady-state claim is corrected. 38.2 million renting households get help at full strength. At most 9 million live in social homes by year 15, and each saves only about $1,950 under N5's income mix. Housing falls only from 3.59% to 3.49% of GDP, and the 'bridge allowance' is renamed the rent allowance and described as permanent. Reach is narrowed by withdrawing help at 50 cents per take-home dollar above the floor's breakeven instead of 30. Two suggestions were not adopted, because each would lower the standard or add a cliff. Making tenants pay 30% of any rent above a lower reference rent would make a household on the floor pay for a median home out of its food budget. An area-income cap would end all help at one dollar of pay. Help still reaches $119,200 of pay at the median rent and $211,600 in San Francisco, because the levy lowers take-home pay. Those households pay far more levy than they receive: a San Francisco renter on $200,000 gets about $2,900 of help and pays about $48,600 of levy.",
       "evidence": [
-        {
-          "claim": "US nonfinancial corporate equity is about $72 trillion at market value (Fed Z.1, L.224).",
-          "url": "https://www.federalreserve.gov/releases/z1/20260319/html/l224.htm"
-        },
-        {
-          "claim": "Norway's fund spends about 3% of its value a year, the payout rate used in the table.",
-          "url": "https://www.norges-bank.no/en/news-events/publications/Annual-Report/2025-annual-report/web-report-2025-annual-report/"
-        },
-        {
-          "claim": "BEA estimates lower-48 US land at about $23 trillion in 2009, so land-gain revenue is modest; the table caps it at 1% of GDP.",
-          "url": "https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states"
-        }
+        { "claim": "HUD's FY2026 50th-percentile rents by county, published before the program starts, are the fixed ceilings the model uses.", "url": "https://www.huduser.gov/portal/datasets/50thper/FY2026_FMR_50_county.xlsx" }
       ],
-      "proposal_change": "New section 2.4 adds the illustrative funding table and how each row is built; 3.5 adds the land-gain tax with deferral for owner-occupiers and says the swap is revenue-neutral; 3.1 now says the account, not P2 and P5 alone, carries the cost."
+      "proposal_change": "Proposal: words table (rent allowance, not bridge allowance), 2.1, section 3 rollout and the allowance-brake trigger, N3 rewritten (taper above the breakeven, fixed ceilings and reasonable-rent test, why not a reference-rent share or income cap, the allowance as permanent, capture and reach risks), N5 price side, N12 competition rule. Report: 3.4 (rule, four-rule table, reach, delivery, capture in the costing, a new subsection 'The allowance is permanent for most'), 4.2, 5.1 method, 5.2, 5.3 capture cases, 6.3, 7 risk 6. Model: taper contribution and the capture cases added; chart of the single-adult schedule rebuilt."
     },
     {
       "id": "C1-4",
-      "type": "fix",
-      "title": "Dropped the monetary-drain claim; the board alone controls inflation",
-      "response": "The critic is right. Tax revenue that is spent again does not drain money, and its use depends on the legislature, not the board. The proposal no longer gives P5 a monetary role. Inflation control now rests with the board alone, through the size of its money-financed top-up inside a 1-3% core inflation band. The tax-funded part of the dividend is not new money, so it needs no offset. This restores one instrument per goal: P5 does anti-hoarding and funding, and the board does prices.",
-      "evidence": [],
-      "proposal_change": "Sections 2.1 (P5 role), 2.2 (diagram and steps 3-4) and 3.5 remove the drain claim; 3.1 and 3.9 give the board sole responsibility for the inflation band."
+      "type": "concession",
+      "title": "Social homes may add few homes; the costing no longer relies on them",
+      "response": "The critic is right that acquisitions add no homes, that public building may crowd out private building, and that the unit cost is an estimate. We fixed what can be fixed. Acquisitions are now described as an ownership change, not supply. The build schedule is a ceiling: each year's orders follow factory and labor capacity certified by the independent board, and the allowance carries households while building lags. The model now lets homes by N5's income mix (40% at or below 30% of the state median income, 30% at 30-80%, 30% at 80-150%, chosen at random) instead of where they save most. That cuts the saving per home from $6,341 to about $1,950; the 'save most' figure would be $8,375. A 15% higher unit cost, covering N5's costlier locations, adds 0.06% of GDP at full strength and 0.13% in steady state. The guarantee no longer depends on added supply. The costing counts none, and capture is priced separately: if social homes add nothing and every allowance rent rises to its ceiling, the cost is 0.33% of GDP higher, and the levy backstop funds it. The residual cannot be removed. If 30-100% of the 6 million new homes displace private ones, as the best US estimate for tax-credit housing suggests ('nearly 100%', with a wide band), net additions are between 4.2 million and none. Without more supply, queues will form in the tightest markets, where compensation is owed but cannot create homes.",
+      "evidence": [
+        { "claim": "Eriksen & Rosenthal's most robust estimates find nearly 100% of LIHTC development offset by fewer newly built unsubsidized rentals, with a wide confidence interval.", "url": "https://ideas.repec.org/a/eee/pubeco/v94y2010i11-12p953-966.html" }
+      ],
+      "proposal_change": "Proposal: 2.1 (up to nine million, paced by capacity), section 3 rollout, N4 rewritten (capacity-paced schedule, acquisitions as an ownership change, saving of about $1,950, unit-cost sensitivity, a net-supply risk of 4.2 million to none), N5 (income mix by band and lottery, why not 'save most'), open question 3. Report: 3.5 'Scale and cost' rewritten, labor-bottleneck note, 4.2, 5.3 sensitivity, 7 risks 7-8. Model: social homes let by N5's income mix; 15%-higher cost and 'save most' sensitivities."
     },
     {
       "id": "C1-5",
       "type": "fix",
-      "title": "Replaced the deflation target with a 1-3% inflation band",
-      "response": "The critic is right that holding nominal income to 3-4% while output grows 5-10% means fast deflation, which raises the real burden of fixed household debts just as displaced workers' wages fall. With distribution now handled by the abundance account, the package no longer needs deflation. The board's path is nominal income per citizen growing at trend real growth plus 2%, with core inflation kept within 1-3%. Overall prices rise slowly while AI-made goods fall in relative price, as PCs and TVs did in 1997-2015 while CPI rose. Mild inflation also removes cash's guaranteed real return.",
+      "title": "Owners, all residents and disabled people are now covered and costed",
+      "response": "All three gaps were real and are closed, at a cost. Owners get an owner element: the renters' rule applied to running costs other than the mortgage. Those costs are set at the 2024 median for owners without a mortgage ($664 a month, $8,519 a year in 2026), scaled by local rents and capped at the local median rent. 27.6 million owner households get it at full strength, costing 0.57% of GDP with response and errors. Working-age owners with a mortgage whose earnings fall below their guarantee after job loss get a mortgage bridge, as the UK's Support for Mortgage Interest does. It is a loan of principal and interest for up to two years, paid to the lender and repaid on sale or recovery. It reaches 0.88 million households a year, lends 0.04% of GDP and costs 0.004% in expected losses. Every resident with a Social Security number or an ITIN is now eligible for the floor, whatever their immigration status. Child elements are paid for every resident child, whatever the parents' status, and N3, N6 and N7 explicitly cover every resident. The model never applied a status test, so this was already in the cost. People with no fixed address are paid to an account or card and get the living-alone element on declaration. The full floor for the 745,652 people counted as homeless is added (0.051% of GDP). Disabled adults get a $6,400 disability element, paid in full from launch. It is 28% of the single cash need, because disabled adults need about 28% more income for the same standard. 21 million adults qualify, at a static cost of 0.30% of GDP. Home and community care waiting lists (607,000 people) are cleared in Phase 0 for 0.073%. All of this is inside the new 11.99% total and funded by the levy.",
       "evidence": [
-        {
-          "claim": "US household debt was $19.1 trillion in Q3 2026, including about $13.4 trillion in mortgages.",
-          "url": "https://www.newyorkfed.org/newsevents/news/research/2026/20261110"
-        },
-        {
-          "claim": "From 1997 to 2015, PCs and TVs fell more than 90% in price while overall CPI rose 48%: relative price falls do not need overall deflation.",
-          "url": "https://www.bls.gov/opub/ted/2015/long-term-price-trends-for-computers-tvs-and-related-items.htm"
-        }
+        { "claim": "Median monthly owner costs in 2024 were $664 without a mortgage and $2,035 with one.", "url": "https://census.gov/library/stories/2025/09/20-years-housing.html" },
+        { "claim": "59.7% of owner-occupied homes had a mortgage in 2024.", "url": "https://census.gov/newsroom/press-releases/2025/acs-1-year-estimates.html" },
+        { "claim": "The UK's Support for Mortgage Interest is a loan paid straight to the lender and repaid when the home is sold or ownership transferred.", "url": "https://www.gov.uk/support-for-mortgage-interest/what-youll-get" },
+        { "claim": "Households with a disabled adult need about 28% more income to reach the same standard of living.", "url": "https://www.nationaldisabilityinstitute.org/wp-content/uploads/2020/10/extra-costs-living-with-disability-brief.pdf" },
+        { "claim": "About 607,000 people were on Medicaid home and community-based services waiting lists in 41 states, waiting 32 months on average.", "url": "https://www.kff.org/medicaid/issue-brief/a-look-at-waiting-lists-for-medicaid-home-and-community-based-services-from-2016-to-2025/" },
+        { "claim": "Spending per 1915(c) waiver enrollee was about $29,600 in FY2018.", "url": "https://www.kff.org/medicaid/issue-brief/medicaid-home-and-community-based-services-enrollment-and-spending/" }
       ],
-      "proposal_change": "Section 3.1 sets the new target and band and rejects a deflation target; 1.4 adds a deflation-hurts-debtors bullet; 1.5 Goal 4 adds 'or deflation'; 2.2 and 3.9 reflect the 1-3% band."
+      "proposal_change": "Proposal: summary paragraph, words table (mortgage bridge, ITIN), 2.1, 2.3 (disability and homeowner rows), section 3 rollout (owner element, bridge and home-care lists), N1 (disability element, eligibility for all residents with an SSN or ITIN, people with no fixed address), N3 (owner element, mortgage bridge, eligibility), N6 (all residents, home and community care), N7 (all resident children); open questions on homeowners, immigrants and disability removed. Report: 1.1, 3.2 guarantee table and eligibility rule, 3.4 new owner subsection, 3.6, 3.7, 5.1-5.2 new cost lines, 7 risk 9. Model: load_asec.py reads tenure, mortgage and disability columns; cost_model.py costs the disability element, owner element and bridge; tables.py adds the homeless floor, bridge losses and home-care line."
     },
     {
       "id": "C1-6",
       "type": "fix",
-      "title": "Half capital allowance until payroll taxes move to consumption",
-      "response": "The critic is right that a full allowance sets the marginal tax on robots and software to zero while labor is taxed at over 28.5%. The package now says which wins: equal marginal treatment. P3's allowance starts at half the normal return. At an illustrative 50% rate, that puts about a 25% marginal tax on the normal return of new capital, near the roughly 22% capital rate that Acemoglu, Manera and Restrepo find optimal. As employer payroll taxes move onto consumption, labor's tax falls and the allowance rises in step toward full neutrality. The trade-off is stated: some tax on ordinary investment remains during the transition.",
+      "title": "Federal duty-holders, claims against the US and a two-bill plan",
+      "response": "The critic is right that rights owed by state agencies under spending-power conditions would leave holes and could not be enforced. Each part of the requested fix is adopted. Every right is now owed by a federal duty-holder: the IRS for the floor, a federal housing agency acting through the social-housing bank for housing, CMS for health and HHS for child care. States and metros may opt in to deliver, and the federal agency delivers directly wherever a state declines or misses a deadline. In health this means a federal public plan in non-expansion states; ten states still had not expanded Medicaid in November 2026. The statute uses express rights-creating words and its own federal cause of action, which Medina says is needed: rights exist only in 'atypical' cases, and the 'typical remedy' is cutting off funds. Compensation is paid by the United States from the dignity account, so a household never has to sue a state; costs a state caused are recovered from its program funds. Opted-in states waive immunity as a clear condition of the money. The package is enacted as two bills. A reconciliation bill carries the taxes, payments, coverage, care funding, lending and the dignity account. A 60-vote bill carries the rights, deadlines, remedies, zoning and procurement rules, which the Byrd rule would strike as having no or merely incidental budget effect. If only the budget bill passes, every payment and service still flows through federal agencies. What is lost is the power to sue over deadlines and quality, and the zoning rules. The proposal now says so.",
       "evidence": [
-        {
-          "claim": "US effective labor taxes are above 28.5% and capital in equipment and software about 5%; the authors' optimum is about 9% on labor and 22% on capital.",
-          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
-        },
-        {
-          "claim": "Moving to optimal taxation would raise employment by 4.02%; if that is infeasible, an additional automation tax increases efficiency.",
-          "url": "https://www.nber.org/papers/w27052"
-        }
+        { "claim": "Medina v. Planned Parenthood South Atlantic (2025): statutes create individual rights only in 'atypical case[s]', and for spending-power statutes 'the typical remedy for state noncompliance' is federal funding termination.", "url": "https://www.supremecourt.gov/opinions/24pdf/23-1275_e2pg.pdf" },
+        { "claim": "The Byrd rule makes a reconciliation provision extraneous if it does not change outlays or revenues or if its budget effect is merely incidental.", "url": "https://www.law.cornell.edu/uscode/text/2/644" },
+        { "claim": "As of 6 November 2026, 10 states had not adopted the ACA Medicaid expansion.", "url": "https://www.kff.org/medicaid/status-of-state-medicaid-expansion-decisions/" }
       ],
-      "proposal_change": "Section 3.3 adds the half allowance that rises with the payroll-tax shift and rejects a full allowance from the start; 3.7 describes equal marginal taxation from both sides; 2.1 and 2.3 (Phases 0 and 1) are updated."
+      "proposal_change": "Proposal: 2.1 (N6, N9 taglines), section 3 rollout (federal plan in Phase 0) and a new federal-fallback trigger, N3 duty, N4 (bank lends directly where a state declines), N6 (federal plan where a state declines), N7 (HHS fallback), N9 rewritten (federal duty-holders, express cause of action, compensation by the United States, immunity-waiver condition, two bills and what survives), N12 statute bullet, open question 5. Report: 3.4 duty paragraph, 3.6, 3.7, 3.9 new subsection on US law, 6.5, 7 risk 18, key sources (law)."
     },
     {
       "id": "C1-7",
-      "type": "fix",
-      "title": "Levy fixed at 1%, covers private firms, protects minorities",
-      "response": "The critic is right that the levy works like a 1% yearly tax on equity value, and the proposal now says so. It differs from a personal wealth tax because it falls on the company: a shareholder who moves abroad does not escape it. The design now closes the named holes. The levy covers all large companies by consolidated sales or assets, listed or private, including foreign groups' local subsidiaries. It is fixed at 1% instead of rising, so the reward for exit does not grow when the fund matters most. The fund's shares get equal economic rights, anti-dilution and tag-along rights, and a veto over related-party deals. It is framed as an excise on doing business in corporate form, the ground on which the 1909 corporation tax was upheld. Debt substitution, threshold gaming and the open Moore question remain and are stated as risks.",
+      "type": "concession",
+      "title": "Distribution published: the bottom gains, the top half pays",
+      "response": "The critic is right that the package asks most households in the top half to pay more than they get in cash, and that this threatens durability. The distribution table is now published by income tenth and tenure at full strength. It counts the floor, renters' help and the owner element, less the levy. Every household in the bottom two tenths gains ($37,300 and $24,800 on average), 65% of the fourth tenth gains, and the middle tenth breaks even on average (+$3,000, 44% gaining). The top half pays, from $5,300 net in the sixth tenth to $109,800 in the top. The requested changes are made where they do not lower the standard. The VAT, which the middle paid uncompensated, is gone. More funding comes from capital (an investment income tax on pass-through profits). The owner element and the 50% housing taper change who gains, and the middle's services are spelled out. The median childless homeowner couple ($87,460) now pays $12,814 of levy and gets $4,595 of floor, a net $8,219 or 9.4% of income. That is less than the critic's 15%, but still a real cost. A couple with two children on the same income gains $5,981 net, plus free child care costing $20,678. The residual is not fixable without lowering the guarantee or finding a tax base the middle does not touch, which does not exist at this scale. About 44% of households gain in cash and housing alone, and the top half pays $5,000-110,000 a year net. Durability rests on universal services, protection against job loss for every household, and mandatory spending in statute.",
       "evidence": [
-        {
-          "claim": "Flint v. Stone Tracy Co. (1911) upheld the 1909 corporation tax as an excise on the privilege of doing business in corporate form, not a direct tax requiring apportionment.",
-          "url": "https://supreme.justia.com/cases/federal/us/220/107/"
-        },
-        {
-          "claim": "Moore v. United States (2024) declined to decide whether Congress may tax holdings or appreciation without realization.",
-          "url": "https://www.supremecourt.gov/opinions/23pdf/22-800_jg6o.pdf"
-        }
+        { "claim": "The levy's allowance follows CBO's surtax option ($20,000 single, $40,000 couples), so the median couple's levy is 0.27 x (87,460 - 40,000) = $12,814.", "url": "https://www.americanactionforum.org/insight/highlights-of-cbos-2024-budget-options-report/" }
       ],
-      "proposal_change": "Section 3.2 fixes the levy at 1%, widens its scope, adds shareholder protections and the excise framing, and lists avoidance and legal risk; 2.1 and 2.3 (Phases 0-2) are updated; section 4 adds the legal question."
+      "proposal_change": "Proposal: section 4 new paragraph 'Who gains and who pays at full strength'; N3 reach (taper, why not an income cap); N10 (investment income tax added); N11 (VAT dropped); open question 1. Report: summary, 6.5 new distribution table with the median-couple examples and a durability-risk note, 7 risk 3. Model: cost_model.py computes the distribution by decile and tenure."
     },
     {
       "id": "C1-8",
       "type": "fix",
-      "title": "Domestic-only levy, treaty-only sales allocation, VAT for foreign sales",
-      "response": "The critic is right that unilateral sales-based taxation of foreign AI firms invites US retaliation, and that no country can order a foreign company to issue shares. The share levy now applies only to domestic companies and to local subsidiaries of foreign groups. P3 uses existing source and residence rules by default, and allocates by sales only among treaty partners. Foreign digital sales are taxed at destination through VAT, which follows OECD guidelines adopted by more than 100 jurisdictions. US Section 301 actions targeted digital services taxes, not VAT. How much frontier-AI rent a non-US country can capture beyond VAT is stated as an open question.",
+      "title": "Index ignores own taxes, paused steps catch up, SNAP limit waived",
+      "response": "The critic is right, and all three requested fixes are adopted. The necessities price index now leaves out the price effect of the package's own tax changes, such as the carbon tax. The VAT is gone (C1-1), so no tax step lands in the index in step-up years. A step can pause only once, and a paused step is added to the next one, so full strength comes by year 9 at the latest instead of having no end date. The rent spike from launching the allowance cannot ratchet the index the way the critic describes, because ceilings are now fixed at pre-program median rents and rise only with prices outside housing (C1-3). SNAP's three-month time limit is waived in Phase 0, so jobless adults are not left with $918 a year during the build. The cost is 2 x $68.6bn / 10 = $13.7bn a year (0.042% of GDP): the 2025 law's time-limit changes, doubled to cover adults the older limit already cut off. The 70% launch is kept. Food, housing, health care and child care are covered in full from launch, and the disability element is paid in full. The launch shortfall falls on transport and social participation, and the catch-up rule now bounds how long it can last.",
       "evidence": [
-        {
-          "claim": "The OECD International VAT/GST Guidelines tax cross-border services where they are consumed, including digital sales by non-resident suppliers.",
-          "url": "https://www.oecd.org/taxation/international-vat-gst-guidelines_9789264271401-en"
-        },
-        {
-          "claim": "Over 100 jurisdictions have implemented reforms based on the OECD VAT standards and guidance.",
-          "url": "https://www.oecd.org/en/topics/vat-policy-and-administration.html"
-        },
-        {
-          "claim": "USTR's 2019-2021 Section 301 investigations targeted digital services taxes in France, the UK, Austria, Italy, Spain and Turkey.",
-          "url": "https://ustr.gov/trade-topics/enforcement/section-301-investigations/section-301-digital-services-taxes"
-        },
-        {
-          "claim": "The January 2025 memorandum declares the OECD Global Tax Deal has no force in the US.",
-          "url": "https://www.federalregister.gov/documents/full_text/html/2025/01/30/2025-02043.html"
-        }
+        { "claim": "The 2025 law's changes to SNAP's time limit for able-bodied adults without dependents reduce spending by $68.6 billion over ten years and affect about 2.4 million people.", "url": "https://www.everycrsreport.com/files/2025-08-15_R48552_9be5584931572bcb87dfdc4f81443a4814f07864.html" }
       ],
-      "proposal_change": "Section 3.9 replaces the 'any firm selling into their markets' rule with domestic-only levy, treaty-only sales allocation and destination VAT; 3.2 and 3.3 narrow their bases to match; section 4 adds the open question on capturing foreign AI rent."
+      "proposal_change": "Proposal: section 3 rollout (SNAP time limit waived in Phase 0; the step-up trigger excludes the package's own tax changes and a paused step is added to the next; full strength by year 9 at the latest); section 4 SNAP cost line; N1 indexation; N12 guardrails (index excludes own taxes, one pause per step, catch-up) and why. Report: 5.1 method table and 5.2 cost table (SNAP line), 6.4 inflation. Model: tables.py adds the Phase 0 SNAP line."
     }
   ]
 }
