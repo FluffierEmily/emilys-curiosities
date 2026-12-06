@@ -228,10 +228,6 @@ export function NodeModal({
       >
         {/* The title block stays put while the body below it scrolls. */}
         <div className="relative z-10 shrink-0 overflow-hidden border-b border-sky-100 bg-sky-50/95 px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
-          <svg aria-hidden viewBox="0 0 200 60" className="pointer-events-none absolute -top-2 right-10 w-44 opacity-70">
-            <path d="M30 45a14 14 0 0 1 4-27 20 20 0 0 1 38-6 16 16 0 0 1 26 13 11 11 0 0 1-2 20Z" fill="#fff" />
-            <path d="M120 50a10 10 0 0 1 3-19 14 14 0 0 1 27-4 11 11 0 0 1 18 9 8 8 0 0 1-1 14Z" fill="#fde7f1" />
-          </svg>
           <div className="relative flex items-start gap-3">
             <div className="min-w-0 flex-1">
               {back && (

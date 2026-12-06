@@ -10,7 +10,7 @@ import { REPO, type SourceId } from './sources';
 
 export type NodeId = PolicyId | 'ACCOUNT' | 'PEOPLE';
 
-/** Page sections, in scroll order. Each one is a checkpoint on the progress track. */
+/** Page sections, in scroll order. Each one is a checkpoint in the progress nav. */
 export const sections = [
   { id: 'overview', label: 'The problem' },
   { id: 'diagram', label: 'The package' },

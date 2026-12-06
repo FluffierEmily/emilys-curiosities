@@ -171,7 +171,7 @@ export type PageContent = {
   title: string;
   /** The hero: its first sentence is the big line, the rest the paragraph under it. */
   headline: Rich;
-  /** Page sections, in scroll order. Each one is a checkpoint on the progress track. */
+  /** Page sections, in scroll order. Each one is a checkpoint in the progress nav. */
   sections: readonly { id: SectionId; label: string }[];
   overview: { intro: string; problems: Problem[]; trendsTitle: string; trends: Rich[]; chartsTitle: string; carouselLabel: string };
   charts: Record<string, ChartSpec>;

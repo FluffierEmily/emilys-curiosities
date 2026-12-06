@@ -1,5 +1,5 @@
 // The policy map: funding streams fill the page's reservoir, which pays out to households.
-// Drawn at a fixed natural size, scaled by a zoom level, inside a full-bleed canvas you can drag, scroll or arrow-key around.
+// Drawn at a fixed natural size, scaled by a zoom level, inside a canvas you can drag, scroll or arrow-key around.
 import {
   useCallback,
   useEffect,
@@ -20,7 +20,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .map-flow { animation: none; } }
 `;
 
-const INK: Record<Kind, string> = { money: '#0284c7', rule: '#db2777', goods: '#7c3aed' };
+const INK: Record<Kind, string> = { money: '#005cbb', rule: '#198f4b', goods: '#4d4bbe' };
 
 const LABEL_TONE: Record<Kind, string> = {
   money: 'text-sky-900 ring-sky-200',
@@ -84,11 +84,11 @@ function Lake() {
     <g aria-hidden>
       <defs>
         <radialGradient id="map-lake" cx="0.45" cy="0.4" r="0.7">
-          <stop offset="0" stopColor="#e0f2fe" />
+          <stop offset="0" stopColor="#dfecfd" />
           <stop offset="1" stopColor="#a5d8f7" />
         </radialGradient>
       </defs>
-      <ellipse cx={cx} cy={cy} rx={rx + 14} ry={ry + 12} fill="#e0f2fe" opacity="0.7" />
+      <ellipse cx={cx} cy={cy} rx={rx + 14} ry={ry + 12} fill="#dfecfd" opacity="0.7" />
       <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#map-lake)" />
       {[
         [cx - 70, cy - 70],
@@ -109,44 +109,33 @@ function FlowPath({ f, on }: { f: Flow; on: boolean }) {
     <g data-map-flow={keyOf(f)} opacity={on ? 1 : 0.18} className="transition-opacity duration-300">
       {f.kind === 'money' ? (
         <>
-          <path d={d} stroke="#bae6fd" strokeWidth={r.main ? 16 : 12} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={r.later ? '14 10' : undefined} />
-          <path d={d} stroke="#38bdf8" strokeWidth={r.main ? 5 : 4} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={r.later ? '14 10' : undefined} markerEnd={marker} />
+          <path d={d} stroke="#c0d9fb" strokeWidth={r.main ? 16 : 12} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={r.later ? '14 10' : undefined} />
+          <path d={d} stroke="#5898ee" strokeWidth={r.main ? 5 : 4} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={r.later ? '14 10' : undefined} markerEnd={marker} />
           <path className="map-flow" d={d} stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 16" />
         </>
       ) : f.kind === 'rule' ? (
-        <path d={d} stroke="#f472b6" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 9" markerEnd={marker} />
+        <path d={d} stroke="#6dc486" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 9" markerEnd={marker} />
       ) : (
-        <path className="map-flow" d={d} stroke="#8b5cf6" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="12 8" markerEnd={marker} />
+        <path className="map-flow" d={d} stroke="#5e5ce6" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="12 8" markerEnd={marker} />
       )}
     </g>
   );
 }
 
-/** Measures the in-flow column so the canvas can break out to the viewport width, right of the progress track. */
-function useBleed() {
+/** Measures the map's column, so the fit zoom follows its width. */
+function useColumnWidth() {
   const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<{ left: number; width: number } | null>(null);
+  const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => {
-      // Stop short of the fixed progress track on the left edge (see ScrollTrack: left-1 w-8, sm:left-4 sm:w-10).
-      const gutter = window.matchMedia('(min-width: 640px)').matches ? 64 : 40;
-      const left = el.getBoundingClientRect().left - gutter;
-      // The body excludes a reserved scrollbar gutter, which documentElement.clientWidth may not.
-      const width = Math.min(document.documentElement.clientWidth, document.body.clientWidth || Infinity) - gutter;
-      setBox((b) => (b && b.left === left && b.width === width ? b : { left, width }));
-    };
+    const update = () => setWidth(el.clientWidth);
     update();
-    window.addEventListener('resize', update);
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     ro?.observe(el);
-    return () => {
-      window.removeEventListener('resize', update);
-      ro?.disconnect();
-    };
+    return () => ro?.disconnect();
   }, []);
-  return { ref, box };
+  return { ref, width };
 }
 
 /** Mouse drag-to-pan on a scroll container. Touch and trackpads keep native scrolling. */
@@ -237,27 +226,27 @@ function Legend() {
     <ul aria-label="Map key" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8rem] text-slate-700 sm:gap-x-5 sm:text-sm">
       <li className="flex items-center gap-1.5">
         <svg aria-hidden width="30" height="12">
-          <path d="M3 6h24" stroke="#bae6fd" strokeWidth="10" strokeLinecap="round" />
-          <path d="M3 6h24" stroke="#38bdf8" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M3 6h24" stroke="#c0d9fb" strokeWidth="10" strokeLinecap="round" />
+          <path d="M3 6h24" stroke="#5898ee" strokeWidth="3.5" strokeLinecap="round" />
         </svg>
         Money
       </li>
       <li className="flex items-center gap-1.5">
         <svg aria-hidden width="30" height="12">
-          <path d="M3 6h24" stroke="#f472b6" strokeWidth="3.5" strokeDasharray="0.1 7" strokeLinecap="round" />
+          <path d="M3 6h24" stroke="#6dc486" strokeWidth="3.5" strokeDasharray="0.1 7" strokeLinecap="round" />
         </svg>
         Rules and support
       </li>
       <li className="flex items-center gap-1.5">
         <svg aria-hidden width="30" height="12">
-          <path d="M3 6h24" stroke="#8b5cf6" strokeWidth="3.5" strokeDasharray="8 5" strokeLinecap="round" />
+          <path d="M3 6h24" stroke="#5e5ce6" strokeWidth="3.5" strokeDasharray="8 5" strokeLinecap="round" />
         </svg>
         Goods
       </li>
       {hasLater && (
         <li className="flex items-center gap-1.5">
           <svg aria-hidden width="30" height="12">
-            <path d="M3 6h24" stroke="#38bdf8" strokeWidth="3.5" strokeDasharray="9 6" strokeLinecap="round" />
+            <path d="M3 6h24" stroke="#5898ee" strokeWidth="3.5" strokeDasharray="9 6" strokeLinecap="round" />
           </svg>
           Starts later
         </li>
@@ -301,7 +290,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
   const related = (f: Flow) => !hover || f.from === hover || f.to === hover;
   const dimNode = (id: string) => !!hover && hover !== id && !flows.some((f) => (f.from === hover && f.to === id) || (f.to === hover && f.from === id));
 
-  const { ref: columnRef, box } = useBleed();
+  const { ref: columnRef, width: columnWidth } = useColumnWidth();
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const { dragging, handlers } = useDragPan();
@@ -349,8 +338,8 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
   }, [MAP_W, MAP_H, CONTENT_L, CONTENT_R]);
 
   useLayoutEffect(() => {
-    if (box) measureFit();
-  }, [box, measureFit]);
+    if (columnWidth) measureFit();
+  }, [columnWidth, measureFit]);
 
   useEffect(() => {
     window.addEventListener('resize', measureFit);
@@ -459,7 +448,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
 
       <div ref={columnRef}>
-        <div data-track-avoid className="relative" style={box ? { marginLeft: -box.left, width: box.width } : undefined}>
+        <div className="relative">
           <div
             ref={scroller}
             tabIndex={0}

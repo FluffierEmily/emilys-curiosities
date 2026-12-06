@@ -5,18 +5,15 @@ import { usePage, type Rich } from './page';
 
 type Placement = { left: number; width: number; above: boolean; top?: number; bottom?: number };
 
-/** Width kept clear for the fixed progress track on the left (see ScrollTrack). */
-const trackClearance = (vw: number) => (vw < 640 ? 44 : 64);
-
 /**
  * Places a popover in viewport coordinates, centred on its trigger but clamped inside the
- * nearest [data-tip-boundary] (the dialog body) or the viewport right of the progress track.
+ * nearest [data-tip-boundary] (the dialog body) or the viewport.
  */
 function place(trigger: HTMLElement, maxWidth: number, estHeight: number): Placement {
   const boundary = trigger.closest('[data-tip-boundary]')?.getBoundingClientRect();
   const vw = document.documentElement.clientWidth || window.innerWidth;
   const vh = document.documentElement.clientHeight || window.innerHeight;
-  const left0 = Math.max(boundary?.left ?? trackClearance(vw), 0);
+  const left0 = Math.max(boundary?.left ?? 0, 0);
   const right0 = Math.min(boundary?.right ?? vw, vw);
   const top0 = Math.max(boundary?.top ?? 0, 0);
   const r = trigger.getBoundingClientRect();
@@ -41,7 +38,7 @@ function focusAfter(el: HTMLElement) {
 
 /**
  * Shared open/close state for a popover anchored to a trigger and rendered in a portal, so it is
- * never clipped by scrolling containers and always sits above the progress track.
+ * never clipped by scrolling containers and always sits above the sticky nav.
  * Mouse hover opens it, tapping pins it; tapping elsewhere, Esc, or scrolling the page away closes it.
  */
 function usePopover<T extends HTMLElement = HTMLElement>(maxWidth: number, estHeight: number) {

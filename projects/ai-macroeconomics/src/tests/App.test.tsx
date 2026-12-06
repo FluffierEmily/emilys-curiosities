@@ -7,7 +7,7 @@ test('renders the Dignity Guarantee heading and a link home', () => {
   expect(screen.getByRole('link', { name: /all curiosities/i })).toHaveAttribute('href', '/');
 });
 
-test('the progress track has a clickable checkpoint for each section', () => {
+test('the progress nav has a clickable checkpoint for each section', () => {
   render(<App />);
   const track = screen.getByRole('navigation', { name: /reading progress/i });
   const pins = within(track).getAllByRole('button');

@@ -12,12 +12,12 @@ import { RichText, SourceLink } from './Rich';
 
 /** Fills for stacked charts, as CSS classes (HTML bars) and colours (SVG columns). */
 const STACK_FILL: Record<StackTone, { cls: string; hex: string }> = {
-  sky: { cls: 'bg-sky-400', hex: '#38bdf8' },
-  skySoft: { cls: 'bg-sky-200', hex: '#bae6fd' },
-  pink: { cls: 'bg-pink-400', hex: '#f472b6' },
-  pinkSoft: { cls: 'bg-pink-200', hex: '#fbcfe8' },
-  violet: { cls: 'bg-violet-400', hex: '#a78bfa' },
-  violetSoft: { cls: 'bg-violet-200', hex: '#ddd6fe' },
+  sky: { cls: 'bg-sky-400', hex: '#5898ee' },
+  skySoft: { cls: 'bg-sky-200', hex: '#c0d9fb' },
+  pink: { cls: 'bg-pink-400', hex: '#6dc486' },
+  pinkSoft: { cls: 'bg-pink-200', hex: '#cae9d0' },
+  violet: { cls: 'bg-violet-400', hex: '#828af0' },
+  violetSoft: { cls: 'bg-violet-200', hex: '#cdd3fc' },
   slate: { cls: 'bg-slate-300', hex: '#cbd5e1' },
 };
 
@@ -178,9 +178,9 @@ const fmtAt = (v: number | null) => (v === null ? '—' : usd(v));
 const usdK = (v: number) => (v === 0 ? '$0' : `$${Math.round(v / 100) / 10}k`);
 
 const SCHEDULE_STYLE: Record<ScheduleChartSpec['series'][number]['tone'], string> = {
-  sky: '#0284c7',
-  pink: '#db2777',
-  violet: '#7c3aed',
+  sky: '#005cbb',
+  pink: '#198f4b',
+  violet: '#4d4bbe',
   slate: '#64748b',
 };
 const scheduleDash = (s: ScheduleChartSpec['series'][number]) => (s.dash ? (s.tone === 'slate' ? '2 4' : '7 5') : undefined);
