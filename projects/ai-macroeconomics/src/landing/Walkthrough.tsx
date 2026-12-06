@@ -97,6 +97,12 @@ function QuestionCard({ q }: { q: Question }) {
         <p className="mt-5 text-[1.05rem] leading-relaxed text-[#424245]">
           <RichText text={q.answer} />
         </p>
+        {/* A small graph follows the answer where a comparison of magnitudes carries it. On a red card it sits on white. */}
+        {q.chart && (
+          <div data-question-chart className={`mt-6 rounded-[22px] p-4 sm:p-6 ${q.unsolved ? 'bg-white/80' : 'bg-[#f5f5f7]'}`}>
+            <ChartCard k={q.chart} compact />
+          </div>
+        )}
       </div>
     </section>
   );

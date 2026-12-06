@@ -90,6 +90,22 @@ test('each question follows the step it is about, and unsolved ones are flagged'
   expect(document.body.textContent).not.toMatch(/sceptic|skeptic/i);
 });
 
+test('each question chart has a title, a text alternative, a table and its source', () => {
+  render(<App />);
+  const charts = [...document.querySelectorAll<HTMLElement>('[data-question-chart]')];
+  expect(charts).toHaveLength(17);
+  for (const c of charts) {
+    const title = c.querySelector('figcaption')?.textContent ?? '';
+    expect(title.length).toBeGreaterThan(10);
+    const img = within(c).getByRole('img');
+    expect(img.getAttribute('aria-label')).toMatch(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\. .*table below\\.$`));
+    expect(c.querySelector('table')).not.toBeNull();
+    expect(c).toHaveTextContent(/Source: /);
+    // A chart follows the answer inside its question card.
+    expect(c.closest('section')?.querySelector('h4')).not.toBeNull();
+  }
+});
+
 test('the page does not link to or mention another proposal', () => {
   render(<App />);
   const text = document.body.textContent ?? '';

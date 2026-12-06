@@ -3,6 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import {
   prefersReducedMotion,
   usePage,
+  type BarChartSpec,
+  type BarRow,
+  type BarTone,
   type ColumnChartSpec,
   type ScheduleChartSpec,
   type StackChartSpec,
@@ -84,21 +87,138 @@ export function StackChart({ spec }: { spec: StackChartSpec }) {
   );
 }
 
+/** Fills for bar charts. Red is the unsolved cards' red, for the one series on such a card that shows what is unsolved. */
+const BAR_FILL: Record<BarTone, string> = {
+  blue: 'bg-blue-400',
+  green: 'bg-green-400',
+  indigo: 'bg-indigo-400',
+  slate: 'bg-slate-300',
+  red: 'bg-[#e30000]/60',
+};
+
+/** Horizontal bars with a value label on each; values below zero go left of a zero line. The numbers are also in a table. */
+export function BarChart({ spec }: { spec: BarChartSpec }) {
+  const ends = (v: BarRow['value']): [number, number] => (Array.isArray(v) ? v : v < 0 ? [v, 0] : [0, v]);
+  const rows = spec.groups.flatMap((g) => g.rows);
+  // Room beside the bars for the longest label on each side, in characters of the chart's text size,
+  // the same in every group so the groups' bars share one width.
+  const width = (neg: boolean) => Math.max(0, ...rows.filter((r) => ends(r.value)[0] < 0 === neg).map((r) => r.display.length));
+  const room = (chars: number) => (chars ? `calc(${chars}ch + 0.6rem)` : '0px');
+  const left = room(width(true));
+  const right = room(width(false));
+  const side = spec.labelWidth ? { gridTemplateColumns: `${spec.labelWidth} minmax(0,1fr)` } : undefined;
+  const markerLine = spec.marker?.tone === 'red' ? 'border-[#c4001a]' : 'border-slate-500';
+  return (
+    <div className="text-xs">
+      <p className="mb-2 text-slate-600">{spec.unit}</p>
+      {(spec.legend || spec.marker) && (
+        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-slate-700">
+          {spec.legend?.map((l) => (
+            <li key={l.name} className="flex items-center gap-1.5">
+              <span aria-hidden className={`h-3 w-3 shrink-0 rounded-[3px] ${BAR_FILL[l.tone]}`} />
+              {l.name}
+            </li>
+          ))}
+          {spec.marker && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden className={`h-3 w-0 shrink-0 border-l-2 border-dashed ${markerLine}`} />
+              {spec.marker.label}
+            </li>
+          )}
+        </ul>
+      )}
+      <div role="img" aria-label={`${spec.title}. Bar chart; table below.`}>
+        {spec.groups.map((g, gi) => {
+          const min = g.min ?? spec.min ?? 0;
+          const max = g.max ?? spec.max;
+          const pct = (v: number) => ((v - min) / (max - min)) * 100;
+          return (
+          <div key={gi} className={gi ? 'mt-3' : ''}>
+            {g.label && <p className="mb-1 font-semibold text-slate-800">{g.label}</p>}
+            <ul>
+              {g.rows.map((r) => {
+                const [lo, hi] = ends(r.value);
+                const neg = lo < 0;
+                return (
+                  <li
+                    key={r.label}
+                    className={`grid items-center gap-x-2 ${side ? '' : 'grid-cols-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-3'}`}
+                    style={side}
+                  >
+                    <span className="leading-tight text-slate-700 sm:text-[0.8rem]">{r.label}</span>
+                    <span className="relative block h-6">
+                      <span className="absolute inset-y-0" style={{ left, right }}>
+                        {min < 0 && <span aria-hidden className="absolute inset-y-0 w-px bg-slate-400" style={{ left: `${pct(0)}%` }} />}
+                        {hi > lo && (
+                          <span
+                            aria-hidden
+                            className={`absolute top-1 bottom-1 rounded-[4px] ${BAR_FILL[r.tone ?? 'blue']}`}
+                            style={{ left: `${pct(lo)}%`, width: `${pct(hi) - pct(lo)}%` }}
+                          />
+                        )}
+                        {spec.marker && (
+                          <span aria-hidden className={`absolute inset-y-0 border-l-2 border-dashed ${markerLine}`} style={{ left: `${pct(spec.marker.value)}%` }} />
+                        )}
+                        <span
+                          className={`absolute top-1/2 -translate-y-1/2 font-semibold whitespace-nowrap text-slate-800 tabular-nums ${neg ? 'pr-1.5' : 'pl-1.5'}`}
+                          style={neg ? { right: `${100 - pct(lo)}%` } : { left: `${pct(hi)}%` }}
+                        >
+                          {r.display}
+                        </span>
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          );
+        })}
+      </div>
+      <details className="mt-2 text-slate-700">
+        <summary className="cursor-pointer rounded-full font-medium text-blue-800 hover:text-blue-950">View as table</summary>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left tabular-nums">
+            <tbody>
+              {spec.groups.flatMap((g) =>
+                g.rows.map((r) => (
+                  <tr key={`${g.label}-${r.label}`} className="border-t border-blue-100">
+                    <td className="py-1 pr-2">{g.label ? `${g.label}: ${r.label}` : r.label}</td>
+                    <td className="py-1 font-semibold whitespace-nowrap">{r.display}</td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
+}
+
 /** Vertical stacked columns over time, with a label above each column and the numbers in a table. */
 export function ColumnChart({ spec }: { spec: ColumnChartSpec }) {
   const n = spec.columns.length;
   const W = 360;
-  const H = 260;
-  const m = { l: 36, r: 6, t: 22, b: n > 8 ? 34 : 46 };
+  const H = spec.height ?? 260;
+  const m = { l: 36, r: spec.refs ? 66 : 6, t: 22, b: n > 8 ? 34 : 46 };
   const slot = (W - m.l - m.r) / n;
   const bw = Math.min(34, slot * 0.66);
   const y = (v: number) => H - m.b - (v / spec.max) * (H - m.t - m.b);
   const small = n > 8;
+  const single = spec.series.length === 1;
   return (
     <div>
       <p className="mb-2 text-xs text-slate-600">Values in {spec.unit}</p>
-      <StackLegend series={spec.series} />
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full select-none" role="img" aria-label={`${spec.title}. Stacked column chart; table below.`}>
+      {/* A single series needs no legend: the title names it. */}
+      {!single && <StackLegend series={spec.series} />}
+      {/* A short chart (a question card's) stays short on a wide screen: it is centred, not scaled past 1.25× its size. */}
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-auto w-full select-none"
+        style={spec.height ? { maxHeight: spec.height * 1.25 } : undefined}
+        role="img"
+        aria-label={`${spec.title}. ${single ? 'Column' : 'Stacked column'} chart; table below.`}>
         {spec.ticks.map((t) => (
           <g key={t}>
             <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="#e2e8f0" strokeWidth={1} />
@@ -134,6 +254,17 @@ export function ColumnChart({ spec }: { spec: ColumnChartSpec }) {
             </g>
           );
         })}
+        {/* Reference lines run over the columns; their labels sit in the right-hand gutter, clear of every column. */}
+        {spec.refs?.map((r) => (
+          <g key={r.label}>
+            <line x1={m.l} x2={W - m.r} y1={y(r.value)} y2={y(r.value)} stroke="#64748b" strokeWidth={1.5} strokeDasharray="4 4" />
+            {r.label.split('\n').map((l, li, all) => (
+              <text key={li} x={W - m.r + 6} y={y(r.value) + 4 + (li - (all.length - 1) / 2) * 12} fontSize={10.5} fontWeight={600} fill="#334155">
+                {l}
+              </text>
+            ))}
+          </g>
+        ))}
         <text x={(m.l + W - m.r) / 2} y={H - 3} textAnchor="middle" fontSize={11.5} fill="#334155">
           {spec.xLabel}
         </text>
@@ -315,6 +446,8 @@ export function ChartCard({ k, compact = false }: { k: string; compact?: boolean
           <ScheduleChart spec={spec} />
         ) : spec.kind === 'stack' ? (
           <StackChart spec={spec} />
+        ) : spec.kind === 'bars' ? (
+          <BarChart spec={spec} />
         ) : (
           <ColumnChart spec={spec} />
         )}

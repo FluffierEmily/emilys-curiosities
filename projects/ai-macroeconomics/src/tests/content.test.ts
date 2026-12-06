@@ -159,6 +159,44 @@ describe('dignity page', () => {
     expect(JSON.stringify(p.walkthrough.steps) + JSON.stringify(p.sections) + JSON.stringify(p.timeline) + p.walkthrough.note).not.toMatch(/sceptic|skeptic/i);
   });
 
+  describe('question charts', () => {
+    const asked = p.walkthrough.steps.flatMap((w) => w.questions ?? []).filter((q) => q.chart);
+
+    test('seventeen question cards carry a chart, each a different one', () => {
+      expect(asked).toHaveLength(17);
+      expect(new Set(asked.map((q) => q.chart)).size).toBe(17);
+    });
+
+    test.each(asked.map((q) => [q.chart!, q] as const))('%s resolves, names its source and fits its scale', (k, q) => {
+      const c = p.charts[k];
+      expect(c, k).toBeDefined();
+      expect(c.title.length, k).toBeGreaterThan(10);
+      expect(p.sources[c.source], `${k} source ${c.source}`).toBeDefined();
+      expect(p.citedSources, k).toContain(c.source);
+      // Only the small kinds belong on a card.
+      expect(['bars', 'columns'], k).toContain(c.kind);
+      if (c.kind === 'bars') {
+        expect(c.unit, k).toBeTruthy();
+        const tones = [...c.groups.flatMap((g) => g.rows.map((r) => r.tone)), ...(c.legend ?? []).map((l) => l.tone), c.marker?.tone];
+        // Red is for what is unsolved, so only a red card's chart may use it.
+        if (tones.includes('red')) expect(q.unsolved, `${k} uses red on a card that is not red`).toBe(true);
+        for (const g of c.groups) {
+          const [min, max] = [g.min ?? c.min ?? 0, g.max ?? c.max];
+          for (const r of g.rows) {
+            expect(r.display, `${k}: ${r.label}`).toBeTruthy();
+            for (const v of Array.isArray(r.value) ? r.value : [r.value]) {
+              expect(v, `${k}: ${r.label}`).toBeGreaterThanOrEqual(min);
+              expect(v, `${k}: ${r.label}`).toBeLessThanOrEqual(max);
+            }
+          }
+        }
+      } else if (c.kind === 'columns') {
+        expect(c.height ?? 260, `${k} is a small chart`).toBeLessThanOrEqual(220);
+        for (const s of c.series) expect(Math.max(...s.values), k).toBeLessThanOrEqual(c.max);
+      }
+    });
+  });
+
   test('never mentions another proposal', () => {
     const text = JSON.stringify(p.debate.plain) + allRich().join(' ') + JSON.stringify(p.policies) + JSON.stringify(p.actors) + JSON.stringify(p.flowNotes);
     expect(text).not.toMatch(/abundance|earlier proposal|other proposal|alternative proposal|previous proposal/i);

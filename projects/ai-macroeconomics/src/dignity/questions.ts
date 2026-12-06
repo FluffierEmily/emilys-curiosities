@@ -3,21 +3,25 @@
 // (the hard questions in sections 4 to 6 and the risks in section 7); every figure is the proposal's.
 // `unsolved` marks a criticism the proposal does not solve and that threatens whether the plan
 // can be built or can last. The page shows those in red.
+// `chart` names a small chart in question-charts.ts, shown after the answer where a graph helps.
 import type { Question } from '../landing/page';
+import type { QuestionChartId } from './question-charts';
 
-export const stepQuestions: Record<string, Question[]> = {
+export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId })[]> = {
   floor: [
     {
       question: 'Won’t people stop working?',
       verdict: 'Partly, yes, and the cost of that is inside every number.',
       answer:
         'Counting the package’s own levy, a working owner on the floor loses 67–75% of an extra dollar of pay and a working renter 77–83%. The model lets each household respond to its own rates. At year 8, 20.1 million fewer people work and earnings fall 23.8%. That adds 1.67% of GDP to the cost of the floor and housing help and cuts the levy’s yield from 14.35% of GDP to 11.38. After all of it, the year-8 budget still balances: revenue 12.43 − cost 12.07 = +0.36% of GDP {{proposalN1}}.',
+      chart: 'levyYield',
     },
     {
       question: 'Then why not withdraw the floor more slowly?',
       verdict: 'Because it costs a lot and moves the total rate only a little.',
       answer:
         'Existing taxes and the levy already take 51–61% of an extra dollar before any withdrawal. Withdrawing at 20% instead of 50% would keep 5.2 million people in work, at 0.88% of GDP a year: $56,000 for each. The work allowance in the first remaining step is the better-aimed version. It costs 0.61% of GDP, keeps 1.7 million more people in work and lifts 10.7 million people to the standard {{proposalN1}}.',
+      chart: 'slowerWithdrawal',
     },
     {
       question: 'How do you stop false claims?',
@@ -38,6 +42,7 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'Not on the last fifteen years’ numbers, and the duty holds if they do.',
       answer:
         'From October 2011 to October 2026 rents rose 76.6% {{fredRent}}. The cap used here, nominal GDP per worker, rose 81.6%, so it would not have bound nationally. Where a ceiling is below what homes can be found for, the agency master-leases at the market rent and the household’s contribution does not change. That has a price: if market rents run 10% above the ceilings everywhere, the cost rises by 0.58% of GDP {{proposalN3}}.',
+      chart: 'ceilings',
     },
     {
       question: 'Doesn’t this pay adults to move out and live alone?',
@@ -58,6 +63,7 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'No.',
       answer:
         'The 3 million bought homes add none: they change who owns existing homes. Of the 6 million new homes, some will replace homes that private builders would have built {{eriksenRosenthal}}. If 30% are displaced, the program adds 4.2 million homes; if 100%, none. The budget does not count on added supply {{proposalN4}}.',
+      chart: 'homesAdded',
     },
     {
       question: 'Won’t social homes undercut private landlords and lower rents and house prices?',
@@ -94,6 +100,7 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'This is the binding limit, and the schedule gives way to it.',
       answer:
         'With retrofits, upkeep and site work the program needs about 440,000–530,000 full-time workers, when the industry is already short about 350,000 a year. Robotics and the building corps hold its draw on the existing workforce to about 300,000 a year from year 6. That narrows the bottleneck and does not close it. So 750,000 homes a year is a ceiling: building that capacity cannot support is postponed, and the rent allowance carries those households meanwhile {{proposalN4}}.',
+      chart: 'buildWorkers',
     },
   ],
   corps: [
@@ -108,6 +115,7 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'Yes, mainly because of the pay premium.',
       answer:
         'From year 8 a full-time $40,000 place leaves an owner on the floor $11,300 a year better off and a renter $7,900, because 72% and 80% of the pay is lost to tax and reduced help {{proposalN13}}. The premium adds about $7,200 that is not taxed or withdrawn, taking the gain to $18,500, or $15,100 for a renter {{proposalN13}}.',
+      chart: 'corpsGain',
     },
     {
       question: 'Won’t it undercut construction wages and unions?',
@@ -150,12 +158,14 @@ export const stepQuestions: Record<string, Question[]> = {
       answer:
         'The plan is costed at Medicaid-level prices, 79% of what employer plans and their members spend. If it had to pay employer-plan prices for the people who come from them, the cost would rise by 1.06% of GDP, more than the surplus in any phase after launch. Hospitals paid public prices for 154 million more people will resist or cut capacity. Public price-setting is the tool; the proposal does not show that it holds {{proposalN6}}.',
       unsolved: true,
+      chart: 'publicPrices',
     },
     {
       question: 'Couldn’t the public plan hire the people that training limits keep out of medicine?',
       verdict: 'At the margin and in time, but not soon enough to settle whether hospitals and doctors accept public prices.',
       answer:
         'In 2026, 10,178 residency applicants got no training post, about 8,140 of them trained abroad {{proposalN6}}. Even if all of them trained, that is under 1% of 1.08 million licensed physicians, and residency takes three to five more years {{proposalN6}}. Programs that trade service for training support are oversubscribed, so posts tied to service in the public plan could build a public workforce over a decade. They are not in the budget {{proposalN6}}.',
+      chart: 'doctors',
     },
     {
       question: 'Isn’t the 10% employers’ contribution just a new payroll tax?',
@@ -253,6 +263,7 @@ export const stepQuestions: Record<string, Question[]> = {
       answer:
         'The Constitution requires any “direct” federal tax to be apportioned among the states by population. A land value tax at one national rate is a tax on property that is not apportioned, and a wealth tax raises the same question. If the courts struck both down, the plan would lose about 2.55% of GDP of its year-8 revenue, and the year-8 balance of +0.36 would become about −2.2. No fallback is costed {{proposalN10}}.',
       unsolved: true,
+      chart: 'constitutional',
     },
     {
       question: 'Doesn’t the land value tax wipe out homeowners’ wealth?',
@@ -277,18 +288,21 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'It is at that point, which is why it stops there.',
       answer:
         'Three more points would raise 0.58% of GDP but add 0.55 to the floor and housing help: 0.58 − 0.55 = 0.03. In the high case the same 3 points lose 0.62. The levy cannot go higher, so the rest of the money comes from land and capital {{proposalN11}}.',
+      chart: 'levyPeak',
     },
     {
       question: 'Has the US ever taxed this much?',
       verdict: 'Not outside wartime.',
       answer:
         'The US raises about 25% of GDP in tax, 8.7 points below the OECD average {{proposalCost}}. New taxes of 12.4% of GDP take it to about 38%, or about 41% counting the employers’ health contribution, which replaces premiums employers pay today {{proposalCost}}.',
+      chart: 'taxTake',
     },
     {
       question: 'Doesn’t the middle of the income scale pay for this?',
       verdict: 'From the middle tenth upward, yes.',
       answer:
         'In the middle tenth (incomes of $70,900–90,300) 31% of households gain and the average is −$4,400 a year. The top half pays on net, from $13,500 a year in the sixth tenth to $107,700 in the top tenth. These figures leave out health care and child care, which every household receives {{proposalCost}}.',
+      chart: 'whoPays',
     },
   ],
   balance: [
@@ -298,6 +312,7 @@ export const stepQuestions: Record<string, Question[]> = {
       answer:
         'At year 15: revenue 12.38 − cost 12.32 = +0.06% of GDP, about $20bn a year. Several single risks are larger than that margin, such as twice the booked household formation (+0.28 to cost) or an employers’ contribution 20% lower (+0.67). Any one of them turns the year-15 balance negative. What stands behind the margin is the reserve, 8.8% of GDP by year 15, and then the shortfall rule {{proposalCost}}. In the high case of the work response, the reserve is spent within the first year after launch {{proposalRisks}}.',
       unsolved: true,
+      chart: 'thinMargin',
     },
     {
       question: 'What if people cut work more than the central estimate?',
@@ -305,6 +320,7 @@ export const stepQuestions: Record<string, Question[]> = {
       answer:
         'In the high case earnings fall 42%, and the package runs 7.2% of GDP short at launch and 8.7% at year 15. The shortfall rule raises a few tenths; the rest is borrowing until Congress adds taxes. In the low case, closer to what the US experiments measured, the surplus is 5.18% of GDP at launch. The board measures the actual response each year, so the country learns which case it is in from the first year {{proposalN11}}.',
       unsolved: true,
+      chart: 'workCases',
     },
     {
       question: 'Doesn’t the plan shrink the economy it depends on?',
@@ -317,6 +333,7 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'The guarantees are paid, the reserve is drawn, and then the account borrows.',
       answer:
         'The floor and housing help rise by themselves as earnings fall, and the shortfall rule fixes the order: the reserve first, then a higher land value tax, then borrowing. The early years are the weak point: the reserve holds 2.4% of GDP at launch and reaches its 6% target only in year 7 {{proposalN11}}. The cost model does not simulate a recession, so there is no figure for one.',
+      chart: 'reserve',
     },
     {
       question: 'What if growth comes to depend on scarce resources, not on work?',
@@ -332,6 +349,7 @@ export const stepQuestions: Record<string, Question[]> = {
       verdict: 'Because bringing them to it costs seven times the cash they are missing, and no tax named here pays for it.',
       answer:
         'All the missing cash together is 0.27% of GDP. Paying it costs 2.01%, because raising what a person receives when not working raises the tax on work for everyone in the floor’s range. So the full amount goes first to children and to adults who cannot make up a shortfall by working. The 70% amount covers food 3.7 times over, and housing, health care and child care are met in full. It still does not meet the standard, and the law says so {{proposalN1}}.',
+      chart: 'missingCash',
     },
     {
       question: 'What if AI takes the jobs?',
@@ -339,6 +357,7 @@ export const stepQuestions: Record<string, Question[]> = {
       answer:
         'A displaced worker gets the full amount for 24 months, then falls to the 70% amount unless a remaining step has taken effect. If labor income falls 25% and output does not rise, the year-8 plan runs 2.0–4.0% of GDP short each year. The reserve covers that for about a year and a half to three years. After that Congress must add taxes on capital or let the account borrow. Where AI raises output as well, the plan runs a surplus of 1.92–3.10% of GDP {{proposalSustain}}.',
       unsolved: true,
+      chart: 'aiScenarios',
     },
     {
       question: 'Won’t trillions of dollars of new spending cause inflation?',

@@ -64,9 +64,44 @@ export type ColumnChartSpec = ChartBase & {
   xLabel: string;
   /** Columns drawn paler, such as a case that is not funded. */
   muted?: number[];
+  /** Dashed horizontal lines, such as a target, labelled in a gutter on the right; a newline breaks a label. */
+  refs?: { value: number; label: string }[];
+  /** The drawing's height in viewBox units (default 260); a question card's chart is shorter. */
+  height?: number;
 };
 
-export type ChartSpec = ScheduleChartSpec | StackChartSpec | ColumnChartSpec;
+/**
+ * Fills for bar charts: the page's three tones, slate for a reference row, and red,
+ * which only a chart on an unsolved question card may use, for the one series that shows what is unsolved.
+ */
+export type BarTone = 'blue' | 'green' | 'indigo' | 'slate' | 'red';
+
+/** One bar: a value, or a range drawn from its low to its high end. `display` is the label shown after the bar. */
+export type BarRow = { label: string; value: number | [number, number]; display: string; tone?: BarTone };
+
+/**
+ * Horizontal bars with a value label on each, for a few magnitudes side by side.
+ * Values below zero are drawn to the left of a zero line, so a deficit reads by position and sign.
+ * Rows may sit in labelled groups (such as launch and year 15).
+ */
+export type BarChartSpec = ChartBase & {
+  kind: 'bars';
+  /** What the values measure, with the unit. */
+  unit: string;
+  /** The axis runs from `min` (default 0) to `max`. */
+  min?: number;
+  max: number;
+  /** A group may measure something else (its label names the unit), so it may set its own scale: never one axis for two measures. */
+  groups: { label?: string; min?: number; max?: number; rows: BarRow[] }[];
+  /** A dashed vertical line across the bars, such as a threshold, with its label. */
+  marker?: { value: number; label: string; tone?: 'slate' | 'red' };
+  /** A legend for the tones, when tone carries meaning. */
+  legend?: { name: string; tone: BarTone }[];
+  /** Short row labels sit beside their bars at every width, in a column this wide (CSS); otherwise a phone puts each label above its bar. */
+  labelWidth?: string;
+};
+
+export type ChartSpec = ScheduleChartSpec | StackChartSpec | ColumnChartSpec | BarChartSpec;
 
 /** The funding table: one row per source, one column per phase. */
 export type FundingTable = {
@@ -157,8 +192,9 @@ export type Layout = 'left' | 'right' | 'center' | 'feature' | 'summary';
 /**
  * A hard question about a step, shown straight after it. `verdict` is the one-line answer and `answer` the reasoning.
  * `unsolved` marks a criticism the proposal does not solve and that threatens whether the plan can be built or can last.
+ * `chart` names a small chart in the page's charts, shown after the answer where a graph helps.
  */
-export type Question = { question: string; verdict: string; answer: Rich; unsolved?: boolean };
+export type Question = { question: string; verdict: string; answer: Rich; unsolved?: boolean; chart?: string };
 
 export type Step = {
   id: string;
@@ -296,7 +332,7 @@ export function buildPage(c: PageContent): Page {
       ...(w.chart ? (chartTakeaway(w.chart) ?? []) : []),
       ...(w.points?.items ?? []),
       ...(w.timeline ? timelineText : []),
-      ...(w.questions ?? []).map((q) => q.answer),
+      ...(w.questions ?? []).flatMap((q) => [q.answer, ...(q.chart ? (chartTakeaway(q.chart) ?? []) : [])]),
     ]),
     ...c.policies.flatMap((p) => [...p.design, ...(p.more ?? []).flatMap((m) => m.items), ...p.why, ...p.alternatives, ...p.risks]),
     ...c.actors.flatMap((a) => a.why),

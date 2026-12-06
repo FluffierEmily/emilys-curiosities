@@ -5,6 +5,7 @@ import { flowNotes } from './flow-notes';
 import { layout } from './map-layout';
 import { plainDebate, systemRoutes } from './plain-debate';
 import { policies, policyGlossary, policySources } from './policies';
+import { questionCharts } from './question-charts';
 import { stepQuestions } from './questions';
 import { glossary, sources } from './sources';
 
@@ -37,7 +38,8 @@ export const dignityContent: PageContent = {
     chartsTitle: 'The guarantee in pictures',
     carouselLabel: 'Dignity Guarantee charts',
   },
-  charts,
+  // The steps' charts and the question cards' smaller ones share one table of charts.
+  charts: { ...charts, ...questionCharts },
   carousel: ['budgets', 'schedule', 'costByPhase', 'buildout'],
   map: {
     intro:

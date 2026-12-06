@@ -51,6 +51,11 @@ The page keeps a persistent progress indicator with a clickable checkpoint for e
 - **A vertical rail.** Each phase (years 0–2, year 2, year 4, year 8, year 15) is a dot on a solid green rail, with what starts as a short list and the taxes that start in a white box. The three remaining steps, which have no date and wait for funding, sit on a dashed indigo rail. The rules that run in every phase (the shortfall rule, the price pause and the other automatic triggers) follow in a white card.
 - **Plain HTML, not a drawing.** The timeline is a list, so it reflows at any width and reads to a screen reader.
 
+## Graphs in question cards
+
+- **Only where a graph carries the answer.** A question card gets a small graph, after its answer, when the answer turns on a comparison of magnitudes, a range of cases, a trend or a threshold. A graph that would restate one number stays text. The specs are in `src/dignity/question-charts.ts`; each plots only figures its named source section gives, and draws a range as a range.
+- **Small, labelled and plain.** A card's graph is a horizontal bar chart (or a short column chart for a trend), about 160–260px tall, with a plain title, the unit, a value on every bar, its source and a "View as table" fallback. It uses the page palette and shows a deficit by position and sign. Red appears only on a red card, and only for the one series that shows what is unsolved.
+
 ## Tooltips and dialogs
 
 - **One light tooltip style.** Glossary tooltips and source previews share one light panel: white, a thin border, a soft shadow, dark text and blue links. Do not use dark slate tooltips or accent-coloured labels.
