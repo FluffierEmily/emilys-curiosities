@@ -391,7 +391,7 @@ export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof cha
   {
     id: 'delivery',
     title: 'Paid automatically, owed by law',
-    body: 'Treasury pays the floor on the 1st of each month to an account or a prepaid card, and people are enrolled automatically from tax, benefit and health records {{proposalN2}}. Agencies, large payroll providers, utilities and the public rent register must answer these checks through secure, logged software interfaces, so households stop sending forms, letters and uploads. Software may enrol a person or raise a payment; only a named official can cut or stop one, after telling the household why {{proposalN2}}. When pay changes, the floor is adjusted at source: the IRS gives the employer a [[withholdingCode|withholding code]], every new hire is matched within 20 days, and each quarter is settled {{proposalN2}}. In a sharp downturn, [[shockMode|shock mode]] lets people switch the floor on by declaring their circumstances, with checks after payment. The cash floor, the home, health care and child care are each an individual federal right, owed by a named federal agency by a deadline, with a right to sue and compensation paid by the United States. A state may opt in to deliver a guarantee; where it declines or misses a deadline, the federal agency delivers there directly {{proposalN9}}.',
+    body: 'Treasury pays the floor on the 1st of each month to an account or a prepaid card, and people are enrolled automatically from tax, benefit and health records {{proposalN2}}. Federal agencies, the public rent register and large utilities must answer these checks through secure, logged software interfaces, so households stop sending forms, letters and uploads {{proposalN2}}. Payroll providers and large employers answer pay checks by year 4 and other employers above a set size by year 8, through payday wage reporting as it is built; smaller employers use a free federal portal {{proposalN2}}. Software may enrol a person or raise a payment; only a named official can cut or stop one, after telling the household why {{proposalN2}}. When pay changes, the floor is adjusted at source: the IRS gives the employer a [[withholdingCode|withholding code]], every new hire is matched within 20 days, and each quarter is settled {{proposalN2}}. In a sharp downturn, [[shockMode|shock mode]] lets people switch the floor on by declaring their circumstances, with checks after payment. The cash floor, the home, health care and child care are each an individual federal right, owed by a named federal agency by a deadline, with a right to sue and compensation paid by the United States. A state may opt in to deliver a guarantee; where it declines or misses a deadline, the federal agency delivers there directly {{proposalN9}}.',
     visual: 'rails',
     policies: ['N2', 'N9'],
   },
@@ -448,7 +448,10 @@ export const timeline: Timeline = {
     {
       when: 'Year 4',
       title: 'Parents of young children',
-      starts: ['The full adult amount for parents of a child under 6 {{proposalRollout}}.'],
+      starts: [
+        'The full adult amount for parents of a child under 6 {{proposalRollout}}.',
+        'Payroll providers and large employers answer the guarantee’s pay checks through software, as payday wage reporting is built {{proposalRollout}}.',
+      ],
       taxes: 'The levy rises to 27% (15% at the top), and the land value tax to 5% on main homes and 8% on other land {{proposalRollout}}.',
     },
     {
@@ -457,8 +460,9 @@ export const timeline: Timeline = {
       starts: [
         'The full adult amount for all parents, so that no child lives in a household below the standard.',
         'Social-home building at up to 750,000 a year from year 6, up to 3.75 million social homes in all, and the building corps at full size, 250,000–300,000 members {{proposalRollout}}.',
+        'Other employers above the size set in law answer pay checks too; smaller employers keep using a free federal portal {{proposalN2}}.',
       ],
-      taxes: 'The rent tax on excess profits rises to 75%, and the wealth tax to 4% on its lower band and 5% on its top band {{proposalRollout}}.',
+      taxes: 'The rent tax on excess profits rises to 75% {{proposalRollout}}, and the wealth tax to 4% above $50 million and 5% above $1 billion {{proposalN10}}.',
     },
     {
       when: 'Year 15',

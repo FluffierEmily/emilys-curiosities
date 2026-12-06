@@ -131,7 +131,7 @@ export const plainDebate: Record<string, PlainExchange> = {
     objection:
       'Free cover was costed only for today’s uninsured. Either workers with employer plans pay premiums out of a floor that assumes health care is provided, or firms and workers drop employer cover, at an uncosted public cost.',
     answer:
-      'Agreed, and the shift is now funded. There is now one public plan for everyone under 65, free until a household’s help has ended, and employers pay a flat [[employerContribution|contribution]] of 10% of pay in place of today’s premiums {{debateF14}}. The risk that hospitals resist public prices is stated.',
+      'Agreed, and the shift is now funded. The public plan is open, free, to every household whose help has not ended, whether or not an employer offers cover, and employers pay a [[employerContribution|contribution]] for each worker close to what they spend on cover today {{debateF14}}. Round 2 turned it into one flat rate on all pay {{debateF22}}, and round 3 set that rate at 10% {{debateF31}}. The risk that hospitals resist public prices is stated.',
   },
   'F1-5': {
     title: 'Free health and child care ended at a cliff',
@@ -173,7 +173,7 @@ export const plainDebate: Record<string, PlainExchange> = {
     objection:
       'The charge was written as a share of payroll but booked as fixed dollars, and it was left out of the tax rates on work. Giving each firm its own permanent rate would also reward firms that never offered cover.',
     answer:
-      'Agreed. The contribution is now one flat rate on all pay at every employer, set at 10% so that employers as a group pay what they spend on health cover today {{debateF22}}. It counts as a tax on pay in the model, and its yield moves with the earnings left after people respond.',
+      'Agreed. The contribution is now one flat rate on all pay at every employer, set at 7.8% so that on today’s pay employers as a group pay what they spend on health cover now, and everyone under 65 is in the public plan {{debateF22}}. It counts as a tax on pay in the model, and its yield moves with the earnings left after people respond. Round 3 raised the rate to 10%, because with fewer people in work 7.8% raised less than employers spend today {{debateF31}}.',
   },
   'F2-3': {
     title: 'The plan didn’t balance in the long run',

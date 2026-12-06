@@ -50,6 +50,7 @@ export const calculations = {
     result: 'Parent + 1 child $31,200, couple $34,400 and couple + 2 children $48,600 a year',
     kind: 'arithmetic',
     inputs: [
+      { label: 'Full standard, single adult living alone', value: '$22,800', source: 'reportGuarantee' },
       { label: 'Amount per adult', value: '$17,200', source: 'reportGuarantee' },
       { label: 'Extra for living alone', value: '$5,600', source: 'reportGuarantee' },
       { label: 'First child', value: '$8,400', source: 'reportGuarantee' },
@@ -129,6 +130,7 @@ export const calculations = {
     inputs: [
       { label: 'Housing with utilities', value: '$17,568', source: 'reportBudget' },
       { label: 'Health care', value: '$9,131', source: 'reportBudget' },
+      { label: 'Child care (no children)', value: '$0', source: 'reportBudget' },
       {
         label: 'Everyday costs',
         parts: [{ label: 'Food', value: '$4,288' }, { label: 'Transport', value: '$8,611' }, { label: 'Phone', value: '$1,763' }, { label: 'Clothing', value: '$3,526' }, { label: 'Social life', value: '$3,549' }],
@@ -204,6 +206,11 @@ export const calculations = {
       },
       { label: 'Emergency reserve', value: '5%', source: 'reportBudget' },
       { label: 'The whole budget', value: '$50,857', source: 'reportBudget' },
+      {
+        label: 'The cash floor, single adult living alone',
+        parts: [{ label: '70% tier', value: '$15,960' }, { label: 'Full standard', value: '$22,800' }],
+        source: 'proposalHouseholds',
+      },
     ],
     steps: [
       '($4,288 + $8,611 + $1,763 + $3,526 + $3,549) × 1.05 = $22,823',
@@ -385,6 +392,7 @@ export const calculations = {
         model: 'steady100',
       },
       { label: 'Change in the balance against the plan', value: '−2.01', model: 'steady100' },
+      { label: 'The plan’s balance at year 15', value: '+0.06', model: 'steadyCentral' },
     ],
     steps: ['14.02 − 12.08 = 1.95 short, after rounding', 'Against the plan’s +0.06: 2.01% of GDP worse, about 2.0%'],
     output: 'steady100',
@@ -522,6 +530,11 @@ export const calculations = {
     method: 'Each extra claimant is costed with no income and renting alone, at the 70% amount, with housing, errors and health cover.',
     assumptions: ['$45,558 for each extra adult at the year-8 floor.'],
     inputs: [
+      {
+        label: 'More adults claiming than the survey shows',
+        parts: [{ label: 'Low', value: '1 million' }, { label: 'High', value: '3 million' }],
+        source: 'proposalN1',
+      },
       { label: 'Cost of each extra adult', value: '$45,558', model: 'claimants' },
       { label: '1% of GDP', value: '$331bn', source: 'proposalN1' },
     ],
@@ -539,6 +552,8 @@ export const calculations = {
       { label: 'Adults who share a home today', value: '68.9 million', source: 'reportHousing' },
       { label: 'Share who move by year 8', value: '5%', source: 'reportHousing' },
       { label: 'Cost per mover', value: 'about $23,000 a year', source: 'reportHousing' },
+      { label: 'Year-8 cost, central case', value: '12.07', model: 'fullCentral' },
+      { label: 'Year-8 cost if 10% move', value: '12.34 (+0.28)', model: 'sensitivity' },
     ],
     steps: ['5% × 68.9 million = 3.4 million movers', 'Booked at year 8: 0.28% of GDP', 'If 10% move: year-8 cost 12.07 → 12.34, another 0.28'],
     output: 'sensitivity',
@@ -551,7 +566,10 @@ export const calculations = {
     kind: 'model',
     method: SENSITIVITY,
     assumptions: ['Full capture: every allowance rent rises to its ceiling, against half in the central case.'],
-    inputs: [{ label: 'Year-8 cost with full capture', value: '12.30 (+0.23)', model: 'sensitivity' }],
+    inputs: [
+      { label: 'Year-8 cost, central case', value: '12.07', model: 'fullCentral' },
+      { label: 'Year-8 cost with full capture', value: '12.30 (+0.23)', model: 'sensitivity' },
+    ],
     steps: ['12.30 − 12.07 = +0.23'],
     output: 'sensitivity',
     code: ['codeHousing'],
@@ -563,7 +581,10 @@ export const calculations = {
     kind: 'model',
     method: SENSITIVITY,
     assumptions: ['Every home is master-leased at a market rent 10% above its ceiling.'],
-    inputs: [{ label: 'Year-8 cost', value: '12.65 (+0.58)', model: 'sensitivity' }],
+    inputs: [
+      { label: 'Year-8 cost, central case', value: '12.07', model: 'fullCentral' },
+      { label: 'Year-8 cost', value: '12.65 (+0.58)', model: 'sensitivity' },
+    ],
     steps: ['12.65 − 12.07 = +0.58'],
     output: 'sensitivity',
     code: ['codeHousing'],
@@ -576,6 +597,8 @@ export const calculations = {
     method: SENSITIVITY,
     assumptions: ['Each social home costs 15% more to build, which raises its cost rent.'],
     inputs: [
+      { label: 'Year-8 cost, central case', value: '12.07', model: 'fullCentral' },
+      { label: 'Year-15 cost, central case', value: '12.32', model: 'steadyCentral' },
       {
         label: 'Cost',
         parts: [{ label: 'Year 8', value: '12.11 (+0.04)' }, { label: 'Year 15', value: '12.41 (+0.09)' }],
@@ -595,6 +618,7 @@ export const calculations = {
     assumptions: ['The central case pays Medicaid-level prices, 0.792 of what employer plans and their members spend.'],
     inputs: [
       { label: 'Public prices against employer-plan spending', value: '0.792', model: 'n6Plan' },
+      { label: 'Year-8 cost, central case', value: '12.07', model: 'fullCentral' },
       { label: 'Year-8 cost at employer-plan prices', value: '13.13 (+1.06)', model: 'sensitivity' },
     ],
     steps: ['0.792 = 79%', '13.13 − 12.07 = +1.06'],
@@ -624,7 +648,10 @@ export const calculations = {
     kind: 'model',
     method: SENSITIVITY,
     assumptions: ['Employers’ contributions are 20% below the model’s estimate.'],
-    inputs: [{ label: 'Year-8 cost', value: '12.74 (+0.67)', model: 'sensitivity' }],
+    inputs: [
+      { label: 'Year-8 cost, central case', value: '12.07', model: 'fullCentral' },
+      { label: 'Year-8 cost', value: '12.74 (+0.67)', model: 'sensitivity' },
+    ],
     steps: ['12.74 − 12.07 = +0.67'],
     output: 'sensitivity',
     code: ['codeEmployer'],
@@ -636,7 +663,12 @@ export const calculations = {
     kind: 'model',
     method: SENSITIVITY,
     assumptions: ['The premium is $6 an hour in place of $4, for every care and building worker who gets it.'],
-    inputs: [{ label: 'Year-8 cost with a $6 premium', value: '12.15 (+0.08)', model: 'sensitivity' }],
+    inputs: [
+      { label: 'Pay premium in the plan', value: '$4 an hour', source: 'proposalN7' },
+      { label: 'Pay premium tested', value: '$6 an hour', model: 'sensitivity' },
+      { label: 'Year-8 cost, central case', value: '12.07', model: 'fullCentral' },
+      { label: 'Year-8 cost with a $6 premium', value: '12.15 (+0.08)', model: 'sensitivity' },
+    ],
     steps: ['$6 − $4 = $2 an hour more', '12.15 − 12.07 = +0.08'],
     output: 'sensitivity',
     figures: ['$2', '0.08%'],
@@ -866,6 +898,7 @@ export const calculations = {
     kind: 'arithmetic',
     inputs: [
       { label: 'Private rentals let with an allowance', value: '41 million', source: 'proposalN5' },
+      { label: 'Each home inspected at least every', value: '3 years', source: 'proposalN5' },
       { label: 'Cost of an inspection', value: '$200', source: 'proposalN5' },
       { label: 'Inspections one inspector does a year', value: 'roughly 1,000', source: 'proposalN5' },
     ],

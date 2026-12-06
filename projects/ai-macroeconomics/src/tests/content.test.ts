@@ -232,6 +232,14 @@ describe('the walkthrough without the map', () => {
     expect(rules.items.join(' ')).toMatch(/below 2% of GDP/);
   });
 
+  test('private record holders answer software on the dates in N2', () => {
+    const { phases } = dignityPage.timeline;
+    const startsIn = (when: string) => phases.find((ph) => ph.when === when)!.starts.join(' ');
+    expect(stepOf('delivery').body).toMatch(/large employers answer pay checks by year 4 and other employers above a set size by year 8/);
+    expect(startsIn('Year 4')).toMatch(/Payroll providers and large employers/);
+    expect(startsIn('Year 8')).toMatch(/Other employers above the size set in law/);
+  });
+
   test('every limitation in section 7 of the proposal has a question card after the step it concerns', () => {
     const limits: [string, RegExp][] = [
       ['when', /27\.9 million adults/],
