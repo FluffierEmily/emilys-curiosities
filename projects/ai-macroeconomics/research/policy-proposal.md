@@ -12,7 +12,7 @@ A US policy proposal, 5 December 2026. The evidence, the cost model and the sour
 - **What it does not do.** From year 8 the cash standard is met for everyone except 27.9 million adults under 65 without children, who are paid 70% of it. Bringing them to the standard costs 2.0% of GDP a year, and at the central estimate no tax named here pays for it. The steps are in law, in order, and take effect when measured revenue covers them.
 - **What could break it.** If people cut work as much as long-run estimates suggest, even the funded plan runs a deficit of 7–9% of GDP. The land value tax takes about $7 trillion off the value of land under homes and $12 trillion off other land on the day the law passes, has no official score, and may need to survive a constitutional challenge. If AI cuts earnings by a quarter without raising output, the plan runs 2–4% of GDP short each year.
 
-**How to read this proposal.** Each policy is described plainly. Then it answers the questions a sceptical reader asks first, with the arithmetic. The objections are sorted by priority: **primary** objections could sink the policy or the budget if the answer were wrong; **secondary** objections matter but are narrower. Where the honest answer is "partly" or "this is not solved", it says so.
+**How to read this proposal.** Each policy is described plainly. Then it answers the hardest questions about it, with the arithmetic. The objections are sorted by priority: **primary** objections could sink the policy or the budget if the answer were wrong; **secondary** objections matter but are narrower. Where the honest answer is "partly" or "this is not solved", it says so.
 
 **Words used in this proposal.**
 
@@ -193,7 +193,7 @@ A household's cash floor plus the in-kind services reproduce the dignified budge
 
 ## 4. The policies
 
-Each policy has three parts: what it does, the rules, and what a sceptic asks first.
+Each policy has three parts: what it does, the rules, and the hard questions.
 
 ### N1: Cash floor
 
@@ -235,7 +235,7 @@ Each policy has three parts: what it does, the rules, and what a sceptic asks fi
 - **Not a poverty-line floor.** Without the services, a poverty-line floor leaves a single adult $35,000 short of a dignified budget. A cash floor that covered rent, health care and child care would be about $50,900 for a single adult and would still be wrong in most places.
 - **No work test, no second benefit.** A work test cuts coverage through paperwork and fails the people AI displaces. Keeping SNAP beside the floor, or a separate disability benefit with its own test, would stack a second withdrawal on the first.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -289,7 +289,7 @@ Secondary objections:
 
 **Why this design.** Automatic payment reaches above 95% of eligible families in Canada; the opt-in US Advance EITC reached 3%. Annual settlement would treat a worker laid off in July as a high earner and turn the floor into a loan. Monthly settlement would overpay people whose pay swings from month to month. Means-testing each month in arrears, as Universal Credit does, leaves new claimants five weeks without money.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -330,7 +330,7 @@ Secondary objections:
 - Finland cut long-term homelessness by a third with Housing First. Scotland's duty houses most homeless households because a named body owes it.
 - A right without supply produces queues and temporary accommodation, as in France and Scotland. That is why N3 comes with N4.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -379,7 +379,7 @@ Secondary objections:
 
 **Why this design.** Vienna, Singapore and Montgomery County show that permanent public credit, cost rents and public developers can house a large share of a population well. Social homes give a stock that cannot be sold or re-let at market rents, a public benchmark for rents and quality, and homes for households private landlords turn away. Tax-credit housing costs more per unit (up to $708,000 in California), needs private equity and loses its affordability after 30 years.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -420,7 +420,7 @@ Binding rules for every home let with a rent allowance (about 41 million homes, 
 - **No concentration by new leases:** in buildings of more than 50 homes in tracts above 20% poverty, no more than 40% of new allowance leases go to households below 30% of area median income, the same cap as in social homes. Households are offered homes elsewhere at the same ceiling.
 - **A reason to complain and to shop:** the tenant keeps half of any saving below the ceiling (N3), and a complaint cannot cost a household its home.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -459,7 +459,7 @@ Secondary objections:
 - Ten states still had not expanded Medicaid in November 2026, despite a 90% federal match ([KFF](https://www.kff.org/medicaid/status-of-state-medicaid-expansion-decisions/)). A guarantee cannot have holes wherever a state says no.
 - A free public plan beside paid employer plans would pull workers and firms toward it whatever the rules said. Keeping workers with employer plans out of it would leave a family on the floor paying $6,850 in premiums plus a deductible out of cash sized for food and transport. So the move is made complete, and the employers' money is collected at one rate.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -491,7 +491,7 @@ Secondary objections:
 
 **Why this design.** Child care costs $11,500–20,700 a year nationally and up to $56,000 in San Francisco; without it, a parent who starts work faces a cliff of that size. Quebec's low-fee care raised women's employment 3.8%. New Mexico made care free for all families in 2025 at $12,804 per child. Pre-K alone leaves infants, toddlers and school-age children out, and only 37% of 4-year-olds are in state pre-K today.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -518,7 +518,7 @@ Secondary objections:
 - **Transit:** a federal grant, capped at $10bn a year, for more frequent local buses and fare-free service.
 - **Energy:** a national social tariff on California's model, 30–35% off electricity and 20% off gas for low-income households, enrolled automatically and funded by a surcharge on other customers.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -548,7 +548,7 @@ Secondary objections:
 
 **Enacted in two bills.** A budget bill under reconciliation carries the taxes, the cash floor, the disability and owner elements, the rent allowance and Housing First payments, the health coverage and its federal plan, child-care funding, the social-housing bank's lending and the dignity account. A second bill, needing 60 Senate votes, carries the rights, deadlines, remedies, by-right zoning and procurement rules. **If only the budget bill passes,** all the money still flows, paid by federal agencies, so every household still gets its floor, housing help, health cover and care place. What is lost is the power to sue over deadlines and quality, and the zoning rules; the guarantees then depend on administration and on Congress, as SNAP does today.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -598,7 +598,7 @@ Secondary objections:
 - **No slow phase-in.** Buyers price in the whole rate path on the day the law passes, so a slower rise brings the fall in value at once and the revenue late. The allowance, deferral and the transition fund protect owners; the path does not.
 - **Social Security's tax is left alone.** Raising the Social Security tax on earnings above $250,000 would take money that belongs by law to Social Security's trust funds, whose retirement fund runs out in 2032, and a reconciliation bill may not change Social Security.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -646,7 +646,7 @@ Secondary objections:
 
 **Why this design.** The US raises 8.7 points of GDP less tax than the OECD average. The levy's base is all income, so it taxes capital income as well as wages. Its yield is computed on each household's income in the Census survey, scaled to the official score of a 1-point surtax ([CRFB on CBO](https://www.crfb.org/blogs/cbos-revenue-savings-options)), and then run through the behavioral model. Borrowing for a permanent guarantee would make it depend on interest rates and the debt limit.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -676,7 +676,7 @@ Secondary objections:
   - an independent board certifies the account's trend revenue and reserve, each step of the floor (N11) and N4's build capacity each year, and publishes staffing against plan for child care, home care and building;
   - published data on every pillar: take-up, waiting times, the share of households housed within the deadline by metro, rents against ceilings, construction cost and quality.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -715,7 +715,7 @@ Secondary objections:
 - **Voluntary paid work helps; compulsion does not.** Austria's Marienthal job guarantee ended long-term unemployment in the town and raised wellbeing at a net cost of €41–237 a participant a month. Mandatory programs did not raise earnings or incomes and reduced job search, and workfare would put unwilling, untrained workers on safety-critical sites.
 - **It is a ladder into a shrinking, aging workforce.** Laid-off workers who entered apprenticeship in North Carolina had 17 points higher employment and $7,201 more earnings nine years later. Training vouchers alone add no work experience and no homes, and pre-apprenticeship programs without a job attached place fewer than half their graduates.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -784,7 +784,7 @@ In dollars of today's economy, the funded path costs about $3.4 trillion a year 
 
 The central elasticities are set from the US income-maintenance experiments and raised because those experiments were short. The high case uses long-run estimates (0.30 for hours, 0.25 for working at all, 0.40 for taxable income). The low case (0.08, 0.05, 0.12) is closer to the experiments' short-run results. Section 6 shows the balance in each case.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -841,7 +841,7 @@ The lines other than the levy and the employers' contribution add up to the N10 
 
 **How the capital taxes are scored together.** The wealth tax loses 8% of its base to avoidance for each point of rate. The wealth tax and gains at death are scored on equity values already lowered by the rent tax. The land value tax is scored on land prices already lowered by the tax itself from the day the law passes, and the wealth tax, the inheritance tax and gains at death are scored on those lower land prices too. Every capital and land line is scaled down by the 16.8% of output lost. The income-based lines shrink with the levy's base.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -884,7 +884,7 @@ Secondary objections:
 
 The fall in value is a one-off loss of wealth, not a yearly payment, so it is not added into the last column. In the bottom three tenths almost every owner is on housing help and has the tax refunded; their average fall of $33,400 comes from the third of them whose plots are worth more than the allowance. About half of all owners (49%) have a plot worth less than the allowance and lose nothing. The 48.6 million owners with a mortgage lose $90,400 on average and pay $4,000 a year; the 54.4 million owners who are not on housing help pay $5,400 a year on average, and 63% of them pay anything. The survey does not record what households owe, so the number left owing more than the home is worth is an assumption (1.5 million households, N10), not a count.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -930,7 +930,7 @@ The remaining steps follow the case that is measured. In the low case all three 
 
 These gaps are not closed by the measures in this proposal. The levy cannot close them: in the first scenario 3 more points lose 0.03 net. The scenarios also leave out the job-loss tier for the workers displaced: if 40 million were inside their 24 months at once, it would add about 40 million × $6,840 × 1.1 = $300bn, 0.9% of GDP, in those years. The reserve of about 6.5% of GDP at year 8 covers the gap for about a year and a half in the worst case and three in the mildest. After that the remaining steps wait, the land value tax rises under the shortfall rule (0.06% of GDP for each half point on both rates) and Congress must add taxes on capital or let the account borrow; no cash amount in force is cut, and housing, health care and child care are paid either way. Where AI raises output as well as displacing work, the last row, the AI-linked taxes more than pay for the three remaining steps ([report, section 6.2](report.md#62-cost-and-balance-in-four-ai-scenarios)).
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 
@@ -952,7 +952,7 @@ Secondary objections:
 
 The risks are listed in the same form, most serious first. "Accepted limitation" means that a stress test (section 8) raised the point and the proposal concedes it without solving it.
 
-**What a sceptic asks first**
+**Hard questions**
 
 Primary objections:
 

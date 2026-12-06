@@ -137,53 +137,6 @@ function StressStats() {
   );
 }
 
-/** The hard questions: each primary objection gets a card of its own; the narrower ones share a grid. */
-function ScepticQuestions() {
-  const { primary, secondary, source } = usePage().sceptic;
-  return (
-    <>
-      <p data-reveal className="mt-6 max-w-2xl text-[1.15rem] leading-relaxed text-[#424245]">
-        Primary objections could sink the plan if the answer were wrong. Where the honest answer is “not solved”, it says so.
-        <Cite id={source} />
-      </p>
-      <ul className="mt-12 space-y-5">
-        {primary.map((o) => {
-          const [verdict, rest] = splitLead(o.answer);
-          return (
-            <li key={o.question} data-reveal className={`${card} flex min-h-[62svh] flex-col justify-center px-6 py-14 sm:px-16`}>
-              <p className="text-[0.9rem] font-semibold text-[#6e6e73]">Primary objection</p>
-              <TwoTone as="h3" lead={o.question} className="mt-3 max-w-3xl text-[1.7rem] leading-tight sm:text-[2.4rem]">
-                <RichText text={verdict} />
-              </TwoTone>
-              <p className="mt-6 max-w-2xl text-[1.05rem] leading-relaxed text-[#424245]">
-                <RichText text={rest} />
-              </p>
-              {o.status && <p className="mt-6 max-w-2xl text-[0.9rem] font-semibold text-[#1d1d1f]">{o.status}.</p>}
-            </li>
-          );
-        })}
-      </ul>
-      <div data-reveal className="mt-24">
-        <TwoTone as="h3" lead="Narrower questions." className={subHeading}>
-          Secondary objections.
-        </TwoTone>
-        <ul className="mt-8 grid gap-5 sm:grid-cols-2">
-          {secondary.map((o) => (
-            <li key={o.question} className={`${card} p-7`}>
-              <span aria-hidden className="mb-4 block h-1 w-8 rounded-full bg-green-500" />
-              <h4 className="text-[1.1rem] leading-snug font-semibold text-[#1d1d1f]">{o.question}</h4>
-              <p className="mt-3 text-[1.02rem] leading-relaxed text-[#424245]">
-                <RichText text={o.answer} />
-              </p>
-              {o.status && <p className="mt-3 text-[0.9rem] font-semibold text-[#1d1d1f]">{o.status}.</p>}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </>
-  );
-}
-
 function SourcesList() {
   const { citedSources, sources } = usePage();
   return (
@@ -219,7 +172,7 @@ export default function Landing({ page }: { page: Page }) {
 }
 
 function LandingBody() {
-  const { sections, overview, map, walkthrough, sceptic } = usePage();
+  const { sections, overview, map, walkthrough } = usePage();
   const p = useReadingProgress(
     sections.map((s) => s.id),
     STEP_SELECTOR,
@@ -283,18 +236,11 @@ function LandingBody() {
           </div>
         </section>
 
-        <section id="walkthrough" tabIndex={-1} aria-labelledby="lp-walk" className={`${wrap} scroll-mt-14 pt-28 pb-10 outline-none`}>
+        <section id="walkthrough" tabIndex={-1} aria-labelledby="lp-walk" className={`${wrap} scroll-mt-14 pt-28 pb-24 outline-none`}>
           <TwoTone id="lp-walk" lead={label('walkthrough') + '.'} className={sectionHeading}>
             {walkthrough.intro}
           </TwoTone>
           <Walkthrough onOpen={open} />
-        </section>
-
-        <section id="sceptic" tabIndex={-1} aria-labelledby="lp-sceptic" className={`${wrap} scroll-mt-14 pt-28 pb-24 outline-none`}>
-          <TwoTone id="lp-sceptic" lead={label('sceptic') + '.'} className={sectionHeading}>
-            {sceptic.intro}
-          </TwoTone>
-          <ScepticQuestions />
         </section>
 
         <SourcesList />

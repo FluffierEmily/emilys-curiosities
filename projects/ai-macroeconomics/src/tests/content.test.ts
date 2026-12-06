@@ -98,14 +98,23 @@ describe('dignity page', () => {
     expect(new Set(n1.map((d) => d.review))).toEqual(new Set([0, 1]));
   });
 
-  test('the hard questions come from the proposal, primary first', () => {
-    expect([p.sceptic.primary.length, p.sceptic.secondary.length]).toEqual([5, 7]);
-    expect(p.sources[p.sceptic.source]).toBeDefined();
-    for (const o of [...p.sceptic.primary, ...p.sceptic.secondary]) expect(o.question).toMatch(/\?$/);
+  test('questions follow walkthrough steps, and six are flagged as not solved', () => {
+    const qs = p.walkthrough.steps.flatMap((w) => w.questions ?? []);
+    expect(qs).toHaveLength(27);
+    for (const q of qs) expect(q.question).toMatch(/[?.]$/);
+    expect(qs.filter((q) => q.unsolved).map((q) => q.question)).toEqual([
+      'Will hospitals and doctors accept public prices?',
+      'What if AI takes the jobs?',
+      'Does it really balance, or only on paper?',
+      'What if people cut work more than the central estimate?',
+      'Is a federal tax on land or wealth constitutional?',
+      'What stops a later Congress from repealing it?',
+    ]);
+    expect(JSON.stringify(p.walkthrough.steps) + JSON.stringify(p.sections)).not.toMatch(/sceptic|skeptic/i);
   });
 
   test('never mentions another proposal', () => {
-    const text = JSON.stringify(p.sceptic) + JSON.stringify(p.debate.plain) + allRich().join(' ') + JSON.stringify(p.policies) + JSON.stringify(p.actors) + JSON.stringify(p.flowNotes);
+    const text = JSON.stringify(p.debate.plain) + allRich().join(' ') + JSON.stringify(p.policies) + JSON.stringify(p.actors) + JSON.stringify(p.flowNotes);
     expect(text).not.toMatch(/abundance|earlier proposal|other proposal|alternative proposal|previous proposal/i);
   });
 });

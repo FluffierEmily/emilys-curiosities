@@ -5,7 +5,7 @@ import { flowNotes } from './flow-notes';
 import { layout } from './map-layout';
 import { plainDebate, systemRoutes } from './plain-debate';
 import { policies, policyGlossary, policySources } from './policies';
-import { sceptic } from './sceptic';
+import { stepQuestions } from './questions';
 import { glossary, sources } from './sources';
 
 /** Which layout each walkthrough step uses (presentation only). */
@@ -62,10 +62,9 @@ export const dignityContent: PageContent = {
   funding,
   // Exchanges aimed at the whole package ("SYSTEM") are also shown on their most relevant card.
   debate: { reviews, plain: plainDebate, routes: systemRoutes },
-  sceptic,
   walkthrough: {
     intro: 'The guarantee as a short story: what it covers, how the homes get built, who gets the full standard and when, how it is paid for, and its honest limits.',
-    steps: walkthrough,
+    steps: walkthrough.map((w) => ({ ...w, questions: stepQuestions[w.id] })),
     layouts,
   },
   glossary: { ...glossary, ...policyGlossary },
