@@ -1,4 +1,4 @@
-// Policy cards N1–N13 for the Dignity Guarantee page, from research/policy-proposal.md section 5
+// Policy cards N1–N13 for the Dignity Guarantee page, from research/policy-proposal.md section 4
 // (design, why, alternatives) and report.md section 7 (risks).
 import type { Policy, Source } from '../landing/page';
 
@@ -265,7 +265,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'A right without supply produces queues and temporary housing, as in France and Scotland.',
     ],
     risks: [
-      'The allowance is permanent for most: about 41.8 million renting households get help at year 8, and social homes house at most 9 million by year 15 {{proposalN3}}.',
+      'The allowance is permanent for most: about 41.9 million renting households get help at year 8, and social homes house at most 9 million by year 15 {{proposalN3}}.',
       'Capture: if every rent rises to its ceiling, the cost rises by 0.23% of GDP {{proposalN3}}.',
       'Ceilings behind the market: if rents run 10% above them everywhere and every helped household is master-leased, the cost rises 0.58% of GDP; at 27% above, 1.17% {{proposalN3}}.',
       'New households: if twice as many sharing adults move out as booked, the cost rises 0.28% of GDP, and the movers need homes that may not exist yet {{proposalN3}}.',
@@ -568,9 +568,9 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'Borrowing for a permanent guarantee would make it depend on interest rates and the debt limit.',
     ],
     risks: [
-      'A very large tax rise: about 12.4% of GDP in new taxes would take the US tax take to about 38% of GDP, or 41% counting the employers’ contribution {{proposalN11}}.',
+      'A very large tax rise: about 12.4% of GDP in new taxes would take the US tax take to about 38% of GDP, or 41% counting the employers’ contribution {{proposalCost}}.',
       'The work response: at the central estimate earnings fall 24% at year 8. In the high case they fall 42%, and the package runs 7.2% of GDP short at launch and 8.7% at year 15, which this plan does not resolve {{proposalN11}}.',
-      'The year-15 margin of 0.06% of GDP is smaller than several single costed risks, such as public-plan prices (1.06% of GDP) or a weaker employers’ contribution (0.67%) {{proposalN11}}.',
+      'The year-15 margin of 0.06% of GDP is smaller than several single costed risks, such as public-plan prices (1.06% of GDP) or a weaker employers’ contribution (0.67%) {{proposalCost}}.',
       'If AI cuts earnings by a quarter without raising output, the plan runs 2.0–4.0% of GDP short a year, and the reserve lasts about one and a half to three years {{reportAi}}.',
       'The middle pays: from the fifth income tenth up, households pay more levy on average than they get in cash and housing help {{reportDurability}}.',
     ],

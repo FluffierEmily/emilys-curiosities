@@ -255,7 +255,7 @@ export const flows: (Flow & { from: NodeId; to: NodeId })[] = [
   { from: 'N9', to: 'PEOPLE', label: 'legal rights', kind: 'rule' },
 ];
 
-/** The dignity account's money by phase, shown in its card and the walkthrough. From policy-proposal.md section 4. */
+/** The dignity account's money by phase, shown in its card and the walkthrough. From policy-proposal.md section 5. */
 export const funding: FundingTable & { source: SourceId } = {
   note: '% of today’s GDP, central case, net of the work response and of the existing taxes the levy erodes. Cost: 10.40% at launch, 11.37% at year 4, 12.07% at year 8 and 12.32% at year 15. 1% of GDP ≈ $331bn',
   source: 'proposalCost',

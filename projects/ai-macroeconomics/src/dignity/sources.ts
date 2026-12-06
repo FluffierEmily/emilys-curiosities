@@ -13,7 +13,7 @@ export const sources = {
   proposalProblem: { label: 'Dignity Guarantee proposal, section 1: the problem', url: `${P}#1-the-problem` },
   proposalHouseholds: { label: 'Dignity Guarantee proposal, section 2.3: what each household is guaranteed', url: `${P}#23-what-each-household-is-guaranteed` },
   proposalRollout: { label: 'Dignity Guarantee proposal, section 3: rollout and triggers', url: `${P}#3-rollout-and-triggers` },
-  proposalCost: { label: 'Dignity Guarantee proposal, section 4: cost and funding by phase', url: `${P}#4-cost-and-funding-by-phase` },
+  proposalCost: { label: 'Dignity Guarantee proposal, section 5: cost and funding by phase', url: `${P}#5-cost-and-funding-by-phase` },
   proposalN1: { label: 'Dignity Guarantee proposal, N1: cash floor', url: `${P}#n1-cash-floor` },
   proposalN2: { label: 'Dignity Guarantee proposal, N2: payment rails and wage data', url: `${P}#n2-payment-rails-and-wage-data` },
   proposalN3: { label: 'Dignity Guarantee proposal, N3: housing guarantee', url: `${P}#n3-housing-guarantee` },
