@@ -2,39 +2,39 @@
 @import "@curiosities/theme/theme.css";
 
 @theme {
-  /* The page's three tones keep Tailwind's names (see Tone in landing/page.ts) but take this palette:
-     sky = blue (primary accent), pink = green (second accent), violet = indigo. The SVGs in landing/ use the same hex values. */
-  --color-sky-50: #eff6fe;
-  --color-sky-100: #dfecfd;
-  --color-sky-200: #c0d9fb;
-  --color-sky-300: #93bdf6;
-  --color-sky-400: #5898ee;
-  --color-sky-500: #0071e3;
-  --color-sky-600: #005cbb;
-  --color-sky-700: #004a99;
-  --color-sky-800: #003a7b;
-  --color-sky-900: #002f64;
-  --color-sky-950: #002552;
-  --color-pink-50: #f2faf3;
-  --color-pink-100: #e5f4e8;
-  --color-pink-200: #cae9d0;
-  --color-pink-300: #a3d9b0;
-  --color-pink-400: #6dc486;
-  --color-pink-500: #1fae5b;
-  --color-pink-600: #198f4b;
-  --color-pink-700: #14733c;
-  --color-pink-800: #105c30;
-  --color-pink-900: #0c4a27;
-  --color-pink-950: #093b1f;
-  --color-violet-50: #f2f4ff;
-  --color-violet-100: #e6e9fe;
-  --color-violet-200: #cdd3fc;
-  --color-violet-300: #abb4f8;
-  --color-violet-400: #828af0;
-  --color-violet-500: #5e5ce6;
-  --color-violet-600: #4d4bbe;
-  --color-violet-700: #3d3c9a;
-  --color-violet-800: #302f7c;
-  --color-violet-900: #262565;
-  --color-violet-950: #1e1d52;
+  /* The page's three tones (see Tone in landing/page.ts): blue is the primary accent, green the second, indigo the third.
+     They replace Tailwind's default blue, green and indigo. The SVGs in landing/ use the same hex values. */
+  --color-blue-50: #eff6fe;
+  --color-blue-100: #dfecfd;
+  --color-blue-200: #c0d9fb;
+  --color-blue-300: #93bdf6;
+  --color-blue-400: #5898ee;
+  --color-blue-500: #0071e3;
+  --color-blue-600: #005cbb;
+  --color-blue-700: #004a99;
+  --color-blue-800: #003a7b;
+  --color-blue-900: #002f64;
+  --color-blue-950: #002552;
+  --color-green-50: #f2faf3;
+  --color-green-100: #e5f4e8;
+  --color-green-200: #cae9d0;
+  --color-green-300: #a3d9b0;
+  --color-green-400: #6dc486;
+  --color-green-500: #1fae5b;
+  --color-green-600: #198f4b;
+  --color-green-700: #14733c;
+  --color-green-800: #105c30;
+  --color-green-900: #0c4a27;
+  --color-green-950: #093b1f;
+  --color-indigo-50: #f2f4ff;
+  --color-indigo-100: #e6e9fe;
+  --color-indigo-200: #cdd3fc;
+  --color-indigo-300: #abb4f8;
+  --color-indigo-400: #828af0;
+  --color-indigo-500: #5e5ce6;
+  --color-indigo-600: #4d4bbe;
+  --color-indigo-700: #3d3c9a;
+  --color-indigo-800: #302f7c;
+  --color-indigo-900: #262565;
+  --color-indigo-950: #1e1d52;
 }

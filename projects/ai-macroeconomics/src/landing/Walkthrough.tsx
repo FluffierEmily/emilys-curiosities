@@ -17,7 +17,7 @@ export function Walkthrough({ onOpen }: { onOpen: (id: string) => void }) {
         <li key={s.id} id={stepId(i)} data-step tabIndex={-1} data-reveal className="scroll-mt-20 rounded-[28px] bg-white px-5 py-14 outline-none sm:px-14 sm:py-20">
           <article className="mx-auto max-w-3xl">
             <header className="text-center">
-              <p className="text-[0.9rem] font-semibold text-pink-600">
+              <p className="text-[0.9rem] font-semibold text-green-600">
                 Step {i + 1} of {steps.length}
               </p>
               <h3 className="mt-3 text-[2rem] leading-[1.08] font-semibold tracking-[-0.03em] text-balance text-[#1d1d1f] sm:text-[3rem]">{s.title}</h3>
@@ -42,7 +42,7 @@ export function Walkthrough({ onOpen }: { onOpen: (id: string) => void }) {
             {s.points && (
               <div className={`${panel} mt-10 p-6 sm:p-8`}>
                 <h4 className="mb-4 text-[1.2rem] font-semibold text-[#1d1d1f]">{s.points.title}</h4>
-                <RichList items={s.points.items} marker="bg-pink-500" />
+                <RichList items={s.points.items} marker="bg-green-500" />
               </div>
             )}
             {s.policies.length > 0 && (
@@ -50,7 +50,7 @@ export function Walkthrough({ onOpen }: { onOpen: (id: string) => void }) {
                 <p className="text-[0.85rem] text-[#6e6e73]">Read the details</p>
                 <p className="mt-1 flex flex-wrap justify-center gap-x-6 gap-y-1 text-[1.02rem]">
                   {s.policies.map((id) => (
-                    <button key={id} type="button" onClick={() => onOpen(id)} className="min-h-10 text-sky-600 hover:underline focus-visible:outline-2 focus-visible:outline-sky-600">
+                    <button key={id} type="button" onClick={() => onOpen(id)} className="min-h-10 text-blue-600 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600">
                       {isPolicy(id) ? `${id} ` : ''}
                       {nodeName(id)} <span aria-hidden>›</span>
                     </button>
@@ -83,7 +83,7 @@ export function StepPager({ p, show }: { p: Progress; show: boolean }) {
               aria-current={p.step === i ? 'step' : undefined}
               tabIndex={show ? 0 : -1}
               onClick={() => scrollToSection(stepId(i))}
-              className="grid h-9 w-6 place-items-center focus-visible:outline-2 focus-visible:outline-sky-600 sm:w-7"
+              className="grid h-9 w-6 place-items-center focus-visible:outline-2 focus-visible:outline-blue-600 sm:w-7"
             >
               <span className={`block h-2 rounded-full transition-all duration-300 ${p.step === i ? 'w-6 bg-[#1d1d1f]' : i < p.step ? 'w-2 bg-[#1d1d1f]/55' : 'w-2 bg-[#1d1d1f]/25'}`} />
             </button>

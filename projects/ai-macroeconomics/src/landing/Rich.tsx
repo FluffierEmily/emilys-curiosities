@@ -255,7 +255,7 @@ export function Term({ id, children }: { id: string; children: ReactNode }) {
   const src = g.source ? sources[g.source] : undefined;
   return (
     <InfoTip
-      className="cursor-help rounded-md px-0.5 font-medium text-sky-900 underline decoration-sky-500 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:bg-sky-100 focus-visible:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600"
+      className="cursor-help rounded-md px-0.5 font-medium text-blue-900 underline decoration-blue-500 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:bg-blue-100 focus-visible:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
       tip={
         <>
           <span className="mb-1 block font-semibold text-[#1d1d1f]">{g.term}</span>
@@ -265,7 +265,7 @@ export function Term({ id, children }: { id: string; children: ReactNode }) {
               href={src.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 block text-xs font-medium text-sky-600 hover:underline"
+              className="mt-2 block text-xs font-medium text-blue-600 hover:underline"
             >
               Source: {src.label} ↗<span className="sr-only"> (opens in a new tab)</span>
             </a>
@@ -298,7 +298,7 @@ export function Cite({ id }: { id: string }) {
         rel="noopener noreferrer"
         aria-label={`Source ${n}: ${s.label} (opens in a new tab)`}
         // The ::before pad grows the tap target to about 35px without changing the bubble's size.
-        className="relative inline-flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-pink-100 px-1 text-[0.68rem] font-semibold text-pink-800 ring-1 ring-pink-200 transition before:absolute before:-inset-2 before:content-[''] hover:bg-pink-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pink-600"
+        className="relative inline-flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-green-100 px-1 text-[0.68rem] font-semibold text-green-800 ring-1 ring-green-200 transition before:absolute before:-inset-2 before:content-[''] hover:bg-green-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green-600"
         onPointerDown={(e) => {
           pointer.current = e.pointerType;
         }}
@@ -341,7 +341,7 @@ export function Cite({ id }: { id: string }) {
             rel="noopener noreferrer"
             tabIndex={-1}
             onClick={p.hide}
-            className="mt-1 inline-flex min-h-8 items-center font-semibold text-sky-600 hover:underline"
+            className="mt-1 inline-flex min-h-8 items-center font-semibold text-blue-600 hover:underline"
           >
             Open source ↗
           </a>
@@ -370,7 +370,7 @@ export function RichText({ text }: { text: Rich }) {
   );
 }
 
-export function RichList({ items, marker = 'bg-sky-300' }: { items: Rich[]; marker?: string }) {
+export function RichList({ items, marker = 'bg-blue-300' }: { items: Rich[]; marker?: string }) {
   return (
     <ul className="space-y-2.5">
       {items.map((item, i) => (
@@ -394,7 +394,7 @@ export function SourceLink({ id, prefix = 'Source:' }: { id: string; prefix?: st
         href={s.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-medium text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-950"
+        className="font-medium text-blue-800 underline decoration-blue-300 underline-offset-2 hover:text-blue-950"
       >
         {s.label}
         <span className="sr-only"> (opens in a new tab)</span> ↗

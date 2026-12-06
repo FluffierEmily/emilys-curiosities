@@ -26,7 +26,7 @@ export function LocalNav({ p }: { p: Progress }) {
                   aria-label={`${s.label}${p.fills[i] >= 0.999 ? ' (read)' : ''}`}
                   aria-current={p.active === i ? 'location' : undefined}
                   onClick={() => scrollToSection(s.id)}
-                  className={`min-h-11 text-[0.8rem] transition ${p.active === i ? 'font-semibold text-[#1d1d1f]' : 'text-[#1d1d1f]/60 hover:text-sky-600'}`}
+                  className={`min-h-11 text-[0.8rem] transition ${p.active === i ? 'font-semibold text-[#1d1d1f]' : 'text-[#1d1d1f]/60 hover:text-blue-600'}`}
                 >
                   {s.label}
                 </button>
@@ -73,12 +73,12 @@ export function LocalNav({ p }: { p: Progress }) {
 
       {/* The progress line, with a tick where each section after the first starts. */}
       <div role="progressbar" aria-label="Reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="absolute inset-x-0 -bottom-px h-[3px]">
-        <div className="h-full bg-gradient-to-r from-pink-500 to-sky-500" style={{ width: `${p.progress * 100}%` }} />
+        <div className="h-full bg-gradient-to-r from-green-500 to-blue-500" style={{ width: `${p.progress * 100}%` }} />
         {p.starts.slice(1).map((s, i) => (
           <span
             key={i}
             aria-hidden
-            className={`absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[#fbfbfd] ${p.progress >= s ? 'bg-sky-500' : 'bg-black/20'}`}
+            className={`absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[#fbfbfd] ${p.progress >= s ? 'bg-blue-500' : 'bg-black/20'}`}
             style={{ left: `${s * 100}%` }}
           />
         ))}

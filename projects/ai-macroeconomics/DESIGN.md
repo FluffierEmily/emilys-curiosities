@@ -1,0 +1,51 @@
+# Design: the Dignity Guarantee page
+
+This doc records the design preferences agreed for the page at `/ai-macroeconomics/` in December 2026.
+Read it before changing how the page looks.
+The content (facts, numbers, citations, glossary and debate data) lives in `src/dignity/`, and this doc does not cover it.
+
+## Inspiration
+
+The design follows [Apple Environment](https://www.apple.com/environment/), a page that explains a public commitment one claim per screen.
+Draw inspiration from pages that explain a public-interest programme or commitment, because that is what this page does.
+
+## Goals
+
+- **Modern and professional.** The page reads as a landing page, not an article or a dashboard.
+- **Calm to walk through.** Slow pacing, generous whitespace and clear hierarchy, so the page is never overwhelming.
+- **One idea per screen.** Each problem, trend and walkthrough step gets a card of its own.
+- **Works on phones.** The page has no horizontal scroll at 390px.
+- **Presentation only.** A design change never alters the content or breaks the interactive parts: the map and its dialogs, the tooltips, the walkthrough and the charts.
+
+## Scroll progress
+
+The page keeps a persistent progress indicator with a clickable checkpoint for each section. The indicator fills as the reader scrolls.
+
+- **Sticky local nav (`LocalNav.tsx`).** The nav shows a link home, the page name and a link to each section. On phones, the section links fold into a menu.
+- **Progress line.** The bottom edge of the nav is the reading-progress line. A tick marks where each section starts.
+- **Dot pager.** During the walkthrough, a pager of dots floats at the bottom of the screen. The current step's dot stretches, and tapping a dot jumps to that step.
+
+## Look
+
+- **Field and cards.** Large white cards with rounded corners (28px) sit on a calm grey field (`#f5f5f7`). Each card scales in once as it arrives.
+- **Type.** Inter, with tight tracking on large text. Headings are two-tone: a bold lead in near-black, then a grey continuation ("The package. Thirteen parts around one reservoir.").
+- **Hero.** A centred title and the first sentence of the headline. A full-width band of soft green and blue carries the rest of the headline.
+- **Palette.** The primary colour is blue, `#0071e3`. The second accent is green, `#1fae5b`, and the third is indigo, `#5e5ce6`. In code these are the Tailwind colours `blue`, `green` and `indigo`, whose shades are redefined in `src/index.css`. The SVGs use the same hex values.
+- **Stat numerals.** Large numbers use a green-to-blue gradient.
+- **Restrained decoration.** Type, cards and colour carry the page. The only drawings are the walkthrough illustrations.
+
+## The policy map
+
+- **No card around the map.** The map sits directly on the page.
+- **Width.** The map breaks out of the 1024px text column, up to 1400px wide, centred on the viewport. It never goes past the viewport and always stops 24px short of the edges (12px on phones).
+- **No scrollbar on desktop.** The map opens fitted to show the whole map at every screen size, so a desktop reader never has to scroll it. "Zoom in to read" lets the reader zoom in.
+- **Centred controls.** The legend, the zoom controls and the hint under the map are centred. The sticky zoom controls sit below the sticky nav, never under it.
+
+## Tooltips and dialogs
+
+- **One light tooltip style.** Glossary tooltips and source previews share one light panel: white, a thin border, a soft shadow, dark text and blue links. Do not use dark slate tooltips or accent-coloured labels.
+- **Plain dialog header.** The map dialog follows the palette, and its header has no decoration.
+
+## Open points
+
+- **Short desktop screens.** On these screens the fitted map opens small (55% at 1280×720), because it has to fit the screen height as well as the width.

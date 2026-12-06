@@ -11,7 +11,7 @@ export type Source = { label: string; url: string };
 export type GlossaryEntry = { term: string; definition: string; source?: string };
 
 export type SectionId = 'overview' | 'diagram' | 'walkthrough';
-export type Tone = 'sky' | 'pink' | 'violet';
+export type Tone = 'blue' | 'green' | 'indigo';
 
 /** Problem tiles. `stat.label` may use [[term]] markup but not citations; the stat's own source is cited after it. */
 export type Problem = { id: string; title: string; body: Rich; stat: { value: string; label: Rich; source: string }; tone?: Tone; wide?: boolean };
@@ -38,7 +38,7 @@ export type ScheduleChartSpec = ChartBase & {
 };
 
 /** Fills for stacked charts: the page's three tones, each in a deep and a soft shade, plus slate. */
-export type StackTone = 'sky' | 'skySoft' | 'pink' | 'pinkSoft' | 'violet' | 'violetSoft' | 'slate';
+export type StackTone = 'blue' | 'blueSoft' | 'green' | 'greenSoft' | 'indigo' | 'indigoSoft' | 'slate';
 
 /** Horizontal stacked bars, one row per label; `total` is shown after the bar. */
 export type StackChartSpec = ChartBase & {
@@ -75,7 +75,7 @@ export type FundingTable = {
   columns: string[];
   rows: { label: string; values: string[] }[];
   total: { label: string; values: string[] };
-  /** The closing pink row, such as the amount per adult. */
+  /** The closing green row, such as the amount per adult. */
   highlight: { label: string; values: string[] };
 };
 

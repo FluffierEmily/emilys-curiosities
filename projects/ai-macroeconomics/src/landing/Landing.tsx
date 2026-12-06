@@ -16,7 +16,7 @@ const CSS = `
 .lp-root { letter-spacing: -0.011em; }
 .lp-root [data-reveal] { transition: opacity 1s ease, transform 1s cubic-bezier(.16,1,.3,1); }
 .lp-root [data-reveal='wait'] { opacity: 0; transform: scale(.94) translateY(40px); }
-.lp-grad { background: linear-gradient(100deg, var(--color-pink-500) 0%, #0b9bd6 55%, var(--color-sky-500) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lp-grad { background: linear-gradient(100deg, var(--color-green-500) 0%, #0b9bd6 55%, var(--color-blue-500) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 @keyframes lp-dash { to { stroke-dashoffset: -48; } }
 .lp-flow { animation: lp-dash 2.6s linear infinite; }
 @keyframes lp-spin { to { transform: rotate(360deg); } }
@@ -58,10 +58,10 @@ function Hero() {
           <RichText text={first} />
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => scrollToSection('overview')} className="min-h-11 rounded-full bg-sky-500 px-6 text-[1.05rem] text-white hover:bg-sky-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">
+          <button type="button" onClick={() => scrollToSection('overview')} className="min-h-11 rounded-full bg-blue-500 px-6 text-[1.05rem] text-white hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
             Start with the problem
           </button>
-          <button type="button" onClick={() => scrollToSection('diagram')} className="min-h-11 rounded-full px-6 text-[1.05rem] text-sky-600 ring-1 ring-sky-500 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">
+          <button type="button" onClick={() => scrollToSection('diagram')} className="min-h-11 rounded-full px-6 text-[1.05rem] text-blue-600 ring-1 ring-blue-500 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
             Explore the map
           </button>
         </div>
@@ -105,7 +105,7 @@ function Trends() {
       <ul className="mt-8 grid gap-5 sm:grid-cols-2">
         {trends.map((t, i) => (
           <li key={i} className={`${card} p-7 text-[1.02rem] leading-relaxed text-[#424245]`}>
-            <span aria-hidden className="mb-4 block h-1 w-8 rounded-full bg-pink-500" />
+            <span aria-hidden className="mb-4 block h-1 w-8 rounded-full bg-green-500" />
             <RichText text={t} />
           </li>
         ))}

@@ -23,9 +23,9 @@ const CSS = `
 const INK: Record<Kind, string> = { money: '#005cbb', rule: '#198f4b', goods: '#4d4bbe' };
 
 const LABEL_TONE: Record<Kind, string> = {
-  money: 'text-sky-900 ring-sky-200',
-  rule: 'text-pink-900 ring-pink-200',
-  goods: 'text-violet-900 ring-violet-200',
+  money: 'text-blue-900 ring-blue-200',
+  rule: 'text-green-900 ring-green-200',
+  goods: 'text-indigo-900 ring-indigo-200',
 };
 
 const keyOf = (f: Flow) => `${f.from}>${f.to}`;
@@ -59,19 +59,19 @@ function NodeCard({ id, dim, onOpen, onHover }: { id: string; dim: boolean; onOp
       onFocus={() => onHover(id)}
       onBlur={() => onHover(null)}
       aria-label={`${v.name}: ${v.tagline} Open details`}
-      className={`group absolute flex items-center gap-2.5 rounded-2xl bg-white px-2.5 text-left shadow-[0_8px_20px_-12px_rgba(30,64,120,0.45)] ring-1 transition-[opacity,box-shadow,background-color] duration-300 hover:bg-pink-50 hover:ring-pink-300 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-700 ${
-        id === reservoir ? 'ring-sky-300' : 'ring-sky-200'
+      className={`group absolute flex items-center gap-2.5 rounded-2xl bg-white px-2.5 text-left shadow-[0_8px_20px_-12px_rgba(30,64,120,0.45)] ring-1 transition-[opacity,box-shadow,background-color] duration-300 hover:bg-green-50 hover:ring-green-300 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+        id === reservoir ? 'ring-blue-300' : 'ring-blue-200'
       } ${dim ? 'opacity-40' : 'opacity-100'}`}
       style={{ left: x - CARD_W / 2, top: y - CARD_H / 2, width: CARD_W, height: CARD_H }}
     >
       <span
         aria-hidden
-        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.85rem] font-bold tracking-tight ${v.policy ? 'bg-sky-700 text-white' : 'bg-pink-200 text-pink-900'}`}
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.85rem] font-bold tracking-tight ${v.policy ? 'bg-blue-700 text-white' : 'bg-green-200 text-green-900'}`}
       >
         {v.actor ? <ActorGlyph glyph={v.actor.glyph} /> : id}
       </span>
       <span className="min-w-0">
-        <span className="block text-[13px] leading-tight font-semibold tracking-wide text-sky-800 uppercase">{v.kicker}</span>
+        <span className="block text-[13px] leading-tight font-semibold tracking-wide text-blue-800 uppercase">{v.kicker}</span>
         <span className="mt-0.5 block text-[15px] leading-[1.2] font-semibold text-slate-900">{v.name}</span>
       </span>
     </button>
@@ -216,7 +216,7 @@ function FlowLabel({ f, on }: { f: Flow; on: boolean }) {
           label={`Arrow from ${nodeName(f.from)} to ${nodeName(f.to)}: ${f.label}`}
           width={260}
           estHeight={120}
-          className={`${look} cursor-help underline decoration-current/40 decoration-dotted underline-offset-[3px] hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700`}
+          className={`${look} cursor-help underline decoration-current/40 decoration-dotted underline-offset-[3px] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700`}
           tip={
             <>
               <span className="mb-0.5 block font-semibold text-slate-900">
@@ -270,13 +270,13 @@ function Legend() {
         </li>
       )}
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-sky-700 text-[0.55rem] font-bold text-white">
+        <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-blue-700 text-[0.55rem] font-bold text-white">
           {policyKey.letter}
         </span>
         {policyKey.label}
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="inline-block h-5 w-5 rounded-full bg-pink-200 ring-1 ring-pink-300" />
+        <span aria-hidden className="inline-block h-5 w-5 rounded-full bg-green-200 ring-1 ring-green-300" />
         Part of the economy
       </li>
     </ul>
@@ -296,7 +296,7 @@ const LEVELS = [0.55, 0.75, 1, ZOOM_MAX];
 type Anchor = { mx: number; my: number; ax: number; ay: number };
 
 const iconBtn =
-  'grid h-10 w-10 place-items-center rounded-full bg-white text-sky-900 shadow-sm ring-1 ring-sky-200 transition hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 disabled:opacity-40 disabled:hover:bg-white';
+  'grid h-10 w-10 place-items-center rounded-full bg-white text-blue-900 shadow-sm ring-1 ring-blue-200 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 disabled:hover:bg-white';
 
 export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
   const { flows, map } = usePage();
@@ -434,13 +434,13 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
       {/* The zoom controls stay in reach while the map is on screen. */}
       <div className="pointer-events-none sticky top-16 z-20 mb-3 flex justify-center">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/85 p-1 shadow-sm ring-1 ring-sky-100 backdrop-blur" role="group" aria-label="Map zoom">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/85 p-1 shadow-sm ring-1 ring-blue-100 backdrop-blur" role="group" aria-label="Map zoom">
           <button type="button" className={iconBtn} onClick={zoomOut} disabled={isFit} aria-label="Zoom out">
             <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
               <path d="M5 10h10" />
             </svg>
           </button>
-          <span aria-live="polite" className="w-11 text-center text-sm font-semibold text-sky-900 tabular-nums">
+          <span aria-live="polite" className="w-11 text-center text-sm font-semibold text-blue-900 tabular-nums">
             {Math.round(zoom * 100)}%
           </span>
           <button type="button" className={iconBtn} onClick={zoomIn} disabled={zoom >= ZOOM_MAX - 0.001} aria-label="Zoom in">
@@ -452,7 +452,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
             type="button"
             onClick={() => zoomTo(isFit ? 1 : fit)}
             disabled={isFit && fit >= 0.999}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sky-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 disabled:opacity-40"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40"
           >
             {isFit ? 'Zoom in to read' : 'Fit whole map'}
           </button>
@@ -469,7 +469,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
             onScroll={updateEdges}
             onKeyDown={onKey}
             {...handlers}
-            className={`overflow-x-auto overscroll-x-contain [scrollbar-width:thin] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-sky-700 ${
+            className={`overflow-x-auto overscroll-x-contain [scrollbar-width:thin] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue-700 ${
               dragging ? 'cursor-grabbing select-none' : scrollable ? 'cursor-grab' : ''
             }`}
           >
@@ -479,7 +479,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
                 <div
                   ref={canvas}
                   onClickCapture={tapToZoom}
-                  className={`absolute top-0 left-0 origin-top-left overflow-hidden rounded-[2rem] bg-white/75 shadow-[0_24px_60px_-30px_rgba(30,90,160,0.45)] ring-1 ring-sky-100 select-none ${
+                  className={`absolute top-0 left-0 origin-top-left overflow-hidden rounded-[2rem] bg-white/75 shadow-[0_24px_60px_-30px_rgba(30,90,160,0.45)] ring-1 ring-blue-100 select-none ${
                     zoom < ZOOM_TINY ? 'cursor-zoom-in' : ''
                   }`}
                   style={{
@@ -525,8 +525,8 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
         </div>
       </div>
 
-      <p className="mt-3 text-center text-sm font-medium text-sky-900">
-        <span className="inline-block rounded-2xl bg-white/90 px-3 py-1 shadow-sm ring-1 ring-sky-100 sm:rounded-full">
+      <p className="mt-3 text-center text-sm font-medium text-blue-900">
+        <span className="inline-block rounded-2xl bg-white/90 px-3 py-1 shadow-sm ring-1 ring-blue-100 sm:rounded-full">
           {[zoom < ZOOM_READABLE && 'Tap to zoom', scrollable && 'drag to move', 'tap a card or arrow label for details']
             .filter(Boolean)
             .join(' · ')

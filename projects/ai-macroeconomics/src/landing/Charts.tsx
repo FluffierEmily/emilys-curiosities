@@ -12,12 +12,12 @@ import { RichText, SourceLink } from './Rich';
 
 /** Fills for stacked charts, as CSS classes (HTML bars) and colours (SVG columns). */
 const STACK_FILL: Record<StackTone, { cls: string; hex: string }> = {
-  sky: { cls: 'bg-sky-400', hex: '#5898ee' },
-  skySoft: { cls: 'bg-sky-200', hex: '#c0d9fb' },
-  pink: { cls: 'bg-pink-400', hex: '#6dc486' },
-  pinkSoft: { cls: 'bg-pink-200', hex: '#cae9d0' },
-  violet: { cls: 'bg-violet-400', hex: '#828af0' },
-  violetSoft: { cls: 'bg-violet-200', hex: '#cdd3fc' },
+  blue: { cls: 'bg-blue-400', hex: '#5898ee' },
+  blueSoft: { cls: 'bg-blue-200', hex: '#c0d9fb' },
+  green: { cls: 'bg-green-400', hex: '#6dc486' },
+  greenSoft: { cls: 'bg-green-200', hex: '#cae9d0' },
+  indigo: { cls: 'bg-indigo-400', hex: '#828af0' },
+  indigoSoft: { cls: 'bg-indigo-200', hex: '#cdd3fc' },
   slate: { cls: 'bg-slate-300', hex: '#cbd5e1' },
 };
 
@@ -49,7 +49,7 @@ export function StackChart({ spec }: { spec: StackChartSpec }) {
             <li
               key={ri}
               aria-label={`${r.label}: ${r.total}`}
-              className={`group grid grid-cols-1 items-center rounded-xl px-1.5 py-0.5 transition-colors hover:bg-sky-50 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3 ${r.gapBefore ? 'mt-3' : ''}`}
+              className={`group grid grid-cols-1 items-center rounded-xl px-1.5 py-0.5 transition-colors hover:bg-blue-50 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3 ${r.gapBefore ? 'mt-3' : ''}`}
             >
               <span className={`text-[0.8rem] leading-tight sm:text-sm ${r.strong ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>{r.label}</span>
               <span className="relative block h-7 sm:h-8">
@@ -139,7 +139,7 @@ export function ColumnChart({ spec }: { spec: ColumnChartSpec }) {
         </text>
       </svg>
       <details className="mt-2 text-xs text-slate-700">
-        <summary className="cursor-pointer rounded-full font-medium text-sky-800 hover:text-sky-950">View as table</summary>
+        <summary className="cursor-pointer rounded-full font-medium text-blue-800 hover:text-blue-950">View as table</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left tabular-nums">
             <thead>
@@ -155,7 +155,7 @@ export function ColumnChart({ spec }: { spec: ColumnChartSpec }) {
             </thead>
             <tbody>
               {spec.columns.map((c, ci) => (
-                <tr key={c} className="border-t border-sky-100">
+                <tr key={c} className="border-t border-blue-100">
                   <td className="py-1 pr-2 whitespace-nowrap">{c.replace('\n', ' ')}</td>
                   {spec.series.map((s) => (
                     <td key={s.name} className="py-1 pr-2">
@@ -178,9 +178,9 @@ const fmtAt = (v: number | null) => (v === null ? '—' : usd(v));
 const usdK = (v: number) => (v === 0 ? '$0' : `$${Math.round(v / 100) / 10}k`);
 
 const SCHEDULE_STYLE: Record<ScheduleChartSpec['series'][number]['tone'], string> = {
-  sky: '#005cbb',
-  pink: '#198f4b',
-  violet: '#4d4bbe',
+  blue: '#005cbb',
+  green: '#198f4b',
+  indigo: '#4d4bbe',
   slate: '#64748b',
 };
 const scheduleDash = (s: ScheduleChartSpec['series'][number]) => (s.dash ? (s.tone === 'slate' ? '2 4' : '7 5') : undefined);
@@ -227,7 +227,7 @@ export function ScheduleChart({ spec }: { spec: ScheduleChartSpec }) {
             aria-pressed={i === idx}
             onClick={() => setIdx(i)}
             className={`rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums transition ${
-              i === idx ? 'bg-sky-600 text-white shadow' : 'bg-sky-50 text-sky-900 ring-1 ring-sky-200 hover:bg-sky-100'
+              i === idx ? 'bg-blue-600 text-white shadow' : 'bg-blue-50 text-blue-900 ring-1 ring-blue-200 hover:bg-blue-100'
             }`}
           >
             {usdK(s)}
@@ -269,7 +269,7 @@ export function ScheduleChart({ spec }: { spec: ScheduleChartSpec }) {
                 points={s.points.map(([px, py]) => `${x(px)},${y(py)}`).join(' ')}
                 fill="none"
                 stroke={color}
-                strokeWidth={s.tone === 'violet' ? 3 : 2}
+                strokeWidth={s.tone === 'indigo' ? 3 : 2}
                 strokeDasharray={scheduleDash(s)}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -279,7 +279,7 @@ export function ScheduleChart({ spec }: { spec: ScheduleChartSpec }) {
           );
         })}
       </svg>
-      <div aria-live="polite" className="mt-1 rounded-2xl bg-sky-50/80 px-3 py-2 text-xs text-slate-700">
+      <div aria-live="polite" className="mt-1 rounded-2xl bg-blue-50/80 px-3 py-2 text-xs text-slate-700">
         <span className="block font-semibold text-slate-900">
           At {usd(at)} a year: <span className="font-normal">{spec.stopNotes[at]}</span>
         </span>
@@ -346,7 +346,7 @@ export function FundingTable() {
         </thead>
         <tbody>
           {funding.rows.map((r) => (
-            <tr key={r.label} className="border-t border-sky-100">
+            <tr key={r.label} className="border-t border-blue-100">
               <td className="py-1.5 pr-3">{r.label}</td>
               {r.values.map((v, i) => (
                 <td key={i} className={cell(i)}>
@@ -355,7 +355,7 @@ export function FundingTable() {
               ))}
             </tr>
           ))}
-          <tr className="border-t-2 border-sky-200 font-semibold text-slate-900">
+          <tr className="border-t-2 border-blue-200 font-semibold text-slate-900">
             <td className="py-1.5 pr-3">{funding.total.label}</td>
             {funding.total.values.map((v, i) => (
               <td key={i} className={cell(i)}>
@@ -363,7 +363,7 @@ export function FundingTable() {
               </td>
             ))}
           </tr>
-          <tr className="font-semibold text-pink-800">
+          <tr className="font-semibold text-green-800">
             <td className="py-1.5 pr-3">{funding.highlight.label}</td>
             {funding.highlight.values.map((v, i) => (
               <td key={i} className={cell(i)}>
@@ -480,7 +480,7 @@ export function ChartCarousel() {
   const fade = `linear-gradient(to right, transparent 0, #000 ${edges.start ? edges.side : 0}px, #000 calc(100% - ${edges.end ? edges.side : 0}px), transparent 100%), linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%)`;
 
   const navBtn =
-    'grid h-11 w-11 place-items-center rounded-full bg-white text-sky-800 shadow-md ring-1 ring-sky-100 transition hover:bg-sky-50 disabled:opacity-40 disabled:hover:bg-white';
+    'grid h-11 w-11 place-items-center rounded-full bg-white text-blue-800 shadow-md ring-1 ring-blue-100 transition hover:bg-blue-50 disabled:opacity-40 disabled:hover:bg-white';
 
   return (
     <section aria-roledescription="carousel" aria-label={overview.carouselLabel} onKeyDown={onKey}>
@@ -519,7 +519,7 @@ export function ChartCarousel() {
               aria-current={i === active ? 'true' : undefined}
               className="grid h-8 w-8 place-items-center rounded-full"
             >
-              <span className={`block h-2.5 rounded-full transition-all ${i === active ? 'w-6 bg-pink-400' : 'w-2.5 bg-sky-200 hover:bg-sky-300'}`} />
+              <span className={`block h-2.5 rounded-full transition-all ${i === active ? 'w-6 bg-green-400' : 'w-2.5 bg-blue-200 hover:bg-blue-300'}`} />
             </button>
           ))}
         </div>
