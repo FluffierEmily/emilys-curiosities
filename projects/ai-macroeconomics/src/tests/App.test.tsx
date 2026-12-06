@@ -11,7 +11,7 @@ test('the progress nav has a clickable checkpoint for each section', () => {
   render(<App />);
   const track = screen.getByRole('navigation', { name: /reading progress/i });
   const pins = within(track).getAllByRole('button');
-  expect(pins.map((p) => p.getAttribute('aria-label'))).toEqual(['The problem', 'The package', 'Step by step']);
+  expect(pins.map((p) => p.getAttribute('aria-label'))).toEqual(['The problem', 'The package', 'Step by step', 'Hard questions']);
 });
 
 test('the walkthrough shows all ten steps without a stepper', () => {
@@ -42,6 +42,18 @@ test('clicking the N1 map card opens a dialog with counterarguments from both re
   const groups = within(accordion!).getAllByRole('heading', { level: 3 }).map((h) => h.textContent ?? '');
   expect(groups.some((t) => t.startsWith('First review (Claude Opus 5.5)'))).toBe(true);
   expect(groups.some((t) => t.startsWith('Second review (Claude Fable 5.2)'))).toBe(true);
+});
+
+test('the hard questions sit on the page, primary objections first, and not in the dialogs', () => {
+  render(<App />);
+  const section = document.getElementById('sceptic')!;
+  const headings = within(section).getAllByRole('heading', { level: 3 }).map((h) => h.textContent ?? '');
+  expect(headings).toHaveLength(6);
+  expect(headings[0]).toMatch(/^Is the full standard ever paid to everyone\? Not on the money named here\./);
+  expect(headings[5]).toMatch(/^Narrower questions\./);
+  expect(within(section).getAllByRole('heading', { level: 4 })).toHaveLength(7);
+  fireEvent.click(within(document.getElementById('diagram')!).getByRole('button', { name: /^cash floor:/i }));
+  expect(within(screen.getByRole('dialog')).queryByText(/sceptic/i)).toBeNull();
 });
 
 test('the page does not link to or mention another proposal', () => {

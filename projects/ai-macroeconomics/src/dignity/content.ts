@@ -15,6 +15,7 @@ export const sections = [
   { id: 'overview', label: 'The problem' },
   { id: 'diagram', label: 'The package' },
   { id: 'walkthrough', label: 'Step by step' },
+  { id: 'sceptic', label: 'Hard questions' },
 ] as const;
 
 export const headline: Rich =

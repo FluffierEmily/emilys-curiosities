@@ -13,7 +13,7 @@ Draw inspiration from pages that explain a public-interest programme or commitme
 
 - **Modern and professional.** The page reads as a landing page, not an article or a dashboard.
 - **Calm to walk through.** Slow pacing, generous whitespace and clear hierarchy, so the page is never overwhelming.
-- **One idea per screen.** Each problem, trend and walkthrough step gets a card of its own.
+- **One idea per screen.** Each problem, trend, walkthrough step and primary objection gets a card of its own.
 - **Works on phones.** The page has no horizontal scroll at 390px.
 - **Presentation only.** A design change never alters the content or breaks the interactive parts: the map and its dialogs, the tooltips, the walkthrough and the charts.
 

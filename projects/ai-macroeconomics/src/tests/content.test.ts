@@ -98,8 +98,14 @@ describe('dignity page', () => {
     expect(new Set(n1.map((d) => d.review))).toEqual(new Set([0, 1]));
   });
 
+  test('the hard questions come from the proposal, primary first', () => {
+    expect([p.sceptic.primary.length, p.sceptic.secondary.length]).toEqual([5, 7]);
+    expect(p.sources[p.sceptic.source]).toBeDefined();
+    for (const o of [...p.sceptic.primary, ...p.sceptic.secondary]) expect(o.question).toMatch(/\?$/);
+  });
+
   test('never mentions another proposal', () => {
-    const text = JSON.stringify(p.debate.plain) + allRich().join(' ') + JSON.stringify(p.policies) + JSON.stringify(p.actors) + JSON.stringify(p.flowNotes);
+    const text = JSON.stringify(p.sceptic) + JSON.stringify(p.debate.plain) + allRich().join(' ') + JSON.stringify(p.policies) + JSON.stringify(p.actors) + JSON.stringify(p.flowNotes);
     expect(text).not.toMatch(/abundance|earlier proposal|other proposal|alternative proposal|previous proposal/i);
   });
 });

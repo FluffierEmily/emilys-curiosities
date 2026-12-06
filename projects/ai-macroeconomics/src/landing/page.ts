@@ -10,7 +10,7 @@ export type Rich = string;
 export type Source = { label: string; url: string };
 export type GlossaryEntry = { term: string; definition: string; source?: string };
 
-export type SectionId = 'overview' | 'diagram' | 'walkthrough';
+export type SectionId = 'overview' | 'diagram' | 'walkthrough' | 'sceptic';
 export type Tone = 'blue' | 'green' | 'indigo';
 
 /** Problem tiles. `stat.label` may use [[term]] markup but not citations; the stat's own source is cited after it. */
@@ -135,6 +135,13 @@ export type PlainExchange = {
   answer: Rich;
 };
 
+// ---------- What a sceptic asks first ----------
+
+/** `answer` opens with its verdict sentence. `status` is the closing note, such as "Accepted limitation". */
+export type ScepticItem = { question: string; answer: Rich; status?: string };
+/** Primary objections could sink the plan if the answer were wrong; secondary ones are narrower. */
+export type Sceptic = { intro: string; source: string; primary: ScepticItem[]; secondary: ScepticItem[] };
+
 // ---------- Walkthrough ----------
 
 export type Visual =
@@ -204,6 +211,8 @@ export type PageContent = {
     /** Extra nodes per exchange id: where an exchange aimed at "SYSTEM" is also shown. */
     routes?: Record<string, string[]>;
   };
+  /** The strongest objections to the whole package, with the proposal's answers. */
+  sceptic: Sceptic;
   walkthrough: { intro: string; steps: Step[]; layouts: Record<string, Layout> };
   glossary: Record<string, GlossaryEntry>;
   sources: Record<string, Source>;
@@ -253,7 +262,7 @@ export function buildPage(c: PageContent): Page {
   /**
    * Rich text in the order the page renders it, so citation bubbles count up as you read:
    * hero, problem tiles (stat label and its source, then the body), trends, carousel takeaways,
-   * the map's notes, walkthrough steps (body, its chart, its points), and last the dialog content.
+   * the map's notes, walkthrough steps (body, its chart, its points), the sceptic's questions, and last the dialog content.
    */
   const readingOrder: (Rich | { cite: string })[] = [
     c.headline,
@@ -262,6 +271,8 @@ export function buildPage(c: PageContent): Page {
     ...c.carousel.flatMap((k) => chartTakeaway(k) ?? []),
     c.map.stressTest,
     ...c.walkthrough.steps.flatMap((w) => [w.body, ...(w.chart ? (chartTakeaway(w.chart) ?? []) : []), ...(w.points?.items ?? [])]),
+    { cite: c.sceptic.source },
+    ...[...c.sceptic.primary, ...c.sceptic.secondary].map((o) => o.answer),
     ...c.policies.flatMap((p) => [...p.design, ...(p.more ?? []).flatMap((m) => m.items), ...p.why, ...p.alternatives, ...p.risks]),
     ...c.actors.flatMap((a) => a.why),
     ...Object.values(c.debate.plain).flatMap((d) => [d.objection, d.answer]),
