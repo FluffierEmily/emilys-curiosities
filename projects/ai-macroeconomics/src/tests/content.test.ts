@@ -1,4 +1,6 @@
 // Integrity checks for the page's content bundle: every reference resolves.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { dignityPage } from '../dignity/index';
 import type { Page } from '../landing/page';
 
@@ -54,6 +56,25 @@ describe('page content', () => {
   test('every stress-test exchange has a plain summary', () => {
     const ids = exchangesOf().map((e) => e.objection.id);
     expect(Object.keys(p.debate.plain).sort()).toEqual([...ids].sort());
+  });
+
+  test('every link to a file on GitHub names its lines, and each range covers one whole section', () => {
+    const urls = [...Object.values(p.sources).map((s) => s.url), ...exchangesOf().flatMap((ex) => [...(ex.objection.evidence ?? []), ...(ex.response?.evidence ?? [])].flatMap((e) => e.url ?? []))];
+    const repo = urls.filter((u) => u.includes('github.com'));
+    expect(repo.length).toBeGreaterThan(30);
+    for (const u of repo) {
+      const m = u.match(/\/research\/(.+\.md)\?plain=1#L(\d+)-L(\d+)$/);
+      expect(m, u).not.toBeNull();
+      const lines = readFileSync(resolve(__dirname, '../../research', m![1]), 'utf8').split(/\r?\n/);
+      const [start, end] = [Number(m![2]), Number(m![3])];
+      const level = lines[start - 1].match(/^(#+) /)?.[1].length;
+      expect(level, `${u} starts at: ${lines[start - 1]}`).toBeDefined();
+      // No heading of the same or a higher level inside the range, and one straight after it (or the file ends).
+      const closes = (l: string) => new RegExp(`^#{1,${level}} `).test(l);
+      expect(lines.slice(start, end).some(closes), u).toBe(false);
+      const after = lines.slice(end).find((l) => l.trim() && l.trim() !== '---');
+      expect(after === undefined || closes(after), `${u} is followed by: ${after}`).toBe(true);
+    }
   });
 
   test('every evidence link is absolute', () => {

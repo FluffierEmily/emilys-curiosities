@@ -6,7 +6,7 @@ import debate1 from '../../research/debate/debate.json';
 import debate2 from '../../research/debate-fable/debate.json';
 import type { Actor, ChartSpec, Evidence, Flow, FundingTable, Problem, RawExchange, Rich, Step } from '../landing/page';
 import type { PolicyId } from './policies';
-import { REPO, type SourceId } from './sources';
+import { type SourceId } from './sources';
 
 export type NodeId = PolicyId | 'ACCOUNT' | 'PEOPLE';
 
@@ -270,8 +270,10 @@ export const funding: FundingTable & { source: SourceId } = {
 
 // ---------- Counterarguments from the two stress tests ----------
 
-// Some evidence links are relative to research/ (such as model/tables.txt); point them at the files on GitHub.
-const linkEvidence = (list?: Evidence[]) => list?.map((e) => (e.url && !/^https?:/.test(e.url) ? { ...e, url: `${REPO}/${e.url}` } : e));
+// Some evidence in the debates points at a whole file in this repository (such as model/tables.txt) without naming lines.
+// A repository link must name its lines, so that evidence keeps its claim and loses its link.
+const linkEvidence = (list?: Evidence[]) =>
+  list?.map((e) => (e.url && (!/^https?:/.test(e.url) || (e.url.includes('github.com') && !/#L\d+/.test(e.url))) ? { claim: e.claim } : e));
 const withLinks = (d: unknown) =>
   (d as { exchanges: RawExchange[] }).exchanges.map((ex) => ({
     ...ex,
