@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { today } from '../data/dates';
 import { clearData, parseData, type Data, replaceData, updateSettings, useStore } from '../data/store';
+import { DRAFT_KEY } from './CheckInView';
 
 export function SettingsView() {
   const { data } = useStore();
@@ -119,6 +120,11 @@ export function SettingsView() {
           onClick={() => {
             if (window.confirm('Delete every measurement and reset settings? This cannot be undone.')) {
               clearData();
+              try {
+                localStorage.removeItem(DRAFT_KEY);
+              } catch {
+                // Nothing to clear if storage is unavailable.
+              }
               setMessage({ tone: 'ok', text: 'All data deleted.' });
             }
           }}

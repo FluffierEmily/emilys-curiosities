@@ -14,7 +14,6 @@ export default mergeConfig(defineProjectConfig(import.meta.url), {
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
       scope: SCOPE,
-      includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         id: SCOPE,
         name: 'Measurement Tracker',
@@ -38,6 +37,8 @@ export default mergeConfig(defineProjectConfig(import.meta.url), {
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: `${SCOPE}/index.html`,
+        // The scope is a string prefix, so it would also match a sibling such as /measurement-tracker-v2.
+        navigateFallbackAllowlist: [/^\/measurement-tracker(?:\/|$)/],
         cleanupOutdatedCaches: true,
       },
     }),

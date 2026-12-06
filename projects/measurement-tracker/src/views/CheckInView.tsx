@@ -207,9 +207,8 @@ interface StepProps {
 
 function Step({ series, index, date, value, last, units, onBack, onNext, onCancel }: StepProps) {
   const quantity = quantityOf(series);
-  const [text, setText] = useState(
-    value === undefined ? '' : String(Math.round(toDisplay(value, quantity, units) * 10) / 10),
-  );
+  const prefill = value === undefined ? '' : String(Math.round(toDisplay(value, quantity, units) * 10) / 10);
+  const [text, setText] = useState(prefill);
   const [error, setError] = useState<string | null>(null);
   const name = nameOf(series);
   const hint = series === 'weight' ? 'Same scale and time of day as usual.' : PARTS[series].hint;
@@ -218,7 +217,8 @@ function Step({ series, index, date, value, last, units, onBack, onNext, onCance
     event.preventDefault();
     const parsed = parseInput(text, quantity, units);
     if ('error' in parsed) setError(parsed.error);
-    else onNext(parsed.value);
+    // An untouched value keeps its stored precision instead of the rounded display value.
+    else onNext(value !== undefined && text === prefill ? value : parsed.value);
   };
 
   return (

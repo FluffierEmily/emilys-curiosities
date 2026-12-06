@@ -17,9 +17,8 @@ interface Props {
 export function EntryForm({ label, quantity, units, initial, submitLabel = 'Save', onSubmit, onCancel }: Props) {
   const id = useId();
   const [date, setDate] = useState(initial?.date ?? today());
-  const [text, setText] = useState(
-    initial ? String(Math.round(toDisplay(initial.value, quantity, units) * 10) / 10) : '',
-  );
+  const prefill = initial ? String(Math.round(toDisplay(initial.value, quantity, units) * 10) / 10) : '';
+  const [text, setText] = useState(prefill);
   const [error, setError] = useState<string | null>(null);
   const unit = unitLabel(quantity, units);
 
@@ -30,7 +29,8 @@ export function EntryForm({ label, quantity, units, initial, submitLabel = 'Save
       setError(parsed.error);
       return;
     }
-    onSubmit(date || today(), parsed.value);
+    // An untouched value keeps its stored precision instead of the rounded display value.
+    onSubmit(date || today(), initial && text === prefill ? initial.value : parsed.value);
     setError(null);
     if (!initial) setText('');
   };

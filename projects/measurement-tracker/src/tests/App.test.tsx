@@ -116,3 +116,20 @@ test('importing a backup replaces the data; a foreign file changes nothing', asy
   expect(await screen.findByText('Imported 1 measurement.')).toBeInTheDocument();
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).series.hips[0].value).toBe(99);
 });
+
+test('saving an edit without changing the value keeps the stored precision', () => {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      version: 1,
+      series: { waist: [{ id: 'w', date: '2026-12-01', value: 80 }] },
+      settings: { units: 'imperial', dueAfterDays: 7 },
+    }),
+  );
+  resetStoreForTests();
+  go('#/body/waist');
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /^edit/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).series.waist[0].value).toBe(80);
+});
