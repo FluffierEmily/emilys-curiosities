@@ -62,6 +62,12 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       answer:
         'About 41.9 million renting households get help at year 8, and social homes house at most 9 million by year 15, so at least three-quarters of helped renters stay on the allowance {{proposalN3}}. Help ends by taper, not by cliff: on the 70% tier a single renter’s help ends at about $122,000 of gross pay at the median rent, and at about $236,900 in San Francisco {{proposalN3}}. The housing line rises from 3.51% of GDP at year 8 to 3.75% at year 15 as new households form {{proposalN3}}.',
     },
+    {
+      question: 'Who pays to run the housing guarantee?',
+      verdict: 'Nobody yet: the budget books no administration for it.',
+      answer:
+        'The costing charges 0.7% for administration on the cash floor only {{proposalCost}}. At that rate the housing guarantee would add about $8bn a year at year 8{{calc:housingAdmin}}. At today’s housing-voucher fees, about $1,208 a family {{reportRecords}}, the 41.9 million renting households helped would cost about $50.6bn{{calc:housingAdmin}}, more than the year-15 margin of about $20bn {{proposalN3}}. Where the cost falls depends on how much checking the rent register and records that answer software take over, which is not known {{proposalN3}}.',
+    },
   ],
   build: [
     {

@@ -1048,6 +1048,27 @@ export const calculations = {
     figures: ['$78', '$499'],
   },
 
+  housingAdmin: {
+    title: 'Running the housing guarantee, which the budget books no administration for',
+    result: 'about $8bn to $50.6bn a year at year 8 (0.025–0.15% of GDP)',
+    kind: 'arithmetic',
+    inputs: [
+      { label: 'Administration charge on the cash floor', value: '0.7% of its cost', source: 'proposalCost' },
+      { label: 'Housing guarantee at year 8', value: '3.51% of GDP', source: 'proposalCost' },
+      { label: 'Renting households helped at year 8', value: '41.9 million', source: 'proposalN3' },
+      { label: 'Housing-voucher fees per family, FY2023', value: 'about $1,208 a year', source: 'reportRecords' },
+      { label: '1% of GDP', value: '$331bn', source: 'proposalWork' },
+      { label: 'Year-15 margin', value: '0.06% of GDP', source: 'proposalCost' },
+    ],
+    steps: [
+      'At the floor’s rate: 0.7% × 3.51% = 0.025% of GDP; 0.025% × $331bn = about $8bn a year',
+      'At voucher fees: $1,208 × 41.9 million = $50.6bn a year; $50.6bn ÷ $331bn = 0.15% of GDP',
+      'Year-15 margin: 0.06% × $331bn = about $20bn a year',
+    ],
+    figures: ['$8bn', '$50.6bn'],
+    note: 'Neither end is in the budget. The low end assumes housing help costs as little to run as the cash floor; the high end assumes it costs what voucher agencies charge today, which includes intake, income re-checks and inspections. The owner element is left out of the high end.',
+  },
+
   // ---------- Figures the proposal states without a derivation ----------
   breakevens: {
     title: 'Where help ends for a single adult on the 70% tier',
