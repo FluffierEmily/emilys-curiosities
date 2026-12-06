@@ -1,5 +1,5 @@
 // The policy map: funding streams fill the page's reservoir, which pays out to households.
-// Drawn at a fixed natural size, scaled by a zoom level, inside a canvas you can drag, scroll or arrow-key around.
+// Drawn at a fixed natural size, scaled by a zoom level, inside a canvas wider than the text column that you can drag, scroll or arrow-key around.
 import {
   useCallback,
   useEffect,
@@ -122,20 +122,38 @@ function FlowPath({ f, on }: { f: Flow; on: boolean }) {
   );
 }
 
-/** Measures the map's column, so the fit zoom follows its width. */
-function useColumnWidth() {
+/** The canvas's widest size: wider than the text column, but never wider than this. */
+const CANVAS_MAX_W = 1400;
+
+/**
+ * Measures the map's column so the canvas can break out of it: centred on the viewport, as wide as
+ * CANVAS_MAX_W allows, and always a gutter short of the viewport's edges.
+ */
+function useBreakout() {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState<number | null>(null);
+  const [box, setBox] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setWidth(el.clientWidth);
+    const update = () => {
+      // The body excludes a reserved scrollbar gutter, which documentElement.clientWidth may not.
+      const vw = Math.min(document.documentElement.clientWidth, document.body.clientWidth || Infinity);
+      const gutter = vw >= 640 ? 24 : 12;
+      const column = el.getBoundingClientRect();
+      const width = Math.max(column.width, Math.min(CANVAS_MAX_W, vw - 2 * gutter));
+      const left = column.left - (vw - width) / 2;
+      setBox((b) => (b && b.left === left && b.width === width ? b : { left, width }));
+    };
     update();
+    window.addEventListener('resize', update);
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     ro?.observe(el);
-    return () => ro?.disconnect();
+    return () => {
+      window.removeEventListener('resize', update);
+      ro?.disconnect();
+    };
   }, []);
-  return { ref, width };
+  return { ref, box };
 }
 
 /** Mouse drag-to-pan on a scroll container. Touch and trackpads keep native scrolling. */
@@ -290,7 +308,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
   const related = (f: Flow) => !hover || f.from === hover || f.to === hover;
   const dimNode = (id: string) => !!hover && hover !== id && !flows.some((f) => (f.from === hover && f.to === id) || (f.to === hover && f.from === id));
 
-  const { ref: columnRef, width: columnWidth } = useColumnWidth();
+  const { ref: columnRef, box } = useBreakout();
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const { dragging, handlers } = useDragPan();
@@ -338,8 +356,8 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
   }, [MAP_W, MAP_H, CONTENT_L, CONTENT_R]);
 
   useLayoutEffect(() => {
-    if (columnWidth) measureFit();
-  }, [columnWidth, measureFit]);
+    if (box) measureFit();
+  }, [box, measureFit]);
 
   useEffect(() => {
     window.addEventListener('resize', measureFit);
@@ -448,7 +466,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
 
       <div ref={columnRef}>
-        <div className="relative">
+        <div className="relative" style={box ? { marginLeft: -box.left, width: box.width } : undefined}>
           <div
             ref={scroller}
             tabIndex={0}

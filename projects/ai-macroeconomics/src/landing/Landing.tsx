@@ -231,7 +231,7 @@ function LandingBody() {
             <span className="font-semibold text-[#1d1d1f]">How we stress-tested it:</span> <RichText text={map.stressTest} />
           </p>
           <StressStats />
-          <div data-reveal className={`${card} mt-5 p-3 sm:p-6`}>
+          <div data-reveal className="mt-12">
             <MapDiagram onOpen={open} />
           </div>
         </section>
