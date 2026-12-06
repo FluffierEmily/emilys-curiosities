@@ -25,7 +25,8 @@
                 "^typecheck"
             ],
             "env": [
-                "VITE_*"
+                "VITE_*",
+                "GITHUB_SHA"
             ],
             "outputs": [
                 "dist/**"

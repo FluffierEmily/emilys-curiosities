@@ -1,52 +1,81 @@
 // Sources and glossary for the Dignity Guarantee page.
 // Every entry comes from research/policy-proposal.md and research/report.md
 // (their glossary table, their inline links and the report's "Key sources").
-// A link to a file in this repository always names the lines it cites (?plain=1#L10-L20); a test checks that
-// each range still starts at a heading and ends where that section ends.
+// A link to a file in this repository names a section by its heading. The plugin in vite.config.ts reads the
+// file at build time, so the link's line range (?plain=1#L10-L20) is always that section's, and the link opens
+// the commit the page was built from. A test checks each range against the file again.
 import type { Source } from '../landing/page';
+import type { SectionRanges } from '../research-sections';
+import firstLog from '../../research/debate/debate-log.md?sections';
+import secondLog from '../../research/debate-fable/debate-log.md?sections';
+import proposalSections from '../../research/policy-proposal.md?sections';
+import reportSections from '../../research/report.md?sections';
 
-export const REPO = 'https://github.com/FluffierEmily/emilys-curiosities/blob/main/projects/ai-macroeconomics/research';
-const P = `${REPO}/policy-proposal.md`;
-const R = `${REPO}/report.md`;
+export const REPO = `https://github.com/FluffierEmily/emilys-curiosities/blob/${__SOURCE_REF__}/projects/ai-macroeconomics/research`;
+
+/** A link to the section of `file` under `heading`. Throws if the file has no single heading with that text. */
+const section = (file: string, sections: SectionRanges) => (heading: string) => {
+  const range = sections[heading];
+  if (!range) throw new Error(`research/${file} has no single heading "${heading}"`);
+  return `${REPO}/${file}?plain=1#L${range[0]}-L${range[1]}`;
+};
+const P = section('policy-proposal.md', proposalSections);
+const R = section('report.md', reportSections);
+const LOG1 = section('debate/debate-log.md', firstLog);
+const LOG2 = section('debate-fable/debate-log.md', secondLog);
+
+const FIRST = 'First stress test (Claude Opus 5.5)';
+const SECOND = 'Second stress test (Claude Fable 5.2)';
+
+/** One source per exchange of a stress test, e.g. `debateC11` for the section "### C1-1" of its log. */
+function exchanges(sections: SectionRanges, link: (heading: string) => string, review: string) {
+  const ids = Object.keys(sections).flatMap((h) => h.match(/^### ([CF]\d-\d+)$/)?.[1] ?? []);
+  return Object.fromEntries(ids.map((id) => [`debate${id.replace('-', '')}`, { label: `${review}: debate log, ${id}`, url: link(`### ${id}`) }])) as Record<
+    `debate${string}`,
+    Source
+  >;
+}
 
 export const sources = {
   // This project's own documents
-  proposal: { label: 'The Dignity Guarantee: policy proposal', url: `${P}?plain=1#L5-L48` },
-  proposalProblem: { label: 'Dignity Guarantee proposal, section 1: the problem', url: `${P}?plain=1#L52-L71` },
-  proposalHouseholds: { label: 'Dignity Guarantee proposal, section 2.3: what each household is guaranteed', url: `${P}?plain=1#L139-L168` },
-  proposalRollout: { label: 'Dignity Guarantee proposal, section 3: rollout and triggers', url: `${P}?plain=1#L172-L190` },
-  proposalCost: { label: 'Dignity Guarantee proposal, section 5: cost and funding by phase', url: `${P}?plain=1#L736-L901` },
-  proposalSustain: { label: 'Dignity Guarantee proposal, section 6: long-run sustainability', url: `${P}?plain=1#L905-L947` },
-  proposalN1: { label: 'Dignity Guarantee proposal, N1: cash floor', url: `${P}?plain=1#L198-L273` },
-  proposalN2: { label: 'Dignity Guarantee proposal, N2: payment rails and wage data', url: `${P}?plain=1#L275-L304` },
-  proposalN3: { label: 'Dignity Guarantee proposal, N3: housing guarantee', url: `${P}?plain=1#L306-L353` },
-  proposalN4: { label: 'Dignity Guarantee proposal, N4: social housing builder', url: `${P}?plain=1#L355-L396` },
-  proposalN5: { label: 'Dignity Guarantee proposal, N5: no-slum standards', url: `${P}?plain=1#L398-L435` },
-  proposalN6: { label: 'Dignity Guarantee proposal, N6: health care for all', url: `${P}?plain=1#L437-L476` },
-  proposalN7: { label: 'Dignity Guarantee proposal, N7: child care and early learning', url: `${P}?plain=1#L478-L508` },
-  proposalN8: { label: 'Dignity Guarantee proposal, N8: everyday essentials', url: `${P}?plain=1#L510-L531` },
-  proposalN9: { label: 'Dignity Guarantee proposal, N9: enforceable rights and automatic enrolment', url: `${P}?plain=1#L533-L563` },
-  proposalN10: { label: 'Dignity Guarantee proposal, N10: capital and land revenue', url: `${P}?plain=1#L565-L629` },
-  proposalN11: { label: 'Dignity Guarantee proposal, N11: the dignity levy and the dignity account', url: `${P}?plain=1#L631-L663` },
-  proposalN12: { label: 'Dignity Guarantee proposal, N12: supply, competition and guardrails', url: `${P}?plain=1#L665-L693` },
-  proposalN13: { label: 'Dignity Guarantee proposal, N13: public building corps', url: `${P}?plain=1#L695-L732` },
-  report: { label: 'Dignity Guarantee research report', url: `${R}?plain=1#L5-L35` },
-  reportBudget: { label: 'Dignity Guarantee report, section 1.2: costs by household type', url: `${R}?plain=1#L58-L79` },
-  reportSpread: { label: 'Dignity Guarantee report, section 1.3: the high-cost spread', url: `${R}?plain=1#L81-L95` },
-  reportGap: { label: 'Dignity Guarantee report, section 2: what people get today and the gap', url: `${R}?plain=1#L121-L165` },
-  reportFloor: { label: 'Dignity Guarantee report, section 3.2: the cash floor', url: `${R}?plain=1#L185-L352` },
-  reportHousing: { label: 'Dignity Guarantee report, section 3.4: housing guarantee', url: `${R}?plain=1#L362-L419` },
-  reportBuilder: { label: 'Dignity Guarantee report, section 3.5: the social-housing builder', url: `${R}?plain=1#L421-L494` },
-  reportCorps: { label: 'Dignity Guarantee report, section 3.10: public building corps', url: `${R}?plain=1#L553-L600` },
-  reportSlums: { label: 'Dignity Guarantee report, section 4: avoiding slums', url: `${R}?plain=1#L604-L640` },
-  reportCost: { label: 'Dignity Guarantee report, section 5.2: cost by phase', url: `${R}?plain=1#L753-L807` },
-  reportFunding: { label: 'Dignity Guarantee report, section 5.4: funding by phase', url: `${R}?plain=1#L836-L924` },
-  reportAi: { label: 'Dignity Guarantee report, section 6.2: four AI scenarios', url: `${R}?plain=1#L942-L962` },
-  reportDurability: { label: 'Dignity Guarantee report, section 6.5: political durability', url: `${R}?plain=1#L974-L1042` },
-  reportRisks: { label: 'Dignity Guarantee report, section 7: risks and open questions', url: `${R}?plain=1#L1050-L1100` },
-  reportStress: { label: 'Dignity Guarantee report: the stress tests', url: `${R}?plain=1#L1104-L1136` },
-  debateLog1: { label: 'First stress test (Claude Opus 5.5): debate log', url: `${REPO}/debate/debate-log.md?plain=1#L10-L32` },
-  debateLog2: { label: 'Second stress test (Claude Fable 5.2): debate log', url: `${REPO}/debate-fable/debate-log.md?plain=1#L10-L32` },
+  proposal: { label: 'The Dignity Guarantee: policy proposal, summary', url: P('## Summary') },
+  proposalProblem: { label: 'Dignity Guarantee proposal, section 1: the problem', url: P('## 1. The problem') },
+  proposalHouseholds: { label: 'Dignity Guarantee proposal, section 2.3: what each household is guaranteed', url: P('### 2.3 What each household is guaranteed') },
+  proposalRollout: { label: 'Dignity Guarantee proposal, section 3: rollout and triggers', url: P('## 3. Rollout and triggers') },
+  proposalCost: { label: 'Dignity Guarantee proposal, section 5: cost and funding by phase', url: P('## 5. Cost and funding by phase') },
+  proposalSustain: { label: 'Dignity Guarantee proposal, section 6: long-run sustainability', url: P('## 6. Long-run sustainability') },
+  proposalN1: { label: 'Dignity Guarantee proposal, N1: cash floor', url: P('### N1: Cash floor') },
+  proposalN2: { label: 'Dignity Guarantee proposal, N2: payment rails and wage data', url: P('### N2: Payment rails and wage data') },
+  proposalN3: { label: 'Dignity Guarantee proposal, N3: housing guarantee', url: P('### N3: Housing guarantee') },
+  proposalN4: { label: 'Dignity Guarantee proposal, N4: social housing builder', url: P('### N4: Social housing builder') },
+  proposalN5: { label: 'Dignity Guarantee proposal, N5: no-slum standards', url: P('### N5: No-slum standards') },
+  proposalN6: { label: 'Dignity Guarantee proposal, N6: health care for all', url: P('### N6: Health care for all') },
+  proposalN7: { label: 'Dignity Guarantee proposal, N7: child care and early learning', url: P('### N7: Child care and early learning') },
+  proposalN8: { label: 'Dignity Guarantee proposal, N8: everyday essentials', url: P('### N8: Everyday essentials') },
+  proposalN9: { label: 'Dignity Guarantee proposal, N9: enforceable rights and automatic enrolment', url: P('### N9: Enforceable rights and automatic enrolment') },
+  proposalN10: { label: 'Dignity Guarantee proposal, N10: capital and land revenue', url: P('### N10: Capital and land revenue') },
+  proposalN11: { label: 'Dignity Guarantee proposal, N11: the dignity levy and the dignity account', url: P('### N11: The dignity levy and the dignity account') },
+  proposalN12: { label: 'Dignity Guarantee proposal, N12: supply, competition and guardrails', url: P('### N12: Supply, competition and guardrails') },
+  proposalN13: { label: 'Dignity Guarantee proposal, N13: public building corps', url: P('### N13: Public building corps') },
+  report: { label: 'Dignity Guarantee research report, summary', url: R('## Summary') },
+  reportBudget: { label: 'Dignity Guarantee report, section 1.2: costs by household type', url: R('### 1.2 Costs by household type') },
+  reportSpread: { label: 'Dignity Guarantee report, section 1.3: the high-cost spread', url: R('### 1.3 The high-cost spread') },
+  reportGap: { label: 'Dignity Guarantee report, section 2: what people get today and the gap', url: R('## 2. What people get today and the gap') },
+  reportFloor: { label: 'Dignity Guarantee report, section 3.2: the cash floor', url: R('### 3.2 The cash floor (N1)') },
+  reportHousing: { label: 'Dignity Guarantee report, section 3.4: housing guarantee', url: R('### 3.4 Housing guarantee (N3)') },
+  reportBuilder: { label: 'Dignity Guarantee report, section 3.5: the social-housing builder', url: R('### 3.5 The social-housing builder (N4)') },
+  reportCorps: { label: 'Dignity Guarantee report, section 3.10: public building corps', url: R('### 3.10 Public building corps (N13)') },
+  reportSlums: { label: 'Dignity Guarantee report, section 4: avoiding slums', url: R('## 4. Avoiding slums') },
+  reportCost: { label: 'Dignity Guarantee report, section 5.2: cost by phase', url: R('### 5.2 Cost by phase') },
+  reportFunding: { label: 'Dignity Guarantee report, section 5.4: funding by phase', url: R('### 5.4 Funding by phase') },
+  reportAi: { label: 'Dignity Guarantee report, section 6.2: cost and balance in four AI scenarios', url: R('### 6.2 Cost and balance in four AI scenarios') },
+  reportDurability: { label: 'Dignity Guarantee report, section 6.5: political durability', url: R('### 6.5 Political durability') },
+  reportRisks: { label: 'Dignity Guarantee report, section 7: risks and open questions', url: R('## 7. Risks and open questions') },
+  reportStress: { label: 'Dignity Guarantee report, stress test', url: R('## Stress test') },
+  debateLog1: { label: `${FIRST}: debate log, result`, url: LOG1('## Result') },
+  debateLog2: { label: `${SECOND}: debate log, result`, url: LOG2('## Result') },
+  ...exchanges(firstLog, LOG1, FIRST),
+  ...exchanges(secondLog, LOG2, SECOND),
   // Living costs
   epi: { label: 'EPI Family Budget Calculator, 2026 data', url: 'https://files.epi.org/uploads/fbc_data_2026.xlsx' },
   hudRents: { label: 'HUD FY2026 50th-percentile rents by county', url: 'https://www.huduser.gov/portal/datasets/50thper/FY2026_FMR_50_county.xlsx' },
@@ -209,7 +238,7 @@ export const glossary: Record<string, { term: string; definition: string; source
   payPremium: {
     term: 'pay premium',
     definition: '$4 an hour on top of pay for home care, child care and building work, not taxed and not withdrawn, so these jobs pay noticeably more than not working.',
-    source: 'proposal',
+    source: 'proposalN7',
   },
   quarterlySettlement: {
     term: 'quarterly settlement',

@@ -26,7 +26,7 @@ export const problems: (Problem & { stat: { source: SourceId } })[] = [
   {
     id: 'cost',
     title: 'A dignified life costs about three times the poverty line',
-    body: 'An ordinary home at the local median rent, healthy food, full health cover, child care, transport, a phone and internet, a little for social life and a 5% emergency reserve. At national median prices that is 3.2–3.7 times the 2026 [[povertyGuideline|poverty guideline]], and 22–54% more in New York, San Francisco and Boston {{reportBudget}}.',
+    body: 'An ordinary home at the local median rent, healthy food, full health cover, child care, transport, a phone and internet, a little for social life and a 5% emergency reserve. At national median prices that is 3.2–3.7 times the 2026 [[povertyGuideline|poverty guideline]] {{reportBudget}}, and 22–54% more in New York, San Francisco and Boston {{reportSpread}}.',
     stat: { value: '$50,857', label: 'A year after tax for a single adult; $121,541 for a couple with two children', source: 'reportBudget' },
   },
   {
@@ -212,10 +212,10 @@ export const actors: (Actor & { id: Exclude<NodeId, PolicyId> })[] = [
     why: [
       'One account takes in the land and capital taxes, the [[levy|dignity levy]] and the employers’ contribution, and pays the cash floor and the services {{proposalN11}}.',
       'At the central estimate it runs a surplus in every phase: 0.60% of GDP at launch, 0.91% at year 4, 0.36% at year 8 and 0.06% at year 15 {{proposalCost}}.',
-      'Its [[reserve]] reaches the target of 6% of GDP in year 7 and 8.8% at year 15, after paying a one-off [[transitionFund|transition fund]] of 0.8% of GDP for land owners, lenders and local governments {{proposalCost}}.',
+      'Its [[reserve]] reaches the target of 6% of GDP in year 7 and 8.8% at year 15 {{proposalCost}}, after paying a one-off [[transitionFund|transition fund]] of 0.8% of GDP for land owners, lenders and local governments {{proposalN10}}.',
       'The [[shortfallRule|shortfall rule]]: housing, health care, child care and every cash amount in force are never cut. If the reserve falls below 2% of GDP, the land value tax rises half a point a year, the remaining steps wait and the account borrows the rest {{proposalRollout}}.',
       'The three steps to the full standard for every adult take effect in order, in the first year an independent board certifies from measured earnings and revenue that the account can pay for them {{proposalRollout}}.',
-      'If AI cuts labor income by a quarter, the year-8 balance falls to between −2.0% and −4.0% of GDP; the reserve covers that for about a year and a half to three years {{proposalCost}}.',
+      'If AI cuts labor income by a quarter, the year-8 balance falls to between −2.0% and −4.0% of GDP; the reserve covers that for about a year and a half to three years {{proposalSustain}}.',
     ],
   },
   {
@@ -373,7 +373,7 @@ export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof cha
   {
     id: 'w9',
     title: 'Paying for it',
-    body: 'First come taxes that don’t fall on work: a [[lvt|land value tax]] of 5% on main-home land above a $150,000 allowance and 8% on other land, and wealth, inheritance and [[rentTax|excess-profit]] taxes {{proposalN10}}. Owners on housing help have the land tax refunded, any owner-occupier may defer it, and a one-off [[transitionFund|transition fund]] helps owners left owing more than their home is worth {{proposalN10}}. Then a flat [[levy|dignity levy]] on all income, 24% at launch and 27% from year 4, and employers’ flat 10% of pay in place of health premiums ([[employerContribution|employers’ contribution]]) {{proposalN11}}.',
+    body: 'First come taxes that don’t fall on work: a [[lvt|land value tax]] of 5% on main-home land above a $150,000 allowance and 8% on other land, and wealth, inheritance and [[rentTax|excess-profit]] taxes {{proposalN10}}. Owners on housing help have the land tax refunded, any owner-occupier may defer it, and a one-off [[transitionFund|transition fund]] helps owners left owing more than their home is worth {{proposalN10}}. Then a flat [[levy|dignity levy]] on all income, 24% at launch and 27% from year 4 {{proposalN11}}, and employers’ flat 10% of pay in place of health premiums ([[employerContribution|employers’ contribution]]) {{proposalN6}}.',
     visual: 'paying',
     policies: ['N10', 'N11', 'ACCOUNT'],
     funding: true,
