@@ -1,5 +1,6 @@
 // Policy cards N1–N13 for the Dignity Guarantee page, from research/policy-proposal.md section 4
-// (design, why, alternatives) and report.md section 7 (risks).
+// (design, why, alternatives) and report.md section 7 (risks). Figures worked out by hand come from research/calculations.
+import { building as Bu, floor as F, funding as Fu, shared as Sh, mn, num, pct, tn, usd } from '../../research/calculations/index.ts';
 import type { Policy, Source } from '../landing/page';
 
 export type PolicyId = 'N1' | 'N2' | 'N3' | 'N4' | 'N5' | 'N6' | 'N7' | 'N8' | 'N9' | 'N10' | 'N11' | 'N12' | 'N13';
@@ -161,7 +162,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       'The [[guarantee]] is $17,200 per adult, plus $5,600 for an adult who lives alone, $8,400 for the first child and $5,800 for each further child {{proposalN1}}.',
       'That makes [[standard|the standard]]: $22,800 a year for a single adult living alone, $31,200 for a single parent with one child, $34,400 for a couple and $48,600 for a couple with two children {{proposalHouseholds}}.',
       'A disability element adds $6,400 a year for each adult with a qualifying difficulty, shown by existing records or a functional assessment; about 21 million adults qualify {{proposalN1}}. Adults 65+ not on Medicaid get $5,388 more for Medicare costs {{proposalN1}}.',
-      'Adults not yet paid the full amount get 70% of the adult amount: $15,960{{calc:seventy}} for a single adult living alone and $24,080 for a couple {{proposalN1}}. The law sets three further steps, in order, that end this tier {{proposalN1}}.',
+      `Adults not yet paid the full amount get ${pct(Sh.TIER_70)} of the adult amount: ${usd(F.seventy.results.single)}{{calc:seventy}} for a single adult living alone and ${usd(F.seventy.results.couple)} for a couple {{proposalN1}}. The law sets three further steps, in order, that end this tier {{proposalN1}}.`,
       'The floor is withdrawn at 50 cents per dollar of [[takeHome|take-home pay]] and 75 cents per dollar of other income left after the tax and levy it adds {{proposalN1}}. No dollar is withdrawn twice {{proposalN1}}.',
       'Paid monthly in advance on the 1st, with [[quarterlySettlement|settlement each quarter]]. No asset test and no work test; payments are tax-free and outside the levy {{proposalN1}}.',
       'Married couples pool income, as do two adults at one address with a child or a lease or mortgage in common. Every other adult is a unit alone {{proposalN1}}.',
@@ -200,7 +201,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
     ],
     risks: [
       'High [[emtr|effective marginal tax rates]]: a working renter on the floor loses 77–83% of an extra dollar of pay {{proposalN1}}, and the average rate in the floor’s range rises from 30% to 82% of labor cost {{proposalCost}}.',
-      'The [[behavioralModel|behavioral model]] expects earnings to fall 24% at year 8 and 20.1 million{{calc:workResponse}} fewer people to work {{proposalN1}}. In the high case earnings fall 42% {{proposalN1}}.',
+      `The [[behavioralModel|behavioral model]] expects earnings to fall 24% at year 8 and ${mn(F.workResponse.results.fewer)}{{calc:workResponse}} fewer people to work {{proposalN1}}. In the high case earnings fall 42% {{proposalN1}}.`,
       '27.9 million adults stay on 70% of the adult amount until the remaining steps are funded, which at the central estimate they are not {{proposalN1}}. Workers displaced by AI fall to 70% after 24 months {{reportRisks}}.',
       'The tiers raise the stakes of their tests: qualifying as disabled is worth about $13,200 a year to an adult living alone, and calling a quit a layoff is worth $6,840 a year for two years {{reportRisks}}.',
       'The living-alone element invites false claims, and self-employment income is misreported at 55% where there is little third-party reporting {{irsTaxGap}}.',
@@ -317,7 +318,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
     ],
     why: [
       'Vienna {{austria}}, Singapore {{hdb}} and Montgomery County {{hoc}} show that permanent public credit, cost rents and public developers can house a large share of people well.',
-      'Cost rents repay the loans, so the $2.43 trillion{{calc:lending}} is lending, not spending {{proposalN4}}. Each social home saves about $2,030 a year of rent help {{proposalN4}}.',
+      `Cost rents repay the loans, so the ${tn(Bu.lending.results.totalTn)}{{calc:lending}} is lending, not spending {{proposalN4}}. Each social home saves about $2,030 a year of rent help {{proposalN4}}.`,
       'Social homes are a permanent stock that cannot be sold off, a public benchmark for rents and quality, and homes for households private landlords turn away.',
       'Public land, by-right approval, standard designs and [[offsite|factory-built homes]] cut an estimated 20–35% off today’s subsidized cost of $300,000–400,000 a home {{proposalN4}}.',
       'Capacity comes first: the industry is already short about 350,000 workers a year {{abc}}. Robots and the building corps hold the program’s draw on existing workers to about 300,000 a year {{reportBuilder}}.',
@@ -574,7 +575,7 @@ export const policies: (Policy & { id: PolicyId })[] = [
       {
         title: 'The balance, stated plainly',
         items: [
-          'At the central estimate the plan costs 12.32% of GDP at year 15 and raises 12.38, a surplus of 0.06{{calc:balance15}} {{proposalCost}}. Every phase before it runs a surplus too {{proposalCost}}.',
+          `At the central estimate the plan costs ${num(Sh.YEAR15.cost, 2)}% of GDP at year 15 and raises ${num(Sh.YEAR15.revenue, 2)}, a surplus of ${num(Fu.balance.results.year15, 2)}{{calc:balance15}} {{proposalCost}}. Every phase before it runs a surplus too {{proposalCost}}.`,
           'At year 8 the levy would raise 14.35% of GDP before any work response; the response cuts it to 11.38 and costs 3.95 of existing taxes, leaving 7.44 {{proposalCost}}.',
           'The three remaining steps cost 2.01% of GDP a year, about $665bn, and no tax named here pays for them at the central estimate {{proposalN11}}.',
           'If people cut work less, all three are funded with 3.5% of GDP to spare {{proposalSustain}}. If they cut it more, even the launch package runs about 7.2% of GDP short {{proposalSustain}}.',

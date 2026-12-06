@@ -28,7 +28,7 @@ A US policy proposal, 5 December 2026. The evidence, the cost model and the sour
 | Elasticity of taxable income | How much reported income falls when the share of it kept after tax falls: 0.25 means a 10% fall in the kept share cuts reported income by 2.5% |
 | Revenue-maximizing rate | The combined top tax rate above which a higher rate raises less money, not more |
 | Effective marginal tax rate | The share of an extra dollar of pay lost to taxes, reduced help and charges together. The behavioral model measures it per dollar of labor cost |
-| Labor cost | What a job costs the employer: pay plus the employer's payroll tax and its health contribution (pay × 1.1545) |
+| Labor cost | What a job costs the employer: pay plus the employer's payroll tax and its health contribution (pay × 1.1765) |
 | Employers' health contribution | A flat 10% of all pay, paid by every employer to the dignity account in place of the health premiums employers pay today |
 | Land value tax | An annual tax on the value of land alone, not the buildings on it: 5% on the land under a main home above a $150,000 allowance, 8% on other land |
 | Job-loss tier | The full adult amount, paid for 24 months to an adult who loses a job through no fault of their own |

@@ -1,6 +1,7 @@
 // Plain-language summaries of each stress-test exchange in research/debate/debate.json (first review)
 // and research/debate-fable/debate.json (second review). Each restates the objection and the answer
 // in a sentence or two, with no new facts. The full original text stays available behind a disclosure in the modal.
+import { funding as Fu, num } from '../../research/calculations/index.ts';
 import type { PlainExchange } from '../landing/page';
 
 export const plainDebate: Record<string, PlainExchange> = {
@@ -10,7 +11,7 @@ export const plainDebate: Record<string, PlainExchange> = {
     objection:
       'Several errors all pushed the same way. A [[vat|VAT]] with many exemptions raises less than booked, protecting the floor from its price rise costs far more, the Social Security tax legally belongs to Social Security, and the levy was costed as a tax on wages, not all income.',
     answer:
-      'Agreed, and the cost model was re-run. Once the floor is protected from the price rise, the VAT would net only about 0.6%{{calc:vatNet}} of GDP, not 3.1, so it was dropped, along with the Social Security tax {{debateC11}}. The levy was rebuilt as a tax on all income, at a much higher rate.',
+      `Agreed, and the cost model was re-run. Once the floor is protected from the price rise, the VAT would net only about ${num(Fu.VAT_NET_LOG, 1)}%{{calc:vatNet}} of GDP, not 3.1, so it was dropped, along with the Social Security tax {{debateC11}}. The levy was rebuilt as a tax on all income, at a much higher rate.`,
   },
   'C1-2': {
     title: 'Renters on the floor keep only 20–25 cents of a raise',

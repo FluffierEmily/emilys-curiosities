@@ -261,7 +261,7 @@ describe('links into the cost model', () => {
     const text = readFileSync(resolve(RESEARCH, a.file), 'utf8');
     const r = anchorRange(text, a);
     const url = p.modelLines[id].url;
-    expect(url).toMatch(/^https:\/\/github\.com\/FluffierEmily\/emilys-curiosities\/blob\/[\w.-]+\/projects\/ai-macroeconomics\/research\/model\/[\w.-]+#L\d+(-L\d+)?$/);
+    expect(url).toMatch(/^https:\/\/github\.com\/FluffierEmily\/emilys-curiosities\/blob\/[\w.-]+\/projects\/ai-macroeconomics\/research\/(?:model|calculations)\/[\w.-]+#L\d+(-L\d+)?$/);
     expect(url.endsWith(`/${a.file}#L${r.start}${r.end > r.start ? `-L${r.end}` : ''}`), url).toBe(true);
     expect(linkedText(url), id).toContain(a.find);
     expect(p.modelLines[id].label, id).toBe(a.label);

@@ -1,9 +1,11 @@
 // The hard questions about each walkthrough step, with the proposal's answers, keyed by step id.
 // Each follows its step on the page. The text is shortened from research/policy-proposal.md
 // (the hard questions in sections 4 to 6 and the risks in section 7); every figure is the proposal's.
+// Figures the proposal works out by hand are read from the calculations module (research/calculations).
 // `unsolved` marks a criticism the proposal does not solve and that threatens whether the plan
 // can be built or can last. The page shows those in red.
 // `chart` names a small chart in question-charts.ts, shown after the answer where a graph helps.
+import { building as Bu, floor as F, funding as Fu, housing as H, land as L, records as Re, services as S, shared as Sh, bn, mn, num, pct, signed, tn, usd } from '../../research/calculations/index.ts';
 import type { Question } from '../landing/page';
 import type { QuestionChartId } from './question-charts';
 
@@ -13,21 +15,21 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Won’t people stop working?',
       verdict: 'Partly, yes, and the cost of that is inside every number.',
       answer:
-        'Counting the package’s own levy, a working owner on the floor loses 67–75% of an extra dollar of pay and a working renter 77–83% {{proposalN1}}. The model lets each household respond to its own rates. At year 8, 20.1 million{{calc:workResponse}} fewer people work and earnings fall 23.8% {{proposalN1}}. That adds 1.67% of GDP to the cost of the floor and housing help and cuts the levy’s yield from 14.35% of GDP to 11.38{{calc:levyYield}} {{proposalN1}}. After all of it, the year-8 budget still balances: revenue 12.43 − cost 12.07 = +0.36% of GDP{{calc:balance8}} {{proposalN1}}.',
+        `Counting the package’s own levy, a working owner on the floor loses 67–75% of an extra dollar of pay and a working renter 77–83% {{proposalN1}}. The model lets each household respond to its own rates. At year 8, ${mn(F.workResponse.results.fewer)}{{calc:workResponse}} fewer people work and earnings fall 23.8% {{proposalN1}}. That adds 1.67% of GDP to the cost of the floor and housing help and cuts the levy’s yield from ${num(Fu.LEVY_STATIC, 2)}% of GDP to ${num(Fu.LEVY_AFTER, 2)}{{calc:levyYield}} {{proposalN1}}. After all of it, the year-8 budget still balances: revenue ${num(Sh.YEAR8.revenue, 2)} − cost ${num(Sh.YEAR8.cost, 2)} = ${signed(Fu.balance.results.year8)}% of GDP{{calc:balance8}} {{proposalN1}}.`,
       chart: 'levyYield',
     },
     {
       question: 'Then why not withdraw the floor more slowly?',
       verdict: 'Because it costs a lot and moves the total rate only a little.',
       answer:
-        'Existing taxes and the levy already take 51–61% of an extra dollar before any withdrawal {{proposalN1}}. Withdrawing at 20% instead of 50% would keep 5.2 million people in work, at 0.88% of GDP a year: $56,000 for each{{calc:slowerWithdrawal}} {{proposalN1}}. The work allowance in the first remaining step is the better-aimed version. It costs 0.61% of GDP, keeps 1.7 million more people in work and lifts 10.7 million people to the standard{{calc:workAllowance}} {{proposalN1}}.',
+        `Existing taxes and the levy already take 51–61% of an extra dollar before any withdrawal {{proposalN1}}. Withdrawing at 20% instead of 50% would keep ${mn(F.SLOW_WITHDRAWAL_KEPT)} people in work, at ${num(F.SLOW_WITHDRAWAL_COST, 2)}% of GDP a year: ${usd(F.slowerWithdrawal.results.perWorker, -3)} for each{{calc:slowerWithdrawal}} {{proposalN1}}. The work allowance in the first remaining step is the better-aimed version. It costs ${num(Fu.WORK_ALLOWANCE_COST, 2)}% of GDP, keeps ${mn(F.workAllowance.results.moreInWork)} more people in work and lifts ${mn(F.workAllowance.results.reachStandard)} people to the standard{{calc:workAllowance}} {{proposalN1}}.`,
       chart: 'slowerWithdrawal',
     },
     {
       question: 'How do you stop false claims?',
       verdict: 'With records, not interviews, and by costing the leakage.',
       answer:
-        'The costing budgets errors and fraud at 10% of cash and housing payments {{proposalN1}}. Residence needs twelve months of records from two independent sources, and living alone is checked against postal, lease, utility or shelter records within 90 days {{proposalN1}}. If 1–3 million more adults claim than the survey shows, the cost rises by 0.14–0.41% of GDP{{calc:claimants}}, which the reserve and the shortfall rule carry {{proposalN1}}. Some gaps stay open. Qualifying as disabled is worth about $13,200{{calc:disabilityGain}} a year to an adult living alone, an employer and a worker could agree to call a quit a layoff to reach the job-loss tier, and self-employment income is misreported at 55% today {{proposalN1}}.',
+        `The costing budgets errors and fraud at 10% of cash and housing payments {{proposalN1}}. Residence needs twelve months of records from two independent sources, and living alone is checked against postal, lease, utility or shelter records within 90 days {{proposalN1}}. If ${num(F.EXTRA_CLAIMANTS_LOW)}–${mn(F.EXTRA_CLAIMANTS_HIGH, 0)} more adults claim than the survey shows, the cost rises by ${num(F.claimants.results.lowPctGdp, 2)}–${num(F.claimants.results.highPctGdp, 2)}% of GDP{{calc:claimants}}, which the reserve and the shortfall rule carry {{proposalN1}}. Some gaps stay open. Qualifying as disabled is worth about ${usd(F.disabilityGain.results.gain, -2)}{{calc:disabilityGain}} a year to an adult living alone, an employer and a worker could agree to call a quit a layoff to reach the job-loss tier, and self-employment income is misreported at 55% today {{proposalN1}}.`,
     },
   ],
   home: [
@@ -41,14 +43,14 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Won’t capped ceilings fall behind real rents, so that people cannot find a home?',
       verdict: 'Not on the last fifteen years’ numbers, and the duty holds if they do.',
       answer:
-        'From October 2011 to October 2026 rents rose 76.6% {{fredRent}}. The cap used here, nominal GDP per worker, rose 81.6%{{calc:gdpPerWorker}}, so it would not have bound nationally {{proposalN3}}. Where a ceiling is below what homes can be found for, the agency master-leases at the market rent and the household’s contribution does not change. That has a price: if market rents run 10% above the ceilings everywhere, the cost rises by 0.58% of GDP{{calc:marketRents}} {{proposalN3}}.',
+        `From October 2011 to October 2026 rents rose ${pct(H.ceilingIndex.results.rent - 1, 1)} {{fredRent}}. The cap used here, nominal GDP per worker, rose ${pct(H.gdpPerWorker.results.ratio - 1, 1)}{{calc:gdpPerWorker}}, so it would not have bound nationally {{proposalN3}}. Where a ceiling is below what homes can be found for, the agency master-leases at the market rent and the household’s contribution does not change. That has a price: if market rents run 10% above the ceilings everywhere, the cost rises by 0.58% of GDP{{calc:marketRents}} {{proposalN3}}.`,
       chart: 'ceilings',
     },
     {
       question: 'Doesn’t losing a job force people out of their home, and who pays for the move?',
       verdict: 'Not for 24 months, and after that the plan pays for any move its rules require.',
       answer:
-        'Renters within the ceiling and owners whose mortgage the bridge covers stay put {{proposalN3}}. Others would pay a gap from the floor: the bridge’s cap, $13,045 a year for a two-bedroom household, is below a typical payment of $17,590{{calc:bridgeCap}}. For 24 months after a job loss the allowance pays the rent, and the bridge the payment, up to one and a half times the ceiling {{proposalN3}}. After that, a move the rules require has its costs paid, and no sitting tenant is moved into a social home. Neither cost is modeled {{proposalN3}}.',
+        `Renters within the ceiling and owners whose mortgage the bridge covers stay put {{proposalN3}}. Others would pay a gap from the floor: the bridge’s cap, ${usd(H.bridgeCap.results.cap)} a year for a two-bedroom household, is below a typical payment of ${usd(H.PRINCIPAL_INTEREST)}{{calc:bridgeCap}}. For 24 months after a job loss the allowance pays the rent, and the bridge the payment, up to one and a half times the ceiling {{proposalN3}}. After that, a move the rules require has its costs paid, and no sitting tenant is moved into a social home. Neither cost is modeled {{proposalN3}}.`,
     },
     {
       question: 'Doesn’t this pay adults to move out and live alone?',
@@ -66,7 +68,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Who pays to run the housing guarantee?',
       verdict: 'Nobody yet: the budget books no administration for it.',
       answer:
-        'The costing charges 0.7% for administration on the cash floor only {{proposalCost}}. At that rate the housing guarantee would add about $8bn a year at year 8{{calc:housingAdmin}}. At today’s housing-voucher fees, about $1,208 a family {{reportRecords}}, the 41.9 million renting households helped would cost about $50.6bn{{calc:housingAdmin}}, more than the year-15 margin of about $20bn {{proposalN3}}. Where the cost falls depends on how much checking the rent register and records that answer software take over, which is not known {{proposalN3}}.',
+        `The costing charges ${pct(H.ADMIN_RATE, 1)} for administration on the cash floor only {{proposalCost}}. At that rate the housing guarantee would add about ${bn(H.housingAdmin.results.lowBn, 0)} a year at year 8{{calc:housingAdmin}}. At today’s housing-voucher fees, about ${usd(H.VOUCHER_PER_FAMILY)} a family {{reportRecords}}, the ${mn(H.RENTERS_HELPED_Y8)} renting households helped would cost about ${bn(H.housingAdmin.results.highBn)}{{calc:housingAdmin}}, more than the year-15 margin of about ${bn(H.housingAdmin.results.margin15Bn, 0)} {{proposalN3}}. Where the cost falls depends on how much checking the rent register and records that answer software take over, which is not known {{proposalN3}}.`,
     },
   ],
   build: [
@@ -74,7 +76,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Will nine million social homes add nine million homes?',
       verdict: 'No.',
       answer:
-        'The 3 million bought homes add none: they change who owns existing homes {{proposalN4}}. Of the 6 million new homes, some will replace homes that private builders would have built {{eriksenRosenthal}}. If 30% are displaced, the program adds 4.2 million{{calc:homesAdded}} homes; if 100%, none {{proposalN4}}. The budget does not count on added supply {{proposalN4}}.',
+        `The ${mn(Bu.BOUGHT_HOMES, 0)} bought homes add none: they change who owns existing homes {{proposalN4}}. Of the ${mn(Bu.NEW_HOMES, 0)} new homes, some will replace homes that private builders would have built {{eriksenRosenthal}}. If ${pct(Bu.DISPLACED_SHARE)} are displaced, the program adds ${mn(Bu.homesAdded.results.added)}{{calc:homesAdded}} homes; if 100%, none {{proposalN4}}. The budget does not count on added supply {{proposalN4}}.`,
       chart: 'homesAdded',
     },
     {
@@ -87,7 +89,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Is $2.43 trillion of lending a hidden cost?',
       verdict: 'It is lending, and the budget carries its credit cost.',
       answer:
-        '6 million new homes at $280,000 and 3 million bought homes at $250,000 come to $2.43 trillion{{calc:lending}} over fifteen years, repaid by cost rents; the budget books a credit cost of 0.01% of GDP at year 8 and 0.02% at year 15 {{proposalN4}}. The $280,000 assumes that public land, by-right approval, standard designs and factory production cut costs 20–35% below today’s subsidized $300,000–400,000, which is an estimate, not a measurement {{proposalN4}}. If homes cost 15% more, the guarantee costs 0.04% of GDP more at year 8 and 0.09%{{calc:homeCost}} more at year 15 {{proposalN4}}.',
+        `${mn(Bu.NEW_HOMES, 0)} new homes at ${usd(Bu.NEW_HOME_COST)} and ${mn(Bu.BOUGHT_HOMES, 0)} bought homes at ${usd(Bu.BOUGHT_HOME_COST)} come to ${tn(Bu.lending.results.totalTn)}{{calc:lending}} over fifteen years, repaid by cost rents; the budget books a credit cost of 0.01% of GDP at year 8 and 0.02% at year 15 {{proposalN4}}. The $280,000 assumes that public land, by-right approval, standard designs and factory production cut costs 20–35% below today’s subsidized $300,000–400,000, which is an estimate, not a measurement {{proposalN4}}. If homes cost 15% more, the guarantee costs 0.04% of GDP more at year 8 and 0.09%{{calc:homeCost}} more at year 15 {{proposalN4}}.`,
     },
     {
       question: 'Factory housing firms keep going bankrupt. Why would this be different?',
@@ -99,7 +101,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Won’t factory-built estates all look the same?',
       verdict: 'They need not, but no program has shown good, varied design at this scale.',
       answer:
-        'Past monotony came from what programs asked for: Sweden’s 1966 loan rules rewarded uniform estates, and site-built English estates are criticized for the same thing {{proposalN4}}. Factories can vary what people see: Lindbäcks runs about 80% standard and 20% custom {{ternerLindbacks}}. So the design library fixes the structure and offers several facades for each building type, and every estate passes a design competition or review that scores appearance {{proposalN5}}. But 6 million homes from 20 types is 300,000{{calc:designTypes}} a type, on 15,000–20,000 estates {{proposalN4}}.',
+        `Past monotony came from what programs asked for: Sweden’s 1966 loan rules rewarded uniform estates, and site-built English estates are criticized for the same thing {{proposalN4}}. Factories can vary what people see: Lindbäcks runs about 80% standard and 20% custom {{ternerLindbacks}}. So the design library fixes the structure and offers several facades for each building type, and every estate passes a design competition or review that scores appearance {{proposalN5}}. But ${mn(Bu.NEW_HOMES, 0)} homes from ${Bu.BUILDING_TYPES} types is ${num(Bu.designTypes.results.perType)}{{calc:designTypes}} a type, on 15,000–20,000 estates {{proposalN4}}.`,
     },
     {
       question: 'Cities block new housing. Why would by-right approval survive?',
@@ -126,7 +128,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'With the floor withdrawn, is a place worth taking?',
       verdict: 'Yes, mainly because of the pay premium.',
       answer:
-        'From year 8 a full-time $40,000 place leaves an owner on the floor $11,300 a year better off and a renter $7,900, because 72% and 80% of the pay is lost to tax and reduced help {{proposalN13}}. The premium adds about $7,200 that is not taxed or withdrawn, taking the gain to $18,500, or $15,100{{calc:corpsGain}} for a renter {{proposalN13}}.',
+        `From year 8 a full-time $40,000 place leaves an owner on the floor ${usd(S.CORPS_OWNER_GAIN)} a year better off and a renter ${usd(S.CORPS_RENTER_GAIN)}, because 72% and 80% of the pay is lost to tax and reduced help {{proposalN13}}. The premium adds about ${usd(S.premium.results.year)} that is not taxed or withdrawn, taking the gain to ${usd(S.corpsGain.results.owner)}, or ${usd(S.corpsGain.results.renter)}{{calc:corpsGain}} for a renter {{proposalN13}}.`,
       chart: 'corpsGain',
     },
     {
@@ -139,7 +141,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Is this the answer to AI unemployment?',
       verdict: 'No.',
       answer:
-        'The program can usefully employ 250,000–300,000 people, about 2%{{calc:corpsShare}} of the 12.3 million jobless adults who want work {{proposalN13}}. A guarantee of work for millions would need other public work, such as care and local services.',
+        `The program can usefully employ ${num(S.CORPS_MEMBERS_LOW)}–${num(S.CORPS_MEMBERS_HIGH)} people, about ${pct(S.corpsShare.results.low)}{{calc:corpsShare}} of the ${mn(S.JOBLESS_WANT_WORK)} jobless adults who want work {{proposalN13}}. A guarantee of work for millions would need other public work, such as care and local services.`,
     },
   ],
   slums: [
@@ -160,7 +162,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Can anyone inspect 41 million private rentals?',
       verdict: 'Yes, at a known cost, if the inspectors are hired in time.',
       answer:
-        'Each home is inspected at least every three years: 41 million ÷ 3 ≈ 14 million inspections a year × $200 = about $2.8bn{{calc:inspections}}, which is in the budget {{proposalN5}}. That is about 14,000 inspectors, who must be hired and trained before launch {{proposalN5}}. Landlords in tight markets may leave the allowance rather than repair, which shifts those households to master leases and acquisitions {{proposalN5}}.',
+        `Each home is inspected at least every three years: ${mn(Bu.ALLOWANCE_HOMES, 0)} ÷ ${Bu.INSPECTION_YEARS} ≈ ${mn(Bu.inspections.results.perYear, 0)} inspections a year × ${usd(Bu.INSPECTION_COST)} = about ${bn(Bu.inspections.results.bn)}{{calc:inspections}}, which is in the budget {{proposalN5}}. That is about ${num(Bu.inspections.results.inspectors)} inspectors, who must be hired and trained before launch {{proposalN5}}. Landlords in tight markets may leave the allowance rather than repair, which shifts those households to master leases and acquisitions {{proposalN5}}.`,
     },
   ],
   health: [
@@ -176,14 +178,14 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Couldn’t the public plan hire the people that training limits keep out of medicine?',
       verdict: 'At the margin and in time, but not soon enough to settle whether hospitals and doctors accept public prices.',
       answer:
-        'In 2026, 10,178 residency applicants got no training post, about 8,140 of them trained abroad {{proposalN6}}. Even if all of them trained, that is under 1% of 1.08 million{{calc:doctors}} licensed physicians, and residency takes three to five more years {{proposalN6}}. Programs that trade service for training support are oversubscribed, so posts tied to service in the public plan could build a public workforce over a decade. They are not in the budget {{proposalN6}}.',
+        `In 2026, ${num(S.doctors.results.unmatched)} residency applicants got no training post, about 8,140 of them trained abroad {{proposalN6}}. Even if all of them trained, that is under 1% of ${mn(S.doctors.results.physiciansMillions, 2)}{{calc:doctors}} licensed physicians, and residency takes three to five more years {{proposalN6}}. Programs that trade service for training support are oversubscribed, so posts tied to service in the public plan could build a public workforce over a decade. They are not in the budget {{proposalN6}}.`,
       chart: 'doctors',
     },
     {
       question: 'Isn’t the 10% employers’ contribution just a new payroll tax?',
       verdict: 'Yes, and the model scores it as one.',
       answer:
-        'Employers spend 3.44% of GDP on health cover today {{kffEmployer}}. A rate of 7.8% would raise that much only if nobody changed how much they worked; because the package lowers earnings, the rate is 10%{{calc:employerRate}} {{proposalN6}}. A firm that offered no cover pays more than today, and in time the difference would come out of pay. If the contribution brings in 20% less than scored, the cost rises by 0.67% of GDP{{calc:employerLower}} {{proposalN6}}.',
+        `Employers spend ${num(S.EMPLOYERS_SPEND, 2)}% of GDP on health cover today {{kffEmployer}}. A rate of ${num(S.employerRate.results.matchRate, 1)}% would raise that much only if nobody changed how much they worked; because the package lowers earnings, the rate is ${S.EMPLOYER_RATE}%{{calc:employerRate}} {{proposalN6}}. A firm that offered no cover pays more than today, and in time the difference would come out of pay. If the contribution brings in 20% less than scored, the cost rises by 0.67% of GDP{{calc:employerLower}} {{proposalN6}}.`,
     },
     {
       question: 'How firm is the rest of the health cost?',
@@ -197,7 +199,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Who will take 0.8 million more child-care jobs when the floor withdraws half of their pay?',
       verdict: 'That is the reason for the pay premium, and whether $4 an hour is enough is an assumption.',
       answer:
-        'Without it, a single renter who takes a median child-care job ($34,980 a year) is about $7,000{{calc:careBetterOff}} a year better off than not working {{proposalN7}}. The premium is not taxed and not withdrawn, so a full-time worker gains about $7,200{{calc:premiumYear}} more {{proposalN7}}. If vacancies stay high the premium rises by formula, and each extra $2 an hour costs 0.08% of GDP{{calc:premiumStep}} {{proposalN7}}.',
+        `Without it, a single renter who takes a median child-care job ($34,980 a year) is about $7,000{{calc:careBetterOff}} a year better off than not working {{proposalN7}}. The premium is not taxed and not withdrawn, so a full-time worker gains about ${usd(S.premium.results.year)}{{calc:premiumYear}} more {{proposalN7}}. If vacancies stay high the premium rises by formula, and each extra $2 an hour costs 0.08% of GDP{{calc:premiumStep}} {{proposalN7}}.`,
     },
     {
       question: 'Won’t providers raise their fees, as they do when parents get cash?',
@@ -259,7 +261,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Will records that answer software save money?',
       verdict: 'Somewhat: about $2.8bn to $14.3bn a year in checking costs, none of it booked.',
       answer:
-        'SNAP, Medicaid and housing vouchers spend about $17.6bn{{calc:adminSavings}} a year checking who is eligible {{reportRecords}}. A tax case worked from matched records cost the IRS $52, against $274 for one that writes to ask for proof {{gaoCaseCosts}}. At that ratio, the most that could be saved is $14.3bn{{calc:adminSavings}} a year. Denmark’s auditor found that only about a fifth of a forecast digital saving reached budgets {{rigsrevisionen}}, which gives $2.8bn{{calc:adminSavings}}. The UK’s Universal Credit cost 21% less to run than the benefits it replaced {{naoUcProgress}}, which would give $3.8bn here {{reportRecords}}. The plan’s administration line, about $78 a year for each adult paid against SNAP’s $499 a household{{calc:adminPerAdult}}, already assumes checks this cheap, so nothing is added on top {{reportRecords}}. The cost of building the interfaces is not modeled.',
+        `SNAP, Medicaid and housing vouchers spend about ${bn(Re.adminSavings.results.base)}{{calc:adminSavings}} a year checking who is eligible {{reportRecords}}. A tax case worked from matched records cost the IRS ${usd(Re.IRS_MATCHED)}, against ${usd(Re.IRS_CORRESPONDENCE)} for one that writes to ask for proof {{gaoCaseCosts}}. At that ratio, the most that could be saved is ${bn(Re.adminSavings.results.high)}{{calc:adminSavings}} a year. Denmark’s auditor found that only about a fifth of a forecast digital saving reached budgets {{rigsrevisionen}}, which gives ${bn(Re.adminSavings.results.low)}{{calc:adminSavings}}. The UK’s Universal Credit cost ${pct(Re.adminSavings.results.ucRate)} less to run than the benefits it replaced {{naoUcProgress}}, which would give ${bn(Re.adminSavings.results.uc)} here {{reportRecords}}. The plan’s administration line, about ${usd(Re.adminPerAdult.results.perAdult)} a year for each adult paid against SNAP’s ${usd(Re.adminPerAdult.results.snapPerHousehold)} a household{{calc:adminPerAdult}}, already assumes checks this cheap, so nothing is added on top {{reportRecords}}. The cost of building the interfaces is not modeled.`,
       chart: 'adminSavings',
     },
     {
@@ -286,7 +288,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Is a federal tax on land or wealth constitutional?',
       verdict: 'That is not settled, and the proposal does not resolve it.',
       answer:
-        'The Constitution requires any “direct” federal tax to be apportioned among the states by population. A land value tax at one national rate is a tax on property that is not apportioned, and a wealth tax raises the same question. If the courts struck both down, the plan would lose about 2.55% of GDP of its year-8 revenue, and the year-8 balance of +0.36 would become about −2.2{{calc:constitutional}} {{proposalN10}}. No fallback is costed {{proposalN10}}.',
+        `The Constitution requires any “direct” federal tax to be apportioned among the states by population. A land value tax at one national rate is a tax on property that is not apportioned, and a wealth tax raises the same question. If the courts struck both down, the plan would lose about ${num(Fu.constitutional.results.lost, 2)}% of GDP of its year-8 revenue, and the year-8 balance of ${signed(Fu.balance.results.year8)} would become about ${num(Fu.constitutional.results.balance, 1)}{{calc:constitutional}} {{proposalN10}}. No fallback is costed {{proposalN10}}.`,
       unsolved: true,
       chart: 'constitutional',
     },
@@ -294,7 +296,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Doesn’t the land value tax wipe out homeowners’ wealth?',
       verdict: 'For many owners it takes a large part, and the protections limit the harm without undoing it.',
       answer:
-        'The price of taxed land falls by about half on the day the law passes. For an owner with the average plot, that is $61,000{{calc:plotLoss}} lost {{proposalN10}}. About half of owners (49%) have a plot worth less than the $150,000 allowance; they pay nothing and lose nothing {{proposalN10}}. Owner-occupiers with plots above the allowance lose half of the value above it for good, and owners of rented housing, farms and business land bear the whole fall {{proposalN10}}.',
+        `The price of taxed land falls by about half on the day the law passes. For an owner with the average plot, that is ${usd(L.plotLoss.results.averageLoss)}{{calc:plotLoss}} lost {{proposalN10}}. About half of owners (49%) have a plot worth less than the ${usd(L.PLOT_ALLOWANCE)} allowance; they pay nothing and lose nothing {{proposalN10}}. Owner-occupiers with plots above the allowance lose half of the value above it for good, and owners of rented housing, farms and business land bear the whole fall {{proposalN10}}.`,
     },
     {
       question: 'The land value tax has no official score. Why believe its yield?',
@@ -306,20 +308,20 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Wouldn’t a wealth tax cause capital flight and avoidance?',
       verdict: 'Yes, and the score assumes it.',
       answer:
-        'The wealth tax loses 8% of its base to avoidance for each point of rate, so it is booked at only 0.75% of GDP at year 8, 6% of the plan’s revenue{{calc:wealthShare}} {{proposalN10}}. Most OECD countries that had a wealth tax have repealed it, so the plan does not rely on it. Avoidance beyond that, valuing assets that rarely sell and capital flight remain risks, and the capital and land taxes also shrink with output, by 1.0% of GDP in the booked case {{proposalN10}}.',
+        `The wealth tax loses 8% of its base to avoidance for each point of rate, so it is booked at only ${num(Fu.WEALTH_TAX_Y8, 2)}% of GDP at year 8, ${pct(Fu.wealthShare.results.share)} of the plan’s revenue{{calc:wealthShare}} {{proposalN10}}. Most OECD countries that had a wealth tax have repealed it, so the plan does not rely on it. Avoidance beyond that, valuing assets that rarely sell and capital flight remain risks, and the capital and land taxes also shrink with output, by 1.0% of GDP in the booked case {{proposalN10}}.`,
     },
     {
       question: 'Isn’t a 27% levy on top of existing taxes past the point where higher rates lose money?',
       verdict: 'It is at that point, which is why it stops there.',
       answer:
-        'Three more points would raise 0.58% of GDP but add 0.55 to the floor and housing help: 0.58 − 0.55 = 0.03{{calc:levyPeak}} {{proposalN11}}. In the high case the same 3 points lose 0.62 {{proposalN11}}. The levy cannot go higher, so the rest of the money comes from land and capital {{proposalN11}}.',
+        `Three more points would raise ${num(Fu.LEVY_3_REVENUE, 2)}% of GDP but add ${num(Fu.LEVY_3_COST, 2)} to the floor and housing help: ${num(Fu.LEVY_3_REVENUE, 2)} − ${num(Fu.LEVY_3_COST, 2)} = ${num(Fu.levyLevers.results.threePoints, 2)}{{calc:levyPeak}} {{proposalN11}}. In the high case the same 3 points lose 0.62 {{proposalN11}}. The levy cannot go higher, so the rest of the money comes from land and capital {{proposalN11}}.`,
       chart: 'levyPeak',
     },
     {
       question: 'Has the US ever taxed this much?',
       verdict: 'Not outside wartime.',
       answer:
-        'The US raises about 25% of GDP in tax, 8.7 points below the OECD average {{proposalCost}}. New taxes of 12.4% of GDP take it to about 38%, or about 41%{{calc:taxTake}} counting the employers’ health contribution, which replaces premiums employers pay today {{proposalCost}}.',
+        `The US raises about ${num(Fu.taxTake.results.today)}% of GDP in tax, ${Fu.US_GAP} points below the OECD average {{proposalCost}}. New taxes of ${Fu.NEW_TAXES}% of GDP take it to about ${num(Fu.taxTake.results.withPlan)}%, or about ${num(Fu.taxTake.results.withEmployers)}%{{calc:taxTake}} counting the employers’ health contribution, which replaces premiums employers pay today {{proposalCost}}.`,
       chart: 'taxTake',
     },
     {
@@ -335,7 +337,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Does it really balance, or only on paper?',
       verdict: 'At the central estimate it balances, with almost nothing to spare.',
       answer:
-        'At year 15: revenue 12.38 − cost 12.32 = +0.06% of GDP, about $20bn a year{{calc:balance15}} {{proposalCost}}. Several single risks are larger than that margin, such as twice the booked household formation (+0.28 to cost) or an employers’ contribution 20% lower (+0.67){{calc:thinMargin}} {{proposalCost}}. Any one of them turns the year-15 balance negative. What stands behind the margin is the reserve, 8.8% of GDP by year 15, and then the shortfall rule {{proposalCost}}. In the high case of the work response, the reserve is spent within the first year after launch {{proposalRisks}}.',
+        `At year 15: revenue ${num(Sh.YEAR15.revenue, 2)} − cost ${num(Sh.YEAR15.cost, 2)} = ${signed(Fu.balance.results.year15)}% of GDP, about ${bn(Fu.balance.results.year15Bn, 0)} a year{{calc:balance15}} {{proposalCost}}. Several single risks are larger than that margin, such as twice the booked household formation (+0.28 to cost) or an employers’ contribution 20% lower (+0.67){{calc:thinMargin}} {{proposalCost}}. Any one of them turns the year-15 balance negative. What stands behind the margin is the reserve, 8.8% of GDP by year 15, and then the shortfall rule {{proposalCost}}. In the high case of the work response, the reserve is spent within the first year after launch {{proposalRisks}}.`,
       unsolved: true,
       chart: 'thinMargin',
     },
@@ -351,7 +353,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Doesn’t the plan shrink the economy it depends on?',
       verdict: 'Yes, by about a sixth, and the tables count it.',
       answer:
-        'Output is 16.8% lower than it would have been, because people work less and the capital that goes with that work shrinks too {{proposalSustain}}. Health care, child care and rents do not shrink with the economy, so the year-15 package is 14.8%{{calc:shrink}} of the smaller economy {{proposalSustain}}.',
+        `Output is ${pct(Sh.LOST_OUTPUT, 1)} lower than it would have been, because people work less and the capital that goes with that work shrinks too {{proposalSustain}}. Health care, child care and rents do not shrink with the economy, so the year-15 package is ${num(Fu.shrink.results.share, 1)}%{{calc:shrink}} of the smaller economy {{proposalSustain}}.`,
     },
     {
       question: 'What happens in a recession?',
@@ -373,7 +375,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'Why are 27.9 million adults paid less than the standard?',
       verdict: 'Because bringing them to it costs seven times the cash they are missing, and no tax named here pays for it.',
       answer:
-        'All the missing cash together is 0.27% of GDP {{proposalN1}}. Paying it costs 2.01%{{calc:missingCash}}, because raising what a person receives when not working raises the tax on work for everyone in the floor’s range {{proposalN1}}. So the full amount goes first to children and to adults who cannot make up a shortfall by working. The 70% amount covers food 3.7 times{{calc:foodCover}} over, and housing, health care and child care are met in full {{proposalN1}}. It still does not meet the standard, and the law says so {{proposalN1}}.',
+        `All the missing cash together is ${num(F.MISSING_CASH, 2)}% of GDP {{proposalN1}}. Paying it costs ${num(F.FULL_STANDARD_COST, 2)}%{{calc:missingCash}}, because raising what a person receives when not working raises the tax on work for everyone in the floor’s range {{proposalN1}}. So the full amount goes first to children and to adults who cannot make up a shortfall by working. The 70% amount covers food ${num(F.foodCover.results.times, 1)} times{{calc:foodCover}} over, and housing, health care and child care are met in full {{proposalN1}}. It still does not meet the standard, and the law says so {{proposalN1}}.`,
       chart: 'missingCash',
       unsolved: true,
     },
@@ -381,7 +383,7 @@ export const stepQuestions: Record<string, (Question & { chart?: QuestionChartId
       question: 'What if AI takes the jobs?',
       verdict: 'Costs rise automatically and the taxes on AI’s gains rise with them, but not by enough unless output rises too.',
       answer:
-        'A displaced worker gets the full amount for 24 months, then falls to the 70% amount unless a remaining step has taken effect {{proposalN1}}. If labor income falls 25% and output does not rise, the year-8 plan runs 2.0–4.0% of GDP short each year{{calc:aiGap}} {{proposalSustain}}. The reserve covers that for about a year and a half to three years. After that Congress must add taxes on capital or let the account borrow. Where AI raises output as well, the plan runs a surplus of 1.92–3.10% of GDP {{proposalSustain}}.',
+        `A displaced worker gets the full amount for 24 months, then falls to the 70% amount unless a remaining step has taken effect {{proposalN1}}. If labor income falls 25% and output does not rise, the year-8 plan runs ${num(-Fu.AI_MILDEST, 1)}–${num(-Fu.AI_WORST, 1)}% of GDP short each year{{calc:aiGap}} {{proposalSustain}}. The reserve covers that for about a year and a half to three years. After that Congress must add taxes on capital or let the account borrow. Where AI raises output as well, the plan runs a surplus of 1.92–3.10% of GDP {{proposalSustain}}.`,
       unsolved: true,
       chart: 'aiScenarios',
     },

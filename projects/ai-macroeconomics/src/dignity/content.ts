@@ -2,6 +2,8 @@
 // the funding table, the walkthrough and its timeline. The policy cards are in policies.ts, the debate summaries in plain-debate.ts.
 // Everything here comes from research/policy-proposal.md, research/report.md and
 // research/charts/build-charts.mjs. Rich text: [[termId|shown]] = glossary tooltip; {{sourceId}} = citation.
+// Figures the proposal or the report works out by hand are read from the calculations module (research/calculations).
+import { budget as B, floor as F, funding as Fu, services as S, shared as Sh, num, pct, pctRange, usd } from '../../research/calculations/index.ts';
 import debate1 from '../../research/debate/debate.json';
 import debate2 from '../../research/debate-fable/debate.json';
 import type { Actor, ChartSpec, Evidence, Flow, FundingTable, Problem, RawExchange, Rich, Step, Timeline } from '../landing/page';
@@ -18,7 +20,7 @@ export const sections = [
 ] as const;
 
 export const headline: Rich =
-  'Everyone in the US should be able to afford a modest, dignified life, whatever AI does to jobs. The Dignity Guarantee provides housing, health care and child care [[inKind|in kind]] and pays a monthly cash floor for everything else. The full standard, $22,800{{calc:standard}} a year for a single adult living alone, goes first to children, older and disabled adults, people who just lost a job and parents; other working-age adults get 70% ($15,960{{calc:seventy}}) until the last steps are funded {{proposalN1}}. Up to nine million social homes are built under rules designed to prevent slums {{proposalN4}}.';
+  `Everyone in the US should be able to afford a modest, dignified life, whatever AI does to jobs. The Dignity Guarantee provides housing, health care and child care [[inKind|in kind]] and pays a monthly cash floor for everything else. The full standard, ${usd(F.standard.results.single)}{{calc:standard}} a year for a single adult living alone, goes first to children, older and disabled adults, people who just lost a job and parents; other working-age adults get ${pct(Sh.TIER_70)} (${usd(F.seventy.results.single)}{{calc:seventy}}) until the last steps are funded {{proposalN1}}. Up to nine million social homes are built under rules designed to prevent slums {{proposalN4}}.`;
 
 // ---------- Overview ----------
 
@@ -26,8 +28,8 @@ export const problems: (Problem & { stat: { source: SourceId } })[] = [
   {
     id: 'cost',
     title: 'A dignified life costs about three times the poverty line',
-    body: 'An ordinary home at the local median rent, healthy food, full health cover, child care, transport, a phone and internet, a little for social life and a 5% emergency reserve {{reportBudget}}. At national median prices that is 3.2–3.7 times{{calc:povertyMultiple}} the 2026 [[povertyGuideline|poverty guideline]] {{reportBudget}}, and 22–54% more{{calc:spread}} in New York, San Francisco and Boston {{reportSpread}}.',
-    stat: { value: '$50,857', label: 'A year after tax for a single adult{{calc:budgetSingle}}; $121,541{{calc:budgetFamily}} for a couple with two children', source: 'reportBudget' },
+    body: `An ordinary home at the local median rent, healthy food, full health cover, child care, transport, a phone and internet, a little for social life and a 5% emergency reserve {{reportBudget}}. At national median prices that is ${num(B.povertyMultiple.results.multiple, 1)}–3.7 times{{calc:povertyMultiple}} the 2026 [[povertyGuideline|poverty guideline]] {{reportBudget}}, and ${pctRange(B.spread.results.bostonSingle - 1, B.spread.results.sfCouplePlus2 - 1)} more{{calc:spread}} in New York, San Francisco and Boston {{reportSpread}}.`,
+    stat: { value: usd(B.single.inputs.printed), label: `A year after tax for a single adult{{calc:budgetSingle}}; ${usd(B.couplePlus2.inputs.printed)}{{calc:budgetFamily}} for a couple with two children`, source: 'reportBudget' },
   },
   {
     id: 'gap',
@@ -38,14 +40,14 @@ export const problems: (Problem & { stat: { source: SourceId } })[] = [
   {
     id: 'three',
     title: 'Three costs make up most of it, and cash buys them badly',
-    body: 'Housing, health care and child care are 50–58%{{calc:shares}} of each budget and cause almost all the difference between places: rent varies 2.7 times across counties {{proposalProblem}}. Cash for rent is captured where homes are scarce: in France each extra euro of housing benefit raised rents by 78 cents {{fack}}.',
-    stat: { value: '50–58%', label: 'Of a dignified budget goes on housing, health care and child care{{calc:shares}}', source: 'reportBudget' },
+    body: `Housing, health care and child care are ${pctRange(B.shares.results.low, B.shares.results.high)}{{calc:shares}} of each budget and cause almost all the difference between places: rent varies 2.7 times across counties {{proposalProblem}}. Cash for rent is captured where homes are scarce: in France each extra euro of housing benefit raised rents by 78 cents {{fack}}.`,
+    stat: { value: pctRange(B.shares.results.low, B.shares.results.high), label: 'Of a dignified budget goes on housing, health care and child care{{calc:shares}}', source: 'reportBudget' },
   },
   {
     id: 'ai',
     title: 'If AI takes the work, today’s help goes with it',
     body: 'If AI lowers the [[laborShare|labor share]] of income, more people depend on support that today is tied to work: Medicaid from 2027, [[snap|SNAP]] beyond three months, the [[eitc|EITC]] {{proposalProblem}}. An adult who has run out of [[ui|unemployment insurance]] and has no children gets food aid and no cash {{crsSnap}}.',
-    stat: { value: '$918', label: 'A year for a jobless adult after unemployment insurance{{calc:snap918}}: under 2% of a dignified budget', source: 'reportGap' },
+    stat: { value: usd(B.snap918.results.year), label: 'A year for a jobless adult after unemployment insurance{{calc:snap918}}: under 2% of a dignified budget', source: 'reportGap' },
   },
   {
     id: 'slums',
@@ -107,7 +109,7 @@ export const charts = {
     source: 'reportBudget',
     calc: 'cashNeed',
     takeaway:
-      'Housing, health care and child care are 50–58%{{calc:shares}} of each budget {{reportBudget}}, so they come [[inKind|in kind]]. The cash floor matches what is left, and is paid in full to children, older and disabled adults, recent job losers and, by year 8, parents; other adults get 70% of the adult amount {{proposalHouseholds}}.',
+      `Housing, health care and child care are ${pctRange(B.shares.results.low, B.shares.results.high)}{{calc:shares}} of each budget {{reportBudget}}, so they come [[inKind|in kind]]. The cash floor matches what is left, and is paid in full to children, older and disabled adults, recent job losers and, by year 8, parents; other adults get 70% of the adult amount {{proposalHouseholds}}.`,
     unit: 'dollars a year after tax, national median prices, 2026',
     max: 130000,
     series: [
@@ -133,7 +135,7 @@ export const charts = {
     source: 'reportFloor',
     calc: 'schedule',
     takeaway:
-      'A single adult on the 70% tier renting a median one-bedroom ($17,568 a year) gets $15,960{{calc:schedule}} of floor and the whole rent with no earnings {{reportBudget}}{{proposalHouseholds}}. The floor ends at about $59,000 of pay and housing help at about $122,000{{calc:breakevens}}, and money left after rent rises at every step {{proposalHouseholds}}.',
+      `A single adult on the 70% tier renting a median one-bedroom (${usd(Sh.RENT_1BR_YEAR)} a year) gets ${usd(F.seventy.results.single)}{{calc:schedule}} of floor and the whole rent with no earnings {{reportBudget}}{{proposalHouseholds}}. The floor ends at about $59,000 of pay and housing help at about $122,000{{calc:breakevens}}, and money left after rent rises at every step {{proposalHouseholds}}.`,
     xLabel: 'Gross earnings a year',
     xMax: 160000,
     yMax: 80000,
@@ -165,7 +167,7 @@ export const charts = {
     source: 'proposalCost',
     calc: 'costChart',
     takeaway:
-      'At the central estimate the plan costs 10.4% of [[gdp|GDP]] at launch and 12.3% at year 15{{calc:costChart}}, and revenue covers it in every phase, with 0.06% to spare at year 15{{calc:balance15}} {{proposalCost}}. Bringing every adult to the full standard would cost 14.0%, about 2% more{{calc:fullStandard}} than any named tax raises {{proposalCost}}.',
+      `At the central estimate the plan costs 10.4% of [[gdp|GDP]] at launch and 12.3% at year 15{{calc:costChart}}, and revenue covers it in every phase, with ${num(Fu.balance.results.year15, 2)}% to spare at year 15{{calc:balance15}} {{proposalCost}}. Bringing every adult to the full standard would cost 14.0%, about 2% more{{calc:fullStandard}} than any named tax raises {{proposalCost}}.`,
     unit: '% of today’s GDP, central case, after offsets, work responses and errors',
     max: 16,
     ticks: [0, 4, 8, 12, 16],
@@ -215,11 +217,11 @@ export const actors: (Actor & { id: Exclude<NodeId, PolicyId> })[] = [
     tagline: 'All the money in and out, with a 6%-of-GDP reserve and a rule that never cuts help.',
     why: [
       'One account takes in the land and capital taxes, the [[levy|dignity levy]] and the employers’ contribution, and pays the cash floor and the services {{proposalN11}}.',
-      'At the central estimate it runs a surplus in every phase: 0.60% of GDP at launch, 0.91% at year 4, 0.36% at year 8 and 0.06% at year 15{{calc:surplus}} {{proposalCost}}.',
+      `At the central estimate it runs a surplus in every phase: ${num(Fu.balance.results.launch, 2)}% of GDP at launch, ${num(Fu.balance.results.year4, 2)}% at year 4, ${num(Fu.balance.results.year8, 2)}% at year 8 and ${num(Fu.balance.results.year15, 2)}% at year 15{{calc:surplus}} {{proposalCost}}.`,
       'Its [[reserve]] reaches the target of 6% of GDP in year 7{{calc:reserve}} and 8.8% at year 15 {{proposalCost}}, after paying a one-off [[transitionFund|transition fund]] of 0.8% of GDP for land owners, lenders and local governments {{proposalN10}}.',
       'The [[shortfallRule|shortfall rule]]: housing, health care, child care and every cash amount in force are never cut. If the reserve falls below 2% of GDP, the land value tax rises half a point a year, the remaining steps wait and the account borrows the rest {{proposalRollout}}.',
       'The three steps to the full standard for every adult take effect in order, in the first year an independent board certifies from measured earnings and revenue that the account can pay for them {{proposalRollout}}.',
-      'If AI cuts labor income by a quarter, the year-8 balance falls to between −2.0% and −4.0% of GDP{{calc:aiGap}}; the reserve covers that for about a year and a half to three years {{proposalSustain}}.',
+      `If AI cuts labor income by a quarter, the year-8 balance falls to between ${num(Fu.AI_MILDEST, 1)}% and ${num(Fu.AI_WORST, 1)}% of GDP{{calc:aiGap}}; the reserve covers that for about a year and a half to three years {{proposalSustain}}.`,
     ],
   },
   {
@@ -325,7 +327,7 @@ export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof cha
   {
     id: 'cost',
     title: 'What a dignified life costs',
-    body: 'At national median prices, a modest, [[dignifiedBudget|dignified life]] costs $50,857{{calc:budgetSingle}} a year after tax for a single adult and $121,541{{calc:budgetFamily}} for a couple with two children {{reportBudget}}. About 41–45% of households fall short of an even lower survival budget today {{alice}}.',
+    body: `At national median prices, a modest, [[dignifiedBudget|dignified life]] costs ${usd(B.single.inputs.printed)}{{calc:budgetSingle}} a year after tax for a single adult and ${usd(B.couplePlus2.inputs.printed)}{{calc:budgetFamily}} for a couple with two children {{reportBudget}}. About 41–45% of households fall short of an even lower survival budget today {{alice}}.`,
     visual: 'budget',
     policies: [],
     chart: 'budgets',
@@ -340,7 +342,7 @@ export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof cha
   {
     id: 'floor',
     title: 'How the cash floor works',
-    body: 'The floor is $17,200 per adult, plus $5,600 for living alone, $8,400 for the first child, $5,800 for each further child and $6,400 for each adult with a disability {{proposalN1}}. A single adult gets $22,800 ($1,900 a month), a parent with one child $31,200, a couple $34,400 and a couple with two children $48,600{{calc:householdAmounts}}, and an adult 65 or older who is not on Medicaid gets $5,388 more for Medicare costs {{proposalHouseholds}}. It is paid on the 1st, in advance, with no work test and no asset test, and [[withdrawal|withdrawn]] at 50 cents per dollar of [[takeHome|take-home pay]] and 75 cents per dollar of other income after tax, so a worker on the floor keeps at least 25 cents of each extra dollar {{proposalN1}}. It replaces [[snap|SNAP]], the [[eitc|EITC]] and [[tanf|TANF]] cash, and the child tax credit is folded into the children’s amounts. Every [[resident]] qualifies; while an adult’s 12 months of records build up, everyone present gets the children’s amounts, a home, health care, child care and a food card {{proposalN1}}. Adults who are not yet paid in full get 70% of the adult amount; the last step shows who is paid in full, and when {{proposalN1}}.',
+    body: `The floor is ${usd(Sh.ADULT)} per adult, plus ${usd(Sh.ALONE)} for living alone, ${usd(Sh.CHILD_FIRST)} for the first child, ${usd(Sh.CHILD_MORE)} for each further child and ${usd(Sh.DISABILITY)} for each adult with a disability {{proposalN1}}. A single adult gets ${usd(F.standard.results.single)} (${usd(F.standard.results.singleMonth)} a month), a parent with one child ${usd(F.standard.results.parentChild)}, a couple ${usd(F.standard.results.couple)} and a couple with two children ${usd(F.standard.results.couplePlus2)}{{calc:householdAmounts}}, and an adult 65 or older who is not on Medicaid gets ${usd(Sh.SENIOR_HEALTH)} more for Medicare costs {{proposalHouseholds}}. It is paid on the 1st, in advance, with no work test and no asset test, and [[withdrawal|withdrawn]] at 50 cents per dollar of [[takeHome|take-home pay]] and 75 cents per dollar of other income after tax, so a worker on the floor keeps at least 25 cents of each extra dollar {{proposalN1}}. It replaces [[snap|SNAP]], the [[eitc|EITC]] and [[tanf|TANF]] cash, and the child tax credit is folded into the children’s amounts. Every [[resident]] qualifies; while an adult’s 12 months of records build up, everyone present gets the children’s amounts, a home, health care, child care and a food card {{proposalN1}}. Adults who are not yet paid in full get 70% of the adult amount; the last step shows who is paid in full, and when {{proposalN1}}.`,
     visual: 'households',
     policies: ['N1'],
     chart: 'schedule',
@@ -363,7 +365,7 @@ export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof cha
   {
     id: 'corps',
     title: 'Paid work building the homes',
-    body: 'A voluntary public building corps gives any adult on the floor who has been jobless for 3 months or more, or displaced by automation, the right to a place within 60 days {{proposalN13}}. Members work in the home factories, on retrofit and maintenance crews and as site helpers, at $20–24 an hour, plus a [[payPremium|pay premium]] worth about $7,200{{calc:premiumYear}} a year, with a path into [[apprenticeship|registered apprenticeships]] {{proposalN13}}. The floor never depends on taking a place, and there is no sanction for declining or leaving. The corps grows from 25,000–50,000 members in years 0–2 to 250,000–300,000 from year 6, and building projects pay it the contractor value of its work, so the homes cost the same {{proposalN13}}.',
+    body: `A voluntary public building corps gives any adult on the floor who has been jobless for 3 months or more, or displaced by automation, the right to a place within 60 days {{proposalN13}}. Members work in the home factories, on retrofit and maintenance crews and as site helpers, at $20–24 an hour, plus a [[payPremium|pay premium]] worth about ${usd(S.premium.results.year)}{{calc:premiumYear}} a year, with a path into [[apprenticeship|registered apprenticeships]] {{proposalN13}}. The floor never depends on taking a place, and there is no sanction for declining or leaving. The corps grows from 25,000–50,000 members in years 0–2 to 250,000–300,000 from year 6, and building projects pay it the contractor value of its work, so the homes cost the same {{proposalN13}}.`,
     visual: 'corps',
     policies: ['N13', 'N4'],
   },
@@ -414,7 +416,7 @@ export const walkthrough: (Step & { policies: NodeId[]; chart?: keyof typeof cha
   {
     id: 'when',
     title: 'Who gets the full standard, and when',
-    body: 'From launch in year 2, the full amount goes to every child, every adult who is 65 or older or disabled, and every adult for 24 months after losing a job (the [[jobLossTier|job-loss tier]]); parents of a child under 6 follow in year 4 and all parents in year 8 {{proposalHouseholds}}. Other adults get 70% of the adult amount: $15,960{{calc:seventy}} for a single adult living alone, which covers food in full but is $6,840 below [[standard|the standard]], and $24,080 for a couple {{proposalHouseholds}}. From year 8, 146 million of the 267 million adults are paid in full {{proposalHouseholds}}. The rest of the plan starts on the same dated path, and three further steps follow when measured revenue pays for them.',
+    body: `From launch in year 2, the full amount goes to every child, every adult who is 65 or older or disabled, and every adult for 24 months after losing a job (the [[jobLossTier|job-loss tier]]); parents of a child under 6 follow in year 4 and all parents in year 8 {{proposalHouseholds}}. Other adults get ${pct(Sh.TIER_70)} of the adult amount: ${usd(F.seventy.results.single)}{{calc:seventy}} for a single adult living alone, which covers food in full but is ${usd(F.seventy.results.gap)} below [[standard|the standard]], and ${usd(F.seventy.results.couple)} for a couple {{proposalHouseholds}}. From year 8, 146 million of the 267 million adults are paid in full {{proposalHouseholds}}. The rest of the plan starts on the same dated path, and three further steps follow when measured revenue pays for them.`,
     visual: 'tiers',
     policies: ['N1', 'N11', 'N12', 'PEOPLE', 'ACCOUNT'],
     timeline: true,

@@ -4,6 +4,7 @@
 // A link to a file in this repository names a section by its heading. The plugin in vite.config.ts reads the
 // file at build time, so the link's line range (?plain=1#L10-L20) is always that section's, and the link opens
 // the commit the page was built from. A test checks each range against the file again.
+import { num, rates } from '../../research/calculations/index.ts';
 import type { Source } from '../landing/page';
 import type { SectionRanges } from '../research-sections';
 import firstLog from '../../research/debate/debate-log.md?sections';
@@ -199,7 +200,7 @@ export const glossary: Record<string, { term: string; definition: string; source
     term: 'effective marginal tax rate',
     definition: 'The share of an extra dollar of pay lost to taxes, reduced help and charges together. The behavioral model measures it per dollar of labor cost.',
   },
-  laborCost: { term: 'labor cost', definition: 'What a job costs the employer: pay plus the employer’s payroll tax and its health contribution (pay × 1.1545).', source: 'proposal' },
+  laborCost: { term: 'labor cost', definition: `What a job costs the employer: pay plus the employer’s payroll tax and its health contribution (pay × ${num(rates.LABOR_COST, 4)}).`, source: 'proposal' },
   employerContribution: {
     term: 'employers’ health contribution',
     definition: 'A flat 10% of all pay, paid by every employer to the dignity account in place of the health premiums employers pay today.',
