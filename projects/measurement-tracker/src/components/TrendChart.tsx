@@ -57,7 +57,7 @@ export function TrendChart({ title, entries, quantity, units }: Props) {
 
   const plotW = width - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
-  // Points on the same day are spread evenly within that day so none hide behind another.
+  // Time axis. When every point is on one day, spread them evenly instead of stacking them.
   const sx = (p: (typeof points)[number], i: number) => {
     if (xMax === xMin) return PAD.left + (plotW * i) / (points.length - 1);
     return PAD.left + ((p.x - xMin) / (xMax - xMin)) * plotW;

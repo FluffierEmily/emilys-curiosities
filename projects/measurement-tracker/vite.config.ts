@@ -39,7 +39,7 @@ export default mergeConfig(defineProjectConfig(import.meta.url), {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: `${SCOPE}/index.html`,
         // The scope is a string prefix, so it would also match a sibling such as /measurement-tracker-v2.
-        navigateFallbackAllowlist: [/^\/measurement-tracker(?:\/|$)/],
+        navigateFallbackAllowlist: [/^\/measurement-tracker(?:[/?]|$)/],
         cleanupOutdatedCaches: true,
       },
     }),
