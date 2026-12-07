@@ -60,7 +60,7 @@ Each project is its own Vite and React app. The index page finds projects automa
 
    The folder name is the URL path, so it must be kebab-case. The build fails if `title`, `description`, or `created` is missing. `card` sets how the index board draws the project: `"polaroid"` (the default) or `"postcard"`.
 
-3. Build the project in `projects/my-idea/src`. To remove a project, delete its folder.
+3. Build the project in `projects/my-idea/src`. Follow the design rules in [DESIGN.md](DESIGN.md). To remove a project, delete its folder.
 
 ### Client-side routing in a project
 
