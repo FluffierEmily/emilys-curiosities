@@ -87,7 +87,12 @@ export function EntryForm({ label, quantity, units, initial, onSubmit, onCancel 
         />
       </span>
       <span className="ml-auto flex gap-1">
-        <button type="submit" aria-label="Save" title="Save" className="btn-icon text-violet-600 dark:text-violet-400">
+        <button
+          type="submit"
+          aria-label="Save"
+          title="Save"
+          className="btn-icon text-emerald-600 dark:text-emerald-400"
+        >
           <CheckIcon />
         </button>
         <button
