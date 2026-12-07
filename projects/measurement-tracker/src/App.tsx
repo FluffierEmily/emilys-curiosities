@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { BackIcon, CloseIcon, GearIcon } from './components/icons';
 import { SeriesSheet } from './components/SeriesPanel';
 import { dismissRecovery, isSeriesId, useStore, type SeriesId } from './data/store';
 import { BodyView } from './views/BodyView';
@@ -67,7 +68,7 @@ export default function App() {
         <div className="mx-auto grid max-w-lg grid-cols-[2.5rem_1fr_2.5rem] items-center px-4 py-2">
           {settings ? (
             <a href="#/" aria-label="Back to the figure" className="btn-quiet grid size-10 place-items-center text-lg">
-              ←
+              <BackIcon />
             </a>
           ) : (
             <span />
@@ -103,19 +104,6 @@ export default function App() {
   );
 }
 
-function GearIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M10.3 3.6a1.7 1.7 0 0 1 3.4 0l.1.6a1.7 1.7 0 0 0 2.5 1l.5-.3a1.7 1.7 0 0 1 2.4 2.4l-.3.5a1.7 1.7 0 0 0 1 2.5l.6.1a1.7 1.7 0 0 1 0 3.4l-.6.1a1.7 1.7 0 0 0-1 2.5l.3.5a1.7 1.7 0 0 1-2.4 2.4l-.5-.3a1.7 1.7 0 0 0-2.5 1l-.1.6a1.7 1.7 0 0 1-3.4 0l-.1-.6a1.7 1.7 0 0 0-2.5-1l-.5.3a1.7 1.7 0 0 1-2.4-2.4l.3-.5a1.7 1.7 0 0 0-1-2.5l-.6-.1a1.7 1.7 0 0 1 0-3.4l.6-.1a1.7 1.7 0 0 0 1-2.5l-.3-.5a1.7 1.7 0 0 1 2.4-2.4l.5.3a1.7 1.7 0 0 0 2.5-1z"
-      />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
-
 function Banner({
   tone,
   children,
@@ -136,8 +124,14 @@ function Banner({
     >
       <span className="flex-1">{children}</span>
       {onDismiss && (
-        <button type="button" onClick={onDismiss} className="font-medium underline">
-          Dismiss
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss"
+          title="Dismiss"
+          className="btn-icon -my-1.5 -mr-2"
+        >
+          <CloseIcon />
         </button>
       )}
     </div>

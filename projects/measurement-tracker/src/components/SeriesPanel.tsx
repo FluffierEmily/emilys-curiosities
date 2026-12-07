@@ -4,6 +4,7 @@ import { seriesHint, seriesName, seriesTitleId } from '../data/parts';
 import { addEntry, deleteEntry, entriesOf, updateEntry, useStore, type SeriesId } from '../data/store';
 import { formatDelta, formatValue, type Quantity } from '../data/units';
 import { EntryForm } from './EntryForm';
+import { CloseIcon, PencilIcon, PlusIcon, TrashIcon } from './icons';
 import { TrendChart } from './TrendChart';
 
 interface Props {
@@ -22,6 +23,7 @@ export function SeriesPanel({ series, onClose }: Props) {
   const name = seriesName(series);
   const entries = entriesOf(data, series);
   const [editing, setEditing] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [latest, previous] = entries;
   const first = entries[entries.length - 1];
   const titleId = seriesTitleId(series);
@@ -33,15 +35,13 @@ export function SeriesPanel({ series, onClose }: Props) {
           <h2 id={titleId} className="text-xl font-semibold tracking-tight">
             {name}
           </h2>
-          {latest ? (
+          {latest && (
             <p className="mt-1 text-slate-600 dark:text-slate-300">
               <span className="text-3xl font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                 {formatValue(latest.value, quantity, units)}
               </span>{' '}
-              <span className="text-sm">measured {formatAgo(latest.date)}</span>
+              <span className="text-sm">{formatAgo(latest.date)}</span>
             </p>
-          ) : (
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">No measurements yet.</p>
           )}
           {previous && (
             <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
@@ -60,82 +60,104 @@ export function SeriesPanel({ series, onClose }: Props) {
             </dl>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="btn-quiet -mt-1 -mr-2 grid size-10 place-items-center text-xl leading-none"
-        >
-          ×
-        </button>
+        <div className="-mt-1 -mr-2 flex gap-1">
+          {!adding && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setAdding(true);
+              }}
+              aria-label="Add measurement"
+              title="Add measurement"
+              className="btn-icon bg-violet-600 text-white hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-400"
+            >
+              <PlusIcon />
+            </button>
+          )}
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" className="btn-icon">
+            <CloseIcon />
+          </button>
+        </div>
       </header>
 
-      <div>
-        <h3 className="mb-1 text-sm font-semibold">New measurement</h3>
-        <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">{seriesHint(series)}</p>
-        <EntryForm
-          key={units}
-          label={name}
-          quantity={quantity}
-          units={units}
-          submitLabel="Add"
-          onSubmit={(date, value) => addEntry(series, date, value)}
-        />
-      </div>
+      {adding && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{seriesHint(series)}</p>
+          <EntryForm
+            key={units}
+            label={name}
+            quantity={quantity}
+            units={units}
+            onSubmit={(date, value) => {
+              addEntry(series, date, value);
+              setAdding(false);
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        </div>
+      )}
 
-      {entries.length > 0 && <TrendChart title={name} entries={entries} quantity={quantity} units={units} />}
+      {entries.length > 1 && <TrendChart title={name} entries={entries} quantity={quantity} units={units} />}
 
       {entries.length > 0 && (
-        <div>
-          <h3 className="mb-2 text-sm font-semibold">History</h3>
-          <ul className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-            {entries.map((entry) => (
-              <li key={entry.id} className="py-2">
-                {editing === entry.id ? (
-                  <EntryForm
-                    key={units}
-                    label={name}
-                    quantity={quantity}
-                    units={units}
-                    initial={entry}
-                    onSubmit={(date, value) => {
-                      updateEntry(series, entry.id, { date, value });
-                      setEditing(null);
-                    }}
-                    onCancel={() => setEditing(null)}
-                  />
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <span className="flex-1 text-sm text-slate-600 dark:text-slate-300">
-                      {formatDay(entry.date, 'long')}
-                    </span>
-                    <span className="font-medium tabular-nums">{formatValue(entry.value, quantity, units)}</span>
+        <ul
+          aria-label="History"
+          className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800"
+        >
+          {entries.map((entry) => (
+            <li key={entry.id} className="py-2">
+              {editing === entry.id ? (
+                <EntryForm
+                  key={units}
+                  label={name}
+                  quantity={quantity}
+                  units={units}
+                  initial={entry}
+                  onSubmit={(date, value) => {
+                    updateEntry(series, entry.id, { date, value });
+                    setEditing(null);
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
+              ) : (
+                <div className="flex items-center gap-3">
+                  <span className="flex-1 text-sm text-slate-600 dark:text-slate-300">
+                    {formatDay(entry.date, 'long')}
+                  </span>
+                  <span className="font-medium tabular-nums">{formatValue(entry.value, quantity, units)}</span>
+                  <span className="flex gap-1">
                     <button
                       type="button"
-                      className="btn-quiet"
+                      className="btn-icon text-slate-500 dark:text-slate-400"
                       aria-label={`Edit ${formatDay(entry.date, 'long')} entry`}
-                      onClick={() => setEditing(entry.id)}
+                      title="Edit"
+                      onClick={() => {
+                        setAdding(false);
+                        setEditing(entry.id);
+                      }}
                     >
-                      Edit
+                      <PencilIcon />
                     </button>
                     <button
                       type="button"
-                      className="btn-quiet text-rose-600 dark:text-rose-400"
+                      className="btn-icon text-rose-600 dark:text-rose-400"
                       aria-label={`Delete ${formatDay(entry.date, 'long')} entry`}
+                      title="Delete"
                       onClick={() => {
                         if (window.confirm(`Delete the ${formatDay(entry.date, 'long')} measurement?`)) {
                           deleteEntry(series, entry.id);
                         }
                       }}
                     >
-                      Delete
+                      <TrashIcon />
                     </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+                  </span>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

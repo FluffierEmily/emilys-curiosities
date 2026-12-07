@@ -18,7 +18,7 @@ const PRESETS = [
   { label: '1Y', days: 365 },
 ];
 
-/** Measures the available width, then draws the chart. Entries arrive newest first. */
+/** Measures the available width, then draws the chart. Needs at least two entries, newest first. */
 export function TrendChart(props: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(560);
@@ -36,11 +36,7 @@ export function TrendChart(props: Props) {
 
   return (
     <div ref={ref} className="min-w-0">
-      {props.entries.length < 2 ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">Add one more measurement to see a trend.</p>
-      ) : (
-        <Chart {...props} width={width} />
-      )}
+      <Chart {...props} width={width} />
     </div>
   );
 }
@@ -243,7 +239,6 @@ function Chart({ title, entries, quantity, units, width }: Props & { width: numb
               All
             </button>
           </div>
-          <p className="ml-auto text-xs text-slate-400 dark:text-slate-500">Scroll or pinch to zoom</p>
         </div>
       )}
       <svg

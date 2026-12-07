@@ -42,8 +42,12 @@ test('tapping a body part opens its popover, and a new measurement shows in hist
   fireEvent.click(part());
   const dialog = screen.getByRole('dialog', { name: 'Waist' });
   expect(window.location.hash).toBe('#/waist');
+  expect(within(dialog).queryByRole('textbox')).toBeNull(); // the form stays hidden until + is pressed
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Add measurement' }));
+  expect(within(dialog).getByRole('button', { name: 'Date: today' })).toBeInTheDocument();
   fireEvent.change(within(dialog).getByLabelText(/waist \(cm\)/i), { target: { value: '81.5' } });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+  expect(within(dialog).queryByRole('textbox')).toBeNull();
 
   expect(within(dialog).getAllByText(`${n(81.5)} cm`)).toHaveLength(2); // the latest value and the history row
   expect(part()).toHaveAttribute('data-status', 'fresh');
@@ -75,10 +79,15 @@ test('on wide screens the popover sits beside the figure and switches between pa
 test('invalid input shows an error and saves nothing', () => {
   go('#/weight');
   render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add measurement' }));
   fireEvent.change(screen.getByLabelText(/weight \(kg\)/i), { target: { value: 'lots' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(screen.getByRole('alert')).toHaveTextContent(/number/i);
   expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Add measurement' })).toBeInTheDocument();
 });
 
 test('weight lives on the weight block, shows the change since last time, and follows the unit switch', () => {
@@ -86,9 +95,10 @@ test('weight lives on the weight block, shows the change since last time, and fo
   fireEvent.click(container.querySelector('[data-part="weight"]')!);
   const dialog = screen.getByRole('dialog', { name: 'Weight' });
   const add = (value: string, date: string) => {
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add measurement' }));
     fireEvent.change(within(dialog).getByLabelText(/weight \(/i), { target: { value } });
-    fireEvent.change(within(dialog).getAllByLabelText('Date')[0], { target: { value: date } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.change(dialog.querySelector('input[type="date"]')!, { target: { value: date } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
   };
   add('80', '2026-11-01');
   add('79.2', '2026-11-08');

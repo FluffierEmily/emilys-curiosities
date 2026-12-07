@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { DownloadIcon, TrashIcon, UploadIcon } from '../components/icons';
 import { today } from '../data/dates';
 import { clearData, parseData, type Data, replaceData, updateSettings, useStore } from '../data/store';
 
@@ -69,12 +70,24 @@ export function SettingsView() {
           Nothing is sent anywhere. Clearing site data or uninstalling the browser deletes it, so export a backup now
           and then.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className="btn-primary" onClick={exportData}>
-            Export backup
+        <div className="mt-4 flex gap-1">
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={exportData}
+            aria-label="Export backup"
+            title="Export backup"
+          >
+            <DownloadIcon />
           </button>
-          <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
-            Import backup
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={() => fileRef.current?.click()}
+            aria-label="Import backup"
+            title="Import backup"
+          >
+            <UploadIcon />
           </button>
           <input
             ref={fileRef}
@@ -84,6 +97,20 @@ export function SettingsView() {
             onChange={importData}
             aria-label="Backup file"
           />
+          <button
+            type="button"
+            className="btn-icon ml-auto text-rose-600 dark:text-rose-400"
+            aria-label="Delete all data"
+            title="Delete all data"
+            onClick={() => {
+              if (window.confirm('Delete every measurement and reset settings? This cannot be undone.')) {
+                clearData();
+                setMessage({ tone: 'ok', text: 'All data deleted.' });
+              }
+            }}
+          >
+            <TrashIcon />
+          </button>
         </div>
         {message && (
           <p
@@ -93,18 +120,6 @@ export function SettingsView() {
             {message.text}
           </p>
         )}
-        <button
-          type="button"
-          className="btn-quiet mt-6 -ml-2 text-rose-600 dark:text-rose-400"
-          onClick={() => {
-            if (window.confirm('Delete every measurement and reset settings? This cannot be undone.')) {
-              clearData();
-              setMessage({ tone: 'ok', text: 'All data deleted.' });
-            }
-          }}
-        >
-          Delete all data
-        </button>
       </Section>
 
       <a href="/" className="text-sm text-slate-500 hover:underline dark:text-slate-400">

@@ -1,26 +1,29 @@
-import { useId, useState, type FormEvent } from 'react';
-import { today } from '../data/dates';
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { formatDay, today } from '../data/dates';
 import { parseInput, toDisplay, unitLabel, type Quantity, type UnitSystem } from '../data/units';
+import { CheckIcon, CloseIcon } from './icons';
 
 interface Props {
+  /** Names the value field for screen readers, such as "Waist". */
   label: string;
   quantity: Quantity;
   units: UnitSystem;
   /** Initial values, for editing an existing entry. Value is metric. */
   initial?: { date: string; value: number };
-  submitLabel?: string;
   onSubmit: (date: string, metricValue: number) => void;
-  onCancel?: () => void;
+  onCancel: () => void;
 }
 
-/** A value and a date. Typed in the display unit, handed back in metric. */
-export function EntryForm({ label, quantity, units, initial, submitLabel = 'Save', onSubmit, onCancel }: Props) {
+/** A value and a date with ✓ and ✗. Typed in the display unit, handed back in metric. */
+export function EntryForm({ label, quantity, units, initial, onSubmit, onCancel }: Props) {
   const id = useId();
+  const dateRef = useRef<HTMLInputElement>(null);
   const [date, setDate] = useState(initial?.date ?? today());
   const prefill = initial ? String(Math.round(toDisplay(initial.value, quantity, units) * 10) / 10) : '';
   const [text, setText] = useState(prefill);
   const [error, setError] = useState<string | null>(null);
   const unit = unitLabel(quantity, units);
+  const dateText = date === today() ? 'today' : formatDay(date, 'long');
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -31,43 +34,72 @@ export function EntryForm({ label, quantity, units, initial, submitLabel = 'Save
     }
     // An untouched value keeps its stored precision instead of the rounded display value.
     onSubmit(date || today(), initial && text === prefill ? initial.value : parsed.value);
-    setError(null);
-    if (!initial) setText('');
+  };
+
+  // Escape cancels the edit only, not the popover or sheet around it.
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    onCancel();
+  };
+
+  const pickDate = () => {
+    const input = dateRef.current;
+    if (!input) return;
+    try {
+      input.showPicker();
+    } catch {
+      input.focus();
+    }
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-2">
-      <label className="flex min-w-28 flex-1 flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-        {label} ({unit})
+    <form onSubmit={submit} onKeyDown={onKeyDown} noValidate className="flex flex-wrap items-center gap-2">
+      <span className="flex items-center gap-1.5">
         <input
-          id={`${id}-value`}
           inputMode="decimal"
           autoComplete="off"
+          autoFocus
           value={text}
           onChange={(event) => setText(event.target.value)}
+          aria-label={`${label} (${unit})`}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="input"
+          className="input w-24"
         />
-      </label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-        Date
+        <span className="text-sm text-slate-500 dark:text-slate-400">{unit}</span>
+      </span>
+      {/* The native date field can't say "today", so a button shows the date and opens its picker. */}
+      <span className="relative">
+        <button type="button" onClick={pickDate} aria-label={`Date: ${dateText}`} className="btn-quiet">
+          {dateText}
+        </button>
         <input
+          ref={dateRef}
           type="date"
           value={date}
           max={today()}
           onChange={(event) => setDate(event.target.value)}
-          className="input"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-0"
         />
-      </label>
-      <button type="submit" className="btn-primary">
-        {submitLabel}
-      </button>
-      {onCancel && (
-        <button type="button" onClick={onCancel} className="btn-quiet">
-          Cancel
+      </span>
+      <span className="ml-auto flex gap-1">
+        <button type="submit" aria-label="Save" title="Save" className="btn-icon text-violet-600 dark:text-violet-400">
+          <CheckIcon />
         </button>
-      )}
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Cancel"
+          title="Cancel"
+          className="btn-icon text-rose-600 dark:text-rose-400"
+        >
+          <CloseIcon />
+        </button>
+      </span>
       {error && (
         <p id={`${id}-error`} role="alert" className="w-full text-sm text-rose-600 dark:text-rose-400">
           {error}

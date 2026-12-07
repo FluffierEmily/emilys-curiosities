@@ -23,21 +23,9 @@ export function BodyView({ onSelect, popover, onClosePopover }: Props) {
       return [id, { status: seriesStatus(entries, dueAfterDays), latest: entries[0] }];
     }),
   ) as Record<SeriesId, SeriesSummary>;
-  const dueCount = SERIES_IDS.filter((id) => summary[id].status === 'due').length;
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        Tap a body part, or the weight, to add a measurement or see its history.
-        {dueCount > 0 && (
-          <>
-            {' '}
-            <span className="font-medium text-amber-700 dark:text-amber-300">
-              {dueCount} {dueCount === 1 ? 'is' : 'are'} due.
-            </span>
-          </>
-        )}
-      </p>
       <BodyFigure
         summary={summary}
         units={units}
