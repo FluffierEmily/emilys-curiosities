@@ -52,10 +52,8 @@ function Legend() {
         <span className={`${swatch} border-amber-500 bg-amber-100 dark:bg-amber-400/20`} /> Due again
       </li>
       <li className="flex items-center gap-1.5">
-        <span
-          className={`${swatch} border-dashed border-slate-400 bg-slate-100 dark:border-slate-600 dark:bg-slate-800/60`}
-        />{' '}
-        Not measured
+        <span className={`${swatch} border-slate-400 bg-slate-100 dark:border-slate-600 dark:bg-slate-800/60`} /> Not
+        measured
       </li>
     </ul>
   );

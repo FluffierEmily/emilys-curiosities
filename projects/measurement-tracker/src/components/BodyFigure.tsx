@@ -204,11 +204,7 @@ function Target({ id, status, label, shape, children, onSelect }: TargetProps) {
       className="group cursor-pointer outline-none"
     >
       <title>{label}</title>
-      <g
-        strokeWidth="1.5"
-        strokeDasharray={status === 'empty' ? '4 3' : undefined}
-        className={`transition-colors ${SHAPE_CLASS[status]}`}
-      >
+      <g strokeWidth="1.5" className={`transition-colors ${SHAPE_CLASS[status]}`}>
         {shape}
       </g>
       <g className={TEXT_CLASS[status]} style={{ fontVariantNumeric: 'tabular-nums' }}>
