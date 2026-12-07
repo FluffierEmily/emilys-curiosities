@@ -122,6 +122,7 @@ function BodyFigure() {
         <ellipse cx="127" cy="570" rx="18" ry="8" />
         <ellipse cx="173" cy="570" rx="18" ry="8" />
       </g>
+      {/* Twice the tracker's 1.5 so the outlines stay visible at polaroid size. */}
       <g strokeWidth="3">
         {BODY_PARTS.map(([points, state], i) => (
           <path key={i} d={roundedPath(points)} {...BODY_COLORS[state]} />
