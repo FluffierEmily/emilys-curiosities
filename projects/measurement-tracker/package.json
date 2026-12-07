@@ -5,7 +5,7 @@
   "type": "module",
   "curiosity": {
     "title": "Measurement Tracker",
-    "description": "Tap a body part on the figure to log a tape measurement, or the scale to log your weight. An installable app that works offline and keeps your data on your device.",
+    "description": "Tap a body part to record measurements",
     "tags": [
       "react",
       "pwa",
