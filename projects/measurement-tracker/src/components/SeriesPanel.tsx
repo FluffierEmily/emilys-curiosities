@@ -41,7 +41,7 @@ export function SeriesPanel({ series, onClose }: Props) {
               <span className="text-xl font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                 {formatValue(latest.value, quantity, units)}
               </span>{' '}
-              <span className="text-sm">{formatAgo(latest.date)}</span>
+              <span className="text-sm">({formatAgo(latest.date)})</span>
             </p>
           )}
           {previous && (
