@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { SeriesDialog } from './components/SeriesDialog';
+import { SeriesSheet } from './components/SeriesPanel';
 import { dismissRecovery, isSeriesId, useStore, type SeriesId } from './data/store';
 import { BodyView } from './views/BodyView';
 import { SettingsView } from './views/SettingsView';
+import { SIDE_BY_SIDE, useMediaQuery } from './useMediaQuery';
 
 interface Route {
   view: 'body' | 'settings';
@@ -33,7 +34,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  const sideBySide = useMediaQuery(SIDE_BY_SIDE);
+
   const open = (series: SeriesId) => {
+    if (route.open === series) return;
+    // Switching from one open part to another replaces the entry, so Back still closes in one step.
+    if (route.open) {
+      window.history.replaceState(null, '', `#/${series}`);
+      setRoute({ view: 'body', open: series });
+      return;
+    }
     pushed.current = true;
     window.location.hash = `#/${series}`;
     setRoute({ view: 'body', open: series });
@@ -81,10 +91,14 @@ export default function App() {
             under the key “{recoveredTo}”.
           </Banner>
         )}
-        {settings ? <SettingsView /> : <BodyView onSelect={open} />}
+        {settings ? (
+          <SettingsView />
+        ) : (
+          <BodyView onSelect={open} popover={sideBySide ? route.open : null} onClosePopover={close} />
+        )}
       </main>
 
-      {route.open && <SeriesDialog key={route.open} series={route.open} onClose={close} />}
+      {route.open && !sideBySide && <SeriesSheet key={route.open} series={route.open} onClose={close} />}
     </div>
   );
 }

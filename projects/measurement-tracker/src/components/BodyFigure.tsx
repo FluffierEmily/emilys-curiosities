@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { formatAgo } from '../data/dates';
 import { seriesName, type PartId, type SeriesId } from '../data/parts';
 import type { SeriesStatus } from '../data/status';
@@ -79,8 +79,8 @@ function roundedPath(points: Point[], radius = 9): string {
 /** A classic cast-iron weight under the feet: a ring handle on a trapezoid block. */
 const WEIGHT_SHAPE = (
   <>
-    <path d="M128 600 A22 16 0 0 1 172 600 L161 600 A11 8 0 0 0 139 600 Z" />
-    <path d={roundedPath(corners('110,600 190,600 216,648 84,648'), 8)} />
+    <path d="M133 600 A17 16 0 0 1 167 600 L158 600 A8 8 0 0 0 142 600 Z" />
+    <path d={roundedPath(corners('119,600 181,600 199,648 101,648'), 8)} />
   </>
 );
 
@@ -104,10 +104,14 @@ interface Props {
   onSelect: (id: SeriesId) => void;
   /** Shown in the top-right corner of the figure. */
   corner?: ReactNode;
+  /** Floats to the right of the figure without moving it, such as the popover on wide screens. */
+  aside?: ReactNode;
+  /** The box the figure is drawn in, for lining things up with its parts. */
+  wrapperRef?: Ref<HTMLDivElement>;
 }
 
 /** A front-view figure where every measurable part is its own button showing its latest value. Body weight is the weight block under the feet. */
-export function BodyFigure({ summary, units, onSelect, corner }: Props) {
+export function BodyFigure({ summary, units, onSelect, corner, aside, wrapperRef }: Props) {
   const describe = (id: SeriesId) => {
     const { status, latest } = summary[id];
     if (!latest) return `${seriesName(id)}: not measured yet`;
@@ -124,10 +128,20 @@ export function BodyFigure({ summary, units, onSelect, corner }: Props) {
 
   return (
     <div
+      ref={wrapperRef}
       className="relative mx-auto"
       style={{ width: `min(100%, 330px, max(240px, (100dvh - 12rem) * ${WIDTH / HEIGHT}))` }}
     >
       {corner && <div className="absolute top-0 right-0">{corner}</div>}
+      {aside && (
+        // As wide as the gap between the figure and the window edge allows, up to 26rem.
+        <div
+          className="absolute top-0 left-full z-20 ml-5 text-left"
+          style={{ width: 'min(26rem, calc(50vw - 50% - 3rem))' }}
+        >
+          {aside}
+        </div>
+      )}
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="block h-auto w-full"

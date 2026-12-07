@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { BodyFigure, type SeriesSummary } from '../components/BodyFigure';
+import { SeriesPopover } from '../components/SeriesPopover';
 import { UnitSwitch } from '../components/UnitSwitch';
 import { SERIES_IDS, type SeriesId } from '../data/parts';
 import { seriesStatus } from '../data/status';
@@ -6,9 +8,13 @@ import { entriesOf, useStore } from '../data/store';
 
 interface Props {
   onSelect: (id: SeriesId) => void;
+  /** The series to show in a popover beside the figure. On narrow screens the app shows a sheet instead. */
+  popover: SeriesId | null;
+  onClosePopover: () => void;
 }
 
-export function BodyView({ onSelect }: Props) {
+export function BodyView({ onSelect, popover, onClosePopover }: Props) {
+  const figureRef = useRef<HTMLDivElement>(null);
   const { data } = useStore();
   const { units, dueAfterDays } = data.settings;
   const summary = Object.fromEntries(
@@ -32,7 +38,16 @@ export function BodyView({ onSelect }: Props) {
           </>
         )}
       </p>
-      <BodyFigure summary={summary} units={units} onSelect={onSelect} corner={<UnitSwitch units={units} />} />
+      <BodyFigure
+        summary={summary}
+        units={units}
+        onSelect={onSelect}
+        corner={<UnitSwitch units={units} />}
+        wrapperRef={figureRef}
+        aside={
+          popover && <SeriesPopover key={popover} series={popover} onClose={onClosePopover} figureRef={figureRef} />
+        }
+      />
       <Legend />
     </div>
   );

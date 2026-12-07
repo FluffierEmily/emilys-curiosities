@@ -3,10 +3,25 @@ import App from '../App';
 import { formatDay, today } from '../data/dates';
 import { resetStoreForTests, STORAGE_KEY } from '../data/store';
 
+/** Pretends the window is wide (popover beside the figure) or narrow (bottom sheet). */
+function setWide(wide: boolean) {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: wide && query.includes('min-width'),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
 beforeEach(() => {
   resetStoreForTests();
   window.location.hash = '';
   window.confirm = vi.fn(() => true);
+  setWide(false);
 });
 
 /** Numbers render in the browser's locale, so build expectations the same way. */
@@ -36,6 +51,24 @@ test('tapping a body part opens its popover, and a new measurement shows in hist
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).series.waist[0]).toMatchObject({ date: today(), value: 81.5 });
 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('on wide screens the popover sits beside the figure and switches between parts', () => {
+  setWide(true);
+  const { container } = render(<App />);
+  fireEvent.click(container.querySelector('[data-part="chest"]')!);
+  const popover = screen.getByRole('dialog', { name: 'Chest' });
+  expect(popover.tagName).not.toBe('DIALOG');
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(window.location.hash).toBe('#/chest');
+
+  fireEvent.click(container.querySelector('[data-part="hips"]')!);
+  expect(screen.getByRole('dialog', { name: 'Hips' })).toBeInTheDocument();
+  expect(screen.queryByRole('dialog', { name: 'Chest' })).toBeNull();
+  expect(window.location.hash).toBe('#/hips');
+
+  fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 

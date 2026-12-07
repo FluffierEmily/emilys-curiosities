@@ -62,3 +62,8 @@ export function seriesName(series: SeriesId): string {
 export function seriesHint(series: SeriesId): string {
   return series === 'weight' ? WEIGHT_HINT : PARTS[series].hint;
 }
+
+/** The id of a series' heading, which names its popover or sheet. */
+export function seriesTitleId(series: SeriesId): string {
+  return `${series}-title`;
+}
