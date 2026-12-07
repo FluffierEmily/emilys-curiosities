@@ -22,7 +22,7 @@ export function BodyView({ onSelect }: Props) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
       <p className="text-sm text-slate-600 dark:text-slate-300">
-        Tap a body part, or the scale, to add a measurement or see its history.
+        Tap a body part, or the weight, to add a measurement or see its history.
         {dueCount > 0 && (
           <>
             {' '}

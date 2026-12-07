@@ -20,11 +20,15 @@ interface Segment {
 }
 
 const WIDTH = 300;
-const HEIGHT = 640;
+const HEIGHT = 654;
 
 /** Corners written like an SVG polygon: "x,y x,y …". */
-function shape(corners: string, label: Point): Omit<Segment, 'id'> {
-  return { points: corners.split(' ').map((pair) => pair.split(',').map(Number) as Point), label };
+function corners(list: string): Point[] {
+  return list.split(' ').map((pair) => pair.split(',').map(Number) as Point);
+}
+
+function shape(list: string, label: Point): Omit<Segment, 'id'> {
+  return { points: corners(list), label };
 }
 
 /** The person's left is on your right, so left-side parts are mirror images of the right-side ones. */
@@ -72,6 +76,14 @@ function roundedPath(points: Point[], radius = 9): string {
   return `${parts.join(' ')} Z`;
 }
 
+/** A classic cast-iron weight under the feet: a ring handle on a trapezoid block. */
+const WEIGHT_SHAPE = (
+  <>
+    <path d="M128 600 A22 16 0 0 1 172 600 L161 600 A11 8 0 0 0 139 600 Z" />
+    <path d={roundedPath(corners('110,600 190,600 216,648 84,648'), 8)} />
+  </>
+);
+
 const SHAPE_CLASS: Record<SeriesStatus, string> = {
   empty:
     'fill-slate-100 stroke-slate-400 group-hover:fill-violet-50 group-hover:stroke-violet-400 dark:fill-slate-800/60 dark:stroke-slate-600 dark:group-hover:fill-violet-500/15',
@@ -94,7 +106,7 @@ interface Props {
   corner?: ReactNode;
 }
 
-/** A front-view figure where every measurable part is its own button showing its latest value. Weight is the scale. */
+/** A front-view figure where every measurable part is its own button showing its latest value. Body weight is the weight block under the feet. */
 export function BodyFigure({ summary, units, onSelect, corner }: Props) {
   const describe = (id: SeriesId) => {
     const { status, latest } = summary[id];
@@ -120,7 +132,7 @@ export function BodyFigure({ summary, units, onSelect, corner }: Props) {
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="block h-auto w-full"
         role="group"
-        aria-label="Body figure. Choose a body part, or the scale for weight."
+        aria-label="Body figure. Choose a body part, or the weight under the feet for body weight."
       >
         <g className="fill-slate-300/70 dark:fill-slate-700/70" aria-hidden="true">
           <ellipse cx="150" cy="44" rx="28" ry="34" />
@@ -153,23 +165,8 @@ export function BodyFigure({ summary, units, onSelect, corner }: Props) {
           </Target>
         ))}
 
-        <Target
-          id="weight"
-          status={weight.status}
-          label={describe('weight')}
-          onSelect={onSelect}
-          shape={<rect x="76" y="586" width="148" height="46" rx="14" />}
-        >
-          <rect
-            x="100"
-            y="596"
-            width="100"
-            height="26"
-            rx="6"
-            className="fill-white/70 stroke-none dark:fill-slate-950/50"
-            aria-hidden="true"
-          />
-          <text x="150" y="609" dy="0.35em" textAnchor="middle" className="text-[13px] font-semibold">
+        <Target id="weight" status={weight.status} label={describe('weight')} onSelect={onSelect} shape={WEIGHT_SHAPE}>
+          <text x="150" y="625" dy="0.35em" textAnchor="middle" className="text-[13px] font-semibold">
             {weight.latest ? formatValue(weight.latest.value, 'mass', units) : `? ${unitLabel('mass', units)}`}
           </text>
         </Target>

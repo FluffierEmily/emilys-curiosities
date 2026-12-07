@@ -48,7 +48,7 @@ test('invalid input shows an error and saves nothing', () => {
   expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
 });
 
-test('weight lives on the scale, shows the change since last time, and follows the unit switch', () => {
+test('weight lives on the weight block, shows the change since last time, and follows the unit switch', () => {
   const { container } = render(<App />);
   fireEvent.click(container.querySelector('[data-part="weight"]')!);
   const dialog = screen.getByRole('dialog', { name: 'Weight' });
@@ -63,10 +63,10 @@ test('weight lives on the scale, shows the change since last time, and follows t
   expect(within(dialog).getByRole('img', { name: /weight trend chart/i })).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
 
-  const scale = container.querySelector('[data-part="weight"]')!;
-  expect(scale).toHaveTextContent(`${n(79.2)} kg`);
+  const block = container.querySelector('[data-part="weight"]')!;
+  expect(block).toHaveTextContent(`${n(79.2)} kg`);
   fireEvent.click(screen.getByRole('radio', { name: 'in' }));
-  expect(scale).toHaveTextContent(`${n(174.6)} lb`);
+  expect(block).toHaveTextContent(`${n(174.6)} lb`);
 });
 
 test('the chart zooms to a recent range and back out', () => {
