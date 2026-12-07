@@ -215,7 +215,7 @@ function Chart({ title, entries, quantity, units, width }: Props & { width: numb
 
   return (
     <figure className="relative select-none">
-      <figcaption className="sr-only">{title} over time. The history list below has every value.</figcaption>
+      <figcaption className="sr-only">{title} over time. The logs have every value.</figcaption>
       {zoomable && (
         <div className="mb-2 flex items-center gap-2">
           <div role="group" aria-label="Time range" className="flex gap-1">

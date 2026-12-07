@@ -34,7 +34,7 @@ function go(hash: string) {
   });
 }
 
-test('tapping a body part opens its popover, and a new measurement shows in history and on the figure', () => {
+test('tapping a body part opens its popover, and a new measurement shows in the logs and on the figure', () => {
   const { container } = render(<App />);
   const part = () => container.querySelector('[data-part="waist"]')!;
   expect(part()).toHaveAttribute('data-status', 'empty');
@@ -49,7 +49,11 @@ test('tapping a body part opens its popover, and a new measurement shows in hist
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
   expect(within(dialog).queryByRole('textbox')).toBeNull();
 
-  expect(within(dialog).getAllByText(`${n(81.5)} cm`)).toHaveLength(2); // the latest value and the history row
+  expect(within(dialog).getAllByText(`${n(81.5)} cm`)).toHaveLength(1); // the logs stay hidden until asked for
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Logs' }));
+  const logs = within(dialog).getByRole('region', { name: 'Logs' });
+  expect(within(logs).getByRole('heading', { name: 'Logs' })).toBeInTheDocument();
+  expect(within(logs).getByText(`${n(81.5)} cm`)).toBeInTheDocument();
   expect(part()).toHaveAttribute('data-status', 'fresh');
   expect(part()).toHaveTextContent(n(81.5));
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).series.waist[0]).toMatchObject({ date: today(), value: 81.5 });
@@ -178,6 +182,7 @@ test('saving an edit without changing the value keeps the stored precision', () 
   resetStoreForTests();
   go('#/waist');
   render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: 'Logs' }));
   fireEvent.click(screen.getByRole('button', { name: /^edit/i }));
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).series.waist[0].value).toBe(80);

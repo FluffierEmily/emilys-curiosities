@@ -4,7 +4,7 @@ import { seriesHint, seriesName, seriesTitleId } from '../data/parts';
 import { addEntry, deleteEntry, entriesOf, updateEntry, useStore, type SeriesId } from '../data/store';
 import { formatDelta, formatValue, type Quantity } from '../data/units';
 import { EntryForm } from './EntryForm';
-import { CloseIcon, PencilIcon, PlusIcon, TrashIcon } from './icons';
+import { CloseIcon, LogsIcon, PencilIcon, PlusIcon, TrashIcon } from './icons';
 import { TrendChart } from './TrendChart';
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 }
 
 /**
- * Everything for one series: latest value, a form for a new one, the zoomable trend, and the full history.
+ * Everything for one series: latest value, a form for a new one, the zoomable trend, and the logs behind a button.
  * Shown in a bottom sheet on phones (SeriesSheet) and in a popover beside the figure on wide screens.
  */
 export function SeriesPanel({ series, onClose }: Props) {
@@ -24,6 +24,7 @@ export function SeriesPanel({ series, onClose }: Props) {
   const entries = entriesOf(data, series);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [showLogs, setShowLogs] = useState(false);
   const [latest, previous] = entries;
   const first = entries[entries.length - 1];
   const titleId = seriesTitleId(series);
@@ -61,6 +62,22 @@ export function SeriesPanel({ series, onClose }: Props) {
           )}
         </div>
         <div className="-mt-1 -mr-2 flex gap-1">
+          {entries.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setShowLogs(!showLogs);
+              }}
+              aria-label="Logs"
+              aria-expanded={showLogs}
+              aria-controls={`${titleId}-logs`}
+              title="Logs"
+              className="btn-icon aria-expanded:bg-slate-100 aria-expanded:text-violet-700 dark:aria-expanded:bg-slate-800 dark:aria-expanded:text-violet-300"
+            >
+              <LogsIcon />
+            </button>
+          )}
           {!adding && (
             <button
               type="button"
@@ -100,64 +117,66 @@ export function SeriesPanel({ series, onClose }: Props) {
 
       {entries.length > 1 && <TrendChart title={name} entries={entries} quantity={quantity} units={units} />}
 
-      {entries.length > 0 && (
-        <ul
-          aria-label="History"
-          className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800"
-        >
-          {entries.map((entry) => (
-            <li key={entry.id} className="py-2">
-              {editing === entry.id ? (
-                <EntryForm
-                  key={units}
-                  label={name}
-                  quantity={quantity}
-                  units={units}
-                  initial={entry}
-                  onSubmit={(date, value) => {
-                    updateEntry(series, entry.id, { date, value });
-                    setEditing(null);
-                  }}
-                  onCancel={() => setEditing(null)}
-                />
-              ) : (
-                <div className="flex items-center gap-3">
-                  <span className="flex-1 text-sm text-slate-600 dark:text-slate-300">
-                    {formatDay(entry.date, 'long')}
-                  </span>
-                  <span className="font-medium tabular-nums">{formatValue(entry.value, quantity, units)}</span>
-                  <span className="flex gap-1">
-                    <button
-                      type="button"
-                      className="btn-icon text-slate-500 dark:text-slate-400"
-                      aria-label={`Edit ${formatDay(entry.date, 'long')} entry`}
-                      title="Edit"
-                      onClick={() => {
-                        setAdding(false);
-                        setEditing(entry.id);
-                      }}
-                    >
-                      <PencilIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-icon text-rose-600 dark:text-rose-400"
-                      aria-label={`Delete ${formatDay(entry.date, 'long')} entry`}
-                      title="Delete"
-                      onClick={() => {
-                        if (window.confirm(`Delete the ${formatDay(entry.date, 'long')} measurement?`)) {
-                          deleteEntry(series, entry.id);
-                        }
-                      }}
-                    >
-                      <TrashIcon />
-                    </button>
-                  </span>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+      {showLogs && entries.length > 0 && (
+        <section id={`${titleId}-logs`} aria-labelledby={`${titleId}-logs-title`} className="flex flex-col gap-2">
+          <h3 id={`${titleId}-logs-title`} className="font-semibold">
+            Logs
+          </h3>
+          <ul className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            {entries.map((entry) => (
+              <li key={entry.id} className="py-2">
+                {editing === entry.id ? (
+                  <EntryForm
+                    key={units}
+                    label={name}
+                    quantity={quantity}
+                    units={units}
+                    initial={entry}
+                    onSubmit={(date, value) => {
+                      updateEntry(series, entry.id, { date, value });
+                      setEditing(null);
+                    }}
+                    onCancel={() => setEditing(null)}
+                  />
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <span className="flex-1 text-sm text-slate-600 dark:text-slate-300">
+                      {formatDay(entry.date, 'long')}
+                    </span>
+                    <span className="font-medium tabular-nums">{formatValue(entry.value, quantity, units)}</span>
+                    <span className="flex gap-1">
+                      <button
+                        type="button"
+                        className="btn-icon text-slate-500 dark:text-slate-400"
+                        aria-label={`Edit ${formatDay(entry.date, 'long')} entry`}
+                        title="Edit"
+                        onClick={() => {
+                          setAdding(false);
+                          setEditing(entry.id);
+                        }}
+                      >
+                        <PencilIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-icon text-rose-600 dark:text-rose-400"
+                        aria-label={`Delete ${formatDay(entry.date, 'long')} entry`}
+                        title="Delete"
+                        onClick={() => {
+                          if (window.confirm(`Delete the ${formatDay(entry.date, 'long')} measurement?`)) {
+                            deleteEntry(series, entry.id);
+                          }
+                        }}
+                      >
+                        <TrashIcon />
+                      </button>
+                    </span>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );
