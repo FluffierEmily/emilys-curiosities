@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { formatAgo, formatDay } from '../data/dates';
 import { seriesHint, seriesName, seriesTitleId } from '../data/parts';
+import { seriesStatus } from '../data/status';
 import { addEntry, deleteEntry, entriesOf, updateEntry, useStore, type SeriesId } from '../data/store';
 import { formatDelta, formatValue, type Quantity } from '../data/units';
 import { EntryForm } from './EntryForm';
@@ -18,7 +19,7 @@ interface Props {
  */
 export function SeriesPanel({ series, onClose }: Props) {
   const { data } = useStore();
-  const { units } = data.settings;
+  const { units, dueAfterDays } = data.settings;
   const quantity: Quantity = series === 'weight' ? 'mass' : 'length';
   const name = seriesName(series);
   const entries = entriesOf(data, series);
@@ -28,6 +29,11 @@ export function SeriesPanel({ series, onClose }: Props) {
   const [latest, previous] = entries;
   const first = entries[entries.length - 1];
   const titleId = seriesTitleId(series);
+  // The latest value takes its part's colour on the figure: violet while measured, amber once due again.
+  const valueColor =
+    seriesStatus(entries, dueAfterDays) === 'due'
+      ? 'text-amber-600 dark:text-amber-400'
+      : 'text-violet-600 dark:text-violet-400';
 
   return (
     <div className="flex flex-col gap-5 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
@@ -38,7 +44,7 @@ export function SeriesPanel({ series, onClose }: Props) {
           </h2>
           {latest && (
             <p className="mt-1 text-slate-600 dark:text-slate-300">
-              <span className="text-xl font-semibold text-slate-900 tabular-nums dark:text-slate-100">
+              <span className={`text-xl font-semibold tabular-nums ${valueColor}`}>
                 {formatValue(latest.value, quantity, units)}
               </span>{' '}
               <span className="text-sm text-slate-500 dark:text-slate-400">({formatAgo(latest.date)})</span>
