@@ -1,0 +1,14 @@
+{
+  "verdicts": [
+    {
+      "id": "C3-1",
+      "status": "resolved",
+      "reason": "The flat work-response multiplier and the separate elasticity scoring are replaced by one behavioral model (`behave` in cost_model.py). Each household responds to its own full marginal and participation rates, and the same changed earnings run through the floor, housing help, the levy and the existing taxes, so cost and revenue now describe the same people. I checked the year-8 central figures: cost 10.23 and revenue 3.10 + 7.47 = 10.56, a balance of +0.33, with the levy at 14.35 − 3.00 − 3.88 = 7.47. The answer accepts the consequence rather than hiding it. At the central case the full standard is 2.96% of GDP short, so the cash floor is held at 80% unless a board certifies the money, and in the high-response case even the 70% floor runs about 3.8% of GDP short. The modeling flaw is fixed; the funding shortfall it exposed is stated openly in both documents."
+    },
+    {
+      "id": "C3-2",
+      "status": "resolved",
+      "reason": "The share levy and wealth fund are dropped, removing the dilution, delisting and hidden burden on retirement savers. The wealth tax is rescored with Saez and Zucman's own 8%-per-point avoidance rule; the 2%/6% design falls to 0.72, so rates are reset to 3%/4% for 0.90. The rent tax is counted net of the shareholder taxes it displaces (0.55), and its 7.4% capitalization into share values is carried into the wealth-tax and gains-at-death bases. The year-8 N10 line sums to 3.11. The backstop is shown to be small (0.27–0.72% of GDP), and the documents state that larger gaps need the reserve, then new taxes or borrowing."
+    }
+  ]
+}

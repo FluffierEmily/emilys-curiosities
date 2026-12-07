@@ -32,3 +32,9 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EMILYS_CURIOSITIES }}
           projectId: emilys-curiosities
+      # Every GitHub link on the AI Macroeconomics page must open the cited lines at the commit this preview was
+      # built from (GITHUB_SHA). Runs after the deploy, so a broken link fails the check without holding back the preview.
+      - name: Check the AI Macroeconomics page's GitHub links
+        run: pnpm --filter @curiosities/ai-macroeconomics run test:links
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

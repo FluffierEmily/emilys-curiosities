@@ -1,5 +1,5 @@
-// The policy map: funding streams fill the abundance reservoir, which pays the dividend to households.
-// Drawn at a fixed natural size, scaled by a zoom level, inside a full-bleed canvas you can drag, scroll or arrow-key around.
+// The policy map: funding streams fill the page's reservoir, which pays out to households.
+// Drawn at a fixed natural size, scaled by a zoom level, inside a canvas wider than the text column that you can drag, scroll or arrow-key around.
 import {
   useCallback,
   useEffect,
@@ -10,14 +10,9 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { flows, type NodeId } from './content';
-import { groupLabel, nodeName, nodeView } from './data';
-import { flowNotes } from './flow-notes';
-import { CARD_H, CARD_W, LAKE, MAP_H, MAP_W, NODE_POS, ROUTES, routeLabelPoint, routePath } from './map-layout';
+import { routeLabelPoint, routePath } from './map-geometry';
+import { usePage, type Flow, type FlowKind as Kind, type Glyph } from './page';
 import { InfoTip } from './Rich';
-
-type Flow = (typeof flows)[number];
-type Kind = Flow['kind'];
 
 const CSS = `
 @keyframes map-dash { to { stroke-dashoffset: -40; } }
@@ -25,23 +20,23 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .map-flow { animation: none; } }
 `;
 
-const INK: Record<Kind, string> = { money: '#0284c7', rule: '#db2777', goods: '#7c3aed' };
+const INK: Record<Kind, string> = { money: '#005cbb', rule: '#198f4b', goods: '#4d4bbe' };
 
 const LABEL_TONE: Record<Kind, string> = {
-  money: 'text-sky-900 ring-sky-200',
-  rule: 'text-pink-900 ring-pink-200',
-  goods: 'text-violet-900 ring-violet-200',
+  money: 'text-blue-900 ring-blue-200',
+  rule: 'text-green-900 ring-green-200',
+  goods: 'text-indigo-900 ring-indigo-200',
 };
 
 const keyOf = (f: Flow) => `${f.from}>${f.to}`;
 
-function ActorGlyph({ id }: { id: NodeId }) {
-  const d =
-    id === 'ACCOUNT'
-      ? 'M3 14c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M3 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M12 3v7m-3-3 3 3 3-3'
-      : id === 'HOUSEHOLDS'
-        ? 'M4 11 12 4l8 7v9H4Z M10 20v-5h4v5'
-        : 'M3 9h18l-2-5H5Z M5 9v11h14V9 M10 20v-6h4v6';
+const GLYPHS: Record<Glyph, string> = {
+  reservoir: 'M3 14c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M3 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M12 3v7m-3-3 3 3 3-3',
+  home: 'M4 11 12 4l8 7v9H4Z M10 20v-5h4v5',
+};
+
+function ActorGlyph({ glyph }: { glyph: Glyph }) {
+  const d = GLYPHS[glyph];
   return (
     <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
       <path d={d} />
@@ -49,10 +44,11 @@ function ActorGlyph({ id }: { id: NodeId }) {
   );
 }
 
-function NodeCard({ id, dim, onOpen, onHover }: { id: NodeId; dim: boolean; onOpen: (id: NodeId) => void; onHover: (id: NodeId | null) => void }) {
+function NodeCard({ id, dim, onOpen, onHover }: { id: string; dim: boolean; onOpen: (id: string) => void; onHover: (id: string | null) => void }) {
+  const { nodeView, map } = usePage();
+  const { pos, cardW: CARD_W, cardH: CARD_H, reservoir } = map.layout;
   const v = nodeView(id);
-  const [x, y] = NODE_POS[id];
-  const kicker = v.policy ? groupLabel[v.policy.group] : id === 'ACCOUNT' ? 'The reservoir' : 'The economy';
+  const [x, y] = pos[id];
   return (
     <button
       type="button"
@@ -63,19 +59,19 @@ function NodeCard({ id, dim, onOpen, onHover }: { id: NodeId; dim: boolean; onOp
       onFocus={() => onHover(id)}
       onBlur={() => onHover(null)}
       aria-label={`${v.name}: ${v.tagline} Open details`}
-      className={`group absolute flex items-center gap-2.5 rounded-2xl bg-white px-2.5 text-left shadow-[0_8px_20px_-12px_rgba(30,64,120,0.45)] ring-1 transition-[opacity,box-shadow,background-color] duration-300 hover:bg-pink-50 hover:ring-pink-300 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-700 ${
-        id === 'ACCOUNT' ? 'ring-sky-300' : 'ring-sky-200'
+      className={`group absolute flex items-center gap-2.5 rounded-2xl bg-white px-2.5 text-left shadow-[0_8px_20px_-12px_rgba(30,64,120,0.45)] ring-1 transition-[opacity,box-shadow,background-color] duration-300 hover:bg-green-50 hover:ring-green-300 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+        id === reservoir ? 'ring-blue-300' : 'ring-blue-200'
       } ${dim ? 'opacity-40' : 'opacity-100'}`}
       style={{ left: x - CARD_W / 2, top: y - CARD_H / 2, width: CARD_W, height: CARD_H }}
     >
       <span
         aria-hidden
-        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.85rem] font-bold tracking-tight ${v.policy ? 'bg-sky-700 text-white' : 'bg-pink-200 text-pink-900'}`}
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.85rem] font-bold tracking-tight ${v.policy ? 'bg-blue-700 text-white' : 'bg-green-200 text-green-900'}`}
       >
-        {v.policy ? id : <ActorGlyph id={id} />}
+        {v.actor ? <ActorGlyph glyph={v.actor.glyph} /> : id}
       </span>
       <span className="min-w-0">
-        <span className="block text-[13px] leading-tight font-semibold tracking-wide text-sky-800 uppercase">{kicker}</span>
+        <span className="block text-[13px] leading-tight font-semibold tracking-wide text-blue-800 uppercase">{v.kicker}</span>
         <span className="mt-0.5 block text-[15px] leading-[1.2] font-semibold text-slate-900">{v.name}</span>
       </span>
     </button>
@@ -83,16 +79,16 @@ function NodeCard({ id, dim, onOpen, onHover }: { id: NodeId; dim: boolean; onOp
 }
 
 function Lake() {
-  const { cx, cy, rx, ry } = LAKE;
+  const { cx, cy, rx, ry } = usePage().map.layout.lake;
   return (
     <g aria-hidden>
       <defs>
         <radialGradient id="map-lake" cx="0.45" cy="0.4" r="0.7">
-          <stop offset="0" stopColor="#e0f2fe" />
+          <stop offset="0" stopColor="#dfecfd" />
           <stop offset="1" stopColor="#a5d8f7" />
         </radialGradient>
       </defs>
-      <ellipse cx={cx} cy={cy} rx={rx + 14} ry={ry + 12} fill="#e0f2fe" opacity="0.7" />
+      <ellipse cx={cx} cy={cy} rx={rx + 14} ry={ry + 12} fill="#dfecfd" opacity="0.7" />
       <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#map-lake)" />
       {[
         [cx - 70, cy - 70],
@@ -105,7 +101,7 @@ function Lake() {
 }
 
 function FlowPath({ f, on }: { f: Flow; on: boolean }) {
-  const r = ROUTES[keyOf(f)];
+  const r = usePage().map.layout.routes[keyOf(f)];
   if (!r) return null;
   const d = routePath(r);
   const marker = `url(#map-arrow-${f.kind})`;
@@ -113,32 +109,39 @@ function FlowPath({ f, on }: { f: Flow; on: boolean }) {
     <g data-map-flow={keyOf(f)} opacity={on ? 1 : 0.18} className="transition-opacity duration-300">
       {f.kind === 'money' ? (
         <>
-          <path d={d} stroke="#bae6fd" strokeWidth={r.main ? 16 : 12} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={r.later ? '14 10' : undefined} />
-          <path d={d} stroke="#38bdf8" strokeWidth={r.main ? 5 : 4} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={r.later ? '14 10' : undefined} markerEnd={marker} />
+          <path d={d} stroke="#c0d9fb" strokeWidth={r.main ? 16 : 12} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={r.later ? '14 10' : undefined} />
+          <path d={d} stroke="#5898ee" strokeWidth={r.main ? 5 : 4} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={r.later ? '14 10' : undefined} markerEnd={marker} />
           <path className="map-flow" d={d} stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 16" />
         </>
       ) : f.kind === 'rule' ? (
-        <path d={d} stroke="#f472b6" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 9" markerEnd={marker} />
+        <path d={d} stroke="#6dc486" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0.1 9" markerEnd={marker} />
       ) : (
-        <path className="map-flow" d={d} stroke="#8b5cf6" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="12 8" markerEnd={marker} />
+        <path className="map-flow" d={d} stroke="#5e5ce6" strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="12 8" markerEnd={marker} />
       )}
     </g>
   );
 }
 
-/** Measures the in-flow column so the canvas can break out to the viewport width, right of the progress track. */
-function useBleed() {
+/** The canvas's widest size: wider than the text column, but never wider than this. */
+const CANVAS_MAX_W = 1400;
+
+/**
+ * Measures the map's column so the canvas can break out of it: centred on the viewport, as wide as
+ * CANVAS_MAX_W allows, and always a gutter short of the viewport's edges.
+ */
+function useBreakout() {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      // Stop short of the fixed progress track on the left edge (see ScrollTrack: left-1 w-8, sm:left-4 sm:w-10).
-      const gutter = window.matchMedia('(min-width: 640px)').matches ? 64 : 40;
-      const left = el.getBoundingClientRect().left - gutter;
       // The body excludes a reserved scrollbar gutter, which documentElement.clientWidth may not.
-      const width = Math.min(document.documentElement.clientWidth, document.body.clientWidth || Infinity) - gutter;
+      const vw = Math.min(document.documentElement.clientWidth, document.body.clientWidth || Infinity);
+      const gutter = vw >= 640 ? 24 : 12;
+      const column = el.getBoundingClientRect();
+      const width = Math.max(column.width, Math.min(CANVAS_MAX_W, vw - 2 * gutter));
+      const left = column.left - (vw - width) / 2;
       setBox((b) => (b && b.left === left && b.width === width ? b : { left, width }));
     };
     update();
@@ -200,7 +203,8 @@ function useDragPan() {
 
 /** Flow label on its path. With a note it is a button that explains the arrow in a tooltip. */
 function FlowLabel({ f, on }: { f: Flow; on: boolean }) {
-  const r = ROUTES[keyOf(f)];
+  const { map, flowNotes, nodeName } = usePage();
+  const r = map.layout.routes[keyOf(f)];
   if (!r) return null;
   const [lx, ly] = routeLabelPoint(r);
   const note = flowNotes[keyOf(f)];
@@ -212,7 +216,7 @@ function FlowLabel({ f, on }: { f: Flow; on: boolean }) {
           label={`Arrow from ${nodeName(f.from)} to ${nodeName(f.to)}: ${f.label}`}
           width={260}
           estHeight={120}
-          className={`${look} cursor-help underline decoration-current/40 decoration-dotted underline-offset-[3px] hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700`}
+          className={`${look} underline decoration-current/40 decoration-dotted underline-offset-[3px] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700`}
           tip={
             <>
               <span className="mb-0.5 block font-semibold text-slate-900">
@@ -234,41 +238,45 @@ function FlowLabel({ f, on }: { f: Flow; on: boolean }) {
 }
 
 function Legend() {
+  const { policyKey, layout } = usePage().map;
+  const hasLater = Object.values(layout.routes).some((r) => r.later);
   return (
-    <ul aria-label="Map key" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8rem] text-slate-700 sm:gap-x-5 sm:text-sm">
+    <ul aria-label="Map key" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[0.8rem] text-slate-700 sm:gap-x-5 sm:text-sm">
       <li className="flex items-center gap-1.5">
         <svg aria-hidden width="30" height="12">
-          <path d="M3 6h24" stroke="#bae6fd" strokeWidth="10" strokeLinecap="round" />
-          <path d="M3 6h24" stroke="#38bdf8" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M3 6h24" stroke="#c0d9fb" strokeWidth="10" strokeLinecap="round" />
+          <path d="M3 6h24" stroke="#5898ee" strokeWidth="3.5" strokeLinecap="round" />
         </svg>
         Money
       </li>
       <li className="flex items-center gap-1.5">
         <svg aria-hidden width="30" height="12">
-          <path d="M3 6h24" stroke="#f472b6" strokeWidth="3.5" strokeDasharray="0.1 7" strokeLinecap="round" />
+          <path d="M3 6h24" stroke="#6dc486" strokeWidth="3.5" strokeDasharray="0.1 7" strokeLinecap="round" />
         </svg>
         Rules and support
       </li>
       <li className="flex items-center gap-1.5">
         <svg aria-hidden width="30" height="12">
-          <path d="M3 6h24" stroke="#8b5cf6" strokeWidth="3.5" strokeDasharray="8 5" strokeLinecap="round" />
+          <path d="M3 6h24" stroke="#5e5ce6" strokeWidth="3.5" strokeDasharray="8 5" strokeLinecap="round" />
         </svg>
         Goods
       </li>
+      {hasLater && (
+        <li className="flex items-center gap-1.5">
+          <svg aria-hidden width="30" height="12">
+            <path d="M3 6h24" stroke="#5898ee" strokeWidth="3.5" strokeDasharray="9 6" strokeLinecap="round" />
+          </svg>
+          Starts later
+        </li>
+      )}
       <li className="flex items-center gap-1.5">
-        <svg aria-hidden width="30" height="12">
-          <path d="M3 6h24" stroke="#38bdf8" strokeWidth="3.5" strokeDasharray="9 6" strokeLinecap="round" />
-        </svg>
-        Starts later
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-sky-700 text-[0.55rem] font-bold text-white">
-          P
+        <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-blue-700 text-[0.55rem] font-bold text-white">
+          {policyKey.letter}
         </span>
-        P1–P9: the nine policies
+        {policyKey.label}
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="inline-block h-5 w-5 rounded-full bg-pink-200 ring-1 ring-pink-300" />
+        <span aria-hidden className="inline-block h-5 w-5 rounded-full bg-green-200 ring-1 ring-green-300" />
         Part of the economy
       </li>
     </ul>
@@ -282,23 +290,25 @@ const ZOOM_TINY = 0.4;
 const ZOOM_OVERVIEW = 0.55;
 /** Below this, tapping empty canvas zooms on in to 100%. */
 const ZOOM_READABLE = 0.7;
-/** Horizontal extent of the cards, so the desktop map can open with every card fully in view. */
-const CONTENT_L = Math.min(...Object.values(NODE_POS).map((p) => p[0])) - CARD_W / 2 - 32;
-const CONTENT_R = Math.max(...Object.values(NODE_POS).map((p) => p[0])) + CARD_W / 2 + 48;
 /** Zoom levels for the + and − buttons. */
 const LEVELS = [0.55, 0.75, 1, ZOOM_MAX];
 
 type Anchor = { mx: number; my: number; ax: number; ay: number };
 
 const iconBtn =
-  'grid h-10 w-10 place-items-center rounded-full bg-white text-sky-900 shadow-sm ring-1 ring-sky-200 transition hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 disabled:opacity-40 disabled:hover:bg-white';
+  'grid h-10 w-10 place-items-center rounded-full bg-white text-blue-900 shadow-sm ring-1 ring-blue-200 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 disabled:hover:bg-white';
 
-export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
-  const [hover, setHover] = useState<NodeId | null>(null);
+export function MapDiagram({ onOpen }: { onOpen: (id: string) => void }) {
+  const { flows, map } = usePage();
+  const { width: MAP_W, height: MAP_H, pos: NODE_POS, cardW: CARD_W } = map.layout;
+  /** Horizontal extent of the cards, so the desktop map can open with every card fully in view. */
+  const CONTENT_L = Math.min(...Object.values(NODE_POS).map((p) => p[0])) - CARD_W / 2 - 32;
+  const CONTENT_R = Math.max(...Object.values(NODE_POS).map((p) => p[0])) + CARD_W / 2 + 48;
+  const [hover, setHover] = useState<string | null>(null);
   const related = (f: Flow) => !hover || f.from === hover || f.to === hover;
-  const dimNode = (id: NodeId) => !!hover && hover !== id && !flows.some((f) => (f.from === hover && f.to === id) || (f.to === hover && f.from === id));
+  const dimNode = (id: string) => !!hover && hover !== id && !flows.some((f) => (f.from === hover && f.to === id) || (f.to === hover && f.from === id));
 
-  const { ref: columnRef, box } = useBleed();
+  const { ref: columnRef, box } = useBreakout();
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const { dragging, handlers } = useDragPan();
@@ -331,19 +341,13 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
     const f = Math.max(0.12, w > 0 ? Math.min(1, w / MAP_W, Math.max(h, 200) / MAP_H) : 1);
     setPad(p);
     setFit(f);
-    // First measurement: phones and tablets start on the whole map. Desktops start at the largest zoom
-    // (up to 100%) that shows every card in full and fits the screen height.
+    // First measurement: every screen starts on the whole map, so a desktop needs no scrolling.
     if (!started.current) {
       started.current = true;
       pending.current = 'initial';
-      if (window.innerWidth >= 1024) {
-        const byHeight = (window.innerHeight - 130) / MAP_H;
-        const byWidth = (el.clientWidth - 2 * p) / (CONTENT_R - CONTENT_L);
-        setFree(Math.max(f, Math.min(1, byHeight, byWidth)));
-        setMode('free');
-      } else setMode('fit');
+      setMode('fit');
     }
-  }, []);
+  }, [MAP_W, MAP_H]);
 
   useLayoutEffect(() => {
     if (box) measureFit();
@@ -372,7 +376,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
       if (Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: 'instant' });
     }
     updateEdges();
-  }, [zoom, pad, mode, updateEdges]);
+  }, [zoom, pad, mode, updateEdges, CONTENT_L, CONTENT_R]);
 
   const zoomTo = (z: number, at?: { x: number; y: number }) => {
     if (Math.abs(Math.max(fit, Math.min(ZOOM_MAX, z)) - zoom) < 0.001) return;
@@ -420,23 +424,23 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
   };
 
   const scrollable = edges.start || edges.end;
-  const nodes = Object.keys(NODE_POS) as NodeId[];
+  const nodes = Object.keys(NODE_POS);
 
   return (
     <div>
       <style>{CSS}</style>
-      <div className="mb-3">
+      <div className="mb-3 flex justify-center">
         <Legend />
       </div>
       {/* The zoom controls stay in reach while the map is on screen. */}
-      <div className="pointer-events-none sticky top-2 z-20 mb-2 flex justify-end">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/85 p-1 shadow-sm ring-1 ring-sky-100 backdrop-blur" role="group" aria-label="Map zoom">
+      <div className="pointer-events-none sticky top-16 z-20 mb-3 flex justify-center">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/85 p-1 shadow-sm ring-1 ring-blue-100 backdrop-blur" role="group" aria-label="Map zoom">
           <button type="button" className={iconBtn} onClick={zoomOut} disabled={isFit} aria-label="Zoom out">
             <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
               <path d="M5 10h10" />
             </svg>
           </button>
-          <span aria-live="polite" className="w-11 text-center text-sm font-semibold text-sky-900 tabular-nums">
+          <span aria-live="polite" className="w-11 text-center text-sm font-semibold text-blue-900 tabular-nums">
             {Math.round(zoom * 100)}%
           </span>
           <button type="button" className={iconBtn} onClick={zoomIn} disabled={zoom >= ZOOM_MAX - 0.001} aria-label="Zoom in">
@@ -448,7 +452,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
             type="button"
             onClick={() => zoomTo(isFit ? 1 : fit)}
             disabled={isFit && fit >= 0.999}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sky-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 disabled:opacity-40"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40"
           >
             {isFit ? 'Zoom in to read' : 'Fit whole map'}
           </button>
@@ -456,7 +460,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
       </div>
 
       <div ref={columnRef}>
-        <div data-track-avoid className="relative" style={box ? { marginLeft: -box.left, width: box.width } : undefined}>
+        <div className="relative" style={box ? { marginLeft: -box.left, width: box.width } : undefined}>
           <div
             ref={scroller}
             tabIndex={0}
@@ -465,7 +469,7 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
             onScroll={updateEdges}
             onKeyDown={onKey}
             {...handlers}
-            className={`overflow-x-auto overscroll-x-contain [scrollbar-width:thin] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-sky-700 ${
+            className={`overflow-x-auto overscroll-x-contain [scrollbar-width:thin] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-blue-700 ${
               dragging ? 'cursor-grabbing select-none' : scrollable ? 'cursor-grab' : ''
             }`}
           >
@@ -475,8 +479,8 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
                 <div
                   ref={canvas}
                   onClickCapture={tapToZoom}
-                  className={`absolute top-0 left-0 origin-top-left overflow-hidden rounded-[2rem] bg-white/75 shadow-[0_24px_60px_-30px_rgba(30,90,160,0.45)] ring-1 ring-sky-100 select-none ${
-                    zoom < ZOOM_TINY ? 'cursor-zoom-in' : ''
+                  className={`absolute top-0 left-0 origin-top-left overflow-hidden rounded-[2rem] bg-white/75 shadow-[0_24px_60px_-30px_rgba(30,90,160,0.45)] ring-1 ring-blue-100 select-none ${
+                    zoom < ZOOM_TINY ? 'cursor-zoom-in [&_button]:cursor-zoom-in' : ''
                   }`}
                   style={{
                     width: MAP_W,
@@ -521,8 +525,8 @@ export function MapDiagram({ onOpen }: { onOpen: (id: NodeId) => void }) {
         </div>
       </div>
 
-      <p className="mt-3 text-center text-sm font-medium text-sky-900 sm:text-right">
-        <span className="inline-block rounded-2xl bg-white/90 px-3 py-1 shadow-sm ring-1 ring-sky-100 sm:rounded-full">
+      <p className="mt-3 text-center text-sm font-medium text-blue-900">
+        <span className="inline-block rounded-2xl bg-white/90 px-3 py-1 shadow-sm ring-1 ring-blue-100 sm:rounded-full">
           {[zoom < ZOOM_READABLE && 'Tap to zoom', scrollable && 'drag to move', 'tap a card or arrow label for details']
             .filter(Boolean)
             .join(' · ')
@@ -540,12 +544,13 @@ function NodeGroup({
   onHover,
   related,
 }: {
-  id: NodeId;
+  id: string;
   dim: boolean;
-  onOpen: (id: NodeId) => void;
-  onHover: (id: NodeId | null) => void;
+  onOpen: (id: string) => void;
+  onHover: (id: string | null) => void;
   related: (f: Flow) => boolean;
 }) {
+  const { flows } = usePage();
   return (
     <>
       <NodeCard id={id} dim={dim} onOpen={onOpen} onHover={onHover} />

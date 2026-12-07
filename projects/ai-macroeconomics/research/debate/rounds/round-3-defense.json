@@ -4,87 +4,60 @@
     {
       "id": "C3-1",
       "type": "fix",
-      "title": "Investment response and P6 carve-out now cut the P3 row",
-      "response": "The critic is right that the P3 row held capital fixed while raising its marginal tax from about zero to about 25%. Section 2.4 now cuts the normal-return part of the base by 16%. For AI capital, depreciation dominates the cost of capital. With a 5% normal return and 20% yearly depreciation, a 25% tax raises the cost of using capital by about 7%. At user-cost elasticities from 0.25 (Chirinko, Fazzari & Meyer) to 1, capital falls 2-7%. The cut also assumes P6 assets, which get the full allowance, earn a tenth of the new capital income. Rent is not cut, because a tax on rent does not change investment. Together with the national-income conversion from C3-3, the P3 row falls from 2.6-3.9% to 1.9-3.1% of GDP. Section 3.3's main risk now states that P3 raises the marginal tax on new equipment from near zero, that part of the tax on the normal return falls on wages (CBO: about a quarter), and that the OECD ranks corporate taxes as the most harmful to growth. It also notes that the half allowance halves the tax on the normal return, which is the harmful part.",
+      "title": "One behavioral model sets cost and revenue; floor funded at 80%",
+      "response": "Agreed: the cost side and the revenue side described the same people in two different ways. Both are replaced by one behavioral model in cost_model.py (`behave`). For every assessment unit in the CPS it measures, by raising the unit's earnings 5%, the full effective marginal rate (existing income, payroll and state tax, the levy, the floor's 50% withdrawal and the housing contribution or owner element) and today's rate (existing taxes only), and the participation tax rates under the package and today against a world with no earnings. Units on the floor or housing help change earnings with an hours elasticity; everyone else's taxable income responds with the elasticity of taxable income; each unit stops working with a probability set by a participation elasticity. Households are split into working and non-working copies, not drawn at random. The same changed earnings then run through the floor, housing help, the owner element, the senior element, the levy, and the income, payroll and state taxes lost. There is no separate work-response multiplier any more.\n\nCases (hours, working, taxable income): low 0.08 / 0.05 / 0.12; central 0.15 / 0.10 / 0.25, set above the NIT experiments' short-run hours responses because Seattle-Denver's five-year group responded about twice as much as its three-year group; high 0.30 / 0.25 / 0.40, the steady-state elasticities Chetty, Guren, Manoli and Weber propose.\n\nThe true balance. With the old plan (floor to 100% by year 8) the central case is 2.96% of GDP short at year 8, so the funding fell short and the gap is closed honestly by phasing the cash floor more slowly, while housing, health care, food and child care stay in full from launch. The funded path at the central case is a floor of 70% of the standard at launch, 75% in year 4 and 80% from year 6, with the levy at 15% / 20% / 24% / 27% (top rate 9% / 12% / 14% / 15%). Each step above that needs the independent board to certify, from measured earnings and revenue, that the account balances at the higher floor for five years with the reserve at target. Cost / revenue / balance, % of GDP, central case: Phase 0 1.14 / 2.60 / +1.45; launch 7.56 / 7.98 / +0.41; year 4 8.66 / 9.23 / +0.57; year 6 9.80 / 10.02 / +0.22; year 8 10.23 / 10.56 / +0.33; year 15 10.20 / 10.54 / +0.34. The full standard at year 8: 13.10 / 10.14 / -2.96, stated plainly as not funded (-1.29 at 90%).\n\nBalance by case (launch, year 8, full standard): low +2.68, +4.56, +1.59; central +0.41, +0.33, -2.96; high -3.83, -6.77, -10.67. The implied fall in earnings at year 8 is 13.0% (low), 23.9% (central) and 42.3% (high) of all earnings. In the central case 22.5 million fewer people work (172.6 to 150.1 million); in the floor's range, where the package raises the average marginal rate from 32% to 86% and the participation tax rate from 25% to 86%, earnings fall 34% (4.6% of GDP): about a third of their pay, against the half the old cost rule implied. At year 8 the levy would raise 14.35% of GDP before any response; the response cuts it to 11.35 and removes 3.88 of existing taxes, leaving 7.47, and adds 1.83 to the floor and housing help. Three more levy points now lose 0.02 net, so the levy is at its limit.\n\nWhat stays unresolved, and is said so in both documents: the full standard needs about 3% of GDP more at the central case, and in the high case even the 70% floor is 3.8% of GDP short at launch and 6.8% at year 8; the floor trigger holds the floor at 70%, the capital backstop raises about 0.3, and the rest is borrowing until Congress adds taxes.",
       "evidence": [
         {
-          "claim": "Firm-level micro data give a preferred user-cost elasticity of capital of about -0.25.",
-          "url": "https://econpapers.repec.org/RePEc:eee:pubeco:v:74:y:1999:i:1:p:53-80"
+          "claim": "The NIT experiments cut hours by about 7% for husbands and 17% for wives and single mothers, and Seattle-Denver's five-year group responded about twice as much as its three-year group.",
+          "url": "https://www.bostonfed.org/economic/conf/conf30/conf30b.pdf"
         },
         {
-          "claim": "100% first-year bonus depreciation is now permanent, so today's marginal tax on new equipment is near zero.",
-          "url": "https://www.irs.gov/node/154111"
+          "claim": "Chetty, Guren, Manoli and Weber propose steady-state Hicksian elasticities of about 0.3 on the intensive margin and 0.25 on the extensive margin for policy analysis (the high case).",
+          "url": "https://www.nber.org/papers/w16729"
         },
         {
-          "claim": "CBO allocates 75% of the corporate income tax to capital and 25% to labor.",
-          "url": "https://www.cbo.gov/publication/43373"
+          "claim": "The best estimates of the elasticity of taxable income run from 0.12 to 0.40 (the low and high taxable-income elasticities).",
+          "url": "https://eml.berkeley.edu/~saez/saez-slemrod-giertzJEL12.pdf"
         },
         {
-          "claim": "OECD WP 620 ranks corporate income taxes as the most harmful to growth.",
-          "url": "https://www.oecd.org/economics/taxation-and-economic-growth_241216205486"
+          "claim": "CBO scores a 1-point surtax at $1.5 trillion over 2026-35, which sets the scale of the levy's base: 1,500 / 360,000 x 100 = 0.417% of GDP a year.",
+          "url": "https://www.crfb.org/blogs/cbos-revenue-savings-options"
+        },
+        {
+          "claim": "Arithmetic: year-8 central case, levy 14.35 before response - 3.00 lost to the response - 3.88 existing taxes lost = 7.47; cost 10.23 against revenue 10.56 gives +0.33. Full standard: 13.10 against 10.14 gives -2.96, about $980bn at 1% of GDP = $330.6bn.",
+          "url": "model/tables.txt"
         }
       ],
-      "proposal_change": "Section 2.4's rent-tax derivation adds the investment response and P6 carve-out (factor 0.84 on the normal-return part); rows, totals and per-adult figures are recomputed; section 3.3's main risk adds the bonus-depreciation baseline, wage incidence and the OECD growth ranking."
+      "proposal_change": "Proposal: the paragraph, terms, 2.3, the rollout table (floor trigger; levy 15/20/24/27 with top 9/12/14/15), the backstop, section 4 (new cost and funding table with a full-standard column, how work responses are scored, balance by case, the result stated plainly), N1, N11 and open questions 1-2. Report: summary, 3.2 (behavioral model and its calibration, phase-out rates with work responses, breakevens by phase, chart at 80%), 3.4, 5.1-5.4, 6.2, 6.5, 7 and the method caveats. Model: `behave`, `world`, `exist_tax`, `CASES` and the new PLAN in cost_model.py; tables.py rebuilt; README and charts updated."
     },
     {
       "id": "C3-2",
       "type": "fix",
-      "title": "Residence test adds management, control and founding ownership",
-      "response": "The critic is right that incorporation alone is an elective residence test, as the US inversion wave under a 35% worldwide system showed. A group is now domestic for P3 if its parent is incorporated in the country, or if its central management and control is there (the UK's case-law test), or if domestic residents held more than half its shares at any time while it was private. The last test catches the scenario the critic raises: a frontier lab or chip startup founded and funded at home behind a foreign parent from day one. Once domestic, a group stays domestic until it pays the exit charge. P2 needs no change. Its levy already reaches every local subsidiary, so a foreign parent shields only foreign operations. A firm that is founded, funded and managed abroad remains outside the tests. The proposal now says worldwide coverage may shrink over time, and section 2.4 already counts nothing for worldwide consolidation beyond the source-based estimate.",
+      "title": "Capital taxes scored jointly with avoidance; share levy dropped",
+      "response": "Agreed on all three overlaps. The capital taxes are now scored together in tables.py.\n\nWealth tax. It is built from Saez and Zucman's own bases (end-2022 wealth of $10,971bn above $50m across 100,449 families and $3,284bn above $1bn across 1,005 families, held as shares of 2022 GDP) and their own avoidance rule, 15% at a 2% rate from '2%*(.5+.5+2.5+28.5)/4=16%', i.e. 8% of the base per point, applied at each family's own top rate. Above 3% the base also grows (rate - 3) points a year more slowly, as they assume for a 6% billionaire rate. Under these rules the 2% / 6% design falls to 0.72% of GDP at year 8, as the critic said (48% avoidance at 6%). The rates are therefore reset to 3% above $50m and 4% above $1bn, which raise 0.93 in year 1, 0.90 at year 8 and 0.88 at year 15. A further point on both rates adds only 0.07.\n\nOverlap with the rent tax. The rent tax raises 0.82% of GDP. Capitalized at a 5% gap between the discount rate and growth on equity of about 2.2 x GDP, it lowers share values by 0.82 / 5 / 2.2 = 7.4%; the whole wealth-tax base and the gains-at-death score are cut by that. The rent tax itself is counted net of the levy, income tax and investment income tax shareholders would have paid on the profits it takes (an upper bound of 40% on the 82% of equity held at home): 0.82 x 0.672 = 0.55. The income-based official scores (itemized deductions, the health-exclusion cap, the investment income tax on pass-through income) now shrink with the levy's base in the behavioral model.\n\nShare levy. It is dropped, with the citizen wealth fund. At the same 5% gap, a 2% yearly dilution lowers share values by 2 / (5 + 2), about 29%, so the fund would be worth nearly a third less than its face value and would shrink the wealth tax's base; its cost falls on every shareholder, including pension and retirement savers; and it gives companies a reason to leave the stock market. Rather than extend it to private firms, it is removed. Its burden is therefore zero, and the distribution note says so; the note also states that the rent tax reaches retirement savers through lower profits and share values (7.4%).\n\nBackstop re-tested. Its levers are now the rent tax's excess-profit rate from 60% to 75% (0.21% of GDP today, up to 0.65 in the AI scenarios) and a point more on both wealth-tax rates (0.07): 0.27 to 0.72 in all. Three more levy points lose 0.02 net at the central case. The backstop covers small shortfalls only. It cannot close the full standard's gap (2.96) or the high case, and in the AI scenarios a gap of 0.3-2.8% of GDP a year remains after it, covered by the reserve (about 5.6% of GDP at year 8) for at least two years and then by new taxes or borrowing. Both documents say this.",
       "evidence": [
         {
-          "claim": "Under the UK's case-law rule, a company not incorporated in the UK is resident where its central management and control is exercised, a question of fact.",
-          "url": "https://www.gov.uk/hmrc-internal-manuals/international-manual/intm120060"
+          "claim": "Saez and Zucman put wealth above $50 million at $10,971bn (100,449 families) and above $1 billion at $3,284bn (1,005 families) at end-2022, score 2% + 1% at $3.03 trillion over ten years, and set avoidance at 15% from '2%*(.5+.5+2.5+28.5)/4=16%'.",
+          "url": "https://eml.berkeley.edu/~saez/saez-zucman-wealthtax-warren-feb21.pdf"
         },
         {
-          "claim": "Under the pre-2017 US system (35% rate, worldwide taxation), firms inverted to low-tax jurisdictions, and Congress responded with anti-inversion rules and a lower rate.",
-          "url": "https://sgp.fas.org/crs/misc/R43568.pdf"
-        }
-      ],
-      "proposal_change": "Section 3.3's base adds the three-part domestic test and 'stays domestic until the exit charge'; its Why cites the inversion history; its main risk says foreign-founded firms stay outside and worldwide coverage may shrink."
-    },
-    {
-      "id": "C3-3",
-      "type": "fix",
-      "title": "Equity held at 2.2x GDP; rent base converted to GDP",
-      "response": "Both points are right. Share prices reflect after-tax profit, so the fund row no longer assumes equity rises to 3 times GDP. It stays at 2.2, giving a Phase 2 payout of 1.2% of GDP. The 15 points are points of national income, which was 84% of GDP in 2025 ($25.8T against $30.9T). The rent-tax derivation now starts from 12.6 points of GDP. With C3-1's investment cut, the totals become about 2.4-3.6% of GDP in Phase 1 and 3.7-4.9% in Phase 2. That still replaces about a fifth to two-fifths of lost labor income, now measured against 12.6 points of GDP.",
-      "evidence": [
-        {
-          "claim": "US national income was about $25.84 trillion in 2025.",
-          "url": "https://fred.stlouisfed.org/series/A032RC1A027NBEA"
-        },
-        {
-          "claim": "US GDP was about $30.86 trillion in 2025.",
+          "claim": "2022 GDP was $26,059.7bn, used to turn Saez and Zucman's wealth bases into shares of GDP.",
           "url": "https://fred.stlouisfed.org/series/GDPA"
-        }
-      ],
-      "proposal_change": "Section 2.4: fund row fixed at 1.2% in Phase 2 with the reason stated; rent-tax derivation converts national-income points to GDP points; totals, per-adult figures and the replacement share are recomputed."
-    },
-    {
-      "id": "C3-4",
-      "type": "fix",
-      "title": "Pay the panel-estimated current trend inflow, not a trailing average",
-      "response": "The critic is right that averaging a fast-growing flow builds in a lag of about 2.5 years. The account now pays each year's trend inflow, estimated by an independent expert panel, as Chile's structural budget rule uses expert panels for trend output and the long-run copper price. Inflows above trend go to a reserve, and shortfalls are drawn from it. The reserve is capped at one year's payout, and anything above the cap is paid out at once, so no large idle balance builds up. The reserve and the payout rule now have the same constitutional protection as the sources. A 2009-sized fall (about 55% of one year's inflow) is still covered by the reserve plus the Treasury loan cap. A new risk is stated: the panel may misjudge the trend during an AI surge.",
-      "evidence": [
+        },
         {
-          "claim": "Chile's structural budget rule relies on expert panels, insulated from politics, to estimate trend output and the 10-year copper price, and Chile avoided the over-optimistic forecasts common elsewhere.",
-          "url": "https://www.nber.org/papers/w16945"
-        }
-      ],
-      "proposal_change": "Section 3.1 replaces the five-year trailing average with a panel-estimated trend payout, a capped reserve and a Treasury loan, and adds a forecasting risk; 2.1 (P1), 2.2 step 2, 2.3 Phase 0 and 3.9 (constitutional protection of the payout rule and reserve) are updated."
-    },
-    {
-      "id": "C3-5",
-      "type": "fix",
-      "title": "Inflation band measured at constant tax rates; VAT incidence stated",
-      "response": "The critic is right on both points. The board's 1-3% band now uses core inflation measured at constant tax rates, as Eurostat's HICP-CT does, so a phased-in VAT does not switch off the top-up for reasons unrelated to demand. Section 3.9's pause rule now applies only when inflation rises above the band, not when it leaves it in either direction. On incidence, section 3.7 now states that the payroll-to-consumption swap shifts part of the tax from wage earners to everyone who spends. A household living mainly on the dividend or on savings gets no payroll cut and loses roughly the new consumption-tax rate in real income. So the dividend partly pays for the swap. That incidence is stated as a limitation, not offset, to avoid adding a new compensation program.",
-      "evidence": [
+          "claim": "A quarter of the corporate tax base is the normal return and three-quarters is above it, which sizes the rent tax at 0.82% of GDP before the shareholder-tax offset.",
+          "url": "https://home.treasury.gov/system/files/131/wp-111.pdf"
+        },
         {
-          "claim": "Eurostat's HICP at constant tax rates measures inflation without the impact of changes in taxes on products such as VAT.",
-          "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php/HICP_at_constant_tax_rates"
+          "claim": "A point of corporate rate raises $140bn over ten years and capital gains at death $570bn, the bases of the rent-tax and gains-at-death lines.",
+          "url": "https://www.crfb.org/blogs/cbos-revenue-savings-options"
+        },
+        {
+          "claim": "Arithmetic: wealth tax at year 8 = [3% x 0.2583 x (1 - 0.24) + (3% x 0.0366 + 4% x 0.1260) x (1 - 0.32) x 0.99^8] x 0.926 = 0.90% of GDP; share values fall 0.818 / 5 / 2.2 = 7.4% under the rent tax and 2 / 7 = 29% under a 2% share levy.",
+          "url": "model/tables.py"
         }
       ],
-      "proposal_change": "Sections 3.1 and 3.9 measure the band at constant tax rates and pause the top-up only above it; section 3.7's main risk adds the VAT incidence on dividend-dependent households and the one-time price-level effect."
+      "proposal_change": "Proposal: N10 rewritten (3% / 4% wealth tax at 0.90, joint scoring, rent tax 0.55 net, gains at death 0.15, why no share levy), the components table, diagram, rollout table and backstop order without the share levy, N11's backstop levers, section 4's N10 line and distribution note. Report: 5.4 funding table and 'How the capital taxes are scored together', 5.5 without the fund, 6.2 backstop, 6.5 distribution note, key sources and caveats. Model: wealth(), RENT_NET, CAP and the scaled income-based scores in tables.py; README."
     }
   ]
 }

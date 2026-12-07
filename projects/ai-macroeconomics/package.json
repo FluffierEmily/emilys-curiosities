@@ -13,8 +13,10 @@
   "scripts": {
     "dev": "vite",
     "bundle": "vite build",
+    "calc": "node research/calculations/run.ts",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:links": "vitest run src/tests/github-links.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

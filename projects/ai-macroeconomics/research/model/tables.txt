@@ -1,0 +1,347 @@
+Fixed lines (% of GDP): offsets N1 0.522, housing 0.100, Housing First 0.048, floor for people with no home 0.051, health under 65 0.885, HCBS 0.073, SNAP in Phase 0 0.042, child care 0.680, essentials 0.093
+Loan book, $bn: launch 78.0, year4 293.0, year6 602.6, full 1005.5, steady 2404.5 | robotics saving booked, $bn: full 2.5, steady 21.0
+N13 corps, % of GDP: phase0 0.003, launch 0.003, year4 0.011, year6 0.024, full 0.024, steady 0.024
+Capital taxes: rent tax gross 0.818, x 0.672 = 0.550; equity value factor 0.9256; wealth tax by year y1 0.928, y2 0.924, y4 0.916, y6 0.909, y8 0.902, y15 0.878; at 2%/6%: y8 0.715; bases (share of GDP) 0.2583 / 0.0366 / 0.1260
+
+== launch (adults 70%; 65+ or disabled 100%; children 100%; after a job loss 100%; parents 70% (youngest child up to 17); levy 24%/14%; employers' health contribution 10.0%; land value tax 3.0%), central case; output lost 14.7%
+  below the standard's cash amount at today's earnings: 48.7m people (36.8m adults, 11.9m children), 19.1m of them in units with no earnings; shortfall 0.35% of GDP; adults paid the full adult amount 81.6m
+N1: 4.51  floor_static 3.440, response 1.017, errors 0.446, admin 0.031, offsets -0.522, no_home 0.036, job_loss_wider 0.060
+N3: 3.22  gap_static 1.917, gap_response 0.275, errors 0.219, owner_static 0.504, owner_response 0.176, owner_errors 0.068, bridge_credit 0.008, housing_first 0.048, offsets -0.100, formation 0.109
+N4: 0.001
+N5: 0.008
+N6: 1.81  under65 0.885, senior_element 0.524, hcbs 0.073, public_plan_from_employer_cover 4.053, employer_contributions -3.443, phasein_charges -0.278
+N7: 0.60  places 0.680, fees -0.079
+N8: 0.093
+N13: 0.003
+premium: 0.150
+movers_m: 1.378
+total: 10.401
+response: 1.468
+bridge_lending: 0.075
+  funding: total 11.00 -> balance +0.60
+    wealth tax 3% above $50m, 4% above $1bn: 0.73
+    capital gains taxed at death: 0.11
+    net investment income tax on pass-through income: 0.10
+    foreign income at the full corporate rate: 0.08
+    financial transactions tax: 0.07
+    itemized deductions repealed: 0.75
+    workers' former premium payments become taxable pay: 0.24
+    rent tax on today's profits (net of shareholder taxes lost): 0.47
+    carbon tax: 0.22
+    land value tax 3% on main homes above the allowance, 5% on other land (net): 1.17
+    child tax credit folded into the children's amounts: 0.36
+    inheritance tax: 0.15
+    today's corporate income tax lost as output falls: -0.21
+    dignity levy 24%/14%, net: 6.77
+
+== year4 (adults 70%; 65+ or disabled 100%; children 100%; after a job loss 100%; parents 100% (youngest child up to 5); levy 27%/15%; employers' health contribution 10.0%; land value tax 5.0%), central case; output lost 16.4%
+  below the standard's cash amount at today's earnings: 41.1m people (34.7m adults, 6.4m children), 15.7m of them in units with no earnings; shortfall 0.32% of GDP; adults paid the full adult amount 106.8m
+N1: 5.11  floor_static 3.878, response 1.122, errors 0.500, admin 0.035, offsets -0.522, no_home 0.036, job_loss_wider 0.060
+N3: 3.41  gap_static 1.987, gap_response 0.277, errors 0.226, owner_static 0.532, owner_response 0.192, owner_errors 0.072, bridge_credit 0.008, housing_first 0.048, offsets -0.100, formation 0.165
+N4: 0.002
+N5: 0.008
+N6: 1.96  under65 0.885, senior_element 0.542, hcbs 0.073, public_plan_from_employer_cover 4.053, employer_contributions -3.363, phasein_charges -0.231
+N7: 0.62  places 0.680, fees -0.058
+N8: 0.093
+N13: 0.011
+premium: 0.154
+movers_m: 2.067
+total: 11.367
+response: 1.591
+bridge_lending: 0.082
+  funding: total 12.28 -> balance +0.91
+    wealth tax 3% above $50m, 4% above $1bn: 0.71
+    capital gains taxed at death: 0.11
+    net investment income tax on pass-through income: 0.10
+    foreign income at the full corporate rate: 0.08
+    financial transactions tax: 0.07
+    itemized deductions repealed: 0.73
+    workers' former premium payments become taxable pay: 0.26
+    rent tax on today's profits (net of shareholder taxes lost): 0.46
+    carbon tax: 0.22
+    land value tax 5% on main homes above the allowance, 8% on other land (net): 1.80
+    child tax credit folded into the children's amounts: 0.36
+    inheritance tax: 0.14
+    today's corporate income tax lost as output falls: -0.24
+    dignity levy 27%/15%, net: 7.48
+
+== year6 (adults 70%; 65+ or disabled 100%; children 100%; after a job loss 100%; parents 100% (youngest child up to 5); levy 27%/15%; employers' health contribution 10.0%; land value tax 5.0%), central case; output lost 16.4%
+  below the standard's cash amount at today's earnings: 41.1m people (34.7m adults, 6.4m children), 15.7m of them in units with no earnings; shortfall 0.32% of GDP; adults paid the full adult amount 106.8m
+N1: 5.11  floor_static 3.878, response 1.122, errors 0.500, admin 0.035, offsets -0.522, no_home 0.036, job_loss_wider 0.060
+N3: 3.46  gap_static 1.980, gap_response 0.277, errors 0.226, owner_static 0.532, owner_response 0.192, owner_errors 0.072, bridge_credit 0.008, housing_first 0.048, offsets -0.100, formation 0.220
+N4: 0.005
+N5: 0.008
+N6: 1.96  under65 0.885, senior_element 0.542, hcbs 0.073, public_plan_from_employer_cover 4.053, employer_contributions -3.363, phasein_charges -0.231
+N7: 0.62  places 0.680, fees -0.058
+N8: 0.093
+N13: 0.024
+premium: 0.161
+movers_m: 2.755
+total: 11.436
+response: 1.591
+bridge_lending: 0.082
+  funding: total 12.28 -> balance +0.85
+    wealth tax 3% above $50m, 4% above $1bn: 0.70
+    capital gains taxed at death: 0.11
+    net investment income tax on pass-through income: 0.10
+    foreign income at the full corporate rate: 0.08
+    financial transactions tax: 0.07
+    itemized deductions repealed: 0.73
+    workers' former premium payments become taxable pay: 0.26
+    rent tax on today's profits (net of shareholder taxes lost): 0.46
+    carbon tax: 0.22
+    land value tax 5% on main homes above the allowance, 8% on other land (net): 1.81
+    child tax credit folded into the children's amounts: 0.36
+    inheritance tax: 0.14
+    today's corporate income tax lost as output falls: -0.24
+    dignity levy 27%/15%, net: 7.48
+
+== full (adults 70%; 65+ or disabled 100%; children 100%; after a job loss 100%; parents 100% (youngest child up to 17); levy 27%/15%; employers' health contribution 10.0%; land value tax 5.0%), central case; output lost 16.8%
+  below the standard's cash amount at today's earnings: 27.9m people (27.9m adults, 0.0m children), 13.0m of them in units with no earnings; shortfall 0.27% of GDP; adults paid the full adult amount 146.0m
+N1: 5.65  floor_static 4.290, response 1.196, errors 0.549, admin 0.038, offsets -0.522, no_home 0.036, job_loss_wider 0.060
+N3: 3.51  gap_static 1.979, gap_response 0.276, errors 0.225, owner_static 0.533, owner_response 0.195, owner_errors 0.073, bridge_credit 0.009, housing_first 0.048, offsets -0.100, formation 0.275
+N4: 0.008
+N5: 0.008
+N6: 1.98  under65 0.885, senior_element 0.543, hcbs 0.073, public_plan_from_employer_cover 4.053, employer_contributions -3.356, phasein_charges -0.214
+N7: 0.63  places 0.680, fees -0.049
+N8: 0.093
+N13: 0.024
+premium: 0.161
+movers_m: 3.444
+total: 12.068
+response: 1.666
+bridge_lending: 0.087
+  funding: total 12.43 -> balance +0.36
+    wealth tax 4% above $50m, 5% above $1bn: 0.75
+    capital gains taxed at death: 0.11
+    net investment income tax on pass-through income: 0.10
+    foreign income at the full corporate rate: 0.08
+    financial transactions tax: 0.07
+    itemized deductions repealed: 0.73
+    workers' former premium payments become taxable pay: 0.26
+    rent tax on today's profits (net of shareholder taxes lost): 0.63
+    carbon tax: 0.22
+    land value tax 5% on main homes above the allowance, 8% on other land (net): 1.80
+    child tax credit folded into the children's amounts: 0.36
+    inheritance tax: 0.14
+    today's corporate income tax lost as output falls: -0.24
+    dignity levy 27%/15%, net: 7.44
+
+== steady (adults 70%; 65+ or disabled 100%; children 100%; after a job loss 100%; parents 100% (youngest child up to 17); levy 27%/15%; employers' health contribution 10.0%; land value tax 5.0%), central case; output lost 16.8%
+  below the standard's cash amount at today's earnings: 27.9m people (27.9m adults, 0.0m children), 13.0m of them in units with no earnings; shortfall 0.27% of GDP; adults paid the full adult amount 146.0m
+N1: 5.65  floor_static 4.290, response 1.196, errors 0.549, admin 0.038, offsets -0.522, no_home 0.036, job_loss_wider 0.060
+N3: 3.75  gap_static 1.946, gap_response 0.275, errors 0.222, owner_static 0.533, owner_response 0.195, owner_errors 0.073, bridge_credit 0.009, housing_first 0.048, offsets -0.100, formation 0.551
+N4: 0.018
+N5: 0.008
+N6: 1.98  under65 0.885, senior_element 0.543, hcbs 0.073, public_plan_from_employer_cover 4.053, employer_contributions -3.356, phasein_charges -0.214
+N7: 0.63  places 0.680, fees -0.049
+N8: 0.093
+N13: 0.024
+premium: 0.161
+movers_m: 6.889
+total: 12.317
+response: 1.666
+bridge_lending: 0.087
+  funding: total 12.38 -> balance +0.06
+    wealth tax 4% above $50m, 5% above $1bn: 0.68
+    capital gains taxed at death: 0.11
+    net investment income tax on pass-through income: 0.10
+    foreign income at the full corporate rate: 0.08
+    financial transactions tax: 0.07
+    itemized deductions repealed: 0.73
+    workers' former premium payments become taxable pay: 0.26
+    rent tax on today's profits (net of shareholder taxes lost): 0.63
+    carbon tax: 0.22
+    land value tax 5% on main homes above the allowance, 8% on other land (net): 1.83
+    child tax credit folded into the children's amounts: 0.36
+    inheritance tax: 0.14
+    today's corporate income tax lost as output falls: -0.24
+    dignity levy 27%/15%, net: 7.44
+
+== phase 0: cost 1.25, revenue 2.39, to reserve +1.14
+
+== behavioral cases (eh, ep, et): low [0.08, 0.05, 0.12], central [0.15, 0.1, 0.25], high [0.3, 0.25, 0.4]
+launch low: cost 9.13 (response 0.79) revenue 14.32 balance +5.18 | levy 12.79 -> 11.52, existing taxes lost 1.91, net 9.60 | earnings -11.6% (5.04% of GDP), band -15.8% of 11.7% of GDP | workers 172.6m -> 163.0m, band 87.1m -> 81.3m | band rates: marginal 0.29 -> 0.80, participation 0.22 -> 0.81; others' marginal 0.65 | adults on the floor 137.6m
+launch central: cost 10.40 (response 1.47) revenue 11.00 balance +0.60 | levy 12.79 -> 10.38, existing taxes lost 3.61, net 6.77 | earnings -21.8% (9.48% of GDP), band -28.1% of 11.7% of GDP | workers 172.6m -> 153.9m, band 87.1m -> 75.9m | band rates: marginal 0.29 -> 0.80, participation 0.22 -> 0.81; others' marginal 0.65 | adults on the floor 147.3m
+launch high: cost 12.88 (response 2.95) revenue 5.72 balance -7.16 | levy 12.79 -> 8.51, existing taxes lost 6.20, net 2.32 | earnings -38.9% (16.90% of GDP), band -51.6% of 11.7% of GDP | workers 172.6m -> 129.9m, band 87.1m -> 61.9m | band rates: marginal 0.29 -> 0.80, participation 0.22 -> 0.81; others' marginal 0.65 | adults on the floor 163.9m
+year4 low: cost 10.01 (response 0.86) revenue 16.07 balance +6.06 | levy 14.35 -> 12.78, existing taxes lost 2.10, net 10.68 | earnings -12.7% (5.50% of GDP), band -16.5% of 13.5% of GDP | workers 172.6m -> 162.3m, band 94.7m -> 88.2m | band rates: marginal 0.29 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 147.1m
+year4 central: cost 11.37 (response 1.59) revenue 12.28 balance +0.91 | levy 14.35 -> 11.40, existing taxes lost 3.92, net 7.48 | earnings -23.6% (10.26% of GDP), band -29.3% of 13.5% of GDP | workers 172.6m -> 152.6m, band 94.7m -> 82.1m | band rates: marginal 0.29 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 156.9m
+year4 high: cost 13.98 (response 3.16) revenue 6.27 balance -7.71 | levy 14.35 -> 9.17, existing taxes lost 6.68, net 2.49 | earnings -41.8% (18.16% of GDP), band -53.4% of 13.5% of GDP | workers 172.6m -> 127.2m, band 94.7m -> 66.3m | band rates: marginal 0.29 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 174.1m
+year6 low: cost 10.08 (response 0.86) revenue 16.08 balance +6.00 | levy 14.35 -> 12.78, existing taxes lost 2.10, net 10.68 | earnings -12.7% (5.50% of GDP), band -16.5% of 13.5% of GDP | workers 172.6m -> 162.3m, band 94.7m -> 88.2m | band rates: marginal 0.29 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 147.1m
+year6 central: cost 11.44 (response 1.59) revenue 12.28 balance +0.85 | levy 14.35 -> 11.40, existing taxes lost 3.92, net 7.48 | earnings -23.6% (10.26% of GDP), band -29.3% of 13.5% of GDP | workers 172.6m -> 152.6m, band 94.7m -> 82.1m | band rates: marginal 0.29 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 156.9m
+year6 high: cost 14.05 (response 3.16) revenue 6.28 balance -7.77 | levy 14.35 -> 9.17, existing taxes lost 6.68, net 2.49 | earnings -41.8% (18.16% of GDP), band -53.4% of 13.5% of GDP | workers 172.6m -> 127.2m, band 94.7m -> 66.3m | band rates: marginal 0.29 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 174.1m
+full low: cost 10.68 (response 0.90) revenue 16.27 balance +5.59 | levy 14.35 -> 12.77, existing taxes lost 2.12, net 10.65 | earnings -12.8% (5.55% of GDP), band -16.5% of 14.6% of GDP | workers 172.6m -> 162.2m, band 99.2m -> 92.3m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 152.2m
+full central: cost 12.07 (response 1.67) revenue 12.43 balance +0.36 | levy 14.35 -> 11.38, existing taxes lost 3.95, net 7.44 | earnings -23.8% (10.33% of GDP), band -29.3% of 14.6% of GDP | workers 172.6m -> 152.5m, band 99.2m -> 85.9m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 161.5m
+full high: cost 14.75 (response 3.29) revenue 6.30 balance -8.45 | levy 14.35 -> 9.12, existing taxes lost 6.74, net 2.38 | earnings -42.2% (18.33% of GDP), band -53.4% of 14.6% of GDP | workers 172.6m -> 126.8m, band 99.2m -> 69.4m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 177.7m
+steady low: cost 10.93 (response 0.90) revenue 16.22 balance +5.30 | levy 14.35 -> 12.77, existing taxes lost 2.12, net 10.65 | earnings -12.8% (5.55% of GDP), band -16.5% of 14.6% of GDP | workers 172.6m -> 162.2m, band 99.2m -> 92.3m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 152.2m
+steady central: cost 12.32 (response 1.67) revenue 12.38 balance +0.06 | levy 14.35 -> 11.38, existing taxes lost 3.95, net 7.44 | earnings -23.8% (10.33% of GDP), band -29.3% of 14.6% of GDP | workers 172.6m -> 152.5m, band 99.2m -> 85.9m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 161.5m
+steady high: cost 15.00 (response 3.29) revenue 6.26 balance -8.74 | levy 14.35 -> 9.12, existing taxes lost 6.74, net 2.38 | earnings -42.2% (18.33% of GDP), band -53.4% of 14.6% of GDP | workers 172.6m -> 126.8m, band 99.2m -> 69.4m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 177.7m
+full_levy30 low: cost 11.17 (response 0.94) revenue 17.25 balance +6.09 | levy 15.86 -> 13.97, existing taxes lost 2.28, net 11.69 | earnings -13.7% (5.96% of GDP), band -17.3% of 16.0% of GDP | workers 172.6m -> 161.5m, band 104.6m -> 97.1m | band rates: marginal 0.30 -> 0.83, participation 0.23 -> 0.83; others' marginal 0.69 | adults on the floor 159.1m
+full_levy30 central: cost 12.62 (response 1.74) revenue 13.01 balance +0.39 | levy 15.86 -> 12.34, existing taxes lost 4.21, net 8.12 | earnings -25.4% (11.02% of GDP), band -30.6% of 16.0% of GDP | workers 172.6m -> 151.2m, band 104.6m -> 90.1m | band rates: marginal 0.30 -> 0.83, participation 0.23 -> 0.83; others' marginal 0.69 | adults on the floor 169.5m
+full_levy30 high: cost 15.38 (response 3.40) revenue 6.31 balance -9.07 | levy 15.86 -> 9.71, existing taxes lost 7.14, net 2.57 | earnings -44.6% (19.39% of GDP), band -55.2% of 16.0% of GDP | workers 172.6m -> 124.3m, band 104.6m -> 72.0m | band rates: marginal 0.30 -> 0.83, participation 0.23 -> 0.83; others' marginal 0.69 | adults on the floor 185.0m
+full_100 low: cost 12.24 (response 1.05) revenue 16.07 balance +3.83 | levy 14.35 -> 12.71, existing taxes lost 2.19, net 10.52 | earnings -13.3% (5.77% of GDP), band -16.7% of 17.7% of GDP | workers 172.6m -> 161.7m, band 114.3m -> 106.4m | band rates: marginal 0.30 -> 0.82, participation 0.24 -> 0.82; others' marginal 0.67 | adults on the floor 175.5m
+full_100 central: cost 13.76 (response 1.94) revenue 12.13 balance -1.64 | levy 14.35 -> 11.30, existing taxes lost 4.05, net 7.25 | earnings -24.5% (10.66% of GDP), band -29.6% of 17.7% of GDP | workers 172.6m -> 151.6m, band 114.3m -> 98.9m | band rates: marginal 0.30 -> 0.82, participation 0.24 -> 0.82; others' marginal 0.67 | adults on the floor 183.7m
+full_100 high: cost 16.71 (response 3.78) revenue 5.74 balance -10.97 | levy 14.35 -> 8.95, existing taxes lost 6.94, net 2.01 | earnings -43.7% (18.96% of GDP), band -53.8% of 17.7% of GDP | workers 172.6m -> 125.1m, band 114.3m -> 79.7m | band rates: marginal 0.30 -> 0.82, participation 0.24 -> 0.82; others' marginal 0.67 | adults on the floor 195.7m
+steady_100 low: cost 12.50 (response 1.05) revenue 16.02 balance +3.52 | levy 14.35 -> 12.71, existing taxes lost 2.19, net 10.52 | earnings -13.3% (5.77% of GDP), band -16.7% of 17.7% of GDP | workers 172.6m -> 161.7m, band 114.3m -> 106.4m | band rates: marginal 0.30 -> 0.82, participation 0.24 -> 0.82; others' marginal 0.67 | adults on the floor 175.5m
+steady_100 central: cost 14.02 (response 1.94) revenue 12.08 balance -1.95 | levy 14.35 -> 11.30, existing taxes lost 4.05, net 7.25 | earnings -24.5% (10.66% of GDP), band -29.6% of 17.7% of GDP | workers 172.6m -> 151.6m, band 114.3m -> 98.9m | band rates: marginal 0.30 -> 0.82, participation 0.24 -> 0.82; others' marginal 0.67 | adults on the floor 183.7m
+steady_100 high: cost 16.97 (response 3.78) revenue 5.70 balance -11.27 | levy 14.35 -> 8.95, existing taxes lost 6.94, net 2.01 | earnings -43.7% (18.96% of GDP), band -53.8% of 17.7% of GDP | workers 172.6m -> 125.1m, band 114.3m -> 79.7m | band rates: marginal 0.30 -> 0.82, participation 0.24 -> 0.82; others' marginal 0.67 | adults on the floor 195.7m
+full_unittier central: cost 11.99 (response 1.66) revenue 12.44 balance +0.45 | levy 14.35 -> 11.39, existing taxes lost 3.94, net 7.44 | earnings -23.8% (10.32% of GDP), band -29.3% of 14.5% of GDP | workers 172.6m -> 152.5m, band 98.5m -> 85.4m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 160.3m
+full_nochild central: cost 10.67 (response 1.49) revenue 12.24 balance +1.57 | levy 14.35 -> 11.43, existing taxes lost 3.89, net 7.54 | earnings -23.4% (10.17% of GDP), band -29.3% of 12.1% of GDP | workers 172.6m -> 152.8m, band 89.6m -> 77.7m | band rates: marginal 0.29 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 151.0m
+full_nojob central: cost 11.98 (response 1.66) revenue 12.43 balance +0.45 | levy 14.35 -> 11.38, existing taxes lost 3.94, net 7.44 | earnings -23.8% (10.33% of GDP), band -29.3% of 14.6% of GDP | workers 172.6m -> 152.5m, band 98.9m -> 85.7m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 161.2m
+full_noparent central: cost 11.09 (response 1.55) revenue 12.55 balance +1.46 | levy 14.35 -> 11.41, existing taxes lost 3.91, net 7.51 | earnings -23.5% (10.22% of GDP), band -29.3% of 12.8% of GDP | workers 172.6m -> 152.7m, band 92.3m -> 80.0m | band rates: marginal 0.29 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 154.3m
+steady_60 low: cost 11.11 (response 0.92) revenue 16.19 balance +5.09 | levy 14.35 -> 12.76, existing taxes lost 2.13, net 10.63 | earnings -12.8% (5.58% of GDP), band -16.5% of 15.0% of GDP | workers 172.6m -> 162.1m, band 100.8m -> 93.9m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 155.4m
+steady_60 central: cost 12.52 (response 1.70) revenue 12.34 balance -0.18 | levy 14.35 -> 11.37, existing taxes lost 3.96, net 7.41 | earnings -23.9% (10.37% of GDP), band -29.4% of 15.0% of GDP | workers 172.6m -> 152.3m, band 100.8m -> 87.4m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 164.8m
+steady_60 high: cost 15.24 (response 3.35) revenue 6.19 balance -9.05 | levy 14.35 -> 9.10, existing taxes lost 6.76, net 2.34 | earnings -42.4% (18.40% of GDP), band -53.4% of 15.0% of GDP | workers 172.6m -> 126.6m, band 100.8m -> 70.5m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 180.6m
+steady_allow low: cost 11.54 (response 0.89) revenue 16.20 balance +4.65 | levy 14.35 -> 12.77, existing taxes lost 2.12, net 10.66 | earnings -12.7% (5.53% of GDP), band -16.0% of 16.5% of GDP | workers 172.6m -> 163.1m, band 108.5m -> 102.0m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.77; others' marginal 0.67 | adults on the floor 164.2m
+steady_allow central: cost 12.92 (response 1.65) revenue 12.37 balance -0.54 | levy 14.35 -> 11.40, existing taxes lost 3.94, net 7.47 | earnings -23.6% (10.26% of GDP), band -28.5% of 16.5% of GDP | workers 172.6m -> 154.2m, band 108.5m -> 95.8m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.77; others' marginal 0.67 | adults on the floor 173.0m
+steady_allow high: cost 15.52 (response 3.22) revenue 6.23 balance -9.29 | levy 14.35 -> 9.15, existing taxes lost 6.74, net 2.41 | earnings -42.0% (18.24% of GDP), band -51.9% of 16.5% of GDP | workers 172.6m -> 130.4m, band 108.5m -> 79.6m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.77; others' marginal 0.67 | adults on the floor 186.5m
+steady_allow_60 low: cost 11.67 (response 0.91) revenue 16.17 balance +4.51 | levy 14.35 -> 12.77, existing taxes lost 2.13, net 10.64 | earnings -12.8% (5.56% of GDP), band -16.1% of 16.6% of GDP | workers 172.6m -> 163.0m, band 109.3m -> 102.6m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.78; others' marginal 0.67 | adults on the floor 166.1m
+steady_allow_60 central: cost 13.05 (response 1.68) revenue 12.34 balance -0.72 | levy 14.35 -> 11.39, existing taxes lost 3.95, net 7.44 | earnings -23.7% (10.31% of GDP), band -28.6% of 16.6% of GDP | workers 172.6m -> 153.9m, band 109.3m -> 96.3m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.78; others' marginal 0.67 | adults on the floor 174.9m
+steady_allow_60 high: cost 15.70 (response 3.28) revenue 6.17 balance -9.54 | levy 14.35 -> 9.13, existing taxes lost 6.76, net 2.36 | earnings -42.2% (18.32% of GDP), band -52.1% of 16.6% of GDP | workers 172.6m -> 129.8m, band 109.3m -> 79.7m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.78; others' marginal 0.67 | adults on the floor 188.2m
+full_s70 central: cost 12.07 (response 1.67) revenue 12.43 balance +0.36 | levy 14.35 -> 11.38, existing taxes lost 3.95, net 7.44 | earnings -23.8% (10.33% of GDP), band -29.3% of 14.6% of GDP | workers 172.6m -> 152.5m, band 99.2m -> 85.9m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 161.5m
+full_s75 central: cost 12.34 (response 1.71) revenue 12.38 balance +0.04 | levy 14.35 -> 11.37, existing taxes lost 3.96, net 7.41 | earnings -23.9% (10.39% of GDP), band -29.4% of 15.1% of GDP | workers 172.6m -> 152.3m, band 101.9m -> 88.3m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 166.3m
+full_s80 central: cost 12.62 (response 1.76) revenue 12.32 balance -0.30 | levy 14.35 -> 11.35, existing taxes lost 3.98, net 7.37 | earnings -24.1% (10.45% of GDP), band -29.5% of 15.6% of GDP | workers 172.6m -> 152.1m, band 104.2m -> 90.2m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 170.5m
+full_s85 central: cost 12.91 (response 1.81) revenue 12.27 balance -0.64 | levy 14.35 -> 11.34, existing taxes lost 4.00, net 7.34 | earnings -24.2% (10.50% of GDP), band -29.5% of 16.2% of GDP | workers 172.6m -> 152.0m, band 107.1m -> 92.8m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 174.5m
+full_s90 central: cost 13.21 (response 1.85) revenue 12.22 balance -0.99 | levy 14.35 -> 11.32, existing taxes lost 4.02, net 7.31 | earnings -24.3% (10.56% of GDP), band -29.5% of 16.7% of GDP | workers 172.6m -> 151.9m, band 109.8m -> 95.1m | band rates: marginal 0.30 -> 0.82, participation 0.23 -> 0.82; others' marginal 0.67 | adults on the floor 177.9m
+full_s95 central: cost 13.51 (response 1.90) revenue 12.17 balance -1.34 | levy 14.35 -> 11.31, existing taxes lost 4.03, net 7.27 | earnings -24.4% (10.61% of GDP), band -29.6% of 17.2% of GDP | workers 172.6m -> 151.7m, band 112.0m -> 96.9m | band rates: marginal 0.30 -> 0.82, participation 0.24 -> 0.82; others' marginal 0.67 | adults on the floor 180.9m
+
+== the floor for the remaining adults, by step (year-8 taxes, central case)
+full_s70: cost 12.07 revenue 12.43 balance +0.36 | earnings -23.8%, workers 152.5m
+full_s75: cost 12.34 revenue 12.38 balance +0.04 | earnings -23.9%, workers 152.3m
+full_s80: cost 12.62 revenue 12.32 balance -0.30 | earnings -24.1%, workers 152.1m
+full_s85: cost 12.91 revenue 12.27 balance -0.64 | earnings -24.2%, workers 152.0m
+full_s90: cost 13.21 revenue 12.22 balance -0.99 | earnings -24.3%, workers 151.9m
+full_s95: cost 13.51 revenue 12.17 balance -1.34 | earnings -24.4%, workers 151.7m
+full_100: cost 13.76 revenue 12.13 balance -1.64 | earnings -24.5%, workers 151.6m
+
+== what each step of the plan costs (year-8 plan against the plan without the step, central case)
+full standard for each adult 65+ or disabled, person by person (against: only where every adult qualifies): cost +0.08, balance -0.09; workers -0.0m; people below the standard 27.9m against 29.5m
+full standard after a job loss: cost +0.09, balance -0.09; workers -0.0m; people below the standard 27.9m against 28.4m
+full standard for parents: cost +0.98, balance -1.10; workers -0.3m; people below the standard 27.9m against 52.1m
+full standard for children and parents, net of the child tax credit folded in: cost +1.39, balance -1.21; workers -0.4m; people below the standard 27.9m against 71.0m
+
+== the steps not funded at the central case (year-15 plan and each further step)
+steady low: cost 10.93 revenue 16.22 balance +5.30 (against the plan +0.00) | workers 162.2m | below the standard 27.9m people, 13.0m in units with no earnings, 0.0m children
+steady central: cost 12.32 revenue 12.38 balance +0.06 (against the plan +0.00) | workers 152.5m | below the standard 27.9m people, 13.0m in units with no earnings, 0.0m children
+steady high: cost 15.00 revenue 6.26 balance -8.74 (against the plan +0.00) | workers 126.8m | below the standard 27.9m people, 13.0m in units with no earnings, 0.0m children
+steady_60 low: cost 11.11 revenue 16.19 balance +5.09 (against the plan -0.21) | workers 162.1m | below the standard 24.4m people, 10.8m in units with no earnings, 0.0m children
+steady_60 central: cost 12.52 revenue 12.34 balance -0.18 (against the plan -0.24) | workers 152.3m | below the standard 24.4m people, 10.8m in units with no earnings, 0.0m children
+steady_60 high: cost 15.24 revenue 6.19 balance -9.05 (against the plan -0.30) | workers 126.6m | below the standard 24.4m people, 10.8m in units with no earnings, 0.0m children
+steady_allow low: cost 11.54 revenue 16.20 balance +4.65 (against the plan -0.64) | workers 163.1m | below the standard 17.2m people, 13.0m in units with no earnings, 0.0m children
+steady_allow central: cost 12.92 revenue 12.37 balance -0.54 (against the plan -0.61) | workers 154.2m | below the standard 17.2m people, 13.0m in units with no earnings, 0.0m children
+steady_allow high: cost 15.52 revenue 6.23 balance -9.29 (against the plan -0.55) | workers 130.4m | below the standard 17.2m people, 13.0m in units with no earnings, 0.0m children
+steady_allow_60 low: cost 11.67 revenue 16.17 balance +4.51 (against the plan -0.79) | workers 163.0m | below the standard 14.6m people, 10.8m in units with no earnings, 0.0m children
+steady_allow_60 central: cost 13.05 revenue 12.34 balance -0.72 (against the plan -0.78) | workers 153.9m | below the standard 14.6m people, 10.8m in units with no earnings, 0.0m children
+steady_allow_60 high: cost 15.70 revenue 6.17 balance -9.54 (against the plan -0.79) | workers 129.8m | below the standard 14.6m people, 10.8m in units with no earnings, 0.0m children
+steady_100 low: cost 12.50 revenue 16.02 balance +3.52 (against the plan -1.77) | workers 161.7m | below the standard 0.0m people, 0.0m in units with no earnings, 0.0m children
+steady_100 central: cost 14.02 revenue 12.08 balance -1.95 (against the plan -2.01) | workers 151.6m | below the standard 0.0m people, 0.0m in units with no earnings, 0.0m children
+steady_100 high: cost 16.97 revenue 5.70 balance -11.27 (against the plan -2.53) | workers 125.1m | below the standard 0.0m people, 0.0m in units with no earnings, 0.0m children
+
+== lost output (share of output lost; capital, carbon and corporate tax lost; balance)
+launch low: none: output -0.0%, balance +5.58, cost as a share of the smaller economy 9.13 | short: output -2.6%, balance +5.45, cost as a share of the smaller economy 9.37 | booked: output -7.9%, balance +5.18, cost as a share of the smaller economy 9.92 | long: output -11.6%, balance +5.00, cost as a share of the smaller economy 10.33
+launch central: none: output -0.0%, balance +1.33, cost as a share of the smaller economy 10.40 | short: output -4.5%, balance +1.11, cost as a share of the smaller economy 10.90 | booked: output -14.7%, balance +0.60, cost as a share of the smaller economy 12.19 | long: output -21.8%, balance +0.25, cost as a share of the smaller economy 13.31
+launch high: none: output -0.0%, balance -5.85, cost as a share of the smaller economy 12.88 | short: output -8.3%, balance -6.27, cost as a share of the smaller economy 14.05 | booked: output -26.4%, balance -7.16, cost as a share of the smaller economy 17.51 | long: output -38.9%, balance -7.77, cost as a share of the smaller economy 21.09
+full low: none: output -0.0%, balance +6.15, cost as a share of the smaller economy 10.68 | short: output -3.3%, balance +5.95, cost as a share of the smaller economy 11.05 | booked: output -9.2%, balance +5.59, cost as a share of the smaller economy 11.76 | long: output -12.8%, balance +5.38, cost as a share of the smaller economy 12.24
+full central: none: output -0.0%, balance +1.37, cost as a share of the smaller economy 12.07 | short: output -5.9%, balance +1.02, cost as a share of the smaller economy 12.83 | booked: output -16.8%, balance +0.36, cost as a share of the smaller economy 14.51 | long: output -23.8%, balance -0.06, cost as a share of the smaller economy 15.84
+full high: none: output -0.0%, balance -6.66, cost as a share of the smaller economy 14.75 | short: output -10.8%, balance -7.30, cost as a share of the smaller economy 16.54 | booked: output -30.1%, balance -8.45, cost as a share of the smaller economy 21.11 | long: output -42.2%, balance -9.18, cost as a share of the smaller economy 25.53
+steady low: none: output -0.0%, balance +5.84, cost as a share of the smaller economy 10.93 | short: output -3.3%, balance +5.64, cost as a share of the smaller economy 11.30 | booked: output -9.2%, balance +5.30, cost as a share of the smaller economy 12.03 | long: output -12.8%, balance +5.08, cost as a share of the smaller economy 12.53
+steady central: none: output -0.0%, balance +1.07, cost as a share of the smaller economy 12.32 | short: output -5.9%, balance +0.71, cost as a share of the smaller economy 13.09 | booked: output -16.8%, balance +0.06, cost as a share of the smaller economy 14.81 | long: output -23.8%, balance -0.35, cost as a share of the smaller economy 16.16
+steady high: none: output -0.0%, balance -6.97, cost as a share of the smaller economy 15.00 | short: output -10.8%, balance -7.61, cost as a share of the smaller economy 16.82 | booked: output -30.1%, balance -8.74, cost as a share of the smaller economy 21.46 | long: output -42.2%, balance -9.46, cost as a share of the smaller economy 25.96
+steady_100 low: none: output -0.0%, balance +4.12, cost as a share of the smaller economy 12.50 | short: output -4.1%, balance +3.87, cost as a share of the smaller economy 13.03 | booked: output -10.0%, balance +3.52, cost as a share of the smaller economy 13.89 | long: output -13.3%, balance +3.33, cost as a share of the smaller economy 14.41
+steady_100 central: none: output -0.0%, balance -0.86, cost as a share of the smaller economy 14.02 | short: output -7.2%, balance -1.29, cost as a share of the smaller economy 15.12 | booked: output -18.3%, balance -1.95, cost as a share of the smaller economy 17.17 | long: output -24.5%, balance -2.32, cost as a share of the smaller economy 18.59
+steady_100 high: none: output -0.0%, balance -9.34, cost as a share of the smaller economy 16.97 | short: output -13.2%, balance -10.12, cost as a share of the smaller economy 19.54 | booked: output -32.8%, balance -11.27, cost as a share of the smaller economy 25.25 | long: output -43.7%, balance -11.91, cost as a share of the smaller economy 30.12
+
+== design variants at the year-8 plan, central: change against the plan
+te0.4: balance -0.24, workers +1.7m, earnings -22.8%, mean marginal rate in the floor's range 0.790 (per dollar of pay 0.753), participation 0.783, cost per worker kept $48,871, adults on the floor 178.9m
+te0.3: balance -0.54, workers +3.4m, earnings -21.3%, mean marginal rate in the floor's range 0.756 (per dollar of pay 0.714), participation 0.745, cost per worker kept $52,710, adults on the floor 196.1m
+te0.2: balance -0.88, workers +5.2m, earnings -19.3%, mean marginal rate in the floor's range 0.721 (per dollar of pay 0.672), participation 0.707, cost per worker kept $55,626, adults on the floor 211.3m
+te0.6: balance +0.18, workers -1.6m, earnings -24.5%, mean marginal rate in the floor's range 0.840 (per dollar of pay 0.812), participation 0.852, cost per worker kept $38,278, adults on the floor 147.6m
+no_rent_on_floor: balance -1.20, workers +2.6m, earnings -22.8%, mean marginal rate in the floor's range 0.789 (per dollar of pay 0.752), participation 0.761, cost per worker kept $153,778, adults on the floor 161.3m
+no_charges: balance +0.14, workers +0.3m, earnings -22.8%, mean marginal rate in the floor's range 0.818 (per dollar of pay 0.786), participation 0.819, cost per worker kept $-156,143, adults on the floor 160.4m
+reserve path, low case (% of GDP, end of years 0-15): +0.9, +1.9, +7.0, +12.0, +18.0, +24.0, +30.0, +36.0, +41.6, +47.2, +52.7, +58.3, +63.9, +69.5, +75.1, +80.4
+reserve path, central case (% of GDP, end of years 0-15): +0.9, +1.9, +2.4, +2.9, +3.7, +4.5, +5.3, +6.2, +6.5, +6.9, +7.3, +7.6, +8.0, +8.3, +8.7, +8.8
+reserve path, high case (% of GDP, end of years 0-15): +0.9, +1.9, -5.4, -12.6, -20.5, -28.3, -36.0, -43.8, -52.3, -60.7, -69.2, -77.6, -86.1, -94.5, -103.0, -111.7
+employers' health contribution: employers spend 3.44% of GDP on cover today; a rate of 10.0% on all pay raises 4.40 before any response and 3.36 after (year 8), 3.36 (year 15)
+transition fund paid from the reserve: 0.80% of GDP in all (year 0 0.20, year 1 0.20, year 2 0.10, year 3 0.10, year 4 0.10, year 5 0.10)
+
+== land value tax: base 147.7% of GDP ($48.8tn); allowance $150,000 per main home; 40% of the tax on other land comes back through other taxes
+price of taxed land as a share of its untaxed price (main homes: the part above the allowance / other land): at enactment 0.56 / 0.57; year 1 0.53 / 0.54, year 2 0.51 / 0.52, year 4 0.50 / 0.51, year 6 0.50 / 0.51, year 8 0.50 / 0.51, year 15 0.50 / 0.51
+launch (year 2): rates 3.0% / 5.0%; other land paid 1.64, other taxes lost 0.66, net 0.99; main homes 0.45, deferred -0.07, repaid +0.00; cash 1.37, after lost output 1.17; liens outstanding 0.07; wealth tax x0.928, inheritance and gains at death x0.881
+year4 (year 4): rates 5.0% / 8.0%; other land paid 2.56, other taxes lost 1.03, net 1.54; main homes 0.71, deferred -0.11, repaid +0.01; cash 2.15, after lost output 1.80; liens outstanding 0.22; wealth tax x0.927, inheritance and gains at death x0.878
+year6 (year 6): rates 5.0% / 8.0%; other land paid 2.56, other taxes lost 1.03, net 1.54; main homes 0.71, deferred -0.11, repaid +0.02; cash 2.16, after lost output 1.81; liens outstanding 0.39; wealth tax x0.927, inheritance and gains at death x0.878
+full (year 8): rates 5.0% / 8.0%; other land paid 2.56, other taxes lost 1.03, net 1.54; main homes 0.71, deferred -0.11, repaid +0.03; cash 2.17, after lost output 1.80; liens outstanding 0.53; wealth tax x0.927, inheritance and gains at death x0.878
+steady (year 15): rates 5.0% / 8.0%; other land paid 2.56, other taxes lost 1.03, net 1.54; main homes 0.71, deferred -0.11, repaid +0.06; cash 2.20, after lost output 1.83; liens outstanding 0.87; wealth tax x0.927, inheritance and gains at death x0.878
+year 15 with a different allowance (cash after lost output): $0 2.14, $100,000 1.91, $200,000 1.75; $150,000 1.83
+owners: 89.7m households, 48.6m with a mortgage; average plot $272,160 (helped $163,296, others $342,994); plots worth more than the allowance 51% (helped 34%, others 63%); share of home land value above it: helped 0.41, others 0.63
+one-off fall in the value of land under main homes at the 5% rate: $7.1tn with the allowance, $12.2tn without; other land ($24.4tn) falls 49%: $12.0tn; yearly tax billed to owners who are not helped $295bn
+land value tax and the fall in plot values, by household income decile (owners; 2026 dollars; static, at the 5% rate)
+  decile1: owners 5.8m, plot $163,296, fall $33,416 (without the allowance $81,648), yearly tax $0; owners who are not helped 0.0m: tax $0, 0% pay any; with a mortgage 1.4m: fall $33,416, tax $0; all households in the group: tax $0, fall $14,190
+  decile2: owners 7.2m, plot $163,286, fall $33,412 (without the allowance $81,643), yearly tax $0; owners who are not helped 0.0m: tax $1,144, 28% pay any; with a mortgage 2.2m: fall $33,416, tax $0; all households in the group: tax $0, fall $17,438
+  decile3: owners 7.6m, plot $163,352, fall $33,427 (without the allowance $81,676), yearly tax $13; owners who are not helped 0.1m: tax $1,749, 37% pay any; with a mortgage 2.9m: fall $33,430, tax $10; all households in the group: tax $7, fall $18,565
+  decile4: owners 8.1m, plot $167,852, fall $34,963 (without the allowance $83,926), yearly tax $303; owners who are not helped 1.1m: tax $2,244, 42% pay any; with a mortgage 3.2m: fall $34,878, tax $282; all households in the group: tax $178, fall $20,584
+  decile5: owners 8.5m, plot $189,836, fall $43,048 (without the allowance $94,918), yearly tax $1,262; owners who are not helped 4.0m: tax $2,702, 47% pay any; with a mortgage 4.3m: fall $42,945, tax $1,241; all households in the group: tax $783, fall $26,706
+  decile6: owners 9.1m, plot $228,551, fall $58,154 (without the allowance $114,275), yearly tax $2,538; owners who are not helped 7.1m: tax $3,259, 52% pay any; with a mortgage 5.1m: fall $57,810, tax $2,497; all households in the group: tax $1,686, fall $38,617
+  decile7: owners 9.8m, plot $266,593, fall $73,919 (without the allowance $133,297), yearly tax $3,537; owners who are not helped 8.9m: tax $3,910, 56% pay any; with a mortgage 6.2m: fall $73,466, tax $3,489; all households in the group: tax $2,532, fall $52,921
+  decile8: owners 10.6m, plot $309,052, fall $92,302 (without the allowance $154,526), yearly tax $4,560; owners who are not helped 10.3m: tax $4,715, 61% pay any; with a mortgage 7.1m: fall $92,052, tax $4,539; all households in the group: tax $3,529, fall $71,427
+  decile9: owners 11.2m, plot $364,365, fall $117,193 (without the allowance $182,183), yearly tax $5,857; owners who are not helped 11.2m: tax $5,865, 67% pay any; with a mortgage 7.7m: fall $117,169, tax $5,855; all households in the group: tax $4,778, fall $95,591
+  decile10: owners 11.8m, plot $510,000, fall $186,334 (without the allowance $255,000), yearly tax $9,317; owners who are not helped 11.8m: tax $9,317, 78% pay any; with a mortgage 8.5m: fall $185,830, tax $9,291; all households in the group: tax $8,034, fall $160,689
+  all: owners 89.7m, plot $272,160, fall $78,978 (without the allowance $136,080), yearly tax $3,290; owners who are not helped 54.4m: tax $5,431, 63% pay any; with a mortgage 48.6m: fall $90,415, tax $4,047; all households in the group: tax $2,153, fall $51,675
+child tax credit folded in 0.36; inheritance tax 0.19; rent tax at 75% 0.21
+
+== backstop levers at year 8, net yield (% of GDP)
+levy +3 points, low: revenue +0.98, cost +0.49, net +0.49
+levy +3 points, central: revenue +0.58, cost +0.55, net +0.03
+levy +3 points, high: revenue +0.01, cost +0.63, net -0.62
+levy +3 points, S1 central: net -0.03
+rent tax 60% -> 75% on excess profits: 0.21 today, up to 0.65 in the AI scenarios
+wealth tax +1 point on both rates: 0.07
+capital levers together: 0.27 today, 0.72 in the AI scenarios
+
+Rent tax on AI's rise in capital income 1.20-2.38; with land-gain tax 1.40-2.58
+== AI scenarios, year-8 plan (levy and behavior re-run on each scenario's incomes)
+base: N1 5.65 N3 3.51 total 12.07 | revenue 12.43 + AI 0.00-0.00 - wage tax 0.0 | balance +0.36 to +0.36 | earnings -23.8%
+S1: N1 6.44 N3 3.84 total 14.19 | revenue 10.99 + AI 1.40-2.58 - wage tax 1.4 | balance -3.19 to -2.02 | earnings -25.1%
+S2: N1 6.84 N3 3.93 total 14.63 | revenue 11.12 + AI 1.40-2.58 - wage tax 1.4 | balance -3.51 to -2.33 | earnings -24.2%
+S3: N1 7.47 N3 4.08 total 15.31 | revenue 11.32 + AI 1.40-2.58 - wage tax 1.4 | balance -3.99 to -2.81 | earnings -22.8%
+S4: N1 4.69 N3 2.81 total 10.27 | revenue 10.79 + AI 1.40-2.58 - wage tax 0.0 | balance +1.92 to +3.10 | earnings -22.7%
+S1 at the year-15 plan: total 14.44 balance -3.49 to -2.31
+S2 at the year-15 plan: total 14.88 balance -3.81 to -2.63
+S3 at the year-15 plan: total 15.56 balance -4.29 to -3.11
+S4 at the year-15 plan: total 10.52 balance +1.62 to +2.79
+S1 low: total 12.96 balance +1.23 to +2.41
+S1 high: total 16.54 balance -10.71 to -9.54
+S1 at the full standard, central: total 16.04 balance -5.31 to -4.13
+
+== phase-out rate at the full standard, year 8, central
+te 0.4: cost 14.38 revenue 12.52 balance -1.86 adults on floor 198.3m earnings -23.2%
+te 0.5: cost 13.76 revenue 12.13 balance -1.64 adults on floor 183.7m earnings -24.5%
+te 0.6: cost 13.31 revenue 11.87 balance -1.44 adults on floor 169.6m earnings -25.5%
+
+== VAT test at 21%: yield 2.87, protection of the floor and housing help and its effect on the levy 3.27, net -0.41
+
+== sensitivity, year-8 plan, central
+no rent capture: year 8 11.84 (-0.23), year 15 12.09 (-0.23)
+full capture: year 8 12.30 (+0.23), year 15 12.55 (+0.23)
+market rents 10% above the ceilings, all master-leased: year 8 12.65 (+0.58), year 15 12.90 (+0.58)
+market rents 27% above the ceilings, all master-leased: year 8 13.24 (+1.17), year 15 13.49 (+1.17)
+social homes cost 15% more: year 8 12.11 (+0.04), year 15 12.41 (+0.09)
+uninsured cover low/high: 11.89 / 12.24
+5% of sharing adults form households (booked at year 8): year 8 12.07 (+0.00); movers 3.4m
+10%: year 8 12.34 (+0.28); movers 6.9m
+20%: year 8 12.89 (+0.83); movers 13.8m
+public plan pays employer-plan prices: year 8 13.13 (+1.06); movers 3.4m
+employer contributions 20% lower: year 8 12.74 (+0.67); movers 3.4m
+pay premium $6 an hour: year 8 12.15 (+0.08); movers 3.4m
+pay premium $8 an hour: year 8 12.23 (+0.16); movers 3.4m
+N6 free range, year 8 (people from employer cover, million): private_adults 76.8, private_children 27.3, single_policies 33.6, family_policies 22.4; of the adults, 13.0m are in households that stop work
+N6 phasein range, year 8 (people from employer cover, million): private_adults 33.3, private_children 6.7, single_policies 10.3, family_policies 11.2; of the adults, 0.2m are in households that stop work
+N6 cap range, year 8 (people from employer cover, million): private_adults 8.2, private_children 1.6, single_policies 2.6, family_policies 2.8; of the adults, 0.0m are in households that stop work
+N6 public plan for people from employer cover: cost 4.05, employer contributions 3.36, charges 0.21 (phase-in 0.12, capped 0.09), net 0.48; public price ratio 0.792; employer-cover scale 0.815; workers' premium payments today 0.88% of GDP
+N7 fees: 0.05; workers in the charge range 53.5m, their mean marginal rate 0.682
+counts (million): adults 65+ or disabled 78.6, of whom living with an adult who is neither 8.6; adults 60-64 not disabled 18.0; adults in units with children 68.9; adults who drew unemployment benefit 3.6; children 72.1
+10% more working-age adults qualify as disabled (1.3m): +0.06% of GDP (element $6,400 + the step to the full standard on about $20,000, with errors)
+premium by phase, % of GDP: phase0 0.109, launch 0.150, year4 0.154, year6 0.161, full 0.161, steady 0.161
+1 million more adult claimants: +0.14% of GDP ($45,558 each at the year-8 floor)
+2 million more adult claimants: +0.28% of GDP ($45,558 each at the year-8 floor)
+3 million more adult claimants: +0.41% of GDP ($45,558 each at the year-8 floor)
+social homes where they save most (steady): saving per home $8,479 vs $2,032 under N5's income mix

@@ -4,142 +4,93 @@
   "objections": [
     {
       "id": "C1-1",
-      "targets": ["P3"],
+      "targets": ["N11", "N10", "N1"],
       "severity": "major",
-      "title": "A neutral rent tax cannot change monopoly pricing",
-      "argument": "P3 is sold on two claims that cannot both hold. It is 'neutral': it taxes only profit above the normal return, so it does not change marginal decisions such as investment. But that same neutrality means it does not change the profit-maximizing price. A monopolist that keeps 22% of its rent after tax still maximizes that 22% by setting the same price that maximizes 100% of the rent. So P3 takes a share of monopoly profit (a fine revenue goal) but does nothing to 'turn cost savings into lower prices' (Goal 2). The diagram's step 1, 'P3 and P4 make savings show up as lower prices', rests entirely on P4. The proposal needs to drop the pricing claim for P3 or add a non-neutral instrument, and then admit the trade-off with investment.",
+      "title": "The funding table overstates net revenue by about 2–3% of GDP",
+      "argument": "The full-strength budget shows a surplus of only 0.12% of GDP, so small errors decide whether it balances, and four errors all push the same way. (1) The VAT is scored at 0.19% of GDP per point, taken from official estimates for a broad-base VAT. But the proposal exempts health care, child care and education as well as rents, which moves the base toward the official narrow base. That narrow base yields about a third less ($2.3T against $3.5T over ten years). Exempting private health care and education alone plausibly shrinks the base by 15–25%. Congress's own researchers warn that a simple rate-times-base estimate 'works reasonably well only for low VAT rates', and 21% is not a low rate. (2) The model books the cost of protecting the floor from the VAT as the VAT rate times the floor's current payments (0.21 × 4.35 = 0.91% of GDP). That is the wrong base. Raising every guarantee by 21% while pay is unchanged also raises payments to everyone in the phase-out range and pulls new households in. The model's own phase-in shows this. Moving the guarantee from 90% to 100% (+11%) raises the floor's static cost from 2.73 to 3.41 (+25%), so the cost rises about twice as fast as the guarantee. Applied to a 21% rise, the static cost grows about 49% (+1.7% of GDP), or about 2.2–2.4% after the work response and errors. Housing help rises too, because tenants' rent contributions are measured above the guarantee. So the VAT's net yield after protecting the floor is roughly 1–1.5% of GDP, not the 3.1 booked. (3) The Social Security tax on earnings above $250,000 (0.40) would by existing law flow to the Social Security trust fund, which CBO expects to run out in 2032. Reconciliation bills may not touch that program. Using the 0.40 for this package needs a separate law and competes with saving Social Security. (4) The VAT raises the price level, so Social Security's cost-of-living increase rises with it. With roughly half of consumer prices taxed at 21%, that is about 0.5% of GDP more a year, which the proposal admits it has not costed. Separately, the 'dignity levy on all income, wages and capital alike' is costed from an official option that is a payroll tax on earnings. Either its yield is mis-sourced, or it shrinks with wages, as the proposal says payroll taxes do. The AI scenarios hold it constant (1.75% of GDP) while earnings fall 25%, which hides about 0.44 more of shortfall. Together these turn the 0.12 surplus into a gap of roughly 2–3% of GDP before any AI shock. Fix: re-run cost_model.py with the guarantee scaled by the VAT's price effect, re-score the VAT on the actual exempt base with a compliance haircut, re-source the levy (payroll or true all-income base), route the Social Security tax legally or drop it, cost the cost-of-living knock-on, and publish the tax rates that actually balance.",
       "evidence": [
-        {
-          "claim": "The Mirrlees Review, which the proposal cites, says an allowance-for-capital or cash-flow tax is neutral toward marginal decisions. A tax on pure rent leaves the firm's optimal choices unchanged, and those choices include the price.",
-          "url": "https://www.ifs.org.uk/sites/default/files/output_url_files/bond_mirrlees_review_jacquemin.pdf"
-        }
-      ],
-      "reopens": null
+        { "claim": "CBO options as tabulated by CRFB: a 5% VAT raises $3.5T on a broad base but only $2.3T on a narrow base (2026–35); +1 point on all income-tax brackets raises $1.2T; a new payroll tax with no earnings cap raises $1.3T per point. CRFB notes the estimates predate the 2025 law.", "url": "https://www.crfb.org/blogs/cbos-revenue-savings-options" },
+        { "claim": "AAF's list of the CBO options includes 'Impose a 2-percent payroll tax on all income: $2.5 trillion', the source of the levy's 0.35-per-point yield, and a 5% VAT on 'most goods and services' at $3.4T.", "url": "https://www.americanactionforum.org/insight/highlights-of-cbos-2024-budget-options-report/" },
+        { "claim": "CRS: exempting food, medical care, housing and higher education leaves about 53% of the broad VAT base, and rate × base 'works reasonably well only for low VAT rates'.", "url": "https://www.everycrsreport.com/files/20080930_RS22720_93d60783cef657688562b977abe1ed1af34c68e4.html" },
+        { "claim": "42 U.S.C. 401(a) appropriates 100% of the OASDI payroll taxes to the Social Security trust funds.", "url": "https://www.law.cornell.edu/uscode/text/42/401" },
+        { "claim": "2 U.S.C. 641(g) makes reconciliation bills out of order if they contain recommendations on Social Security's old-age, survivors and disability program.", "url": "https://www.law.cornell.edu/uscode/text/2/641" },
+        { "claim": "CRFB on CBO's February 2026 baseline: the Social Security retirement trust fund is insolvent by FY2032.", "url": "https://www.crfb.org/sites/default/files/media/documents/CRFB_CBO_February_2026_Budget_And_Economic_Outlook_5.pdf" }
+      ]
     },
     {
       "id": "C1-2",
-      "targets": ["P1", "P9"],
+      "targets": ["N1", "N3", "N11", "N13"],
       "severity": "major",
-      "title": "Aggregate income target ignores falling labor share",
-      "argument": "The board targets aggregate nominal income per citizen. Problem 1 is distributional: output grows while wages shrink. In the proposal's own extreme scenario, GDP ends 32.4% higher and labor's share falls from 60% to 45%. Total labor income is then roughly flat (0.45 x 1.324 = 0.596 vs 0.60), while aggregate nominal income per citizen rises well above any 3-4% path. The rule as written would therefore pay no dividend, or would shrink it, in exactly the scenario the package exists for. That contradicts the Phase 1 trigger, under which a falling labor share 'raises the dividend'. If the target is instead median or wage income, holding it after a 15-point share loss needs transfers of about 15% of GDP. Section 3.1 says money creation cannot fund that without breaching the inflation ceiling, so the board must pause payments, and Goal 5 ('scale up automatically') fails either way.",
+      "title": "With its own taxes, renters on the floor keep only 20–25 cents",
+      "argument": "The stated effective tax rates of 54–62% for owners and 68–73% for renters count only today's taxes. The package adds a 5% levy that, as costed, falls on wages from the first dollar, plus 2 points on every income-tax bracket and a 21% VAT. Using the report's own formula with tax on an extra dollar of 12.65% (payroll 7.65% plus levy 5%) at the bottom and 30.65% (adding 12% federal, 2 new points and about 4% state) at the top, the rates become 56–65% for working owners and 69–76% for working renters on the floor. A household whose rent, health care and child care are provided spends nearly all its extra pay on taxed goods. Counting the VAT (the floor is protected from it, but wages are not), the rates become about 64–71% for owners and 75–80% for renters. That is exactly the range the proposal itself rejected when it turned down a 60% withdrawal rate, saying 74–84% is 'close to the rates that make extra work pointless'. For a jobless single renter taking a $40,000 full-time job (the building corps wage), take-home after the levy and the 2 points is about $30,900. The floor still pays about $7,400 and rent is about $4,600, so the household gains about $10,800, or about $8,900 in pre-VAT prices. That is a participation tax rate of 73–78%, applied to about 58 million earners in the phase-out range. The budgeted work response (+50% of cost, from Seattle–Denver trials whose phase-out rates were mostly lower and which included no new taxes) is therefore more likely the low case. The proposal's own high case (75%) adds 0.78% of GDP. Fix: publish effective tax rates including the package's own taxes. Then exempt floor-band earnings from the levy (for example, a levy allowance equal to the guarantee), or cut the renter contribution while on the floor. Make the 75% work response the central case.",
       "evidence": [
-        {
-          "claim": "Anthropic's extreme scenario: US GDP is 32.4% above the no-AI path by 2030, and labor's share falls from about 60% to 45%.",
-          "url": "https://www.anthropic.com/institute/econ-scenarios"
-        }
-      ],
-      "reopens": null
+        { "claim": "The levy's yield comes from an option for a 2% payroll tax, so as costed it is a tax on wages that low earners on the floor pay.", "url": "https://www.americanactionforum.org/insight/highlights-of-cbos-2024-budget-options-report/" },
+        { "claim": "The official payroll-tax option applies to all earnings with no cap: $1.3T per point.", "url": "https://www.crfb.org/blogs/cbos-revenue-savings-options" }
+      ]
     },
     {
       "id": "C1-3",
-      "targets": ["SYSTEM", "P2", "P5"],
+      "targets": ["N3", "N12", "N5"],
       "severity": "major",
-      "title": "Nothing in the package funds the dividend's scale",
-      "argument": "Section 3.1 concedes that money creation funds under about 1% of GDP and says 'P2 and P5 carry most of the cost' of an income on the order of 9.6% of GDP. Neither can. P2 levies 1% of large-company equity a year. US nonfinancial corporate equity is about $72T, so the fund gains about $0.7T a year in shares. After 10 years it holds roughly 10% of equity, about $7-8T, and a Norway-style 3% payout is about $0.2T, under 1% of GDP. After 20 years it pays about 1.5-2% of GDP. P5's land component, as designed, 'moves property taxes onto land', which is revenue-neutral: it changes who pays, not how much is raised. Fee-and-dividend charges are refunded per person. So no new money is available for the dividend. Even full taxation of land rent (US land was about $23T in 2009) would raise only a few percent of GDP, and taxing it fully would wipe out household land wealth, which the proposal never prices. The package needs a funding table that adds up, year by year, by phase.",
+      "title": "The 'bridge' allowance is permanent and invites landlord capture",
+      "argument": "The proposal treats the private-landlord allowance as a bridge, but its own numbers make it the main delivery route forever. 35.8 million renting households (78% of all renters) receive housing help. At year 8 there are 3.75 million social homes, and at year 15, 9 million, so about three-quarters of helped households are still on the allowance when building ends. The housing cost falls only from 2.05% to 1.90% of GDP between years 8 and 15. The claim of 'allowances largely replaced' at steady state is contradicted by the model. The allowance's design maximizes capture. The tenant's contribution depends only on income, not on the rent, so up to the ceiling a rent increase costs the tenant nothing and is paid entirely by the state. The ceiling is the local HUD median rent, a market statistic that the policy itself will move once most renters carry the allowance. Rents below the median can rise to it at no cost to tenants, which raises next year's median. The paper the proposal cites for neighborhood ceilings (Collinson & Ganong) also finds that making vouchers more generous 'benefits landlords through increased rents, with minimal impact on neighborhood and unit quality'. Moving from today's 40th-percentile limit to the median for three-quarters of renters is that kind of change. The model assumes no rent response, so the 2.05% excludes capture. The proposal's own ceiling case already adds about 0.5% of GDP. The only brake, freezing ceilings where vacancy is low, fails exactly in the high-cost metros. In New York, San Francisco and Boston, households holding a frozen allowance cannot find homes, and 'master leases and acquisitions' require supply that is not there. So the right turns into a queue, which the proposal concedes happened in France and Scotland. Reach is also extreme: in San Francisco (median 1-bedroom $3,364 a month), a single renter keeps receiving help until take-home pay of about $157,000, which is over $200,000 of gross pay. Fix: set ceilings from a pre-program rent index that is not re-measured from subsidized rents. Make tenants pay a share (for example 30%) of rent above a lower reference rent, so they resist increases. Cap eligibility for the allowance (not for social homes) at a multiple of area median income. Model a capture scenario (for example 30–60% pass-through) in the costing. Correct the steady-state claim.",
       "evidence": [
-        {
-          "claim": "Nonfinancial corporate equity at market value was about $72-73T at the end of 2025 (Fed Z.1, L.224).",
-          "url": "https://www.federalreserve.gov/releases/z1/20260319/html/l224.htm"
-        },
-        {
-          "claim": "BEA estimates US land in the lower 48 states at about $23T in 2009 (range $20-25T), with a 2006 peak of $26.2T.",
-          "url": "https://www.bea.gov/research/papers/2015/new-estimates-value-land-united-states"
-        },
-        {
-          "claim": "Norway's fund spends about 3% of its value a year, the payout benchmark the proposal adopts.",
-          "url": "https://www.norges-bank.no/en/news-events/publications/Annual-Report/2025-annual-report/web-report-2025-annual-report/"
-        }
-      ],
-      "reopens": null
+        { "claim": "Collinson & Ganong (AEJ: Policy 2018): a policy making vouchers more generous across a metro 'benefits landlords through increased rents, with minimal impact on neighborhood and unit quality'; indexing ceilings to neighborhood rents moves holders to better neighborhoods.", "url": "https://www.aeaweb.org/articles?id=10.1257/pol.20150176" }
+      ]
     },
     {
       "id": "C1-4",
-      "targets": ["P5", "P1", "P2"],
+      "targets": ["N4", "N5", "N13"],
       "severity": "major",
-      "title": "Scarcity taxes do not drain money once spent",
-      "argument": "The package's anti-inflation logic is that 'P5 revenue removes money from circulation', which makes room for P1. A tax drains money only if the government does not spend the revenue, that is, if it runs a surplus and retires the balances. P5's revenue is committed elsewhere. Part goes to P2, which buys assets and pays the cash back to sellers. Fee-and-dividend charges are refunded per person by design. Land tax replaces existing local property taxes, which local governments spend. The net drain is roughly zero. And whatever drain exists depends on the legislature's fiscal choices, not on the independent board. P1's inflation control then depends on a body the board does not control, which breaks the 'one instrument per goal' principle in section 1.5. P5 is also asked to do two jobs at once, anti-hoarding and monetary drain.",
-      "evidence": [],
-      "reopens": null
+      "title": "Nine million social homes may add far fewer than nine million homes",
+      "argument": "The housing plan's savings ($6,341 a year per social home) and its defense against capture both depend on adding homes to the market, not just changing who owns them. Three problems. (1) A third of the 9 million (3 million acquisitions) add no homes at all: they transfer existing units from private to social ownership. (2) The 500,000 new homes a year at full rate equal the entire US multifamily output of 2025 (484,000 completions), and the total 750,000 equals half of all US completions (about 1.49 million). The proposal's own labor table still needs about 300,000 extra workers a year from an industry already short of workers. In a market that cannot expand that fast, public building bids labor, land and materials away from private building. The best US estimate for subsidized rental housing (Eriksen & Rosenthal, on the tax-credit program) finds that 'nearly 100% of LIHTC development is offset by a reduction in' new unsubsidized rentals. If even half the new social homes displace private ones, net supply grows by about 3 million over 15 years, not 9 million. (3) The unit cost is not sourced. The $280,000 figure applies a '20–35% below today's cost' cut that the research notes label their own estimate. The $250,000 acquisition cost is described there as 'a planning assumption, not verified'. N5 also requires half the new homes in above-median-opportunity tracts near transit and jobs, which are the most expensive land. The model places homes 'where they save most', not by N5's rules. Fix: count only net additions, with a crowd-out range (for example 30–100%) in the costing and the capture defense. Treat acquisitions as ownership change, not supply. Cost the location and mixing rules explicitly. Tie the schedule to measured factory and labor capacity rather than to a target.",
+      "evidence": [
+        { "claim": "Census: 1,005,000 single-family homes and 484,000 multifamily units were completed in 2025.", "url": "https://www.census.gov/construction/chars/highlights.html" },
+        { "claim": "Eriksen & Rosenthal (J. Public Econ. 2010): 'Our most robust IV estimates indicate that nearly 100% of LIHTC development is offset by a reduction in the number of newly built unsubsidized rental units', with a wide confidence band.", "url": "https://ideas.repec.org/a/eee/pubeco/v94y2010i11-12p953-966.html" }
+      ]
     },
     {
       "id": "C1-5",
-      "targets": ["P1"],
+      "targets": ["N1", "N3", "N6", "N7"],
       "severity": "major",
-      "title": "Fast deflation hurts debtors and rewards cash hoarding",
-      "argument": "With nominal income per citizen held to 3-4% a year and real growth of 5-10% or more, prices must fall several percent a year. The cited evidence that deflation is benign (Atkeson & Kehoe; Bordo et al.) comes from mostly mild historical episodes and relies on incomes holding. That holds on average but not for displaced workers, whose nominal wages fall while their mortgage, auto and student debt stays fixed. US households owe $19.1T, including $13.4T in mortgages. This is Fisher's debt-deflation at the household level, hitting the group the package aims to protect. Nominal rates cannot go much below zero, so deflation also gives cash and T-bills a guaranteed real return equal to the deflation rate. Section 3.1 admits that money holders gain 'in proportion to what they hold', which rewards hoarding and contradicts the package's anti-hoarding aim. The optional negative rate applies only in slumps and only to large balances, so it does not close this gap.",
+      "title": "Homeowners, immigrant families and disabled people fall through",
+      "argument": "The promise is 'every US household', but three large groups are left out. Homeowners: the housing guarantee covers renters only, and the floor was sized on the assumption that housing, including utilities, is provided. An owner on the floor must pay property tax, insurance, utilities and repairs out of a $22,800 floor meant for food, transport and daily life. A worker displaced by AI who has a mortgage is worse off. The median owner with a mortgage pays $2,035 a month ($24,420 a year), more than the whole floor, and 59.7% of owned homes carry a mortgage. Such a household must sell or default before the guarantee applies, which fails the AI-displacement case the package is built for. 20.7 million owners are already cost-burdened, and older owners on fixed incomes are among the hardest hit. Immigrant families: the floor requires a work-valid Social Security number, and the child elements attach to an eligible adult. The 5.3 million US-citizen children who live with an unauthorized parent can therefore get no cash floor. The 13.7 million unauthorized residents are not clearly covered by the housing, health or child-care rights either; the proposal leaves this as an open question. Disabled people: the dignified budget explicitly excludes disability and long-term care costs, and SSI income is withdrawn at 75 cents per dollar. A disabled adult therefore receives roughly the same cash as a non-disabled adult despite higher needs. People with no fixed address also cannot pass the address check for the living-alone element. Fix: add an owner element, either the same 30%-above-guarantee rule applied to owner costs (property tax, insurance, utilities, capped at the median rent for the right size) or a deferred-repayment mortgage bridge for 12–24 months after job loss. Pay child elements for citizen or lawfully present children regardless of a parent's status. State eligibility for N3, N6 and N7 explicitly. Cost a needs-based disability supplement now instead of listing it as open.",
       "evidence": [
-        {
-          "claim": "US household debt was $19.1T in Q3 2026, including about $13.4T in mortgages and $1.66T in student loans.",
-          "url": "https://www.newyorkfed.org/newsevents/news/research/2026/20261110"
-        },
-        {
-          "claim": "Atkeson & Kehoe find no strong deflation-depression link. Their sample is dominated by mild deflations, not sustained multi-percent annual price declines alongside rapid wage displacement.",
-          "url": "https://minneapolisfed.org/research/staff-reports/deflation-and-depression-is-there-an-empirical-link"
-        }
-      ],
-      "reopens": null
+        { "claim": "Census ACS 2024: median monthly owner costs with a mortgage were $2,035; 59.7% of owned homes had a mortgage.", "url": "https://census.gov/newsroom/press-releases/2025/acs-1-year-estimates.html" },
+        { "claim": "JCHS 2026 (as summarized by Enterprise): 20.7 million homeowners (24%) are cost-burdened; older adults on fixed incomes and rising property taxes, insurance, utilities and maintenance are singled out.", "url": "https://www.enterprisecommunity.org/story/five-key-takeaways-2026-state-nations-housing-report" },
+        { "claim": "MPI: 13.7 million unauthorized immigrants as of mid-2023; 6.3 million children lived with at least one unauthorized parent, 5.3 million of them US citizens.", "url": "https://www.migrationpolicy.org/system/files/2026-08/mpi-unauthorized-immigrants-fact-sheet-2025-final.pdf" }
+      ]
     },
     {
       "id": "C1-6",
-      "targets": ["P3", "P7"],
+      "targets": ["N9", "N3", "N6", "N7", "N12"],
       "severity": "major",
-      "title": "The rent tax deepens the automation bias P7 fixes",
-      "argument": "An allowance for corporate capital or a cash-flow tax sets the marginal effective tax rate on new capital, robots and software included, to zero. That is equivalent to permanent full expensing. Acemoglu, Manera & Restrepo, whom P7 cites, blame exactly this kind of generous depreciation treatment for excessive automation. P7's goal of taxing labor and capital equally therefore moves in the opposite direction from P3. Labor would still carry payroll and income taxes of roughly 25-33%, while marginal capital pays nothing. A temporary robot tax of 5.1% falling to zero cannot close that gap. The package needs to say which wins. Either it cuts labor taxes to zero at the margin and names how that is funded, or P3 keeps some tax on the normal return and gives up part of its neutrality.",
+      "title": "The rights rest on state agencies that can opt out or ignore them",
+      "argument": "N9 names state or metro agencies as duty-holders for housing, Medicaid and child care, with compensation paid to households. US constitutional law makes that hard to enforce in three ways. (1) Congress cannot order state agencies to run a federal program. It can only attach conditions to money, and states may refuse. After the Supreme Court made the Medicaid expansion optional, 10 states still had not adopted it as of November 2026, despite a 90% federal match. A guarantee delivered through states will have holes wherever states decline. (2) Even in states that accept, households may be unable to sue. In Medina v. Planned Parenthood (2025), the Supreme Court held that spending-power statutes create individually enforceable rights only in 'atypical' cases. It said the 'typical remedy' for a state's failure is cutting off federal funds, which punishes the very people the right protects. Money damages against a state agency also run into state sovereign immunity unless states waive it. (3) The Senate's Byrd rule strikes from a reconciliation bill any provision that does not change spending or revenue, or whose budget effect is 'merely incidental'. The rights, deadlines, remedies, by-right zoning and procurement rules are exactly such provisions. The package must therefore pass with 60 Senate votes, or arrive with its money but without the enforceable rights that N9 says make it work. Fix: name a federal fallback duty-holder (for example HUD or the social-housing bank acting directly, and a federally run public health plan) wherever a state declines or fails a deadline. Make the federal government pay the compensation, so claims run against the United States. Write unambiguous rights-creating language with an express cause of action, and require states to waive immunity as a clear condition of funds. Plan the legislation in two parts and say what survives if only the budget part passes.",
       "evidence": [
-        {
-          "claim": "AMR find that the US tax code favors capital over labor, with the bias growing through accelerated depreciation, and that this promotes inefficiently high automation. Moving to optimal taxes would raise employment by about 4%.",
-          "url": "https://www.nber.org/papers/w27052"
-        },
-        {
-          "claim": "The Brookings summary says the code systematically favors investments in robots and software over investments in people.",
-          "url": "https://www.brookings.edu/articles/does-the-u-s-tax-code-favor-automation/"
-        }
-      ],
-      "reopens": null
+        { "claim": "KFF (published 6 Nov 2026): 10 states have not adopted the ACA Medicaid expansion.", "url": "https://www.kff.org/medicaid/status-of-state-medicaid-expansion-decisions/" },
+        { "claim": "Medina v. Planned Parenthood South Atlantic (2025): statutes create individual rights only in 'atypical case[s]'; for spending-power statutes 'the typical remedy for state noncompliance' is federal funding termination.", "url": "https://www.supremecourt.gov/opinions/24pdf/23-1275_e2pg.pdf" },
+        { "claim": "Byrd rule, 2 U.S.C. 644(b)(1)(A) and (D): a provision is extraneous if it 'does not produce a change in outlays or revenues' or its budget effect is 'merely incidental to the non-budgetary components'.", "url": "https://www.law.cornell.edu/uscode/text/2/644" }
+      ]
     },
     {
       "id": "C1-7",
-      "targets": ["P2"],
+      "targets": ["SYSTEM", "N11", "N3"],
       "severity": "major",
-      "title": "The share levy is a wealth tax with its flaws",
-      "argument": "A compulsory 1% annual issuance of new shares dilutes existing shareholders by 1% of market value each year. Economically, it is a 1% annual wealth tax on corporate equity: about $0.7T a year, more than the entire US corporate income tax. The proposal rejects a broad wealth tax because of avoidance and migration, but this tax invites the same responses. Firms can stay under the 'large company' threshold, go or stay private, replace equity with debt (which shrinks the base), redomicile, or hold assets in unlisted subsidiaries. Non-voting shares also leave the fund exposed to tunneling by controlling holders through dual-class structures and related-party deals. Legally, an annual levy measured by market value is open to challenge as an unapportioned direct tax. Moore v. United States (2024) left the realization question open. Since the levy 'rises automatically as labor's share falls', its incentive to exit grows exactly when the package depends on it most.",
+      "title": "Most voters pay much more and get little, so it may not pass or last",
+      "argument": "The package asks for the largest peacetime tax rise in US history, and its benefits are concentrated. At full strength, 58% of adults receive no cash floor. Only renters get housing help, and the VAT is offset only for people on the floor. Consider a childless homeowner couple on the 2025 median household income of $87,460. They are above the couple's breakeven ($82,700), so they get no floor, no housing help and no child-care gain. They pay the 5% levy ($4,373), 2 extra income-tax points (about $1,100 on taxable income after the standard deduction) and a 21% VAT. On about $45,000 of taxed spending, the VAT costs about $7,800 in real terms. The total is about $13,000 a year, roughly 15% of their income, before the caps on deductions and the health exclusion. Meanwhile a single renter in San Francisco earning $200,000 still draws housing help (see C1-3). This is the coalition problem the report itself documents: Nixon's negative income tax failed twice, several states ban guaranteed-income pilots, Alaska's payment was cut by veto, and the 2025 law cut SNAP by simple majority. A guarantee that a later Congress can repeal is only as durable as the share of voters who gain from it. Fix: publish a distribution table by income decile and tenure (owners and renters) at each phase. Narrow the housing help's reach at high incomes. Consider funding more from capital and land and less from a VAT that the middle pays uncompensated. Explain which services the middle gets (for example, universal child-care caps and health cover) and what they are worth to a median household.",
       "evidence": [
-        {
-          "claim": "The proposal's own cited evidence: a 1-point rise in the top wealth-tax rate cuts the number of wealthy taxpayers by about 2%.",
-          "url": "https://researchonline.lse.ac.uk/id/eprint/130959"
-        },
-        {
-          "claim": "Moore v. United States (2024) upheld the mandatory repatriation tax on narrow grounds. It expressly declined to decide whether Congress may tax holdings or appreciation without realization.",
-          "url": "https://www.supremecourt.gov/opinions/23pdf/22-800_jg6o.pdf"
-        },
-        {
-          "claim": "US nonfinancial corporate equity is about $72T, so a 1% levy is about $0.7T a year.",
-          "url": "https://www.federalreserve.gov/releases/z1/20260319/html/l224.htm"
-        }
-      ],
-      "reopens": null
+        { "claim": "Census P60-291: median household income was $87,460 in 2025.", "url": "https://www.census.gov/library/publications/2026/demo/p60-291.html" },
+        { "claim": "The levy's official counterpart is a 2% payroll tax on all wage income ($2.5T over ten years), paid by every worker.", "url": "https://www.americanactionforum.org/insight/highlights-of-cbos-2024-budget-options-report/" }
+      ]
     },
     {
       "id": "C1-8",
-      "targets": ["P3", "P2", "P9"],
-      "severity": "major",
-      "title": "Sales-based taxation of foreign AI firms invites retaliation",
-      "argument": "P9 assumes countries can apply the rent tax and the share levy to 'any firm selling into their markets'. The current record points the other way. The US has disavowed the OECD global tax deal. It threatened a retaliatory 'Section 899' tax until the G7 agreed to exempt US-parented groups from key Pillar Two rules, and it treats sales-based digital taxes as grounds for trade retaliation. The frontier AI, chip and cloud rents P3 targets are mostly earned by US firms. Any non-US adopter therefore meets US retaliation. A US adopter faces the mirror image: allocating profit by sales hands the tax base on US firms' foreign sales to other countries. Compelling a foreign-incorporated company to issue new shares to a domestic fund also has no legal mechanism, since share issuance is governed by the law of the country of incorporation. Without a credible enforcement path, P2's levy and P3's base shrink to domestic firms, which reinforces the exit incentives in C1-7.",
-      "evidence": [
-        {
-          "claim": "The January 20, 2025 presidential memorandum declares that the OECD Global Tax Deal has no force or effect in the US. It orders Treasury and USTR to identify foreign tax rules that are extraterritorial or discriminatory against US companies and to propose responses.",
-          "url": "https://www.federalregister.gov/documents/full_text/html/2025/01/30/2025-02043.html"
-        },
-        {
-          "claim": "The June 2025 G7 'side-by-side' statement exempts US-parented groups from the IIR and UTPR. It followed US Treasury's request to drop the Section 899 retaliatory tax.",
-          "url": "https://g7.canada.ca/en/news-and-media/news/g7-statement-on-global-minimum-taxes"
-        },
-        {
-          "claim": "US Treasury statement announcing the G7 joint understanding and the removal of Section 899.",
-          "url": "https://home.treasury.gov/news/press-releases/sb0181"
-        }
-      ],
-      "reopens": null
+      "targets": ["N12", "N1", "N11"],
+      "severity": "minor",
+      "title": "The VAT steps can trigger the pause on the floor's own step-ups",
+      "argument": "N12 pauses the next floor step-up for a year if the necessities price index (rent, food, energy, care) runs above its band for a year. The VAT is introduced at 14% at launch and raised in years 4, 6 and 8, the same years the floor steps up. Food and energy are not exempt from the VAT. Each VAT step therefore raises the necessities index once, which shows up as 12 months of above-band annual inflation and can mechanically pause the step-up the VAT was meant to fund. Launching the allowance for about 34 million households at once in year 2 (C1-3) adds a rent spike to the same index. Meanwhile the floor stays below the household's own cash need for six years: at launch a single adult gets $15,960 against a need of $22,823, about $6,900 short. Between enactment and launch (years 0–2), a jobless adult without children still gets only about $918 of food aid. A pause or two pushes full dignity past year 8 with no end date. Fix: exclude the package's own tax changes from the necessities index, as many central banks do for one-off tax effects. Cap the number of pauses or make a paused step-up catch up the following year. Waive SNAP's 3-month time limit during Phase 0 so the build years do not leave jobless adults worse off than today.",
+      "evidence": []
     }
   ]
 }
