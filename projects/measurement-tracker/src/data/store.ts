@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { isDay } from './dates';
-import { isPartId, type PartId } from './parts';
+import { isPartId, type SeriesId } from './parts';
 import type { UnitSystem } from './units';
 
 /**
@@ -9,7 +9,7 @@ import type { UnitSystem } from './units';
  */
 export const STORAGE_KEY = 'measurement-tracker:v1';
 
-export type SeriesId = 'weight' | PartId;
+export type { SeriesId };
 
 export interface Entry {
   id: string;
@@ -180,20 +180,10 @@ export function entriesOf(data: Data, series: SeriesId): Entry[] {
   return data.series[series] ?? [];
 }
 
-export function addEntries(items: { series: SeriesId; date: string; value: number }[]) {
-  const { data } = getState();
-  const series = { ...data.series };
-  for (const item of items) {
-    series[item.series] = sortEntries([
-      { id: newId(), date: item.date, value: item.value },
-      ...(series[item.series] ?? []),
-    ]);
-  }
-  commit({ ...data, series });
-}
-
 export function addEntry(seriesId: SeriesId, date: string, value: number) {
-  addEntries([{ series: seriesId, date, value }]);
+  const { data } = getState();
+  const list = sortEntries([{ id: newId(), date, value }, ...entriesOf(data, seriesId)]);
+  commit({ ...data, series: { ...data.series, [seriesId]: list } });
 }
 
 export function updateEntry(seriesId: SeriesId, id: string, changes: Pick<Entry, 'date' | 'value'>) {

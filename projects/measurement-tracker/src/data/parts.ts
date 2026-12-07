@@ -47,3 +47,18 @@ export const PARTS: Record<PartId, Part> = {
 export function isPartId(value: unknown): value is PartId {
   return typeof value === 'string' && (PART_IDS as readonly string[]).includes(value);
 }
+
+/** Everything the figure can open: each body part, plus weight on the scale below it. */
+export type SeriesId = 'weight' | PartId;
+
+export const SERIES_IDS: readonly SeriesId[] = ['weight', ...PART_IDS];
+
+export const WEIGHT_HINT = 'Same time of day, same scale, ideally first thing in the morning.';
+
+export function seriesName(series: SeriesId): string {
+  return series === 'weight' ? 'Weight' : PARTS[series].name;
+}
+
+export function seriesHint(series: SeriesId): string {
+  return series === 'weight' ? WEIGHT_HINT : PARTS[series].hint;
+}

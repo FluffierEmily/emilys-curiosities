@@ -1,7 +1,6 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { today } from '../data/dates';
 import { clearData, parseData, type Data, replaceData, updateSettings, useStore } from '../data/store';
-import { DRAFT_KEY } from './CheckInView';
 
 export function SettingsView() {
   const { data } = useStore();
@@ -44,29 +43,9 @@ export function SettingsView() {
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-6">
-      <Section title="Units">
-        <div role="radiogroup" aria-label="Units" className="inline-flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-          {(['metric', 'imperial'] as const).map((units) => (
-            <button
-              key={units}
-              type="button"
-              role="radio"
-              aria-checked={data.settings.units === units}
-              onClick={() => updateSettings({ units })}
-              className="rounded-md px-4 py-1.5 text-sm font-medium text-slate-600 aria-checked:bg-white aria-checked:text-slate-900 aria-checked:shadow-sm dark:text-slate-300 dark:aria-checked:bg-slate-950 dark:aria-checked:text-slate-100"
-            >
-              {units === 'metric' ? 'Metric (cm, kg)' : 'Imperial (in, lb)'}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Switching only changes how values are shown. Stored values don’t change.
-        </p>
-      </Section>
-
       <Section title="Reminders">
         <label className="flex items-center gap-2 text-sm">
-          Mark a body part as due after
+          Mark a measurement as due again after
           <select
             value={data.settings.dueAfterDays}
             onChange={(event) => updateSettings({ dueAfterDays: Number(event.target.value) })}
@@ -120,11 +99,6 @@ export function SettingsView() {
           onClick={() => {
             if (window.confirm('Delete every measurement and reset settings? This cannot be undone.')) {
               clearData();
-              try {
-                localStorage.removeItem(DRAFT_KEY);
-              } catch {
-                // Nothing to clear if storage is unavailable.
-              }
               setMessage({ tone: 'ok', text: 'All data deleted.' });
             }
           }}

@@ -40,3 +40,8 @@ export function formatAgo(day: string, now = today()): string {
   if (days === 1) return 'yesterday';
   return `${days} days ago`;
 }
+
+/** The inverse of dayNumber, rounded to the nearest whole day. */
+export function dayFromNumber(n: number): string {
+  return new Date(Math.round(n) * 86_400_000).toISOString().slice(0, 10);
+}

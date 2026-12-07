@@ -1,8 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../App';
-import { today } from '../data/dates';
+import { formatDay, today } from '../data/dates';
 import { resetStoreForTests, STORAGE_KEY } from '../data/store';
-import { DRAFT_KEY } from '../views/CheckInView';
 
 beforeEach(() => {
   resetStoreForTests();
@@ -20,19 +19,24 @@ function go(hash: string) {
   });
 }
 
-test('tapping a body part opens its panel, and a new measurement shows in history and on the figure', () => {
+test('tapping a body part opens its popover, and a new measurement shows in history and on the figure', () => {
   const { container } = render(<App />);
-  const band = container.querySelector('[data-part="waist"]')!;
-  expect(band).toHaveAttribute('data-status', 'empty');
+  const part = () => container.querySelector('[data-part="waist"]')!;
+  expect(part()).toHaveAttribute('data-status', 'empty');
 
-  fireEvent.click(band);
-  const panel = screen.getByRole('region', { name: 'Waist' });
-  fireEvent.change(within(panel).getByLabelText(/waist \(cm\)/i), { target: { value: '81.5' } });
-  fireEvent.click(within(panel).getByRole('button', { name: 'Add' }));
+  fireEvent.click(part());
+  const dialog = screen.getByRole('dialog', { name: 'Waist' });
+  expect(window.location.hash).toBe('#/waist');
+  fireEvent.change(within(dialog).getByLabelText(/waist \(cm\)/i), { target: { value: '81.5' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
 
-  expect(within(panel).getAllByText(`${n(81.5)} cm`)).toHaveLength(2); // the latest value and the history row
-  expect(container.querySelector('[data-part="waist"]')).toHaveAttribute('data-status', 'fresh');
+  expect(within(dialog).getAllByText(`${n(81.5)} cm`)).toHaveLength(2); // the latest value and the history row
+  expect(part()).toHaveAttribute('data-status', 'fresh');
+  expect(part()).toHaveTextContent(n(81.5));
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).series.waist[0]).toMatchObject({ date: today(), value: 81.5 });
+
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('invalid input shows an error and saves nothing', () => {
@@ -44,52 +48,54 @@ test('invalid input shows an error and saves nothing', () => {
   expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
 });
 
-test('weight entries show the change since last time, in the chosen units', () => {
-  go('#/weight');
-  render(<App />);
+test('weight lives on the scale, shows the change since last time, and follows the unit switch', () => {
+  const { container } = render(<App />);
+  fireEvent.click(container.querySelector('[data-part="weight"]')!);
+  const dialog = screen.getByRole('dialog', { name: 'Weight' });
   const add = (value: string, date: string) => {
-    fireEvent.change(screen.getByLabelText(/weight \(/i), { target: { value } });
-    fireEvent.change(screen.getAllByLabelText('Date')[0], { target: { value: date } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.change(within(dialog).getByLabelText(/weight \(/i), { target: { value } });
+    fireEvent.change(within(dialog).getAllByLabelText('Date')[0], { target: { value: date } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
   };
   add('80', '2026-11-01');
   add('79.2', '2026-11-08');
-  expect(screen.getAllByText(`−${n(0.8)} kg`)).toHaveLength(2); // since last, and since the first entry
-  expect(screen.getByRole('img', { name: /weight trend chart/i })).toBeInTheDocument();
+  expect(within(dialog).getAllByText(`−${n(0.8)} kg`)).toHaveLength(2); // since last, and since the first entry
+  expect(within(dialog).getByRole('img', { name: /weight trend chart/i })).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
 
-  go('#/settings');
-  fireEvent.click(screen.getByRole('radio', { name: /imperial/i }));
-  go('#/weight');
-  expect(screen.getAllByText(`${n(174.6)} lb`).length).toBeGreaterThan(0);
+  const scale = container.querySelector('[data-part="weight"]')!;
+  expect(scale).toHaveTextContent(`${n(79.2)} kg`);
+  fireEvent.click(screen.getByRole('radio', { name: 'in' }));
+  expect(scale).toHaveTextContent(`${n(174.6)} lb`);
 });
 
-test('a check-in steps through every series, skips, survives a reload, and saves on one date', () => {
-  go('#/check-in');
-  const { unmount } = render(<App />);
-  fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-01' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Start check-in' }));
+test('the chart zooms to a recent range and back out', () => {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      version: 1,
+      series: {
+        hips: [
+          { id: 'a', date: '2025-01-01', value: 100 },
+          { id: 'b', date: '2025-06-01', value: 98 },
+          { id: 'c', date: '2025-12-01', value: 96 },
+        ],
+      },
+      settings: { units: 'metric', dueAfterDays: 7 },
+    }),
+  );
+  resetStoreForTests();
+  go('#/hips');
+  const { container } = render(<App />);
+  const start = () => container.querySelector('[data-axis="start"]')!.textContent;
+  expect(start()).toBe(formatDay('2025-01-01', 'long'));
 
-  fireEvent.change(screen.getByLabelText('Weight'), { target: { value: '70' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  fireEvent.change(screen.getByLabelText('Neck'), { target: { value: '35' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: '3M' }));
+  expect(screen.getByRole('button', { name: '3M' })).toHaveAttribute('aria-pressed', 'true');
+  expect(start()).toBe(formatDay('2025-09-01', 'long'));
 
-  // Close and reopen the app mid check-in.
-  unmount();
-  expect(JSON.parse(localStorage.getItem(DRAFT_KEY)!).step).toBe(2);
-  render(<App />);
-  expect(screen.getByLabelText('Shoulders')).toBeInTheDocument();
-
-  for (let i = 0; i < 12; i++) fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
-  expect(screen.getByRole('heading', { name: 'Review' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Save 2 measurements' }));
-
-  expect(screen.getByText('2 measurements added.')).toBeInTheDocument();
-  const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
-  expect(stored.series.weight[0]).toMatchObject({ date: '2026-12-01', value: 70 });
-  expect(stored.series.neck[0]).toMatchObject({ date: '2026-12-01', value: 35 });
-  expect(stored.series).not.toHaveProperty('shoulders');
-  expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'All' }));
+  expect(start()).toBe(formatDay('2025-01-01', 'long'));
 });
 
 test('importing a backup replaces the data; a foreign file changes nothing', async () => {
@@ -127,7 +133,7 @@ test('saving an edit without changing the value keeps the stored precision', () 
     }),
   );
   resetStoreForTests();
-  go('#/body/waist');
+  go('#/waist');
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /^edit/i }));
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));

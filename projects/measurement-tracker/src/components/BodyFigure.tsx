@@ -1,43 +1,194 @@
-import type { KeyboardEvent } from 'react';
-import { PARTS, type PartId } from '../data/parts';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { formatAgo } from '../data/dates';
+import { seriesName, type PartId, type SeriesId } from '../data/parts';
 import type { SeriesStatus } from '../data/status';
+import type { Entry } from '../data/store';
+import { formatNumber, formatValue, toDisplay, unitLabel, type UnitSystem } from '../data/units';
 
-/** Tape bands drawn across the figure. The figure faces you, so the person's left is on your right. */
-const BANDS: { id: PartId; x1: number; x2: number; y: number }[] = [
-  { id: 'neck', x1: 108, x2: 132, y: 84 },
-  { id: 'shoulders', x1: 62, x2: 178, y: 106 },
-  { id: 'chest', x1: 72, x2: 168, y: 138 },
-  { id: 'waist', x1: 84, x2: 156, y: 194 },
-  { id: 'hips', x1: 76, x2: 164, y: 242 },
-  { id: 'upperArmR', x1: 47, x2: 75, y: 152 },
-  { id: 'upperArmL', x1: 165, x2: 193, y: 152 },
-  { id: 'forearmR', x1: 41, x2: 65, y: 236 },
-  { id: 'forearmL', x1: 175, x2: 199, y: 236 },
-  { id: 'thighR', x1: 79, x2: 118, y: 300 },
-  { id: 'thighL', x1: 122, x2: 161, y: 300 },
-  { id: 'calfR', x1: 83, x2: 109, y: 402 },
-  { id: 'calfL', x1: 131, x2: 157, y: 402 },
-];
-
-/** Limbs as thick round-capped strokes: [path, width]. Mirrored for the other side. */
-const LIMBS: [string, number][] = [
-  ['M70 112 L60 200', 26],
-  ['M60 200 L52 280', 21],
-  ['M100 262 L98 360', 40],
-  ['M98 360 L96 448', 28],
-];
-
-const TORSO =
-  'M110 90 L130 90 C150 92 166 96 172 108 L166 150 C162 172 156 186 154 196 C160 214 168 236 166 258 L164 272 L76 272 L74 258 C72 236 80 214 86 196 C84 186 78 172 74 150 L68 108 C74 96 90 92 110 90 Z';
-
-interface Props {
-  status: Record<PartId, SeriesStatus>;
-  selected: PartId | null;
-  onSelect: (id: PartId) => void;
+export interface SeriesSummary {
+  status: SeriesStatus;
+  latest: Entry | undefined;
 }
 
-export function BodyFigure({ status, selected, onSelect }: Props) {
-  const onKey = (event: KeyboardEvent, id: PartId) => {
+type Point = [number, number];
+
+interface Segment {
+  id: PartId;
+  points: Point[];
+  /** Where the value is written, roughly the middle of the shape. */
+  label: Point;
+}
+
+const WIDTH = 300;
+const HEIGHT = 640;
+
+/** Corners written like an SVG polygon: "x,y x,y …". */
+function shape(corners: string, label: Point): Omit<Segment, 'id'> {
+  return { points: corners.split(' ').map((pair) => pair.split(',').map(Number) as Point), label };
+}
+
+/** The person's left is on your right, so left-side parts are mirror images of the right-side ones. */
+function mirror(id: PartId, { points, label }: Omit<Segment, 'id'>): Segment {
+  return { id, points: points.map(([x, y]): Point => [WIDTH - x, y]).reverse(), label: [WIDTH - label[0], label[1]] };
+}
+
+const UPPER_ARM = shape('62,157 96,157 84,246 50,246', [73, 202]);
+const FOREARM = shape('50,250 84,250 72,336 44,336', [62, 294]);
+const THIGH = shape('102,344 148,344 144,448 112,448', [127, 396]);
+const CALF = shape('112,456 144,456 147,490 140,560 120,560 109,490', [128, 498]);
+
+const SEGMENTS: Segment[] = [
+  { id: 'neck', ...shape('136,82 164,82 168,108 132,108', [150, 95]) },
+  {
+    id: 'shoulders',
+    ...shape('128,112 172,112 214,116 234,130 236,148 228,153 72,153 64,148 66,130 86,116', [150, 134]),
+  },
+  { id: 'chest', ...shape('100,157 200,157 194,226 106,226', [150, 192]) },
+  { id: 'waist', ...shape('107,230 193,230 190,282 110,282', [150, 256]) },
+  { id: 'hips', ...shape('110,286 190,286 204,322 198,340 102,340 96,322', [150, 314]) },
+  { id: 'upperArmR', ...UPPER_ARM },
+  mirror('upperArmL', UPPER_ARM),
+  { id: 'forearmR', ...FOREARM },
+  mirror('forearmL', FOREARM),
+  { id: 'thighR', ...THIGH },
+  mirror('thighL', THIGH),
+  { id: 'calfR', ...CALF },
+  mirror('calfL', CALF),
+];
+
+/** A closed path through the points with each corner rounded off. */
+function roundedPath(points: Point[], radius = 9): string {
+  const n = points.length;
+  const toward = ([x, y]: Point, [tx, ty]: Point): Point => {
+    const length = Math.hypot(tx - x, ty - y);
+    const t = Math.min(radius / length, 0.5);
+    return [x + (tx - x) * t, y + (ty - y) * t];
+  };
+  const parts = points.map((corner, i) => {
+    const from = toward(corner, points[(i - 1 + n) % n]);
+    const to = toward(corner, points[(i + 1) % n]);
+    return `${i === 0 ? 'M' : 'L'}${from.join(' ')} Q${corner.join(' ')} ${to.join(' ')}`;
+  });
+  return `${parts.join(' ')} Z`;
+}
+
+const SHAPE_CLASS: Record<SeriesStatus, string> = {
+  empty:
+    'fill-slate-100 stroke-slate-400 group-hover:fill-violet-50 group-hover:stroke-violet-400 dark:fill-slate-800/60 dark:stroke-slate-600 dark:group-hover:fill-violet-500/15',
+  fresh:
+    'fill-violet-200 stroke-violet-500 group-hover:fill-violet-300 dark:fill-violet-500/30 dark:stroke-violet-400 dark:group-hover:fill-violet-500/45',
+  due: 'fill-amber-100 stroke-amber-500 group-hover:fill-amber-200 dark:fill-amber-400/20 dark:stroke-amber-400 dark:group-hover:fill-amber-400/35',
+};
+
+const TEXT_CLASS: Record<SeriesStatus, string> = {
+  empty: 'fill-slate-400 dark:fill-slate-500',
+  fresh: 'fill-violet-950 dark:fill-violet-50',
+  due: 'fill-amber-950 dark:fill-amber-50',
+};
+
+interface Props {
+  summary: Record<SeriesId, SeriesSummary>;
+  units: UnitSystem;
+  onSelect: (id: SeriesId) => void;
+  /** Shown in the top-right corner of the figure. */
+  corner?: ReactNode;
+}
+
+/** A front-view figure where every measurable part is its own button showing its latest value. Weight is the scale. */
+export function BodyFigure({ summary, units, onSelect, corner }: Props) {
+  const describe = (id: SeriesId) => {
+    const { status, latest } = summary[id];
+    if (!latest) return `${seriesName(id)}: not measured yet`;
+    const value = formatValue(latest.value, id === 'weight' ? 'mass' : 'length', units);
+    return `${seriesName(id)}: ${value}, measured ${formatAgo(latest.date)}${status === 'due' ? ', due again' : ''}`;
+  };
+
+  const lengthText = (id: PartId) => {
+    const latest = summary[id].latest;
+    return latest ? formatNumber(toDisplay(latest.value, 'length', units)) : '?';
+  };
+
+  const weight = summary.weight;
+
+  return (
+    <div
+      className="relative mx-auto"
+      style={{ width: `min(100%, 330px, max(240px, (100dvh - 12rem) * ${WIDTH / HEIGHT}))` }}
+    >
+      {corner && <div className="absolute top-0 right-0">{corner}</div>}
+      <svg
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        className="block h-auto w-full"
+        role="group"
+        aria-label="Body figure. Choose a body part, or the scale for weight."
+      >
+        <g className="fill-slate-300/70 dark:fill-slate-700/70" aria-hidden="true">
+          <ellipse cx="150" cy="44" rx="28" ry="34" />
+          <ellipse cx="57" cy="350" rx="11" ry="13" />
+          <ellipse cx="243" cy="350" rx="11" ry="13" />
+          <ellipse cx="127" cy="570" rx="18" ry="8" />
+          <ellipse cx="173" cy="570" rx="18" ry="8" />
+        </g>
+        <g className="fill-slate-400 text-[12px] font-medium dark:fill-slate-500" aria-hidden="true">
+          <text x="22" y="400" textAnchor="middle">
+            R
+          </text>
+          <text x="278" y="400" textAnchor="middle">
+            L
+          </text>
+        </g>
+
+        {SEGMENTS.map(({ id, points, label }) => (
+          <Target
+            key={id}
+            id={id}
+            status={summary[id].status}
+            label={describe(id)}
+            onSelect={onSelect}
+            shape={<path d={roundedPath(points)} />}
+          >
+            <text x={label[0]} y={label[1]} dy="0.35em" textAnchor="middle" className="text-[12px] font-semibold">
+              {lengthText(id)}
+            </text>
+          </Target>
+        ))}
+
+        <Target
+          id="weight"
+          status={weight.status}
+          label={describe('weight')}
+          onSelect={onSelect}
+          shape={<rect x="76" y="586" width="148" height="46" rx="14" />}
+        >
+          <rect
+            x="100"
+            y="596"
+            width="100"
+            height="26"
+            rx="6"
+            className="fill-white/70 stroke-none dark:fill-slate-950/50"
+            aria-hidden="true"
+          />
+          <text x="150" y="609" dy="0.35em" textAnchor="middle" className="text-[13px] font-semibold">
+            {weight.latest ? formatValue(weight.latest.value, 'mass', units) : `? ${unitLabel('mass', units)}`}
+          </text>
+        </Target>
+      </svg>
+    </div>
+  );
+}
+
+interface TargetProps {
+  id: SeriesId;
+  status: SeriesStatus;
+  label: string;
+  shape: ReactNode;
+  children: ReactNode;
+  onSelect: (id: SeriesId) => void;
+}
+
+function Target({ id, status, label, shape, children, onSelect }: TargetProps) {
+  const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       onSelect(id);
@@ -45,100 +196,36 @@ export function BodyFigure({ status, selected, onSelect }: Props) {
   };
 
   return (
-    <svg
-      viewBox="0 0 240 480"
-      className="mx-auto h-[min(68vh,560px)] w-auto max-w-full"
-      role="group"
-      aria-label="Body figure. Choose a body part to measure."
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      data-part={id}
+      data-status={status}
+      onClick={() => onSelect(id)}
+      onKeyDown={onKey}
+      className="group cursor-pointer outline-none"
     >
-      <g className="fill-slate-200 stroke-slate-200 dark:fill-slate-800 dark:stroke-slate-800" aria-hidden="true">
-        <ellipse cx="120" cy="46" rx="24" ry="30" />
-        <rect x="110" y="68" width="20" height="26" rx="6" />
-        <path d={TORSO} />
-        {LIMBS.map(([d, w]) => (
-          <g key={d} fill="none" strokeLinecap="round" strokeWidth={w}>
-            <path d={d} />
-            <path d={d} transform="translate(240 0) scale(-1 1)" />
-          </g>
-        ))}
-        <circle cx="50" cy="296" r="11" />
-        <circle cx="190" cy="296" r="11" />
-        <ellipse cx="94" cy="464" rx="15" ry="8" />
-        <ellipse cx="146" cy="464" rx="15" ry="8" />
+      <title>{label}</title>
+      <g
+        strokeWidth="1.5"
+        strokeDasharray={status === 'empty' ? '4 3' : undefined}
+        className={`transition-colors ${SHAPE_CLASS[status]}`}
+      >
+        {shape}
       </g>
-
-      <text x="24" y="470" className="fill-slate-400 text-[11px] font-medium dark:fill-slate-500" aria-hidden="true">
-        R
-      </text>
-      <text
-        x="216"
-        y="470"
-        textAnchor="end"
-        className="fill-slate-400 text-[11px] font-medium dark:fill-slate-500"
+      <g className={TEXT_CLASS[status]} style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {children}
+      </g>
+      {/* Focus ring: the same shape, outlined only while focused from the keyboard. */}
+      <g
+        fill="none"
+        strokeWidth="3"
+        className="stroke-transparent group-focus-visible:stroke-violet-600 dark:group-focus-visible:stroke-violet-300"
         aria-hidden="true"
       >
-        L
-      </text>
-
-      {BANDS.map(({ id, x1, x2, y }) => {
-        const state = status[id];
-        const isSelected = selected === id;
-        return (
-          <g
-            key={id}
-            role="button"
-            tabIndex={0}
-            aria-label={`${PARTS[id].name}${state === 'due' ? ', due' : state === 'empty' ? ', not measured yet' : ''}`}
-            aria-pressed={isSelected}
-            data-part={id}
-            data-status={state}
-            onClick={() => onSelect(id)}
-            onKeyDown={(event) => onKey(event, id)}
-            className="group cursor-pointer outline-none"
-          >
-            {/* Generous invisible hit area: the band itself is only 6px tall. */}
-            <rect x={x1 - 6} y={y - 13} width={x2 - x1 + 12} height={26} fill="transparent" />
-            {isSelected && (
-              <rect x={x1 - 4} y={y - 8} width={x2 - x1 + 8} height={16} rx="8" className="fill-violet-500/20" />
-            )}
-            <rect
-              x={x1}
-              y={y - 3}
-              width={x2 - x1}
-              height={6}
-              rx="3"
-              strokeWidth="1.5"
-              strokeDasharray={state === 'empty' ? '3 3' : undefined}
-              className={
-                state === 'empty'
-                  ? 'fill-transparent stroke-slate-400 group-hover:stroke-violet-500 group-focus-visible:stroke-violet-500 dark:stroke-slate-500'
-                  : state === 'due'
-                    ? 'fill-amber-400 stroke-amber-600 group-hover:fill-amber-300 group-focus-visible:fill-amber-300 dark:stroke-amber-300'
-                    : 'fill-violet-500 stroke-violet-700 group-hover:fill-violet-400 group-focus-visible:fill-violet-400 dark:stroke-violet-300'
-              }
-            />
-            {state === 'due' && (
-              <circle
-                cx={x2 + 1}
-                cy={y - 5}
-                r="3.5"
-                className="fill-amber-500 stroke-white dark:stroke-slate-950"
-                strokeWidth="1.5"
-              />
-            )}
-            <rect
-              x={x1 - 6}
-              y={y - 13}
-              width={x2 - x1 + 12}
-              height={26}
-              rx="10"
-              fill="none"
-              strokeWidth="2"
-              className="stroke-transparent group-focus-visible:stroke-violet-500"
-            />
-          </g>
-        );
-      })}
-    </svg>
+        {shape}
+      </g>
+    </g>
   );
 }

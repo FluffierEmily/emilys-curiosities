@@ -1,5 +1,4 @@
 import {
-  addEntries,
   addEntry,
   deleteEntry,
   entriesOf,
@@ -55,9 +54,9 @@ test('entries persist to localStorage newest first, and can be edited and delete
 });
 
 test('several entries on the same day stay newest first', () => {
-  addEntries([{ series: 'weight', date: '2026-12-01', value: 70 }]);
-  addEntries([{ series: 'weight', date: '2026-12-01', value: 71 }]);
-  addEntries([{ series: 'weight', date: '2026-12-01', value: 72 }]);
+  addEntry('weight', '2026-12-01', 70);
+  addEntry('weight', '2026-12-01', 71);
+  addEntry('weight', '2026-12-01', 72);
   expect(entriesOf(read().data, 'weight').map((e) => e.value)).toEqual([72, 71, 70]);
 });
 
