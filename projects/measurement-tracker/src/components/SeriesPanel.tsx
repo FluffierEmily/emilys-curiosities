@@ -33,12 +33,12 @@ export function SeriesPanel({ series, onClose }: Props) {
     <div className="flex flex-col gap-5 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="text-xl font-semibold tracking-tight">
+          <h2 id={titleId} className="text-2xl font-semibold tracking-tight">
             {name}
           </h2>
           {latest && (
             <p className="mt-1 text-slate-600 dark:text-slate-300">
-              <span className="text-3xl font-semibold text-slate-900 tabular-nums dark:text-slate-100">
+              <span className="text-xl font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                 {formatValue(latest.value, quantity, units)}
               </span>{' '}
               <span className="text-sm">{formatAgo(latest.date)}</span>
