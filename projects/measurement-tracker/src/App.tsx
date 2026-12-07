@@ -128,7 +128,7 @@ function Banner({
   return (
     <div
       role="alert"
-      className={`mb-6 flex items-start gap-3 rounded-xl px-4 py-3 text-sm ${
+      className={`mb-6 flex items-start gap-3 rounded-lg px-4 py-3 text-sm ${
         tone === 'error'
           ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-200 dark:ring-rose-500/30'
           : 'bg-amber-50 text-amber-900 ring-1 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/30'

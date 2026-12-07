@@ -37,9 +37,7 @@ export function TrendChart(props: Props) {
   return (
     <div ref={ref} className="min-w-0">
       {props.entries.length < 2 ? (
-        <div className="grid h-24 place-items-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-          Add one more measurement to see a trend.
-        </div>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Add one more measurement to see a trend.</p>
       ) : (
         <Chart {...props} width={width} />
       )}
@@ -231,7 +229,7 @@ function Chart({ title, entries, quantity, units, width }: Props & { width: numb
                 type="button"
                 aria-pressed={isRange(p.days)}
                 onClick={() => setView(clamp(full[1] - p.days, full[1]))}
-                className="rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 aria-pressed:bg-violet-100 aria-pressed:text-violet-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:aria-pressed:bg-violet-500/20 dark:aria-pressed:text-violet-200"
+                className="rounded px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 aria-pressed:bg-violet-100 aria-pressed:text-violet-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:aria-pressed:bg-violet-500/20 dark:aria-pressed:text-violet-200"
               >
                 {p.label}
               </button>
@@ -240,7 +238,7 @@ function Chart({ title, entries, quantity, units, width }: Props & { width: numb
               type="button"
               aria-pressed={view === null}
               onClick={() => setView(null)}
-              className="rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 aria-pressed:bg-violet-100 aria-pressed:text-violet-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:aria-pressed:bg-violet-500/20 dark:aria-pressed:text-violet-200"
+              className="rounded px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 aria-pressed:bg-violet-100 aria-pressed:text-violet-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:aria-pressed:bg-violet-500/20 dark:aria-pressed:text-violet-200"
             >
               All
             </button>
@@ -356,7 +354,7 @@ function Chart({ title, entries, quantity, units, width }: Props & { width: numb
       </svg>
       {hovered && (
         <div
-          className="pointer-events-none absolute -translate-x-1/2 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
+          className="pointer-events-none absolute -translate-x-1/2 rounded-md bg-slate-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
           style={{ left: tipLeft, top: zoomable ? 36 : 0 }}
         >
           <span className="font-semibold tabular-nums">

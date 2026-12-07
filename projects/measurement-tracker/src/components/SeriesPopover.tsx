@@ -78,7 +78,7 @@ export function SeriesPopover({ series, onClose, figureRef }: Props) {
       />
       <div
         style={{ maxHeight: place.maxHeight && `min(100dvh - 6rem, ${place.maxHeight}px)` }}
-        className="max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-white shadow-xl [scrollbar-width:thin] dark:border-slate-700 dark:bg-slate-900"
+        className="max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white shadow-xl [scrollbar-width:thin] dark:border-slate-700 dark:bg-slate-900"
       >
         <SeriesPanel series={series} onClose={onClose} />
       </div>

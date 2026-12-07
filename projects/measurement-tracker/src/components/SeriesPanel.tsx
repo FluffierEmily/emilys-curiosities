@@ -70,7 +70,7 @@ export function SeriesPanel({ series, onClose }: Props) {
         </button>
       </header>
 
-      <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-slate-800/50 dark:ring-slate-700/60">
+      <div>
         <h3 className="mb-1 text-sm font-semibold">New measurement</h3>
         <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">{seriesHint(series)}</p>
         <EntryForm
@@ -88,9 +88,9 @@ export function SeriesPanel({ series, onClose }: Props) {
       {entries.length > 0 && (
         <div>
           <h3 className="mb-2 text-sm font-semibold">History</h3>
-          <ul className="divide-y divide-slate-200 rounded-2xl ring-1 ring-slate-200 dark:divide-slate-800 dark:ring-slate-800">
+          <ul className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
             {entries.map((entry) => (
-              <li key={entry.id} className="px-4 py-2.5">
+              <li key={entry.id} className="py-2">
                 {editing === entry.id ? (
                   <EntryForm
                     key={units}
@@ -177,7 +177,7 @@ export function SeriesSheet({ series, onClose }: Props) {
       onClose={onClose}
       onMouseDown={onBackdropDown}
       onClick={onBackdropClick}
-      className="mx-0 mt-auto mb-0 max-h-[92dvh] w-full max-w-full overscroll-contain rounded-t-3xl bg-white text-slate-900 shadow-2xl [scrollbar-width:thin] backdrop:bg-slate-950/50 backdrop:backdrop-blur-[2px] dark:bg-slate-900 dark:text-slate-100"
+      className="mx-0 mt-auto mb-0 max-h-[92dvh] w-full max-w-full overscroll-contain rounded-t-lg bg-white text-slate-900 shadow-2xl [scrollbar-width:thin] backdrop:bg-slate-950/50 backdrop:backdrop-blur-[2px] dark:bg-slate-900 dark:text-slate-100"
     >
       <SeriesPanel series={series} onClose={onClose} />
     </dialog>

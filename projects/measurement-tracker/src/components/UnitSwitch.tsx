@@ -12,7 +12,7 @@ export function UnitSwitch({ units }: { units: UnitSystem }) {
     <div
       role="radiogroup"
       aria-label="Units"
-      className="inline-flex rounded-full bg-slate-200/70 p-0.5 text-sm font-semibold dark:bg-slate-800"
+      className="inline-flex rounded-md bg-slate-200/70 p-0.5 text-sm font-semibold dark:bg-slate-800"
     >
       {OPTIONS.map((option) => (
         <button
@@ -22,7 +22,7 @@ export function UnitSwitch({ units }: { units: UnitSystem }) {
           aria-checked={units === option.units}
           title={option.title}
           onClick={() => updateSettings({ units: option.units })}
-          className="rounded-full px-3 py-1 text-slate-500 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none aria-checked:bg-white aria-checked:text-violet-700 aria-checked:shadow-sm dark:text-slate-400 dark:aria-checked:bg-slate-950 dark:aria-checked:text-violet-300"
+          className="rounded px-3 py-1 text-slate-500 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none aria-checked:bg-white aria-checked:text-violet-700 aria-checked:shadow-sm dark:text-slate-400 dark:aria-checked:bg-slate-950 dark:aria-checked:text-violet-300"
         >
           {option.label}
         </button>
