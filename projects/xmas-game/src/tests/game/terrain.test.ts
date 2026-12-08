@@ -239,28 +239,18 @@ describe('obstacles', () => {
     expect(s.shots).toHaveLength(0);
   });
 
-  it('stops a dash at a tall solid', () => {
-    const s = field();
-    const o = lone(s, 'tall');
-    put(s, o.x - 25, o.y);
-    s.player.facingX = 1;
-    s.player.facingY = 0;
-    run(s, 12, { ...idle, dash: true });
-    expect(s.player.x).toBeLessThanOrEqual(o.x - o.radius - s.player.radius + 0.01);
-    expect(s.player.x).toBeGreaterThan(o.x - 25);
-    expect(s.player.dashTimer).toBe(0);
-  });
-
-  it('carries a dash over a low solid, and lands at its far edge if it would end inside', () => {
-    const s = field();
-    const o = lone(s, 'low');
-    put(s, o.x - 30, o.y);
-    s.player.facingX = 1;
-    s.player.facingY = 0;
-    run(s, 14, { ...idle, dash: true });
-    const reach = o.radius + s.player.radius;
-    expect(s.player.x).toBeGreaterThan(o.x);
-    expect(Math.hypot(s.player.x - o.x, s.player.y - o.y)).toBeGreaterThanOrEqual(reach - 0.01);
+  it('stops a dash at a tall solid and at a low solid', () => {
+    for (const kind of ['tall', 'low'] as const) {
+      const s = field();
+      const o = lone(s, kind);
+      put(s, o.x - 25, o.y);
+      s.player.facingX = 1;
+      s.player.facingY = 0;
+      run(s, 12, { ...idle, dash: true });
+      expect(s.player.x).toBeLessThanOrEqual(o.x - o.radius - s.player.radius + 0.01);
+      expect(s.player.x).toBeGreaterThan(o.x - 25);
+      expect(s.player.dashTimer).toBe(0);
+    }
   });
 
   it('slides an enemy that walks at the centre of a base round it within 2 seconds', () => {

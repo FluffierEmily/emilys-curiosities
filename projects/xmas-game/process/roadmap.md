@@ -111,4 +111,4 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | On the code of M3, 4 of the 17 checks of the balance run fail: the casual scripted player lasts a median of 118 seconds, and the first stage lasts 180. | [Review T iteration 1](reviews/T-i1.md) | Note | Emily, by play |
 | The balance run has not played the terrain, and its scripted players don't know about obstacles. 30 seeds in place of 10 would make its medians less noisy. | [Review T iteration 1](reviews/T-i1.md) | Note | When a balance run has Emily's consent |
 | Eleven questions about the terrain, the hail, and the ice, in "For Emily's play" of both reviews of T | [Review T iteration 2](reviews/T-i2.md) | Note | Emily |
-| The dash over a low solid, cover from what the elves throw, and the densities of the layout are choices of the project manager. Emily confirms or changes them. | [Plan T iteration 1](plans/T-i1.md) | Note | Emily |
+| The densities of the layout are starting numbers of the project manager. Emily decided that trees and boulders both stop a dash. | [Plan T iteration 1](plans/T-i1.md) | Note | Emily, by play |

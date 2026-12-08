@@ -316,15 +316,12 @@ export function walkPlayer(state: GameState, dx: number, dy: number): void {
 
 /**
  * Her dash. She travels along (dx, dy) in short steps. A branch breaks and the dash goes
- * on, a low solid is passed, and a tall solid stops her. If she ends inside a low solid,
- * she lands at its far edge. Returns true if a tall solid stopped her.
+ * on. A tall or a low solid stops her. Returns true if a solid stopped her.
  */
 export function dashPlayer(state: GameState, dx: number, dy: number): boolean {
   const p = state.player;
   const len = Math.hypot(dx, dy);
   if (len < 1e-9) return false;
-  const fx = dx / len;
-  const fy = dy / len;
   const n = Math.max(1, Math.ceil(len / 3));
   let stopped = false;
   for (let i = 0; i < n && !stopped; i++) {
@@ -335,32 +332,13 @@ export function dashPlayer(state: GameState, dx: number, dy: number): boolean {
       const o = list[k]!;
       const reach = o.radius + p.radius;
       if ((o.x - nx) ** 2 + (o.y - ny) ** 2 >= reach * reach) continue;
-      if (o.kind === 'tall') stopped = true;
-      else if (o.kind === 'branch') breakObstacle(state, o);
+      if (o.kind === 'branch') breakObstacle(state, o);
+      else stopped = true;
     }
     if (!stopped) {
       p.x = nx;
       p.y = ny;
     }
-  }
-  // Land at the far edge of a low solid, and clear of anything else.
-  for (let pass = 0; pass < 3; pass++) {
-    const list = scan(state, p.x, p.y, p.radius + MAX_BASE);
-    let again = false;
-    for (let k = 0; k < list.length; k++) {
-      const o = list[k]!;
-      if (o.kind !== 'low') continue;
-      const reach = o.radius + p.radius;
-      const wx = p.x - o.x;
-      const wy = p.y - o.y;
-      if (wx * wx + wy * wy >= reach * reach) continue;
-      const along = wx * fx + wy * fy;
-      const t = -along + Math.sqrt(Math.max(0, along * along - (wx * wx + wy * wy) + reach * reach));
-      p.x += fx * (t + 1e-3);
-      p.y += fy * (t + 1e-3);
-      again = true;
-    }
-    if (!again) break;
   }
   pushOut(state, p, p.radius);
   return stopped;

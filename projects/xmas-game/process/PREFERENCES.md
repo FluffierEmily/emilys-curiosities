@@ -23,7 +23,7 @@ When Emily gives a new preference, add it here first, and then update the loop.
 - Test each mechanic on its own with integration tests. This is the main way to test the game.
 - Keep playtests as simple as possible.
 - Keep test time short. Full coverage is not a goal. Test what matters.
-- Don't run the balance run or the sweep without a critical reason. Each run needs Emily's consent, and each run gets a time limit.
+- Don't run the balance run or the sweep without a critical reason. Each run needs Emily's consent, and each run gets a time limit. The ban stays until Emily lifts it, however short a run is.
 - Emily tests the balance herself by playing.
 
 ## Limits

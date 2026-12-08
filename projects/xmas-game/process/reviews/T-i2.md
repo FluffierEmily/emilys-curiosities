@@ -36,6 +36,12 @@ One new reviewer scored Mechanics, Balance, Controls, and Code from the diff of 
 | R74 | Minor | Controls | The boulder has one crack and a tuft of moss. | | Project manager | Closed |
 | N2 | Minor | Code | At a step of 0.1 second, 0.15 - 0.1 gives 0.0499999 in floating point, so the half-safe second step did not dodge a single hit. The game runs at 1/60 second and the balance run at 4/60, so no player met it. | Round the safe share. One test at a step of 0.1 second. | Project manager | Closed: the test failed before the fix and passes after it |
 
+## Emily's issue after the review
+
+| Issue | Result | Evidence |
+| --- | --- | --- |
+| E9: "trees and boulders both block dashes" | Done | The project manager had read the design as: a dash passes over a low solid. `dashPlayer` now stops at every solid. The unit test dashes at a tall and at a low solid, and it failed for the low solid before the change. |
+
 ## For Emily's play
 
 The seven questions of [iteration 1](T-i1.md) stay open. New ones:
