@@ -1,0 +1,35 @@
+# Emily's process preferences
+
+Emily set these rules for how the xmas game is developed. Every loop version must follow them. A feedback report can change the loop, but only Emily can change this file.
+
+When Emily gives a new preference, add it here first, and then update the loop.
+
+## Priorities
+
+- The first priority is a working MVP. Build the smallest playable game before any other scope.
+
+## The loop
+
+- The loop has five steps: plan, develop, test, review, and feedback.
+- Review scores the quality and the player experience of the results. Review also gives instructions on what to improve in the mechanics, the assets, and the rest of the game.
+- Feedback finds problems in how the loop is managed. Feedback improves how the team works together.
+
+## Planning
+
+- Every planning step produces a sequential graph of its steps.
+
+## Limits
+
+- No loop repeats more than 3 times, unless critical issues remain.
+- Alert Emily every time a loop crosses the limit of 3.
+
+## Records
+
+- Save the feedback reports in their own folder. Each report says what went wrong, why, and how to fix it.
+- Version the loop setups.
+- Commit the work after each iteration.
+- Don't write dates in the files in this folder. The deadline is in "Fixed constraints" in [GAME_DESIGN.md](../GAME_DESIGN.md).
+
+## Delegation
+
+- Give each task to the model that fits it best at the lowest token cost.
