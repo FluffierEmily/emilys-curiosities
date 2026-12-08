@@ -36,8 +36,8 @@ for (const [name, screen] of [
 
 test('the staged scene of each biome builds in portrait and in landscape, from a clean field each time', async () => {
   const scenes: Record<Biome, { shot: Shot['kind']; kinds: EnemyKind[]; zones: Zone['kind'][]; cars: boolean[] }> = {
-    forest: { shot: 'ornament', kinds: ['snowman', 'gingerbread', 'elf'], zones: [], cars: [] },
-    lake: { shot: 'clipboard', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['clock'], cars: [] },
+    forest: { shot: 'ornament', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['hail', 'hail'], cars: [] },
+    lake: { shot: 'clipboard', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['clock', 'hail', 'hail'], cars: [] },
     dresden: { shot: 'letter', kinds: ['snowman', 'gingerbread', 'elf', 'form'], zones: [], cars: [] },
     suburb: {
       shot: 'battery',
@@ -53,10 +53,21 @@ test('the staged scene of each biome builds in portrait and in landscape, from a
     h.advance(1);
     for (const biome of Object.keys(scenes) as Biome[]) {
       const want = scenes[biome];
+      // A second call builds the same clean scene.
+      h.debug.scene(biome);
+      h.advance(STEP);
       h.debug.scene(biome);
       h.advance(STEP);
       const s = h.debug.state();
       expect(s.biome).toBe(biome);
+      // The three obstacle kinds near her, one branch broken away, and a tall solid see-through.
+      const near = h.debug
+        .obstacles()
+        .filter((o) => Math.abs(o.x - s.playerX) <= 70 && Math.abs(o.y - s.playerY) <= 60);      expect([...new Set(near.map((o) => o.kind))].sort()).toEqual(['branch', 'low', 'tall']);
+      expect(h.state.broken).toHaveLength(1);
+      expect(h.debug.obstacles().map((o) => o.id)).not.toContain(h.state.broken[0]);
+      expect(near.some((o) => o.kind === 'tall' && o.alpha < 1)).toBe(true);
+      if (biome === 'lake') expect(h.debug.snowPatches()).toBeGreaterThan(0);
       expect([...new Set(h.state.enemies.map((e) => e.kind))].sort()).toEqual([...want.kinds].sort());
       expect(s.enemies).toBe(3 + (biome === 'dresden' ? tuning.FORM_COUNT : 0));
       expect(h.state.shots.map((x) => x.kind)).toEqual([want.shot, want.shot]);

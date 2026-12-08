@@ -1,5 +1,6 @@
 import { random, randomBetween } from './random';
 import { lapScale } from './stages';
+import { breakBranchesIn } from './terrain';
 import * as T from './tuning';
 import type { GameState, Snowman, Zone } from './types';
 
@@ -43,8 +44,32 @@ function addZone(
   radius: number,
   warn: number,
   life: number,
+  hunt = false,
 ): void {
-  state.zones.push({ id: state.nextId++, kind, x, y, radius, warn, life });
+  const zone: Zone = { id: state.nextId++, kind, x, y, radius, warn, life };
+  if (hunt) zone.hunt = true;
+  state.zones.push(zone);
+}
+
+/** A random gust of hail within reach of her: a shadow now, a gust after it. */
+function dropHail(state: GameState): void {
+  const angle = random(state) * Math.PI * 2;
+  const distance = Math.sqrt(random(state)) * T.HAIL_RANGE;
+  addZone(
+    state,
+    'hail',
+    state.player.x + Math.cos(angle) * distance,
+    state.player.y + Math.sin(angle) * distance,
+    randomBetween(state, T.HAIL_RADIUS_MIN, T.HAIL_RADIUS_MAX),
+    T.HAIL_WARN,
+    randomBetween(state, T.HAIL_LIFE_MIN, T.HAIL_LIFE_MAX),
+  );
+}
+
+/** Seconds to the next random gust, in a straight line down with the stage time. */
+function hailInterval(stageTime: number): number {
+  const k = Math.min(1, stageTime / T.HAIL_INTERVAL_END_TIME);
+  return T.HAIL_INTERVAL_START + (T.HAIL_INTERVAL_END - T.HAIL_INTERVAL_START) * k;
 }
 
 /** A corrosion cloud, where a battery hit her or ran out. */
@@ -213,10 +238,42 @@ export function updateAttacks(
     }
   }
 
+  // Hail comes in the forest and the lake. It stops for good when the portal opens.
+  const hailBiome = state.biome === 'forest' || state.biome === 'lake';
+  const hunting = state.stageTime >= T.HAIL_HUNT_START;
+  if (state.portal) {
+    state.zones = state.zones.filter((z) => z.kind !== 'hail');
+  }
+
   // Zones: a clock bursts once, a cloud drains, a nail hurts once.
   // Clouds that overlap drain once, not once each.
   let inCloud = false;
+  let hailOnHer = 0;
   state.zones = state.zones.filter((z) => {
+    if (z.kind === 'hail') {
+      let left = dt;
+      if (z.warn > 0) {
+        const used = Math.min(z.warn, left);
+        z.warn -= used;
+        left -= used;
+        if (z.warn > 0) return true;
+        breakBranchesIn(state, z.x, z.y, z.radius);
+      }
+      const active = Math.min(left, z.life);
+      z.life -= left;
+      if (active > 0) {
+        if (overlaps(z.x, z.y, z.radius, player.x, player.y, 0)) {
+          // Gusts that overlap hurt her once: only the longest counts.
+          hailOnHer = Math.max(hailOnHer, active);
+        }
+        for (const e of state.enemies) {
+          if (overlaps(z.x, z.y, z.radius, e.x, e.y, 0)) {
+            hurtEnemy(e, T.HAIL_DPS * active);
+          }
+        }
+      }
+      return z.life > 0;
+    }
     if (z.kind === 'clock') {
       z.warn -= dt;
       if (z.warn > 0) return true;
@@ -250,6 +307,21 @@ export function updateAttacks(
     return true;
   });
   if (inCloud) hurtPlayer(state, T.CLOUD_DPS * lap * dt, dashing);
+  if (hailOnHer > 0) hurtPlayer(state, T.HAIL_DPS * hailOnHer, dashing);
+
+  if (hailBiome && !state.portal) {
+    if (!hunting) {
+      timers.hail -= dt;
+      if (timers.hail <= 0) {
+        dropHail(state);
+        timers.hail = hailInterval(state.stageTime);
+      }
+    } else if (!state.zones.some((z) => z.hunt)) {
+      // The hunt: one shadow where she stands, and the next when its gust is gone.
+      addZone(state, 'hail', player.x, player.y, T.HAIL_HUNT_RADIUS, T.HAIL_WARN,
+        randomBetween(state, T.HAIL_LIFE_MIN, T.HAIL_LIFE_MAX), true);
+    }
+  }
 
   // Cars wait on their line, then drive across it once.
   state.cars = state.cars.filter((car) => {

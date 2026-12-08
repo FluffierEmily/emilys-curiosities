@@ -1,5 +1,6 @@
 import { giveItem } from './items';
 import { random, randomBetween } from './random';
+import { freeSpot } from './terrain';
 import * as T from './tuning';
 import type {
   AttackTimers,
@@ -31,6 +32,7 @@ export function newAttackTimers(): AttackTimers {
     nails: T.NAILS_INTERVAL_MIN,
     puddle: T.PUDDLE_INTERVAL_MIN,
     car: T.CAR_INTERVAL_MIN,
+    hail: T.HAIL_INTERVAL_START,
   };
 }
 
@@ -38,6 +40,7 @@ export function newAttackTimers(): AttackTimers {
 export function startAttackTimers(state: GameState): void {
   const t = state.attackTimers;
   const draw = (min: number, max: number) => randomBetween(state, min, max);
+  if (state.biome === 'forest' || state.biome === 'lake') t.hail = T.HAIL_INTERVAL_START;
   if (state.biome === 'lake') {
     t.clock = draw(T.CLOCK_INTERVAL_MIN, T.CLOCK_INTERVAL_MAX);
   } else if (state.biome === 'dresden') {
@@ -68,10 +71,16 @@ export function openPortal(state: GameState): void {
     T.PORTAL_DISTANCE_MIN,
     T.PORTAL_DISTANCE_MAX,
   );
+  const spot = freeSpot(
+    state,
+    state.player.x + Math.cos(angle) * distance,
+    state.player.y + Math.sin(angle) * distance,
+    T.PORTAL_RADIUS,
+  );
   state.portal = {
     id: state.nextId++,
-    x: state.player.x + Math.cos(angle) * distance,
-    y: state.player.y + Math.sin(angle) * distance,
+    x: spot.x,
+    y: spot.y,
     radius: T.PORTAL_RADIUS,
   };
   state.events.push({
@@ -96,8 +105,17 @@ export function enterPortal(state: GameState): void {
   state.lap = Math.floor(state.stage / BIOMES.length) + 1;
   state.biome = BIOMES[state.stage % BIOMES.length]!;
   state.stageTime = 0;
+  // She leaves the ice: no speed carries over into the next stage.
+  state.player.vx = 0;
+  state.player.vy = 0;
+  state.player.slideTimer = 0;
   startAttackTimers(state);
   state.portal = null;
+  // The layout is whole again, and the obstacles near where she stands are absent.
+  state.broken.length = 0;
+  state.wear = {};
+  state.clearX = state.player.x;
+  state.clearY = state.player.y;
   state.enemies.length = 0;
   state.snowballs.length = 0;
   state.shots.length = 0;

@@ -6,6 +6,8 @@ import {
   idleInput,
   ITEM_IDS,
   ITEMS,
+  obstaclesNear,
+  snowPatchesNear,
   step,
   tuning,
   type Biome,
@@ -14,6 +16,9 @@ import {
   type GameState,
   type Input,
   type ItemId,
+  type Obstacle,
+  type ObstacleKind,
+  type SnowPatch,
   type Zone,
 } from '../game';
 import { SHOT_KINDS } from '../game/stages';
@@ -31,7 +36,11 @@ import {
   ENEMY_DRAWINGS,
   GROUND_TILE,
   groundContext,
+  hailGustContext,
+  hailShadowContext,
   ITEM_ICONS,
+  OBSTACLE_DRAWINGS,
+  snowPatchContext,
   lapTag,
   pick,
   playerContext,
@@ -104,6 +113,22 @@ const CLOCK_FLASH = 0.3;
 const CAR_WARN_WIDTH = 4;
 /** Half length of the arrow at the screen edge where a warned car comes in, base pixels. */
 const CAR_ARROW = 5;
+/** Seconds that the puff of a broken obstacle shows. */
+const PUFF_SECONDS = 0.3;
+/** The obstacles and snow patches in view are looked up again when she crosses a block of this side. */
+const TERRAIN_BLOCK = 32;
+/** Extra reach of that lookup past the view's half size: the block, and the height of a tall drawing. */
+const TERRAIN_MARGIN = TERRAIN_BLOCK + tuning.TALL_DRAW_HEIGHT + 8;
+/** Opacity of a tall solid while someone stands behind it. */
+const SEE_THROUGH_ALPHA = 0.5;
+/** Places in the staged scene that no obstacle base may crowd: her, a chest, the treat, two enemies. */
+const SCENE_KEEP: [number, number][] = [
+  [0, 0],
+  [30, -40],
+  [-30, 25],
+  [55, 35],
+  [-20, 60],
+];
 
 /** A banner: a title at twice the font size, and a tag under it. */
 interface BannerEntry {
@@ -186,6 +211,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   for (const b of Object.keys(BIOME_NAMES) as Biome[]) grounds[b] = groundContext(b);
   const enemyContexts = build(ENEMY_DRAWINGS);
   const shotContexts = build(SHOT_DRAWINGS);
+  const obstacleContexts = {} as Record<Biome, Record<ObstacleKind, GraphicsContext>>;
+  for (const b of Object.keys(BIOME_NAMES) as Biome[]) obstacleContexts[b] = build(pick(OBSTACLE_DRAWINGS, b));
   // Drawings that follow a body's radius, made on first use, keyed by kind and whole radius.
   const sized = new Map<string, GraphicsContext>();
   function sizedContext(kind: string, radius: number, make: (r: number) => GraphicsContext): GraphicsContext {
@@ -210,7 +237,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const marks = new Graphics();
   // The revive flash and her protection ring sit over the bodies.
   const shield = new Graphics();
-  world.addChild(trail, burst, portals, zones, marks, treats, bodies, balls, shots, shield);
+  // The snow patches of the lake lie under everything; the puffs of broken obstacles over the bodies.
+  const patches = new Container();
+  const puffs = new Graphics();
+  world.addChild(patches, trail, burst, portals, zones, marks, treats, bodies, puffs, balls, shots, shield);
   const player = new Graphics(contexts.player);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -221,6 +251,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const zonePool: Graphics[] = [];
   const shotPool: Graphics[] = [];
   const carPool: Graphics[] = [];
+  const obstaclePool: Graphics[] = [];
+  const patchPool: Graphics[] = [];
 
   const health = new Graphics();
   const pips = new Graphics();
@@ -257,7 +289,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, marks, shield, health, pips, curlButton, timer, itemRow, banner].map((g) => g.context);
+  const ownedContexts = [trail, burst, marks, shield, puffs, health, pips, curlButton, timer, itemRow, banner].map((g) => g.context);
 
   // Positions before the latest step, keyed by body id, for drawing between steps.
   const prevX = new Map<number, number>();
@@ -326,6 +358,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let marksShown = false;
   /** Clocks that burst, with the game time of the burst, while their flash shows. */
   let clockFlashes: { x: number; y: number; radius: number; at: number }[] = [];
+  /** Obstacles that broke, with the game time of the break, while their puff shows. */
+  let puffList: { x: number; y: number; at: number }[] = [];
+  let puffsShown = false;
+  /** The obstacles and snow patches drawn now, and the key of the lookup that found them. */
+  let terrainKey = '';
+  let shownObstacles: Obstacle[] = [];
+  let shownPatches: SnowPatch[] = [];
   let portalArrowShown: XmasGamePortalArrow | null = null;
   /** Banners waiting, and the title showing with the game time it ends at. */
   // A run opens with the banner of its first biome.
@@ -397,7 +436,17 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (ground.context !== floor) ground.context = floor;
       fillKinds(enemyPool, bodies, state.enemies, (e) => pick(enemyContexts, e.kind));
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
-      fillKinds(zonePool, zones, state.zones, (z) => sizedContext(z.kind, z.radius, pick(ZONE_DRAWINGS, z.kind)));
+      drawTerrain(cx, cy, halfW, halfH);
+      drawPuffs();
+      // Hail warns with a shadow, then falls: two drawings in turn make the stones drop.
+      const hailFrame = Math.floor(state.time * 8) % 2;
+      fillKinds(zonePool, zones, state.zones, (z) =>
+        z.kind !== 'hail'
+          ? sizedContext(z.kind, z.radius, pick(ZONE_DRAWINGS, z.kind))
+          : z.warn > 0
+            ? sizedContext('hailShadow', z.radius, hailShadowContext)
+            : sizedContext(`hail${hailFrame}`, z.radius, (r) => hailGustContext(r, hailFrame)),
+      );
       fillKinds(carPool, bodies, state.cars, (c) => sizedContext('car', c.radius, carContext));
       fillKinds(portalPool, portals, state.portal ? [state.portal] : [], (q) =>
         sizedContext('portal', q.radius, portalContext),
@@ -505,8 +554,111 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         if (!found) bannerQueue.push(itemBanner(e.item, BANNER_SECONDS));
       } else if (e.type === 'clockBurst') clockFlashes.push({ x: e.x, y: e.y, radius: e.radius, at: state.time });
       else if (e.type === 'revived') revivedAt = state.time;
+      else if (e.type === 'obstacleBroken') puffList.push({ x: e.x, y: e.y, at: state.time });
       else if (e.type === 'blast') blastOn = true;
     }
+  }
+
+  /**
+   * The obstacles and the snow patches around the view. The lookup runs again only when she
+   * crosses a block of `TERRAIN_BLOCK`, or the biome, the clear start, or the broken list
+   * changes; a broken obstacle is gone at once. Each frame only sets the see-through of the
+   * tall solids in view.
+   */
+  function drawTerrain(cx: number, cy: number, halfW: number, halfH: number): void {
+    const bx = Math.floor(cx / TERRAIN_BLOCK);
+    const by = Math.floor(cy / TERRAIN_BLOCK);
+    const range = Math.max(halfW, halfH) + TERRAIN_MARGIN;
+    const broken = state.broken;
+    const key = `${state.biome},${bx},${by},${range},${state.clearX},${state.clearY},${broken.length},${broken[broken.length - 1]}`;
+    if (key !== terrainKey) {
+      terrainKey = key;
+      const mx = (bx + 0.5) * TERRAIN_BLOCK;
+      const my = (by + 0.5) * TERRAIN_BLOCK;
+      shownObstacles = obstaclesNear(state, mx, my, range);
+      shownPatches = snowPatchesNear(state.biome, mx, my, range);
+      const drawings = pick(obstacleContexts, state.biome);
+      fillKinds(obstaclePool, bodies, shownObstacles, (o) => pick(drawings, o.kind));
+      shownObstacles.forEach((o, i) => {
+        place(obstaclePool[i], o.x, o.y);
+        obstaclePool[i].zIndex = o.y;
+        obstaclePool[i].alpha = 1;
+      });
+      fillKinds(patchPool, patches, shownPatches, (s) => sizedContext('snow', s.radius, snowPatchContext));
+      shownPatches.forEach((s, i) => place(patchPool[i], s.x, s.y));
+    }
+    shownObstacles.forEach((o, i) => {
+      if (o.kind !== 'tall') return;
+      obstaclePool[i].alpha = isBehind(o, state.player) || state.enemies.some((e) => isBehind(o, e)) ? SEE_THROUGH_ALPHA : 1;
+    });
+  }
+
+  /** True when a body stands behind a tall solid: inside the box of its drawing, above its base. */
+  function isBehind(o: Obstacle, b: { x: number; y: number; radius: number }): boolean {
+    return (
+      b.y < o.y &&
+      b.y > o.y - tuning.TALL_DRAW_HEIGHT - b.radius &&
+      Math.abs(b.x - o.x) < tuning.TALL_DRAW_WIDTH / 2 + b.radius
+    );
+  }
+
+  /** A few bits of a broken obstacle that fly apart and fade for `PUFF_SECONDS`. */
+  function drawPuffs(): void {
+    puffList = puffList.filter((f) => state.time - f.at < PUFF_SECONDS);
+    const on = puffList.length > 0;
+    if (!on && !puffsShown) return;
+    puffsShown = on;
+    puffs.clear();
+    for (const f of puffList) {
+      const t = Math.max(0, state.time - f.at) / PUFF_SECONDS;
+      const d = 2 + 6 * t;
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + 0.3;
+        const x = Math.round(f.x + Math.cos(a) * d);
+        const y = Math.round(f.y - 4 + Math.sin(a) * d * 0.7);
+        if (k % 2 === 0) puffs.rect(x - 1, y - 1, 2, 2).fill({ color: COLORS.white, alpha: 1 - t });
+        else puffs.rect(x, y, 1, 1).fill({ color: COLORS.outline, alpha: 0.8 * (1 - t) });
+      }
+    }
+  }
+
+  /**
+   * Dev only: the place for the staged scene of `biome`, and its tall solid and a branch to
+   * break. The layout is fixed, so it searches outward from the origin for a place where the
+   * three kinds stand in view, none crowds her or what the scene puts around her, and in the
+   * lake she stands on ice beside a patch of snow. Null when none is found.
+   */
+  function sceneSpot(biome: Biome): { x: number; y: number; tall: Obstacle; branch: Obstacle } | null {
+    const inView = (o: Obstacle, x: number, y: number) => Math.abs(o.x - x) <= 70 && Math.abs(o.y - y) <= 60;
+    for (let ring = 0; ring <= 120; ring++) {
+      for (let gx = -ring; gx <= ring; gx++) {
+        for (let gy = -ring; gy <= ring; gy++) {
+          if (Math.max(Math.abs(gx), Math.abs(gy)) !== ring) continue;
+          const x = gx * 20;
+          const y = gy * 20;
+          const near = obstaclesNear(state, x, y, 90);
+          const crowds = near.some((o) =>
+            SCENE_KEEP.some(([kx, ky]) => {
+              const px = x + kx;
+              const py = y + ky;
+              if (Math.hypot(o.x - px, o.y - py) < o.radius + 9) return true;
+              return o.kind === 'tall' && isBehind(o, { x: px, y: py, radius: 8 });
+            }),
+          );
+          if (crowds) continue;
+          // The tall solid whole on the screen, with room behind it for an enemy.
+          const tall = near.find((o) => o.kind === 'tall' && inView(o, x, y) && o.y - y >= -10);
+          const branches = near.filter((o) => o.kind === 'branch' && inView(o, x, y));
+          if (!tall || branches.length < 2 || !near.some((o) => o.kind === 'low' && inView(o, x, y))) continue;
+          if (biome === 'lake') {
+            const snow = snowPatchesNear(biome, x, y, 60);
+            if (snow.length === 0 || snow.some((s) => Math.hypot(s.x - x, s.y - y) < s.radius)) continue;
+          }
+          return { x, y, tall, branch: branches[0] };
+        }
+      }
+    }
+    return null;
   }
 
   /**
@@ -656,6 +808,20 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const p = state.player;
     state.biome = biome;
     for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars]) list.length = 0;
+    // The whole layout, far from the clear start, at a place that shows the three kinds.
+    state.broken = [];
+    state.wear = {};
+    state.clearX = 1e6;
+    state.clearY = 1e6;
+    puffList = [];
+    const spot = sceneSpot(biome);
+    if (spot) {
+      p.x = spot.x;
+      p.y = spot.y;
+      // One branch broken away, its puff caught half way.
+      state.broken.push(spot.branch.id);
+      puffList.push({ x: spot.branch.x, y: spot.branch.y, at: state.time - PUFF_SECONDS / 3 });
+    }
     state.spawnBudget = -Infinity;
     state.chestTimer = Infinity;
     const at = (dx: number, dy: number) => ({ id: state.nextId++, x: p.x + dx, y: p.y + dy });
@@ -681,7 +847,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         hitTimer: 0,
         throwTimer: tuning.ELF_THROW_INTERVAL,
       });
-    enemy('snowman', -60, -30, tuning.SNOWMAN_RADIUS);
+    // The snowman stands behind the tall solid, which turns half see-through.
+    if (spot) enemy('snowman', spot.tall.x - p.x, spot.tall.y - 14 - p.y, tuning.SNOWMAN_RADIUS);
+    else enemy('snowman', -60, -30, tuning.SNOWMAN_RADIUS);
     enemy('gingerbread', 55, 35, tuning.SNOWMAN_RADIUS);
     enemy('elf', -20, 60, tuning.SNOWMAN_RADIUS);
     // Two shots of the biome's kind, flying from the elf at her.
@@ -700,6 +868,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const zone = (kind: Zone['kind'], dx: number, dy: number, radius: number, warn: number, life: number) =>
       state.zones.push({ ...at(dx, dy), kind, radius, warn, life });
     if (biome === 'lake') zone('clock', 40, -5, tuning.CLOCK_RADIUS, tuning.CLOCK_WARN / 2, 0);
+    if (biome === 'forest' || biome === 'lake') {
+      // One shadow of hail that warns, and one gust that falls.
+      zone('hail', -55, 30, 14, 2, 6);
+      zone('hail', -50, -55, 18, 0, 6);
+    }
     if (biome === 'dresden') {
       // A swarm of forms on her right, in an arc.
       for (let i = 0; i < tuning.FORM_COUNT; i++) {
@@ -1090,6 +1263,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
           height: bannerHeight,
         }),
         alpha: () => player.alpha,
+        obstacles: () =>
+          shownObstacles.map((o, i) => ({ id: o.id, kind: o.kind, x: o.x, y: o.y, alpha: obstaclePool[i].alpha })),
+        snowPatches: () => shownPatches.length,
         scene,
         speed: () => speed,
         events: () => [...lastEvents],
@@ -1111,7 +1287,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       controls.destroy();
       probe.remove();
       app.destroy({ removeView: true }, { children: true });
-      for (const table of [contexts, grounds, enemyContexts, shotContexts]) {
+      for (const table of [contexts, grounds, enemyContexts, shotContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }
       for (const c of sized.values()) c.destroy();

@@ -1,6 +1,7 @@
 import { ITEM_IDS, ITEMS, giveItem, heal } from './items';
 import type { Tier } from './items';
 import { random, randomBetween } from './random';
+import { freeSpot } from './terrain';
 import * as T from './tuning';
 import type { GameState, ItemId } from './types';
 
@@ -51,10 +52,16 @@ export function spawnChests(state: GameState, dt: number): void {
     T.CHEST_DISTANCE_MIN,
     T.CHEST_DISTANCE_MAX,
   );
+  const spot = freeSpot(
+    state,
+    state.player.x + Math.cos(angle) * distance,
+    state.player.y + Math.sin(angle) * distance,
+    T.CHEST_RADIUS,
+  );
   const chest = {
     id: state.nextId++,
-    x: state.player.x + Math.cos(angle) * distance,
-    y: state.player.y + Math.sin(angle) * distance,
+    x: spot.x,
+    y: spot.y,
     radius: T.CHEST_RADIUS,
   };
   state.chests.push(chest);
@@ -90,6 +97,9 @@ export function openChests(state: GameState): void {
 /** A defeated snowman may drop a healing treat. */
 export function maybeDropTreat(state: GameState, x: number, y: number): void {
   if (random(state) >= T.TREAT_DROP_CHANCE) return;
+  const spot = freeSpot(state, x, y, T.TREAT_RADIUS);
+  x = spot.x;
+  y = spot.y;
   const treat = {
     id: state.nextId++,
     x,

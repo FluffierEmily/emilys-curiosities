@@ -303,3 +303,103 @@ export const CAR_SPEED = 260;
 export const CAR_HALF_LENGTH = 300;
 /** Damage of a car to her (grows with the lap) and to each enemy it touches. */
 export const CAR_DAMAGE = 15;
+
+// Obstacles: the fixed layout of each biome (milestone T).
+
+/** Side of one layout cell, in units. */
+export const CELL_SIZE = 160;
+/** Share of the cells that hold one solid. */
+export const SOLID_CHANCE = 0.75;
+/** Fewest units between the centre of a solid and the edge of its cell. */
+export const SOLID_EDGE = 20;
+/** Share of tall solids among the solids, by biome. */
+export const TALL_SHARE = {
+  forest: 0.65,
+  lake: 0.25,
+  dresden: 0.5,
+  suburb: 0.5,
+};
+/** Share of the cells that hold scattered branches, by biome. */
+export const SCATTER_CHANCE = {
+  forest: 0.45,
+  lake: 0.3,
+  dresden: 0.45,
+  suburb: 0.45,
+};
+/** Fewest and most scattered branches in a cell. */
+export const SCATTER_MIN = 2;
+export const SCATTER_MAX = 4;
+/** Share of the cells that hold a concentrated batch of branches, by biome. */
+export const BATCH_CHANCE = {
+  forest: 0.2,
+  lake: 0.1,
+  dresden: 0.2,
+  suburb: 0.2,
+};
+/** Fewest and most branches in a batch. */
+export const BATCH_MIN = 5;
+export const BATCH_MAX = 8;
+/** Radius of the circle that a batch is packed inside, in units. */
+export const BATCH_RADIUS = 14;
+/** Radius of the base of a tall solid, a low solid, and a branch. */
+export const TALL_RADIUS = 6;
+export const LOW_RADIUS = 9;
+export const BRANCH_RADIUS = 4;
+/** Obstacles this near the place where she starts a stage are absent for the stage. */
+export const CLEAR_START_RADIUS = 70;
+/** Enemies farther than this from her walk through obstacles. */
+export const OBSTACLE_SIM_RANGE = 320;
+/** Round patches of snow in each cell of the lake, and their radius range. */
+export const SNOW_PATCHES_PER_CELL = 2;
+export const SNOW_RADIUS_MIN = 30;
+export const SNOW_RADIUS_MAX = 45;
+/** Snowballs that can't pierce, which break a branch on the last. */
+export const BRANCH_SNOWBALL_HITS = 3;
+/** Seconds of touch by enemies, in all, that break a branch. */
+export const BRANCH_TOUCH_SECONDS = 2;
+/** A curl push with this charge or more is strong. Weights make every push strong. */
+export const STRONG_PUSH_CHARGE = 0.8;
+/** Snowballs of damage that a strong push does to an enemy that breaks an obstacle. */
+export const STRONG_PUSH_SNOWBALLS = 2;
+/** Fewest units between the edge of a chest, a portal, or a treat and the edge of an obstacle. */
+export const OBSTACLE_GAP = 2;
+/** Width of the drawing of a tall solid, and how far it reaches above the base. */
+export const TALL_DRAW_WIDTH = 16;
+export const TALL_DRAW_HEIGHT = 26;
+/** An enemy that is this near the edge of a branch, in units, touches it. */
+export const BRANCH_TOUCH_SLACK = 0.5;
+
+// Hail (forest and lake only).
+/** Health a second that a gust of hail takes from her and from every enemy inside. */
+export const HAIL_DPS = 5;
+/** Seconds of the shadow before a gust. It does nothing. */
+export const HAIL_WARN = 3;
+/** Seconds that a gust lasts after the shadow. */
+export const HAIL_LIFE_MIN = 5;
+export const HAIL_LIFE_MAX = 7;
+/** Radius of a gust, in units. */
+export const HAIL_RADIUS_MIN = 10;
+export const HAIL_RADIUS_MAX = 30;
+/** A random gust lands within this many units of her. */
+export const HAIL_RANGE = 160;
+/** Seconds between gusts at the start of a stage, and at stage time `HAIL_INTERVAL_END_TIME`. */
+export const HAIL_INTERVAL_START = 20;
+export const HAIL_INTERVAL_END = 8;
+export const HAIL_INTERVAL_END_TIME = 153;
+/** From this stage time (85% of the stage) the hunt starts: no random gust, one shadow on her. */
+export const HAIL_HUNT_START = 153;
+export const HAIL_HUNT_RADIUS = 20;
+
+// Ice (lake only).
+/** Seconds from a stop to full speed on ice, and from full speed to a stop with no input. */
+export const ICE_ACCEL_TIME = 0.6;
+export const ICE_STOP_TIME = 0.9;
+/** A dash on ice is a slide: its start speed, how long it lasts, and its fade is linear. */
+export const SLIDE_SPEED = 216;
+export const SLIDE_TIME = 1;
+/** Most degrees a second that the input turns a slide. */
+export const SLIDE_STEER_DEGREES = 60;
+/** Seconds at the start of a slide in which she takes no damage. */
+export const SLIDE_SAFE_TIME = 0.15;
+/** Longest stretch, in units, that a slide moves without a test against the obstacles and the snow. */
+export const SLIDE_STEP = 2;

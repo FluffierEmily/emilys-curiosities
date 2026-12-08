@@ -1,3 +1,4 @@
+import { pushOut } from './terrain';
 import * as T from './tuning';
 import type { GameState, Snowman } from './types';
 
@@ -98,6 +99,14 @@ export function separate(state: GameState): void {
         e.y = player.y + (dy / d) * reach;
         moved = true;
       }
+    }
+    // Last, so that no pass ends with an enemy inside a base. Forms and far enemies walk through.
+    for (const e of enemies) {
+      if (e.kind === 'form') continue;
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      if (dx * dx + dy * dy > T.OBSTACLE_SIM_RANGE ** 2) continue;
+      if (pushOut(state, e, e.radius)) moved = true;
     }
     if (!moved) break;
   }

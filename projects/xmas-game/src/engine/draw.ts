@@ -1,6 +1,6 @@
 // Placeholder shapes, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
 import { GraphicsContext } from 'pixi.js';
-import { tuning, type Biome, type EnemyKind, type ItemId, type Shot, type Zone } from '../game';
+import { tuning, type Biome, type EnemyKind, type ItemId, type ObstacleKind, type Shot, type Zone } from '../game';
 
 export const COLORS = {
   snow: 0xe4ecf3,
@@ -47,6 +47,18 @@ export const COLORS = {
   nail: 0xe8d6ad,
   /** A denial letter: a yellow envelope, apart from the white claim forms. */
   envelope: 0xf2d04a,
+  /** Terrain: the tree, the boulder, the iron of a lamppost, the stone of a fountain, and the rest. */
+  pine: 0x2f6e3b,
+  rock: 0x8a939c,
+  iron: 0x3a4048,
+  stone: 0xd9d3c7,
+  crate: 0xb07a3c,
+  van: 0x4f7a5a,
+  brick: 0xa0523d,
+  bag: 0x22262b,
+  /** A gust of hail: a pale icy fill and a steel rim. */
+  hailIce: 0xdcecf8,
+  hailRim: 0x5b7896,
 } as const;
 
 /** Looks up the drawing of `kind`, and fails loudly when a kind has none. */
@@ -283,8 +295,247 @@ export const SHOT_DRAWINGS: Record<Shot['kind'], () => GraphicsContext> = {
       .fill(COLORS.metal),
 };
 
-/** One drawing for each zone kind, for a zone of `radius` units. */
+/**
+ * The shadow of hail that is about to fall: a dark ground shadow with a darker core and no
+ * rim, so it reads as something overhead and not as the red circle of a clock.
+ */
+export function hailShadowContext(radius: number): GraphicsContext {
+  const r = Math.round(radius);
+  return new GraphicsContext()
+    .circle(0, 0, r)
+    .fill({ color: COLORS.shadow, alpha: 0.2 })
+    .circle(0, 0, Math.max(1, Math.round(r * 0.6)))
+    .fill({ color: COLORS.shadow, alpha: 0.18 });
+}
+
+/**
+ * A gust of hail: a pale icy circle with a steel rim, full of white hailstones with dark
+ * edges and a short dark streak above each, the trail of its fall. `frame` 0 or 1 shifts the
+ * stones down, so two contexts in turn make them fall.
+ */
+export function hailGustContext(radius: number, frame = 0): GraphicsContext {
+  const r = Math.round(radius);
+  const c = new GraphicsContext()
+    .circle(0, 0, r)
+    .fill({ color: COLORS.hailIce, alpha: 0.5 })
+    .circle(0, 0, r)
+    .stroke({ width: 1, color: COLORS.hailRim, alpha: 0.9 });
+  // Stones spread evenly over the circle on a golden-angle spiral, so every size looks alike.
+  const n = Math.max(3, Math.round((r * r) / 30));
+  const stones: [number, number][] = [];
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.39996;
+    const d = (r - 3) * Math.sqrt((k + 0.5) / n);
+    const x = Math.round(Math.cos(a) * d);
+    const y = Math.round(Math.sin(a) * d) + ((k + frame) % 2) * 2 - 1;
+    if (x * x + (y - 4) * (y - 4) < (r - 2) * (r - 2) && x * x + y * y < (r - 2) * (r - 2)) stones.push([x, y]);
+  }
+  for (const [x, y] of stones) c.rect(x, y - 4, 1, 3);
+  c.fill({ color: COLORS.outline, alpha: 0.35 });
+  for (const [x, y] of stones) c.rect(x - 1, y - 1, 3, 3);
+  c.fill(COLORS.outline);
+  for (const [x, y] of stones) c.rect(x, y, 1, 1);
+  c.fill(COLORS.white);
+  return c;
+}
+
+/**
+ * A patch of snow on the ice of the lake: near-white snow with specks, on a dark blue rim
+ * where it meets the ice, so grip and slide are apart at a glance.
+ */
+export function snowPatchContext(radius: number): GraphicsContext {
+  const r = Math.round(radius);
+  const c = new GraphicsContext()
+    .circle(0, 0, r + 1)
+    .fill({ color: 0x4f7fae, alpha: 0.55 })
+    .circle(0, 0, r)
+    .fill(COLORS.snow);
+  for (let k = 0; k < Math.round(r / 3); k++) {
+    const a = k * 2.39996;
+    const d = (r - 4) * Math.sqrt((k + 0.5) / Math.round(r / 3));
+    c.rect(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d), k % 2 === 0 ? 2 : 1, 1);
+  }
+  c.fill(COLORS.speck);
+  return c;
+}
+
+/** Rectangles as [x, y, w, h], filled with `color` inside a dark one-unit outline. */
+function solid(c: GraphicsContext, rects: [number, number, number, number][], color: number): GraphicsContext {
+  for (const [x, y, w, h] of rects) c.rect(x - 1, y - 1, w + 2, h + 2);
+  c.fill(COLORS.outline);
+  for (const [x, y, w, h] of rects) c.rect(x, y, w, h);
+  return c.fill(color);
+}
+
+/** The soft shadow on the ground under a base of `radius`. */
+function baseShadow(radius: number): GraphicsContext {
+  return new GraphicsContext().ellipse(0, 0, radius + 1, Math.ceil(radius / 2)).fill({ color: COLORS.shadow, alpha: 0.2 });
+}
+
+/**
+ * A snowy Christmas tree, its trunk on the base: three green tiers with snow on their tops,
+ * red baubles, and a gold star, 26 units tall and 16 wide.
+ */
+export function treeContext(): GraphicsContext {
+  const c = baseShadow(tuning.TALL_RADIUS);
+  solid(c, [[-1, -5, 2, 5]], COLORS.wood);
+  const tiers: [number, number][] = [
+    [-7, 7],
+    [-9, 6],
+    [-11, 5],
+    [-13, 6],
+    [-15, 5],
+    [-17, 4],
+    [-19, 4],
+    [-21, 3],
+    [-23, 2],
+  ];
+  solid(
+    c,
+    tiers.map(([y, hw]) => [-hw, y, 2 * hw, 2]),
+    COLORS.pine,
+  );
+  c.rect(-5, -11, 4, 1).rect(1, -11, 3, 1).rect(-4, -17, 3, 1).rect(1, -17, 3, 1).rect(-2, -23, 4, 1).fill(COLORS.white);
+  c.rect(-4, -7, 1, 1).rect(3, -9, 1, 1).rect(-2, -14, 1, 1).rect(2, -13, 1, 1).rect(0, -19, 1, 1).fill(COLORS.red);
+  return c.rect(-1, -26, 2, 2).fill(COLORS.gold);
+}
+
+/** A grey boulder under a cap of snow, low and wide on its base. */
+export function boulderContext(): GraphicsContext {
+  const c = baseShadow(tuning.LOW_RADIUS);
+  solid(
+    c,
+    [
+      [-9, -6, 18, 6],
+      [-7, -9, 14, 3],
+      [-4, -11, 8, 2],
+    ],
+    COLORS.rock,
+  );
+  c.rect(-7, -9, 14, 1).rect(-4, -11, 8, 2).fill(COLORS.white);
+  return c.rect(2, -5, 1, 3).rect(-5, -3, 2, 1).fill(COLORS.outline);
+}
+
+/** A fallen branch: a brown stick with a twig and a green sprig, low on the ground. */
+export function branchContext(): GraphicsContext {
+  const c = baseShadow(tuning.BRANCH_RADIUS);
+  solid(
+    c,
+    [
+      [-5, -3, 10, 2],
+      [1, -5, 1, 2],
+      [-3, -4, 1, 1],
+    ],
+    COLORS.wood,
+  );
+  return c.rect(2, -6, 2, 1).rect(-4, -5, 1, 1).fill(COLORS.elf).rect(-4, -3, 3, 1).fill(COLORS.white);
+}
+
+/**
+ * A Dresden lamppost: a dark iron pole on a foot, a wreath half way up, and a lit lantern
+ * with a warm glow at the top, 26 units tall.
+ */
+export function lamppostContext(): GraphicsContext {
+  const c = baseShadow(tuning.TALL_RADIUS).circle(0, -21, 7).fill({ color: COLORS.gold, alpha: 0.3 });
+  solid(
+    c,
+    [
+      [-3, -3, 6, 3],
+      [-1, -19, 2, 16],
+      [-4, -23, 8, 4],
+      [-2, -25, 4, 2],
+    ],
+    COLORS.iron,
+  );
+  c.rect(-3, -22, 6, 2).fill(COLORS.gold);
+  solid(c, [[-2, -14, 4, 3]], COLORS.elf);
+  return c.rect(-1, -13, 2, 1).fill(COLORS.red);
+}
+
+/** A stone fountain, frozen over for the winter: a wide basin and a short centre column. */
+export function fountainContext(): GraphicsContext {
+  const c = baseShadow(tuning.LOW_RADIUS);
+  solid(
+    c,
+    [
+      [-9, -6, 18, 6],
+      [-1, -12, 2, 5],
+      [-3, -13, 6, 1],
+    ],
+    COLORS.stone,
+  );
+  c.rect(-8, -6, 16, 2).fill(COLORS.glass);
+  c.rect(-1, -12, 2, 5).fill(COLORS.stone);
+  return c.rect(-7, -2, 14, 1).rect(-3, -11, 1, 2).fill({ color: COLORS.outline, alpha: 0.35 });
+}
+
+/** A wooden market crate with dark slats and apples on top. */
+export function crateContext(): GraphicsContext {
+  const c = baseShadow(tuning.BRANCH_RADIUS);
+  solid(c, [[-4, -7, 8, 7]], COLORS.crate);
+  c.rect(-4, -5, 8, 1).rect(-4, -2, 8, 1).fill(COLORS.wood);
+  return c.rect(-3, -9, 2, 1).rect(1, -9, 2, 1).fill(COLORS.red);
+}
+
+/**
+ * A parked van seen nose-on under a load of snow: a tall green box with a windscreen,
+ * headlights, a bumper, and wheels, 24 units tall and 16 wide.
+ */
+export function parkedCarContext(): GraphicsContext {
+  const c = baseShadow(7);
+  solid(
+    c,
+    [
+      [-7, -14, 14, 12],
+      [-6, -22, 12, 8],
+    ],
+    COLORS.van,
+  );
+  c.rect(-6, -24, 12, 2).fill(COLORS.white);
+  c.rect(-5, -20, 10, 5).fill(COLORS.glass);
+  c.rect(-6, -10, 2, 2).rect(4, -10, 2, 2).fill(COLORS.gold);
+  c.rect(-2, -9, 4, 1).fill(COLORS.outline);
+  c.rect(-7, -4, 14, 2).fill(COLORS.metal);
+  return c.rect(-6, -2, 3, 2).rect(3, -2, 3, 2).fill(COLORS.hair);
+}
+
+/** A mailbox on a wide brick pillar, its red flag up, snow on its lid. */
+export function mailboxContext(): GraphicsContext {
+  const c = baseShadow(tuning.LOW_RADIUS);
+  solid(c, [[-8, -6, 16, 6]], COLORS.brick);
+  c.rect(-8, -3, 16, 1).fill({ color: COLORS.outline, alpha: 0.35 });
+  solid(c, [[-4, -12, 8, 5]], COLORS.iron);
+  c.rect(-4, -13, 8, 1).fill(COLORS.white);
+  return c.rect(4, -15, 1, 5).rect(5, -15, 2, 2).fill(COLORS.red);
+}
+
+/** A black trash bag, tied at the top with a yellow tie. */
+export function trashBagContext(): GraphicsContext {
+  const c = baseShadow(tuning.BRANCH_RADIUS);
+  solid(
+    c,
+    [
+      [-4, -6, 8, 6],
+      [-3, -7, 6, 1],
+      [-1, -9, 2, 2],
+    ],
+    COLORS.bag,
+  );
+  c.rect(-2, -5, 1, 3).fill(COLORS.healthEmpty);
+  return c.rect(-2, -10, 1, 1).rect(1, -10, 1, 1).fill(COLORS.gold);
+}
+
+/** The drawing of each obstacle kind in each biome. Each stands on the centre of its base. */
+export const OBSTACLE_DRAWINGS: Record<Biome, Record<ObstacleKind, () => GraphicsContext>> = {
+  forest: { tall: treeContext, low: boulderContext, branch: branchContext },
+  lake: { tall: treeContext, low: boulderContext, branch: branchContext },
+  dresden: { tall: lamppostContext, low: fountainContext, branch: crateContext },
+  suburb: { tall: parkedCarContext, low: mailboxContext, branch: trashBagContext },
+};
+
+/** One drawing for each zone kind, for a zone of `radius` units. A hail zone that warns draws `hailShadowContext`. */
 export const ZONE_DRAWINGS: Record<Zone['kind'], (radius: number) => GraphicsContext> = {
+  hail: (r) => hailGustContext(r, 0),
   // The clock itself; its warning circle is drawn apart, while it ticks.
   clock: () =>
     new GraphicsContext()

@@ -5,6 +5,7 @@ import {
   spawnChests,
   updateTreats,
 } from './chests';
+import { iceWalk, slideSafe, slideStep } from './ice';
 import { baseStats, dropRickyBlue, emptyItems, heal, tryRevive } from './items';
 import { random } from './random';
 import {
@@ -23,6 +24,16 @@ import {
   newAttackTimers,
   openPortal,
 } from './stages';
+import {
+  clearThrow,
+  dashPlayer,
+  onSnow,
+  pushEnemy,
+  snowballHits,
+  solidAt,
+  walkEnemy,
+  walkPlayer,
+} from './terrain';
 import * as T from './tuning';
 import type { EnemyKind, GameState, Input, Snowman } from './types';
 
@@ -63,6 +74,9 @@ export function createGame(seed: number): GameState {
       burstRadius: 0,
       throwX: 0,
       throwY: 1,
+      vx: 0,
+      vy: 0,
+      slideTimer: 0,
     },
     enemies: [],
     snowballs: [],
@@ -90,6 +104,10 @@ export function createGame(seed: number): GameState {
     zones: [],
     cars: [],
     attackTimers: newAttackTimers(),
+    broken: [],
+    wear: {},
+    clearX: 0,
+    clearY: 0,
   };
   state.chestTimer = drawChestTimer(state);
   return state;
@@ -191,7 +209,11 @@ function nearestEnemyInRange(state: GameState): Snowman | null {
     const dx = e.x - player.x;
     const dy = e.y - player.y;
     const sq = dx * dx + dy * dy;
-    if (sq <= bestSq) {
+    // A tall or low solid on the line blocks the throw; a branch does not.
+    if (
+      sq <= bestSq &&
+      clearThrow(state, player.x, player.y, e.x, e.y, T.SNOWBALL_RADIUS)
+    ) {
       bestSq = sq;
       best = e;
     }
@@ -213,6 +235,8 @@ function releaseCurl(state: GameState): void {
     (T.CURL_BURST_FORCE_MIN +
       (T.CURL_BURST_FORCE_MAX - T.CURL_BURST_FORCE_MIN) * c) *
     (level > 0 ? 1 + T.BLAST_FORCE_BONUS : 1);
+  // A strong push breaks what it moves an enemy into.
+  const strong = c >= T.STRONG_PUSH_CHARGE || state.items.weights > 0;
   for (const e of state.enemies) {
     const dx = e.x - player.x;
     const dy = e.y - player.y;
@@ -221,8 +245,19 @@ function releaseCurl(state: GameState): void {
     // Push straight away from her; one with no direction goes to her right.
     const nx = d > 1e-6 ? dx / d : 1;
     const ny = d > 1e-6 ? dy / d : 0;
-    e.x += nx * force;
-    e.y += ny * force;
+    if (e.kind === 'form') {
+      e.x += nx * force;
+      e.y += ny * force;
+    } else {
+      pushEnemy(
+        state,
+        e,
+        nx * force,
+        ny * force,
+        strong,
+        T.STRONG_PUSH_SNOWBALLS * state.stats.damage,
+      );
+    }
     if (level > 0) {
       // The square of the charge: a tap only pushes, and a longer hold pays more.
       e.health -= T.BLAST_DAMAGE * c * c * e.maxHealth;
@@ -315,9 +350,19 @@ export function step(state: GameState, input: Input, dt: number): void {
       player.dashRecharge = T.DASH_RECHARGE;
     }
     player.dashCharges--;
-    player.dashTimer = T.DASH_DURATION;
+    if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
+      // A dash on ice replaces her speed with a slide along her facing.
+      player.vx = player.facingX * T.SLIDE_SPEED;
+      player.vy = player.facingY * T.SLIDE_SPEED;
+      player.slideTimer = T.SLIDE_TIME;
+    } else {
+      player.dashTimer = T.DASH_DURATION;
+      player.slideTimer = 0;
+    }
   }
   const dashing = player.dashTimer > 0;
+  // The dash and the first moments of a slide dodge damage.
+  const dodging = dashing || slideSafe(player);
 
   // Player movement.
   let mx = Number.isFinite(input.moveX) ? input.moveX : 0;
@@ -334,13 +379,24 @@ export function step(state: GameState, input: Input, dt: number): void {
   if (dashing) {
     const dashDt = Math.min(dt, player.dashTimer);
     const dashSpeed = T.DASH_DISTANCE / T.DASH_DURATION;
-    player.x += player.facingX * dashSpeed * dashDt;
-    player.y += player.facingY * dashSpeed * dashDt;
-    player.dashTimer = Math.max(0, player.dashTimer - dt);
+    const stopped = dashPlayer(
+      state,
+      player.facingX * dashSpeed * dashDt,
+      player.facingY * dashSpeed * dashDt,
+    );
+    player.dashTimer = stopped ? 0 : Math.max(0, player.dashTimer - dt);
+  } else if (player.slideTimer > 0) {
+    slideStep(state, mx, my, dt);
+  } else if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
+    iceWalk(state, mx, my, stats.moveSpeed * walkingShare(state), dt);
   } else {
     const walk = stats.moveSpeed * walkingShare(state) * dt;
-    player.x += mx * walk;
-    player.y += my * walk;
+    walkPlayer(state, mx * walk, my * walk);
+    // On snow in the lake she keeps her speed for the ice ahead.
+    if (state.biome === 'lake') {
+      player.vx = (mx * walk) / dt;
+      player.vy = (my * walk) / dt;
+    }
   }
   if (len > 1e-6 && !dashing && !player.curled) {
     player.facingX = mx / Math.min(len, 1);
@@ -383,10 +439,16 @@ export function step(state: GameState, input: Input, dt: number): void {
   const balls = state.snowballs;
   let keep = 0;
   for (const b of balls) {
+    const fromX = b.x;
+    const fromY = b.y;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.life -= dt;
     let hit = false;
+    // An obstacle on the way stops the ball before it reaches an enemy.
+    if (b.life > 0 && snowballHits(state, b, fromX, fromY)) {
+      b.life = 0;
+    }
     if (b.life > 0) {
       for (const e of state.enemies) {
         const r = b.radius + e.radius;
@@ -403,8 +465,15 @@ export function step(state: GameState, input: Input, dt: number): void {
           // Weights push a target that is still standing along the flight of the ball.
           if (stats.knockback > 0 && e.health > 0) {
             const speed = Math.hypot(b.vx, b.vy) || 1;
-            e.x += (b.vx / speed) * stats.knockback;
-            e.y += (b.vy / speed) * stats.knockback;
+            pushEnemy(
+              state,
+              e,
+              (b.vx / speed) * stats.knockback,
+              (b.vy / speed) * stats.knockback,
+              // With the weights the knockback is a strong push, as with the curl.
+              state.items.weights > 0,
+              T.STRONG_PUSH_SNOWBALLS * stats.damage,
+            );
             knocked = true;
           }
           if (b.pierce > 0) {
@@ -420,7 +489,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   }
   balls.length = keep;
 
-  updateAttacks(state, dt, dashing);
+  updateAttacks(state, dt, dodging);
 
   // Remove defeated enemies.
   let alive = 0;
@@ -463,8 +532,12 @@ export function step(state: GameState, input: Input, dt: number): void {
         : player.radius + e.radius;
     if (d > stop) {
       const move = Math.min(kindSpeed(e.kind, speed) * dt, d - stop);
-      e.x += e.facingX * move;
-      e.y += e.facingY * move;
+      if (e.kind !== 'form' && d <= T.OBSTACLE_SIM_RANGE) {
+        walkEnemy(state, e, e.facingX * move, e.facingY * move, dt);
+      } else {
+        e.x += e.facingX * move;
+        e.y += e.facingY * move;
+      }
     }
     if (e.kind === 'elf' && d <= T.ELF_THROW_RANGE) {
       e.throwTimer -= dt;
@@ -478,7 +551,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   // A push can land a snowman deep in a crowd, which one search may not clear.
   if (knocked) separate(state);
 
-  formContacts(state, dashing);
+  formContacts(state, dodging);
 
   // Each enemy that touches her adds its share of the contact damage.
   const lap = lapScale(state);
@@ -494,7 +567,7 @@ export function step(state: GameState, input: Input, dt: number): void {
 
   // Contact damage. The dash dodges it and the curl cuts it.
   state.protectionTimer = Math.max(0, state.protectionTimer - dt);
-  if (touching > 0 && !dashing && state.protectionTimer <= 0) {
+  if (touching > 0 && !dodging && state.protectionTimer <= 0) {
     const taken = player.curled ? T.CURL_DAMAGE_TAKEN : 1;
     const lost = Math.min(
       player.health,
@@ -513,6 +586,8 @@ export function step(state: GameState, input: Input, dt: number): void {
     sh.x += sh.vx * dt;
     sh.y += sh.vy * dt;
     sh.life -= dt;
+    // A tall or low solid stops a shot: she can take cover.
+    if (sh.life > 0 && solidAt(state, sh.x, sh.y, sh.radius)) continue;
     // A battery that runs out leaves a cloud, and so does one that hits her.
     if (sh.life <= 0) {
       if (sh.kind === 'battery') spawnCloud(state, sh.x, sh.y);
@@ -521,7 +596,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     const reach = player.radius + sh.radius;
     const hits =
       (sh.x - player.x) ** 2 + (sh.y - player.y) ** 2 <= reach * reach;
-    if (hits && hurtPlayer(state, sh.damage, dashing)) {
+    if (hits && hurtPlayer(state, sh.damage, dodging)) {
       if (sh.kind === 'battery') spawnCloud(state, sh.x, sh.y);
       continue;
     }

@@ -22,4 +22,6 @@ export type {
   Treat,
   Zone,
 } from './types';
+export { obstaclesNear, onSnow, snowPatchesNear } from './terrain';
+export type { BranchWear, Obstacle, ObstacleKind, SnowPatch } from './types';
 export * as tuning from './tuning';

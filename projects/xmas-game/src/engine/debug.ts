@@ -1,6 +1,15 @@
 // Dev-only playtest handle on `window.__xmasGame`. Only imported behind `import.meta.env.DEV`,
 // so the production bundle drops it.
-import { tuning, type Biome, type GameEvent, type GameState, type Input, type ItemId, type Stats } from '../game';
+import {
+  tuning,
+  type Biome,
+  type GameEvent,
+  type GameState,
+  type Input,
+  type ItemId,
+  type ObstacleKind,
+  type Stats,
+} from '../game';
 
 export interface XmasGameSnapshot {
   phase: GameState['phase'];
@@ -85,6 +94,8 @@ export interface DebugSources {
   portalArrow(): XmasGamePortalArrow | null;
   banner(): XmasGameBanner;
   alpha(): number;
+  obstacles(): XmasGameObstacle[];
+  snowPatches(): number;
   events(): GameEvent[];
   itemRow(): { x: number; y: number };
   scene(biome?: Biome): void;
@@ -99,6 +110,16 @@ export interface XmasGameBanner {
   y: number;
   width: number;
   height: number;
+}
+
+/** An obstacle that the engine draws: its base in world units, and the opacity of its drawing. */
+export interface XmasGameObstacle {
+  id: string;
+  kind: ObstacleKind;
+  x: number;
+  y: number;
+  /** Below 1 while a tall solid is see-through. */
+  alpha: number;
 }
 
 /** The curl button's centre and the radius of its touch area, world units from the view's top-left. */
@@ -135,6 +156,10 @@ export interface XmasGameDebug {
   banner(): XmasGameBanner;
   /** Her sprite's alpha: below 1 in the blinks while a revive protects her. */
   alpha(): number;
+  /** The obstacles drawn around the view, without the broken ones. */
+  obstacles(): XmasGameObstacle[];
+  /** How many snow patches of the lake are drawn around the view. */
+  snowPatches(): number;
   /** The game events of every step since the last drawn frame that ran a step. */
   events(): GameEvent[];
   /** The top-left corner of the row of held items, world units from the view's top-left. */
@@ -143,7 +168,10 @@ export interface XmasGameDebug {
    * Stages one picture of `biome` (the forest by default) for a screenshot, held still for
    * 10 s: every M2 drawing (a chest on and one off the screen with its arrow, a treat, items,
    * the banner, and her protection), one of each enemy kind of the biome, two shots in flight,
-   * the portal off the screen with its arrow, and the attacks of the biome.
+   * the portal off the screen with its arrow, and the attacks of the biome. It moves her to a
+   * fixed place of the layout that shows the biome's three obstacle kinds, one branch broken
+   * away, and the snowman behind a tall solid; hail in the forest and the lake, and snow
+   * patches on the ice of the lake.
    */
   scene(biome?: Biome): void;
   /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
@@ -203,6 +231,8 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     portalArrow: () => sources.portalArrow(),
     banner: () => sources.banner(),
     alpha: () => sources.alpha(),
+    obstacles: () => sources.obstacles(),
+    snowPatches: () => sources.snowPatches(),
     scene: (biome) => sources.scene(biome),
     events: () => sources.events(),
     itemRow: () => sources.itemRow(),

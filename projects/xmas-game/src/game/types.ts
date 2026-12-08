@@ -49,6 +49,11 @@ export interface Player extends Body {
   /** Unit vector of her last throw. */
   throwX: number;
   throwY: number;
+  /** Her speed on the ice of the lake, units per second. 0 where she does not slide. */
+  vx: number;
+  vy: number;
+  /** Seconds left of the slide after a dash on ice. 0 when she is not in one. */
+  slideTimer: number;
 }
 
 /** The four stages of a lap, in order. */
@@ -89,6 +94,42 @@ export interface Snowball extends Body {
 
 export type Chest = Body;
 
+/**
+ * The three kinds of obstacle. Each biome draws them its own way: a tall solid is a tree,
+ * a lamppost, or a parked car; a low solid is a boulder, a fountain, or a mailbox; a
+ * branch is a branch, a market crate, or a trash bag.
+ */
+export type ObstacleKind = 'tall' | 'low' | 'branch';
+
+/**
+ * One obstacle of a biome's fixed layout. The layout is a pure function of the biome and
+ * the place, so an obstacle is not stored in the state. Its id is the same in every run.
+ */
+export interface Obstacle {
+  id: string;
+  kind: ObstacleKind;
+  /** The centre of its round base. */
+  x: number;
+  y: number;
+  /** The radius of the base. Only the base blocks. */
+  radius: number;
+}
+
+/** A round patch of snow on the ice of the lake. She does not slide on it. */
+export interface SnowPatch {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+/** What a branch has taken so far. A branch with no entry is untouched. */
+export interface BranchWear {
+  /** Snowballs that stopped at it. */
+  hits: number;
+  /** Seconds that enemies have touched it. */
+  touch: number;
+}
+
 /** The way out of a stage. It opens when the stage time is up, and it stays where it opened. */
 export type Portal = Body;
 
@@ -104,10 +145,13 @@ export interface Shot extends Body {
 
 /**
  * A round area on the ground. A clock ticks and then bursts once. A puddle
- * slows her. A cloud drains health. A nail hurts once and is gone.
+ * slows her. A cloud drains health. A nail hurts once and is gone. A gust of
+ * hail drains health, and its warning is a shadow.
  */
 export interface Zone extends Body {
-  kind: 'clock' | 'puddle' | 'cloud' | 'nail';
+  kind: 'clock' | 'puddle' | 'cloud' | 'nail' | 'hail';
+  /** True for the shadow and the gust of the hail hunt, which lie on her. */
+  hunt?: boolean;
   /** Seconds of warning left. The zone does nothing while this is above 0. */
   warn: number;
   /** Seconds left after the warning before it disappears. */
@@ -135,6 +179,8 @@ export interface AttackTimers {
   nails: number;
   puddle: number;
   car: number;
+  /** Seconds until the next random gust of hail. */
+  hail: number;
 }
 
 export interface Treat extends Body {
@@ -194,7 +240,8 @@ export type GameEvent =
   | { type: 'stageStarted'; biome: Biome; lap: number; item: ItemId }
   | { type: 'lapCompleted'; lap: number }
   | { type: 'clockBurst'; x: number; y: number; radius: number }
-  | { type: 'carWarned'; id: number };
+  | { type: 'carWarned'; id: number }
+  | { type: 'obstacleBroken'; id: string; kind: ObstacleKind; x: number; y: number };
 
 export interface GameState {
   phase: Phase;
@@ -251,4 +298,11 @@ export interface GameState {
   cars: Car[];
   /** Seconds until the next attack of the biome. */
   attackTimers: AttackTimers;
+  /** Ids of the obstacles that broke in this stage. A new stage empties it. */
+  broken: string[];
+  /** What each damaged branch has taken in this stage, by obstacle id. */
+  wear: Record<string, BranchWear>;
+  /** Where she started this stage. Obstacles near it are absent for the stage. */
+  clearX: number;
+  clearY: number;
 }
