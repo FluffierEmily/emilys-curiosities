@@ -195,7 +195,7 @@ export const ELF_HEALTH = 0.5;
 /** An elf walks until it is this far from her, in units. */
 export const ELF_STAND_DISTANCE = 80;
 /** Seconds between the throws of an elf. */
-export const ELF_THROW_INTERVAL = 2.5;
+export const ELF_THROW_INTERVAL = 3;
 /** Most elves alive at the same time; the next one spawns as a snowman. */
 export const ELF_MAX = 6;
 /** Shot speed, units per second. */

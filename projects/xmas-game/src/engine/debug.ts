@@ -45,6 +45,8 @@ export interface XmasGameSnapshot {
   cars: number;
   /** True while the portal of the stage is open. */
   portalOpen: boolean;
+  /** The factor of the game clock from `?speed=`; 1 is real time. */
+  speed: number;
 }
 
 /** The edge arrow that points at the open portal, world units from the view's top-left; `angle` in radians. */
@@ -86,6 +88,7 @@ export interface DebugSources {
   events(): GameEvent[];
   itemRow(): { x: number; y: number };
   scene(biome?: Biome): void;
+  speed(): number;
 }
 
 /** The item banner: the name it holds, whether it shows, and its box in world units from the view's top-left. */
@@ -189,6 +192,7 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
       zones: state.zones.length,
       cars: state.cars.length,
       portalOpen: state.portal !== null,
+      speed: sources.speed(),
     }),
     fps: () => ({ fps: sources.fps(), visible: document.visibilityState === 'visible' }),
     frame: () => sources.frame(),

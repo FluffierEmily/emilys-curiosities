@@ -15,6 +15,8 @@ for (const [name, screen, row] of [
 ] as const) {
   test(`in ${name} the item row sits at the top, clear of the curl button and both joysticks, and the banner sits above her`, async () => {
     const h = await startHarness({ screen });
+    // Let the banner of the first biome pass.
+    h.advance(2.05);
     h.giveItem('mocha');
     h.giveItem('mocha');
     h.giveItem('necklace');
@@ -64,6 +66,8 @@ test('she blinks while the revive protects her, and stops blinking after it', as
 
 test('the longest item name with its tag fits a portrait view 167 units wide', async () => {
   const h = await startHarness({ screen: { width: 390, height: 844 } });
+  // Let the banner of the first biome pass.
+  h.advance(2.05);
   const longest = ITEM_IDS.reduce((a, b) => (ITEMS[a].name.length >= ITEMS[b].name.length ? a : b));
   h.giveItem(longest);
   h.advance(STEP);

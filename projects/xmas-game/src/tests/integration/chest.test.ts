@@ -11,6 +11,8 @@ const held = (items: Record<string, number>) => Object.values(items).reduce((a, 
 
 test('walking into a chest gives one item, removes the chest, and shows the name for about 2 s', async () => {
   const h = await startHarness();
+  // Let the banner of the first biome pass.
+  h.advance(2.05);
   h.placeChest(40, 0);
   h.advance(STEP);
   expect(h.debug.state().chests).toHaveLength(1);

@@ -86,10 +86,10 @@ const CURL_ICON = [
 ];
 /** Space between the item row and the banner under it, base pixels. */
 const BANNER_GAP = 3;
-/** Size of one banner font pixel in base pixels. */
+/** Size of one banner font pixel in base pixels, in portrait; landscape uses the normal size. */
 const BANNER_SCALE = 2;
-/** Banner height: padding, the name, a gap, the tag, and padding, base pixels. */
-const BANNER_H = 2 + GLYPH_HEIGHT * BANNER_SCALE + 2 + GLYPH_HEIGHT * BANNER_SCALE + 2;
+/** Opacity of the banner in landscape, where it covers part of the field above her. */
+const BANNER_LANDSCAPE_ALPHA = 0.5;
 /** Seconds that the banner and her protection last in the staged scene, for a screenshot. */
 const SCENE_SECONDS = 10;
 /** Seconds that the flash ring of a revive grows. */
@@ -100,6 +100,10 @@ const ARROW_INSET = 3;
 const ICON = 5;
 /** Seconds that the flash of a bursting clock shows. */
 const CLOCK_FLASH = 0.3;
+/** Width of a car's warning line, base pixels. */
+const CAR_WARN_WIDTH = 4;
+/** Half length of the arrow at the screen edge where a warned car comes in, base pixels. */
+const CAR_ARROW = 5;
 
 /** A banner: a title at twice the font size, and a tag under it. */
 interface BannerEntry {
@@ -127,6 +131,8 @@ export interface EngineOptions {
   seed?: number;
   /** Tests: called once with the new run's state, before the first step. */
   inspect?: (state: GameState) => void;
+  /** Factor of the game clock: 2 runs the whole game twice as fast. 1 by default. */
+  speed?: number;
 }
 
 export interface Engine {
@@ -137,6 +143,7 @@ export interface Engine {
 /** Starts a run drawn into a new canvas inside `host`. */
 export async function startEngine(host: HTMLElement, options: EngineOptions): Promise<Engine | null> {
   const { signal, onOver } = options;
+  const speed = options.speed ?? 1;
   const app = new Application();
   // The view follows the screen; `layout` sets the real size before the first frame.
   let viewW = tuning.MAX_VIEW_SHORT;
@@ -307,6 +314,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let shownHealth = '';
   let shownTime = '';
   let timerWidth = 0;
+  const speedTag = speed === 1 ? '' : `X${Number(speed.toFixed(2))}`;
   let shownStick = '';
   let shownAim = '';
   let shownPips = '';
@@ -320,10 +328,17 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let clockFlashes: { x: number; y: number; radius: number; at: number }[] = [];
   let portalArrowShown: XmasGamePortalArrow | null = null;
   /** Banners waiting, and the title showing with the game time it ends at. */
-  const bannerQueue: BannerEntry[] = [];
+  // A run opens with the banner of its first biome.
+  const bannerQueue: BannerEntry[] = [
+    { title: pick(BIOME_NAMES, state.biome), tag: lapTag(state.lap), seconds: BANNER_SECONDS },
+  ];
   let bannerText = '';
+  let bannerTag = '';
   let bannerUntil = 0;
   let bannerWidth = 0;
+  let bannerHeight = 0;
+  /** Font pixel size the banner was last drawn at; it follows the orientation. */
+  let bannerScale = 0;
   /** Height of the item rows as last drawn, base pixels. */
   let itemRowHeight = ICON;
   /** Game time of the last revive, for its flash ring. */
@@ -393,7 +408,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       state.cars.forEach((c, i) => {
         const g = carPool[i];
         g.visible = c.warn <= 0;
-        g.scale.x = c.vx < 0 ? -1 : 1;
+        // Turned to its direction of travel, and mirrored when it heads left so it stays upright.
+        const angle = Math.atan2(c.vy, c.vx);
+        g.rotation = angle;
+        g.scale.y = Math.cos(angle) < -1e-6 ? -1 : 1;
         g.zIndex = c.y;
       });
       drawMarks();
@@ -513,10 +531,29 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       marks.circle(x, y, r).fill({ color: COLORS.warn, alpha: tick ? 0.22 : 0.12 });
       marks.circle(x, y, r).stroke({ width: 1, color: COLORS.warn, alpha: 0.9 });
     }
+    // The view in world units, inset so the edge arrow shows whole.
+    const inset = ARROW_INSET + CAR_ARROW;
+    const left = -world.x + safe.left + inset;
+    const top = -world.y + safe.top + inset;
+    const right = -world.x + viewW - safe.right - inset;
+    const bottom = -world.y + viewH - safe.bottom - inset;
     for (const c of state.cars) {
       if (c.warn <= 0) continue;
       const line = [c.fromX, c.fromY, c.toX, c.toY].map(Math.round);
-      marks.poly(line, false).stroke({ width: 2, color: COLORS.warn, alpha: 0.7 });
+      marks.poly(line, false).stroke({ width: CAR_WARN_WIDTH, color: COLORS.warn, alpha: 0.6 });
+      // An arrow where the car comes onto the screen, pointing the way it drives.
+      const t = enterAt(c.fromX, c.fromY, c.toX, c.toY, left, top, right, bottom);
+      if (t === null) continue;
+      const len = Math.hypot(c.toX - c.fromX, c.toY - c.fromY) || 1;
+      const ux = (c.toX - c.fromX) / len;
+      const uy = (c.toY - c.fromY) / len;
+      const x = c.fromX + (c.toX - c.fromX) * t;
+      const y = c.fromY + (c.toY - c.fromY) * t;
+      const a = CAR_ARROW;
+      const tip = [Math.round(x + ux * a), Math.round(y + uy * a)];
+      const back1 = [Math.round(x - ux * a - uy * a), Math.round(y - uy * a + ux * a)];
+      const back2 = [Math.round(x - ux * a + uy * a), Math.round(y - uy * a - ux * a)];
+      marks.poly([...tip, ...back1, ...back2]).fill(COLORS.warn).stroke({ width: 1, color: COLORS.outline });
     }
     for (const f of clockFlashes) {
       const t = (state.time - f.at) / CLOCK_FLASH;
@@ -573,25 +610,35 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    */
   function drawBanner(): void {
     if (bannerText !== '' && state.time >= bannerUntil) bannerText = '';
+    let fresh = false;
     if (bannerText === '' && bannerQueue.length > 0) {
       const next = bannerQueue.shift()!;
       bannerText = next.title;
+      bannerTag = next.tag;
       bannerUntil = state.time + next.seconds;
+      fresh = true;
+    }
+    // In landscape the banner covers part of the field above her: normal size, half see-through.
+    const portrait = viewH > viewW;
+    const scale = portrait ? BANNER_SCALE : 1;
+    if (bannerText !== '' && (fresh || scale !== bannerScale)) {
+      bannerScale = scale;
       const name = textPixels(bannerText.toUpperCase());
-      const tag = textPixels(next.tag);
-      bannerWidth = Math.max(name.width, tag.width) * BANNER_SCALE + 4;
+      const tag = textPixels(bannerTag);
+      bannerWidth = Math.max(name.width, tag.width) * scale + 4;
+      // Padding, the name, a gap, the tag, and padding.
+      bannerHeight = 2 + GLYPH_HEIGHT * scale + 2 + GLYPH_HEIGHT * scale + 2;
       banner.clear();
-      banner.rect(0, 0, bannerWidth, BANNER_H).fill({ color: COLORS.banner, alpha: 0.8 });
+      banner.rect(0, 0, bannerWidth, bannerHeight).fill({ color: COLORS.banner, alpha: 0.8 });
       const line = (text: typeof name, y: number, color: number) => {
-        const x = Math.floor((bannerWidth - text.width * BANNER_SCALE) / 2);
-        for (const [px, py] of text.pixels) {
-          banner.rect(x + px * BANNER_SCALE, y + py * BANNER_SCALE, BANNER_SCALE, BANNER_SCALE);
-        }
+        const x = Math.floor((bannerWidth - text.width * scale) / 2);
+        for (const [px, py] of text.pixels) banner.rect(x + px * scale, y + py * scale, scale, scale);
         banner.fill(color);
       };
       line(name, 2, COLORS.white);
-      line(tag, 2 + GLYPH_HEIGHT * BANNER_SCALE + 2, COLORS.gold);
+      line(tag, 2 + GLYPH_HEIGHT * scale + 2, COLORS.gold);
     }
+    banner.alpha = portrait ? 1 : BANNER_LANDSCAPE_ALPHA;
     banner.visible = bannerText !== '';
     banner.position.set(
       Math.round(viewW / 2 - bannerWidth / 2),
@@ -693,9 +740,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       car(-65, 10, 0, 1, 0);
     }
     // Seven kinds of items, two copies of the mocha. Matcha gives the second dash pip, and
-    // sprouts widen the health bar.
+    // sprouts widen the health bar. The items and the stats start clean, so every call matches.
+    const clean = createGame(0);
+    state.items = clean.items;
+    state.stats = clean.stats;
+    p.maxHealth = clean.player.maxHealth;
+    p.dashCharges = clean.player.dashCharges;
+    p.maxDashCharges = clean.player.maxDashCharges;
+    p.dashRecharge = 0;
     const items: ItemId[] = ['mocha', 'mocha', 'sprouts', 'merci', 'matcha', 'tostones', 'necklace', 'rickyBlue'];
-    for (const id of items) if (state.items[id] < 2) giveItem(state, id);
+    for (const id of items) giveItem(state, id);
     state.events.length = 0;
     p.health = p.maxHealth * 0.6;
     state.protectionTimer = SCENE_SECONDS;
@@ -878,9 +932,17 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       shownTime = time;
       const { pixels, width } = textPixels(time);
       timer.clear();
-      for (const [x, y] of pixels) timer.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
+      // While the clock runs at another speed, a red tag such as X2 sits left of the time.
+      let x0 = 0;
+      if (speedTag !== '') {
+        const tag = textPixels(speedTag);
+        for (const [x, y] of tag.pixels) timer.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
+        timer.fill(COLORS.red);
+        x0 = tag.width + 3;
+      }
+      for (const [x, y] of pixels) timer.rect((x0 + x) * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
       timer.fill(COLORS.outline);
-      timerWidth = width * FONT_SCALE;
+      timerWidth = (x0 + width) * FONT_SCALE;
     }
     // Right-aligned, its middle level with the health bar's.
     timer.position.set(
@@ -1007,6 +1069,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       measure,
     },
     OVER_DELAY_MS,
+    speed,
   );
   const removeDebug = import.meta.env.DEV
     ? installDebug(state, {
@@ -1024,10 +1087,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
           x: banner.x,
           y: banner.y,
           width: bannerWidth,
-          height: BANNER_H,
+          height: bannerHeight,
         }),
         alpha: () => player.alpha,
         scene,
+        speed: () => speed,
         events: () => [...lastEvents],
         itemRow: () => ({ x: itemRow.x, y: itemRow.y }),
       })
@@ -1054,6 +1118,41 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of ownedContexts) c.destroy();
     },
   };
+}
+
+/**
+ * The share of the way from (x0, y0) to (x1, y1) where the segment first lies inside the box,
+ * or null when it never does.
+ */
+function enterAt(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+): number | null {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  for (const [p, q] of [
+    [-dx, x0 - left],
+    [dx, right - x0],
+    [-dy, y0 - top],
+    [dy, bottom - y0],
+  ]) {
+    if (p === 0) {
+      if (q < 0) return null;
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r);
+    else t1 = Math.min(t1, r);
+  }
+  return t0 <= t1 ? t0 : null;
 }
 
 /** Moves `c` to the rounded position. Returns whether it moved. */

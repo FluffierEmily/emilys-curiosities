@@ -18,8 +18,11 @@ export interface Loop {
   stop(): void;
 }
 
-/** Starts the loop. It pauses while the page is hidden and resumes without catching up. */
-export function startLoop(hooks: LoopHooks, overDelayMs: number): Loop {
+/**
+ * Starts the loop. It pauses while the page is hidden and resumes without catching up.
+ * `speed` scales the time fed into the steps; the end delay stays in real time.
+ */
+export function startLoop(hooks: LoopHooks, overDelayMs: number, speed = 1): Loop {
   let raf = 0;
   let last: number | null = null;
   let acc = 0;
@@ -29,7 +32,7 @@ export function startLoop(hooks: LoopHooks, overDelayMs: number): Loop {
   function frame(now: number): void {
     raf = 0;
     const start = performance.now();
-    const tick = advanceClock(acc, last, now);
+    const tick = advanceClock(acc, last, now, speed);
     acc = tick.acc;
     last = now;
     if (tick.steps > 0) hooks.update(tick.steps);

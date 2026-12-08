@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { endRun } from '../store';
+import { parseSpeed } from './clock';
 import type { Engine } from './engine';
 
 /** The full-screen play area. Loads Pixi on mount and frees it on unmount. */
@@ -12,9 +13,11 @@ export default function GameView() {
     if (!host) return;
     const controller = new AbortController();
     let engine: Engine | null = null;
+    // `?speed=` runs the game clock faster or slower, for playtests; read once per run.
+    const speed = parseSpeed(window.location.search);
     // Pixi is loaded lazily so tests and the title screen never touch WebGL.
     import('./engine')
-      .then(({ startEngine }) => startEngine(host, { signal: controller.signal, onOver: endRun }))
+      .then(({ startEngine }) => startEngine(host, { signal: controller.signal, onOver: endRun, speed }))
       .then((started) => {
         if (controller.signal.aborted) started?.destroy();
         else engine = started;

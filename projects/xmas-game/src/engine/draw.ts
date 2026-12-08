@@ -43,6 +43,10 @@ export const COLORS = {
   cloud: 0xa8c040,
   car: 0x3a6fb0,
   glass: 0xbfe3f5,
+  /** A nail: pale warm steel, so it reads on the grey-brown suburb. */
+  nail: 0xe8d6ad,
+  /** A denial letter: a yellow envelope, apart from the white claim forms. */
+  envelope: 0xf2d04a,
 } as const;
 
 /** Looks up the drawing of `kind`, and fails loudly when a kind has none. */
@@ -71,7 +75,7 @@ export const PORTAL_BANNER = { title: 'PORTAL OPEN', tag: 'FIND THE ARROW' } as 
 /** Ground colors of each biome: the base, the specks, and the drifts. */
 const GROUNDS: Record<Biome, { base: number; speck: number; drift: number }> = {
   forest: { base: COLORS.snow, speck: COLORS.speck, drift: COLORS.drift },
-  lake: { base: 0xc4e2f2, speck: 0x9fcbe2, drift: 0xeaf7fd },
+  lake: { base: 0x8db6da, speck: 0x6f9cc6, drift: 0xb3d2ec },
   dresden: { base: 0xb7b0a6, speck: 0x9a9389, drift: 0xcbc5bc },
   suburb: { base: 0x9c9385, speck: 0x837a6d, drift: 0xb1a99c },
 };
@@ -258,13 +262,15 @@ export const SHOT_DRAWINGS: Record<Shot['kind'], () => GraphicsContext> = {
       .fill(COLORS.white)
       .rect(-1, -3, 2, 1)
       .fill(COLORS.metal),
-  // A white envelope with a red seal.
+  // A yellow envelope with its flap and a red seal.
   letter: () =>
     new GraphicsContext()
       .rect(-3, -2, 6, 4)
-      .fill(COLORS.white)
+      .fill(COLORS.envelope)
       .stroke({ width: 1, color: COLORS.outline })
-      .rect(-1, -1, 2, 2)
+      .poly([-3, -2, 0, 0, 3, -2], false)
+      .stroke({ width: 1, color: COLORS.wood })
+      .rect(-1, 0, 2, 1)
       .fill(COLORS.red),
   // A dark cell with a copper end.
   battery: () =>
@@ -305,14 +311,17 @@ export const ZONE_DRAWINGS: Record<Zone['kind'], (radius: number) => GraphicsCon
     c.circle(-p, 0, p).circle(p, -1, p).circle(0, -p + 2, p).fill({ color: COLORS.cloud, alpha: 0.3 });
     return c;
   },
-  // A grey nail lying on the ground, its point to the right.
+  // A pale nail with a dark outline lying on the ground, its point to the right.
   nail: () =>
     new GraphicsContext()
+      .rect(-3, -3, 3, 6)
+      .rect(-2, -2, 6, 4)
+      .rect(4, -1, 1, 3)
+      .fill(COLORS.outline)
       .rect(-2, -2, 1, 4)
       .rect(-1, -1, 4, 2)
-      .fill(COLORS.metal)
       .rect(3, 0, 1, 1)
-      .fill(COLORS.outline),
+      .fill(COLORS.nail),
 };
 
 /** A car facing right, about twice its radius long: a blue body, windows, and wheels. */
@@ -384,18 +393,31 @@ export function groundContext(biome: Biome): GraphicsContext {
   return c;
 }
 
-/** A chest, centred on its body: a wooden box with a gold band and a lock. */
+/**
+ * A chest, centred on its body: a wrapped Christmas present. A red box under a wider lid,
+ * a gold ribbon down the front and across the box, and a bow with two loops on top.
+ */
 export function chestContext(): GraphicsContext {
   return new GraphicsContext()
     .ellipse(0, 6, 8, 2)
     .fill({ color: COLORS.shadow, alpha: 0.15 })
-    .rect(-7, -6, 14, 11)
-    .fill(COLORS.wood)
+    .rect(-6, -2, 12, 7)
+    .fill(COLORS.red)
     .stroke({ width: 1, color: COLORS.outline })
-    .rect(-7, -2, 14, 2)
+    .rect(-5, 1, 10, 1)
     .fill(COLORS.gold)
-    .rect(-1, -3, 2, 4)
-    .fill(COLORS.outline);
+    .rect(-7, -5, 14, 3)
+    .fill(COLORS.red)
+    .stroke({ width: 1, color: COLORS.outline })
+    .rect(-1, -5, 2, 10)
+    .fill(COLORS.gold)
+    .rect(-5, -9, 4, 3)
+    .rect(1, -9, 4, 3)
+    .fill(COLORS.gold)
+    .stroke({ width: 1, color: COLORS.outline })
+    .rect(-1, -8, 2, 3)
+    .fill(COLORS.gold)
+    .stroke({ width: 1, color: COLORS.outline });
 }
 
 /** A healing treat: a small red and white candy. */

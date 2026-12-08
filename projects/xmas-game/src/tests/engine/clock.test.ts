@@ -53,3 +53,15 @@ test('resuming after a long hidden gap catches up nothing', () => {
 test('a clock that goes backwards adds nothing', () => {
   expect(advanceClock(0, 2000, 1000)).toEqual({ steps: 0, acc: 0 });
 });
+
+test('at a speed of 2 one frame of 1/60 s runs two steps, and a speed of 1 keeps the old clock', () => {
+  expect(advanceClock(0, 1000, 1000 + MS, 2).steps).toBe(2);
+  expect(advanceClock(0, 0, 10_000, 2).steps).toBe(Math.round((2 * MAX_CATCH_UP) / STEP));
+  for (const [acc, last, now] of [
+    [0, 1000, 1000 + MS],
+    [STEP * 0.9, MS * 0.9, MS * 1.6],
+    [0, 0, 10_000],
+  ] as const) {
+    expect(advanceClock(acc, last, now, 1)).toEqual(advanceClock(acc, last, now));
+  }
+});

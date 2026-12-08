@@ -101,12 +101,20 @@ describe('the swarm of claim forms', () => {
   });
 
   test('a form that touches her does 2 and is gone, not defeated', () => {
-    const s = quiet('dresden');
-    addEnemy(s, 0, 0, 1, 'form');
-    step(s, idle, DT);
-    expect(s.player.health).toBe(98);
-    expect(s.enemies).toHaveLength(0);
-    expect(s.defeated).toBe(0);
+    // From many angles and distances: rounding can leave a form a hair
+    // outside her reach, and it must still touch her.
+    for (let n = 1; n <= 40; n++) {
+      const s = createGame(n);
+      s.biome = 'dresden';
+      s.spawnBudget = -1e9;
+      s.chestTimer = 1e9;
+      const from = 20 + n * 0.37;
+      addEnemy(s, Math.cos(n * 0.7) * from, Math.sin(n * 0.7) * from, 1000, 'form');
+      for (let i = 0; i < 120 && s.enemies.length > 0; i++) step(s, idle, DT);
+      expect(s.player.health).toBe(98);
+      expect(s.enemies).toHaveLength(0);
+      expect(s.defeated).toBe(0);
+    }
   });
 
   test('a form that a snowball defeats counts as defeated', () => {
@@ -181,6 +189,16 @@ describe('the corrosion cloud', () => {
 
   test('takes 4 health each second while she stands in it', () => {
     const s = quiet('suburb');
+    zoneOnHer(s, 'cloud');
+    run(s, 60);
+    expect(s.player.health).toBeCloseTo(96, 1);
+    expect(s.damageTaken).toBeCloseTo(4, 1);
+  });
+
+  test('clouds that overlap take what one cloud takes', () => {
+    const s = quiet('suburb');
+    zoneOnHer(s, 'cloud');
+    zoneOnHer(s, 'cloud');
     zoneOnHer(s, 'cloud');
     run(s, 60);
     expect(s.player.health).toBeCloseTo(96, 1);

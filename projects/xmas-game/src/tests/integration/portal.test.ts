@@ -10,6 +10,10 @@ test('walking into the open portal starts the frozen lake on an empty field, wit
   const h = await startHarness();
   const legendaries = () =>
     ITEM_IDS.filter((id) => ITEMS[id].tier === 'legendary').reduce((n, id) => n + h.state.items[id], 0);
+  // The run starts with the banner of the first biome. Let it pass.
+  h.advance(0.1);
+  expect(h.debug.banner()).toMatchObject({ text: 'WINTER FOREST', visible: true });
+  h.advance(1.95);
   h.state.stageTime = tuning.STAGE_DURATION - 0.05;
   h.advance(0.1);
   expect(h.debug.state()).toMatchObject({ portalOpen: true, biome: 'forest' });

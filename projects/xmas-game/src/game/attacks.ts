@@ -214,6 +214,8 @@ export function updateAttacks(
   }
 
   // Zones: a clock bursts once, a cloud drains, a nail hurts once.
+  // Clouds that overlap drain once, not once each.
+  let inCloud = false;
   state.zones = state.zones.filter((z) => {
     if (z.kind === 'clock') {
       z.warn -= dt;
@@ -238,7 +240,7 @@ export function updateAttacks(
     if (z.life <= 0) return false;
     if (z.kind === 'cloud') {
       if (overlaps(z.x, z.y, z.radius, player.x, player.y, 0)) {
-        hurtPlayer(state, T.CLOUD_DPS * lap * dt, dashing);
+        inCloud = true;
       }
     } else if (z.kind === 'nail') {
       if (overlaps(z.x, z.y, z.radius, player.x, player.y, player.radius)) {
@@ -247,6 +249,7 @@ export function updateAttacks(
     }
     return true;
   });
+  if (inCloud) hurtPlayer(state, T.CLOUD_DPS * lap * dt, dashing);
 
   // Cars wait on their line, then drive across it once.
   state.cars = state.cars.filter((car) => {
@@ -283,7 +286,7 @@ export function formContacts(state: GameState, dashing: boolean): void {
   const lap = lapScale(state);
   state.enemies = state.enemies.filter((e) => {
     if (e.kind !== 'form') return true;
-    if (!overlaps(e.x, e.y, e.radius, player.x, player.y, player.radius)) {
+    if (!overlaps(e.x, e.y, e.radius, player.x, player.y, player.radius + 0.001)) {
       return true;
     }
     hurtPlayer(state, T.FORM_DAMAGE * lap, dashing);

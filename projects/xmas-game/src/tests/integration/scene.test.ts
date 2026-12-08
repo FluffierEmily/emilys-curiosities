@@ -48,6 +48,8 @@ test('the staged scene of each biome builds in portrait and in landscape, from a
   };
   for (const screen of [PORTRAIT, LANDSCAPE]) {
     const h = await startHarness({ screen, isolate: false });
+    // The item counts and dash charges of the first call, to compare with the later calls.
+    let first: { items: Record<string, number>; dash: number; maxDash: number } | undefined;
     h.advance(1);
     for (const biome of Object.keys(scenes) as Biome[]) {
       const want = scenes[biome];
@@ -63,6 +65,11 @@ test('the staged scene of each biome builds in portrait and in landscape, from a
       expect(s.chests).toHaveLength(2);
       expect(h.debug.portalArrow()).not.toBeNull();
       expect(h.debug.banner().visible).toBe(true);
+      // Every call builds the items and the stats from a clean state.
+      first ??= { items: s.items, dash: s.dashCharges, maxDash: h.state.player.maxDashCharges };
+      expect(s.items).toEqual(first.items);
+      expect(s.dashCharges).toBe(first.dash);
+      expect(h.state.player.maxDashCharges).toBe(first.maxDash);
     }
     // It holds still for a screenshot.
     const shot = { ...h.state.shots[0] };

@@ -241,7 +241,8 @@ test('a new stage shows its biome and lap, then the legendary item once, with it
     seed: 7,
     inspect: (s) => (state = s),
   });
-  let now = play(0, 1);
+  // Past the banner of the first biome.
+  let now = play(0, Math.ceil(2 / STEP) + 2);
   state.biome = 'suburb';
   const p = state.player;
   const body = (dx: number, radius: number) => ({ id: state.nextId++, x: p.x + dx, y: p.y, radius });

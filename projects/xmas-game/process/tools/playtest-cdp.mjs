@@ -131,6 +131,19 @@ try {
       }
     }
   }
+
+  // 7. The speed factor of the address: at 4, the game clock runs about 4 times as fast.
+  await metrics(390, 844);
+  await send('Page.navigate', { url: `${URL_GAME}?speed=4` });
+  await sleep(2500);
+  await ev(`document.querySelector('button').click()`);
+  await sleep(500);
+  const fastFrom = await state();
+  await sleep(2000);
+  const fastTo = await state();
+  out.speed4 = Number(((fastTo.time - fastFrom.time) / 2).toFixed(2));
+  const fast = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(`${outDir}/speed-4.png`, Buffer.from(fast.data, 'base64'));
 } catch (e) {
   out.error = String(e.stack ?? e);
 } finally {
