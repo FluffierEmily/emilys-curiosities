@@ -54,6 +54,38 @@ const canvasFill = () =>
   ev(`(() => { const c = document.querySelector('canvas').getBoundingClientRect();
     return { canvas: [c.left, c.top, c.width, c.height], win: [innerWidth, innerHeight], dpr: devicePixelRatio,
       scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight] }; })()`);
+const tap = async (x, y, id) => {
+  await touch('touchStart', [{ x, y, id }]);
+  await sleep(60);
+  await touch('touchEnd', []);
+};
+const moved = (a, b) => Math.round(Math.hypot(b.playerX - a.playerX, b.playerY - a.playerY));
+// The dash is a double tap on the left half. A single tap and two slow taps must not dash.
+const dashChecks = async (x, y) => {
+  const r = {};
+  let a = await state();
+  await tap(x, y, 21);
+  await sleep(600);
+  let b = await state();
+  r.singleTap = { charges: [a.dashCharges, b.dashCharges], moved: moved(a, b) };
+  a = b;
+  await tap(x, y, 22);
+  await sleep(500);
+  await tap(x, y, 23);
+  await sleep(600);
+  b = await state();
+  r.slowTaps = { charges: [a.dashCharges, b.dashCharges], moved: moved(a, b) };
+  await sleep(400);
+  a = await state();
+  await tap(x, y, 24);
+  await sleep(100);
+  await tap(x, y, 25);
+  await sleep(350);
+  b = await state();
+  r.doubleTap = { charges: [a.dashCharges, b.dashCharges], moved: moved(a, b) };
+  await sleep(3200);
+  return r;
+};
 const play = async () => {
   await ev(`document.querySelector('button').click()`);
   await sleep(1200);
@@ -156,6 +188,7 @@ try {
   if (!(await state())) await play();
   await sleep(800);
   const p = { view: await canvasFill(), state0: await state() };
+  p.dashPortrait = await dashChecks(100, 600);
   await touch('touchStart', [{ x: 100, y: 700, id: 1 }]);
   await touch('touchMove', [{ x: 140, y: 700, id: 1 }]);
   await touch('touchStart', [{ x: 140, y: 700, id: 1 }, { x: 300, y: 700, id: 2 }]);
@@ -203,14 +236,7 @@ try {
   p.landscapeMoveEnded = await input();
   await touch('touchEnd', []);
   await sleep(200);
-  // Dash tap on the left half.
-  const dA = await state();
-  await touch('touchStart', [{ x: 150, y: 250, id: 7 }]);
-  await sleep(80);
-  await touch('touchEnd', []);
-  await sleep(350);
-  const dB = await state();
-  p.dashTap = { chargesBefore: dA.dashCharges, chargesAfter: dB.dashCharges, moved: Math.hypot(dB.playerX - dA.playerX, dB.playerY - dA.playerY) };
+  p.dashLandscape = await dashChecks(150, 250);
   p.rafFpsLandscape = await raf();
   await ev('window.__xmasGame.stress(150)');
   await sleep(3500);

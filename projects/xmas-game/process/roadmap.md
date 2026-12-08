@@ -79,3 +79,5 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | Check 6 reads nothing after 430 seconds | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M3 |
 | The frame in which `draw` calls `layout()` renders twice | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M5 |
 | The ring test finds the rings by their place in the stage | [Review M1 iteration 2](reviews/M1-i2.md) | Note | A |
+| Nothing on the screen says that the dash is a double tap | [Review M1 iteration 3](reviews/M1-i3.md) | Note | M4 |
+| A touch within 0.3 seconds after a short touch by accident dashes. Ask Emily after she plays on her phone. | [Review M1 iteration 3](reviews/M1-i3.md) | Note | Emily |
