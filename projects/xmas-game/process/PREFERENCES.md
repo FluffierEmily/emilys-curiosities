@@ -18,6 +18,11 @@ When Emily gives a new preference, add it here first, and then update the loop.
 
 - Every planning step produces a sequential graph of its steps.
 
+## Testing
+
+- Test each mechanic on its own with integration tests. This is the main way to test the game.
+- Keep playtests as simple as possible.
+
 ## Limits
 
 - No loop repeats more than 3 times, unless critical issues remain.

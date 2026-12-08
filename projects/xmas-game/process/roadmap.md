@@ -96,3 +96,4 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The ring test finds the rings by their place in the stage | [Review M1 iteration 2](reviews/M1-i2.md) | Note | A |
 | Nothing on the screen says that the dash is a double tap | [Review M1 iteration 3](reviews/M1-i3.md) | Note | M4 |
 | A touch within 0.3 seconds after a short touch by accident dashes. Ask Emily after she plays on her phone. | [Review M1 iteration 3](reviews/M1-i3.md) | Note | Emily |
+| Integration tests for the mechanics of M1, one for each: the move joystick, the aim joystick, two thumbs at the same time, the double-tap dash, the curl, the mouse aim, and a turn of the screen in the middle of a run | Emily's testing rule, loop v7 | Major | M2, first task |

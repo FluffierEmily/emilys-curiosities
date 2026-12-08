@@ -1,6 +1,6 @@
 # Status
 
-- **Loop version in use.** [v6](loops/loop-v6.md)
+- **Loop version in use.** [v7](loops/loop-v7.md)
 - **Current milestone.** M2 Chests and items, not started. M1 Full controls closed after 3 iterations. Issue R20 waits for Emily.
 - **Current iteration.** None
 
