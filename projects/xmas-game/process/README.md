@@ -24,11 +24,11 @@ Plans, review reports, and feedback reports share one file name: `M<milestone>-i
 
 ## Change the loop
 
-Only a feedback report can change the loop. A change must not break a rule in [PREFERENCES.md](PREFERENCES.md).
+Only a feedback report or a new rule from Emily can change the loop. A change must not break a rule in [PREFERENCES.md](PREFERENCES.md).
 
 1. Copy the loop file in use to `loops/loop-v<next>.md`.
 2. Make the change in the new file. Update the version number in its heading.
-3. Add a row to [loops/CHANGELOG.md](loops/CHANGELOG.md) that links the feedback report.
+3. Add a row to [loops/CHANGELOG.md](loops/CHANGELOG.md) that gives the cause: a link to the feedback report, or the rule from Emily.
 4. Set "Loop version in use" in [status.md](status.md) to the new version.
 
 The new version starts with the next iteration, never in the middle of one. Old loop files stay unchanged.

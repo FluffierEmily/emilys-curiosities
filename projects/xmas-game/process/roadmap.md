@@ -23,7 +23,7 @@ flowchart TD
 | Id | Milestone | Scope |
 | --- | --- | --- |
 | M0 | MVP | One complete run on a phone and on a desktop, drawn with placeholder shapes. See "What the MVP contains" below. |
-| M1 | Full controls | The aim joystick, mouse aim, the dash with charges, and the curl button with its charge |
+| M1 | Full controls | Play in landscape and in portrait, two thumbs at the same time, the aim joystick, mouse aim, the dash with charges, and the curl button with its charge |
 | M2 | Chests and items | Chest spawns, the edge arrow, the three tiers, the effects of all 13 items, healing drops, the Ricky & Blue drop, and the necklace revive |
 | M3 | Stages and enemies | 3-minute stages, portals with a legendary item, the four biomes, snowmen, gingerbread, and elves with their biome attacks, and lap scaling |
 | M4 | Menus and album | The intro note, pause, the album, local storage, the cabin cutscene, and the "Keep going?" prompt |
@@ -74,3 +74,12 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | R14: no frame-rate measurement exists for a phone | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M5 |
 | R17: `step` creates two new arrays each time | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M5 |
 | Match snowmen to shapes by id when sprites with animation arrive | [Review M0 iteration 2](reviews/M0-i2.md) | Note | A |
+| When a run ends in the middle of a frame, the last drawing jumps by one step | Opus review of the pull request | Minor | M5 |
+| The page blocks zoom on the menu screens too | Opus review of the pull request | Minor | M4 |
+| The home page's bundle still holds the title of the unlisted game | Opus review of the pull request | Minor | M6 |
+| No scripted player aims or curls, so no balance check covers the curl | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M2 |
+| A press that arrives while she is curled or dashing is dropped with no sign | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M5 |
+| `separate` and `closeToPlayer` create new arrays in every step | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M5 |
+| On a real phone: the back swipe from the left edge, the home-bar swipe in landscape, and a dash by accident | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M6 |
+| Bring typical runs back to 10 to 15 minutes once items exist | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M3 |
+| The run must pause when the page is hidden | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M4 |
