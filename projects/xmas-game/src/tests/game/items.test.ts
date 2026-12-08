@@ -197,7 +197,7 @@ describe('the effect of each item', () => {
     expect(s.stats.revivesLeft).toBe(2);
   });
 
-  test('rickyBlue: the curl release takes 60% of the maximum health', () => {
+  test('rickyBlue: a full charge takes 60% of the maximum health', () => {
     for (const [copies, health] of [
       [0, 10],
       [1, 4],
@@ -206,11 +206,22 @@ describe('the effect of each item', () => {
       give(s, 'rickyBlue', copies);
       const e = addEnemy(s, 12, 0, 10);
       step(s, { ...idle, curl: true }, DT);
+      s.player.curlCharge = 1;
       step(s, idle, DT);
       expect(e.health).toBeCloseTo(health);
       expect(e.hitTimer > 0).toBe(copies > 0);
       expect(s.events.some((ev) => ev.type === 'blast')).toBe(copies > 0);
     }
+  });
+
+  test('rickyBlue: a tap takes under a tenth of what a full charge takes', () => {
+    const s = quiet();
+    give(s, 'rickyBlue');
+    const e = addEnemy(s, 12, 0, 10);
+    step(s, { ...idle, curl: true }, DT);
+    step(s, idle, DT);
+    expect(s.events.some((ev) => ev.type === 'blast')).toBe(true);
+    expect(10 - e.health).toBeLessThan(0.1 * tuning.BLAST_DAMAGE * 10);
   });
 
   test('rickyBlue: each copy adds 25% to the reach, and a blast can defeat', () => {
@@ -219,6 +230,7 @@ describe('the effect of each item', () => {
       give(s, 'rickyBlue', copies);
       addEnemy(s, 12, 0, 2).health = 1;
       step(s, { ...idle, curl: true }, DT);
+      s.player.curlCharge = 1;
       step(s, idle, DT);
       const blast = s.events.find((ev) => ev.type === 'blast');
       expect(s.defeated).toBe(1);

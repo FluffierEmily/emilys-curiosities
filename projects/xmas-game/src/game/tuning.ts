@@ -149,7 +149,7 @@ export const KAISERSCHMARRN_DAMAGE = 1;
 export const MORO_FIRE_RATE = 0.5;
 /** Christmas PJs: health regained per second by each copy. */
 export const PJS_REGEN = 1;
-/** Ricky & Blue: share of its maximum health that the curl blast takes from each snowman in reach. */
+/** Ricky & Blue: share of its maximum health that a full charge of the curl blast takes from each snowman in reach. Less charge takes this times the square of the charge. */
 export const BLAST_DAMAGE = 0.6;
 /** Ricky & Blue: share that each copy adds to the blast reach. */
 export const BLAST_REACH_PER_COPY = 0.25;

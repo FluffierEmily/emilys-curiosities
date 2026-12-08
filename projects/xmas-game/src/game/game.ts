@@ -178,7 +178,8 @@ function releaseCurl(state: GameState): void {
     e.x += nx * force;
     e.y += ny * force;
     if (level > 0) {
-      e.health -= T.BLAST_DAMAGE * e.maxHealth;
+      // The square of the charge: a tap only pushes, and a longer hold pays more.
+      e.health -= T.BLAST_DAMAGE * c * c * e.maxHealth;
       e.hitTimer = T.HIT_FLASH;
     }
   }

@@ -61,8 +61,20 @@ const PIP = 6;
 const CURL_GAP = 4;
 /** Seconds that the banner with an item's name shows. */
 const BANNER_SECONDS = 2;
-/** The banner's bottom edge sits this far above her centre, base pixels, so it never covers her. */
-const BANNER_ABOVE = 16;
+/** The curl button's icon, one base pixel for each `#`. */
+const CURL_ICON = [
+  '.#######.',
+  '#.......#',
+  '#.#####.#',
+  '#.#...#.#',
+  '#.#.#.#.#',
+  '#.#.#.#.#',
+  '#.#.###.#',
+  '#.#.....#',
+  '#.######.',
+];
+/** Space between the item row and the banner under it, base pixels. */
+const BANNER_GAP = 3;
 /** Size of one banner font pixel in base pixels. */
 const BANNER_SCALE = 2;
 /** Banner height: padding, the name, a gap, the tag, and padding, base pixels. */
@@ -247,6 +259,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let bannerText = '';
   let bannerUntil = 0;
   let bannerWidth = 0;
+  /** Height of the item rows as last drawn, base pixels. */
+  let itemRowHeight = ICON;
   /** Game time of the last revive, for its flash ring. */
   let revivedAt = -Infinity;
   /** True while the push ring on show is a Ricky & Blue blast. */
@@ -413,7 +427,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /**
    * The name of the item she just found at twice the font size, with a tag for its effect
-   * under it, above her, for `BANNER_SECONDS`.
+   * under it, just below the item row, for `BANNER_SECONDS`. Up there it covers nothing near her.
    */
   function drawBanner(): void {
     if (bannerText !== '' && state.time >= bannerUntil) bannerText = '';
@@ -439,7 +453,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     banner.visible = bannerText !== '';
     banner.position.set(
       Math.round(viewW / 2 - bannerWidth / 2),
-      Math.floor(viewH / 2) - BANNER_ABOVE - BANNER_H,
+      itemRow.y + itemRowHeight + BANNER_GAP,
     );
   }
 
@@ -556,6 +570,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       itemRow.fill(COLORS.outline);
       x += w + 3;
     }
+    itemRowHeight = y + ICON;
   }
 
   function drawIcon(id: ItemId, x: number, y: number): void {
@@ -633,8 +648,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       curlButton.clear();
       curlButton.circle(0, 0, r).fill({ color: COLORS.outline, alpha: held ? 0.45 : 0.2 });
       curlButton.circle(0, 0, r).stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
-      // A curled-up shape as the icon.
-      curlButton.arc(0, 0, 4, Math.PI * 0.15, Math.PI * 1.85).stroke({ width: 2, color: COLORS.white });
+      // A spiral as the icon, until the sprite arrives.
+      CURL_ICON.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) if (row[x] === '#') curlButton.rect(x - 4, y - 4, 1, 1);
+      });
+      curlButton.fill(COLORS.white);
       if (p.curlCharge > 0) {
         const end = -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.curlCharge);
         curlButton.arc(0, 0, r - 1.5, -Math.PI / 2, end).stroke({ width: 2, color: COLORS.red });

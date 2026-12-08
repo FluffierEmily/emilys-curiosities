@@ -28,13 +28,14 @@ for (const [name, screen, row] of [
     if (name === 'landscape') expect(row.x).toBeGreaterThan(b.x + CURL_BUTTON.radius);
     else expect(row.y + 5).toBeLessThan(b.y - b.radius);
 
-    // The banner shows the first item found, inside the view, and its bottom edge stays above her head.
+    // The banner shows the first item found, inside the view, just under the item row and above her head.
     const banner = h.debug.banner();
     expect(banner).toMatchObject({ text: ITEMS.mocha.name, visible: true });
     expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 6);
     expect(banner.x).toBeGreaterThanOrEqual(1);
     expect(banner.x + banner.width).toBeLessThanOrEqual(viewWidth - 1);
     expect(banner.y).toBeGreaterThan(row.y + 5);
+    expect(banner.y).toBeLessThan(row.y + 5 + 6);
     // The names queue, one for each copy found: each shows for about 2 s.
     h.advance(2.05);
     expect(h.debug.banner()).toMatchObject({ text: ITEMS.mocha.name, visible: true });
