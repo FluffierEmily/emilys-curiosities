@@ -23,7 +23,7 @@ When Emily gives a new preference, add it here first, and then update the loop.
 - Test each mechanic on its own with integration tests. This is the main way to test the game.
 - Keep playtests as simple as possible.
 - Keep test time short. Full coverage is not a goal. Test what matters.
-- Don't run the balance run or the sweep without a critical reason. Each run needs Emily's consent.
+- Don't run the balance run or the sweep without a critical reason. Each run needs Emily's consent, and each run gets a time limit.
 - Emily tests the balance herself by playing.
 
 ## Limits
@@ -37,6 +37,11 @@ When Emily gives a new preference, add it here first, and then update the loop.
 - Version the loop setups.
 - Commit the work after each iteration.
 - Don't write dates in the files in this folder. The deadline is in "Fixed constraints" in [GAME_DESIGN.md](../GAME_DESIGN.md).
+
+## Documents for developers
+
+- Document the architecture decisions that are not obvious, and the commands that make development easier, for developers who join the project. They are in [ARCHITECTURE.md](../ARCHITECTURE.md) and [README.md](../README.md).
+- Keep these documents as compact as possible.
 
 ## Delegation
 

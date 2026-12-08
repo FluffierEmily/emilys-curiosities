@@ -16,3 +16,4 @@ Each row gives the cause of the change: a feedback report or a rule from Emily.
 | [v10](loop-v10.md) | For a new iteration or a new task, a new agent replaces an old one whose history costs more to read again than the files of the new work. | [Feedback report M2 iteration 3](../feedback/M2-i3.md) |
 | [v11](loop-v11.md) | For every new source of damage, the plan works out the most damage a second against a player who stands still, and gives a limit to a source over 10 a second. | [Feedback report M3 iteration 1](../feedback/M3-i1.md) |
 | [v12](loop-v12.md) | A test that is written for a bug must fail on the code before the fix, and the agent that writes it shows that it does. | [Feedback report M3 iteration 2](../feedback/M3-i2.md) |
+| [v13](loop-v13.md) | When the plan names a risk, it names the test or the check that covers the risk. | [Feedback report T iteration 1](../feedback/T-i1.md) |
