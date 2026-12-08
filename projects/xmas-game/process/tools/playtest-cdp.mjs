@@ -116,17 +116,19 @@ try {
   await sleep(800);
   out.scene = await ev(`typeof window.__xmasGame.scene === 'function'`);
   if (out.scene) {
-    for (const [name, width, height] of [
-      ['scene-landscape', 844, 390],
-      ['scene-portrait', 390, 844],
+    for (const [side, width, height] of [
+      ['landscape', 844, 390],
+      ['portrait', 390, 844],
     ]) {
       await metrics(width, height);
       await sleep(600);
-      // The scene is built once. A second call would add its items again.
-      if (name === 'scene-landscape') await ev('window.__xmasGame.scene()');
-      await sleep(600);
-      const picture = await send('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(`${outDir}/${name}.png`, Buffer.from(picture.data, 'base64'));
+      // Each call builds the scene of one biome from a clean field.
+      for (const biome of ['forest', 'lake', 'dresden', 'suburb']) {
+        await ev(`window.__xmasGame.scene('${biome}')`);
+        await sleep(500);
+        const picture = await send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(`${outDir}/scene-${biome}-${side}.png`, Buffer.from(picture.data, 'base64'));
+      }
     }
   }
 } catch (e) {

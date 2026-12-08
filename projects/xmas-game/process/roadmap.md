@@ -95,7 +95,7 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | Treats drop inside the crowd and must stay clear of solid things | [Review M2 iteration 1](reviews/M2-i1.md) | Note | T |
 | The banner queue has no limit, and many dash pips or a wide health bar may reach the timer in portrait | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M4 |
 | In portrait, check whether a high left thumb curls by accident | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Emily |
-| R40: Ricky & Blue needs 100 damage taken, and she has 100 health. Waits for Emily's decision. | [Review M2 iteration 1](reviews/M2-i1.md) | Major | Emily |
+| R40: Ricky & Blue needs 100 damage taken, and she has 100 health. Emily decided: the limit stays at 100. A game that does not deal 100 damage in a run would need no healing and no health items. Closed. | [Review M2 iteration 1](reviews/M2-i1.md) | Major | Closed |
 | Check the odds of a legendary again when portals give a sure one, and the run length against the stronger speed items | [Review M2 iteration 2](reviews/M2-i2.md) | Note | M3 |
 | The item icons, the treat, the chest, and the curl button need real sprites | [Review M2 iteration 2](reviews/M2-i2.md) | Note | A |
 | `rigRandom` in the integration tests assumes that the next random roll is the one the test needs | [Review M2 iteration 2](reviews/M2-i2.md) | Note | M3 |
