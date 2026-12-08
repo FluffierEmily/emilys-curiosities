@@ -1,9 +1,15 @@
+import { idleInput, tuning } from '../../game';
 import type { GameState, Input } from '../../game';
 
 export type ScriptedPlayer = (state: GameState) => Input;
 
 /** Never moves. */
-export const standStill: ScriptedPlayer = () => ({ moveX: 0, moveY: 0 });
+export const standStill: ScriptedPlayer = () => idleInput();
+
+/** An idle input that only moves. */
+function moving(moveX: number, moveY: number): Input {
+  return { ...idleInput(), moveX, moveY };
+}
 
 /** An enemy farther than this does not make `fleeNearest` move. */
 export const FLEE_DISTANCE = 55;
@@ -28,8 +34,8 @@ export const fleeNearest: ScriptedPlayer = (state) => {
     }
   }
   const d = Math.sqrt(best);
-  if (!(bx !== 0 || by !== 0)) return { moveX: 0, moveY: 0 };
-  return { moveX: bx / d, moveY: by / d };
+  if (!(bx !== 0 || by !== 0)) return idleInput();
+  return moving(bx / d, by / d);
 };
 
 /**
@@ -50,8 +56,24 @@ export const kite: ScriptedPlayer = (state) => {
     fy += dy / d / d;
   }
   const len = Math.hypot(fx, fy);
-  if (!(len > 0)) return { moveX: 0, moveY: 0 };
-  return { moveX: fx / len, moveY: fy / len };
+  if (!(len > 0)) return idleInput();
+  return moving(fx / len, fy / len);
+};
+
+/**
+ * Casual player who also dashes: flees like `fleeNearest`, and dashes when a
+ * snowman touches her and she has a charge.
+ */
+export const fleeAndDash: ScriptedPlayer = (state) => {
+  const input = fleeNearest(state);
+  const { player } = state;
+  if (player.dashCharges > 0 && player.dashTimer <= 0) {
+    const reach = player.radius + tuning.SNOWMAN_RADIUS + 0.001;
+    input.dash = state.enemies.some(
+      (e) => (e.x - player.x) ** 2 + (e.y - player.y) ** 2 <= reach * reach,
+    );
+  }
+  return input;
 };
 
 export interface RunResult {

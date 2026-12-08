@@ -108,3 +108,16 @@ test('pauses while hidden and resumes without catching up', () => {
   loop.stop();
   expect(queued).toBeNull();
 });
+
+test('reports the work time of every frame', () => {
+  const { h } = hooks();
+  const measure = vi.fn();
+  const loop = startLoop({ ...h, measure }, 800);
+  tick(0);
+  tick(MS);
+  expect(measure).toHaveBeenCalledTimes(2);
+  const [ms, now] = measure.mock.calls[1];
+  expect(ms).toBeGreaterThanOrEqual(0);
+  expect(now).toBe(MS);
+  loop.stop();
+});

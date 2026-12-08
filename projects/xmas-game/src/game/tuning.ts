@@ -1,9 +1,11 @@
 // All balance numbers. One world unit is one base pixel.
 
-/** Visible width in world units. */
-export const VIEW_WIDTH = 180;
-/** Visible height in world units. */
-export const VIEW_HEIGHT = 320;
+/** Longest side of the largest view the engine may show, in world units. */
+export const MAX_VIEW_LONG = 400;
+/** Shortest side of the largest view the engine may show, in world units. */
+export const MAX_VIEW_SHORT = 200;
+/** Distance from her at which snowmen appear. Outside the largest view in any orientation. */
+export const SPAWN_RADIUS = 236;
 
 /** Longest step `step` simulates; larger dt values are clamped. */
 export const MAX_STEP = 0.1;
@@ -18,13 +20,15 @@ export const PLAYER_MAX_HEALTH = 100;
 /** Seconds between snowballs. */
 export const FIRE_INTERVAL = 0.5;
 /** Snowballs only target enemies this close to the player. */
-export const FIRE_RANGE = 150;
+export const FIRE_RANGE = 110;
 /** Snowball speed, units per second. */
 export const SNOWBALL_SPEED = 160;
 /** Snowball collision radius. */
 export const SNOWBALL_RADIUS = 2;
 /** Damage dealt by one snowball. */
 export const SNOWBALL_DAMAGE = 1;
+/** An aim vector must be longer than this to aim her throws. Shorter means no aim. */
+export const AIM_DEADZONE = 0.2;
 /** Seconds before a missed snowball disappears. */
 export const SNOWBALL_LIFETIME = 1.5;
 
@@ -48,7 +52,7 @@ export const SNOWMAN_HEALTH_PER_SECOND_SQUARED = 0.0002;
 /** Spawns per second at time zero. */
 export const SPAWN_RATE_BASE = 0.3;
 /** Extra spawns per second for each second of survival time. */
-export const SPAWN_RATE_PER_SECOND = 0.012;
+export const SPAWN_RATE_PER_SECOND = 0.01;
 /** Extra spawns per second for each second squared of survival time. */
 export const SPAWN_RATE_PER_SECOND_SQUARED = 0.0001;
 /** Most live snowmen at time zero. */
@@ -57,16 +61,42 @@ export const ENEMY_CAP_BASE = 25;
 export const ENEMY_CAP_PER_SECOND = 0.2;
 /** Hard ceiling on live snowmen. */
 export const MAX_ENEMIES = 200;
-/** Extra distance beyond the view corner where enemies appear. */
-export const SPAWN_MARGIN = 12;
-
-/** Snowmen farther than this many view diagonals from her return to the spawn ring. */
-export const DESPAWN_DIAGONALS = 1.5;
+/** Times a snowman draws a new angle on the ring when another snowman holds the spot. */
+export const SPAWN_RING_TRIES = 4;
+/** Snowmen farther than this from her return to the spawn ring, in units. */
+export const DESPAWN_RADIUS = 550;
 /** Push-apart passes per step. */
-export const SEPARATION_PASSES = 16;
+export const SEPARATION_PASSES = 24;
 /** Overlap, in units, that the push-apart pass ignores. */
 export const SEPARATION_TOLERANCE = 0.3;
 /** Extra distance, in units, within which snowmen count as a close pair. */
 export const SEPARATION_PAIR_MARGIN = 8;
 /** Push-apart strength; above 1 resolves crowds in fewer passes. */
 export const SEPARATION_STIFFNESS = 1.4;
+
+/** Seconds a snowman flashes after a snowball hits it. */
+export const HIT_FLASH = 0.12;
+
+/** Distance of one dash, in units. */
+export const DASH_DISTANCE = 36;
+/** Seconds one dash lasts. She takes no contact damage in this time. */
+export const DASH_DURATION = 0.15;
+/** Dashes she can hold at the start. */
+export const DASH_MAX_CHARGES = 1;
+/** Seconds for a spent dash charge to return. */
+export const DASH_RECHARGE = 3;
+
+/** Seconds to fill the curl charge from 0 to 1. */
+export const CURL_CHARGE_TIME = 1.2;
+/** Share of contact damage that a curled-up she takes. */
+export const CURL_DAMAGE_TAKEN = 0.25;
+/** Reach of the push after an empty curl, in units. */
+export const CURL_BURST_RADIUS_MIN = 18;
+/** Reach of the push after a full curl, in units. */
+export const CURL_BURST_RADIUS_MAX = 50;
+/** Distance a snowman at her side is pushed after an empty curl, in units. */
+export const CURL_BURST_FORCE_MIN = 8;
+/** Distance a snowman at her side is pushed after a full curl, in units. */
+export const CURL_BURST_FORCE_MAX = 28;
+/** Seconds that `burstTimer` runs after a curl, for drawing the push. */
+export const CURL_BURST_DURATION = 0.3;

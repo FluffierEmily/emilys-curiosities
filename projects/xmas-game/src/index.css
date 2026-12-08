@@ -8,24 +8,31 @@
   }
 }
 
-/* A full navy screen inside the notch and home-bar insets, in both colour schemes,
-   so moving between the menus and the play area never flashes. */
+/* A full navy screen in both colour schemes, so moving between the menus and the play area
+   never flashes. Dynamic viewport units keep it clear of a phone browser's toolbars. */
 .screen,
 .game-host {
+  min-height: 100vh;
   min-height: 100dvh;
   background: #0f172a;
   color: #f1f5f9;
   color-scheme: dark;
+}
+
+/* The menus keep their content inside the notch and home-bar insets. */
+.screen {
   padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
 }
 
-/* The play area: no scrolling, zooming, text selection, or long-press menus. */
+/* The play area fills the whole screen in both orientations: no scrolling, zooming, text
+   selection, or long-press menus. */
 .game-host {
   position: fixed;
   inset: 0;
+  height: 100vh;
   height: 100dvh;
   display: flex;
   align-items: center;
@@ -38,10 +45,23 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Nearest-neighbor upscaling of the low-resolution canvas. */
+/* Nearest-neighbor upscaling of the low-resolution canvas. The engine sets its size and
+   offset; a part of the last unit may hang past an edge. */
 .game-canvas {
+  position: absolute;
   display: block;
-  flex: none;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
+}
+
+/* Never seen: the engine reads its padding to keep the HUD inside the safe area. */
+.game-safe {
+  position: absolute;
+  inset: 0;
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  visibility: hidden;
+  pointer-events: none;
 }

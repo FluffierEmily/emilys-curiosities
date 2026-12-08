@@ -1,4 +1,4 @@
-export { createGame, step } from './game';
+export { createGame, idleInput, step } from './game';
 export type {
   GameState,
   Input,
@@ -8,4 +8,3 @@ export type {
   Snowman,
 } from './types';
 export * as tuning from './tuning';
-export { VIEW_HEIGHT, VIEW_WIDTH } from './tuning';

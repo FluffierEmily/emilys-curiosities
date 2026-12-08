@@ -1,30 +1,5 @@
 import { textPixels } from '../../engine/font';
-import { fitScale, formatTime, keysToVector, knobOffset, mod, stickVector } from '../../engine/math';
-
-describe('fitScale', () => {
-  test('fits the narrower side and snaps to whole device pixels', () => {
-    // iPhone-sized: 390 by 844 CSS px at 3x is 6.5 device px per base px, snapped to 6.
-    expect(fitScale(390, 844, 3)).toBeCloseTo(2);
-    // 1080p desktop at 1x: limited by height, 3.375 snaps to 3.
-    expect(fitScale(1920, 1080, 1)).toBe(3);
-  });
-
-  test('keeps the exact fit when snapping would shrink it by more than 20%', () => {
-    expect(fitScale(342, 1000, 1)).toBeCloseTo(1.9);
-    expect(fitScale(90, 160, 1)).toBe(0.5);
-  });
-
-  test('keeps the aspect ratio', () => {
-    const s = fitScale(500, 500, 1);
-    expect(320 * s).toBeLessThanOrEqual(500);
-    expect(180 * s).toBeLessThanOrEqual(500);
-  });
-
-  test('returns 0 for an empty area and treats a bad ratio as 1', () => {
-    expect(fitScale(0, 500, 1)).toBe(0);
-    expect(fitScale(360, 640, Number.NaN)).toBe(2);
-  });
-});
+import { formatTime, interpolate, keysToVector, knobOffset, mod, stickVector } from '../../engine/math';
 
 describe('stickVector', () => {
   test('is zero inside the dead zone', () => {
@@ -87,4 +62,22 @@ test('textPixels lays out glyphs with 1 pixel between them', () => {
   expect(time.width).toBe(3 + 1 + 1 + 1 + 3 + 1 + 3);
   expect(time.pixels).toContainEqual([4, 1]);
   expect(textPixels('x').pixels).toEqual([]);
+});
+
+describe('interpolate (drawing between steps)', () => {
+  test('draws a body the given share of the way from its last step to this one', () => {
+    const out = { x: 0, y: 0 };
+    expect(interpolate(out, 10, 20, 14, 12, 0, 16)).toEqual({ x: 10, y: 20 });
+    expect(interpolate(out, 10, 20, 14, 12, 0.25, 16)).toEqual({ x: 11, y: 18 });
+    expect(interpolate(out, 10, 20, 14, 12, 0.5, 16)).toBe(out);
+    expect(out).toEqual({ x: 12, y: 16 });
+  });
+
+  test('draws a new body, or one placed farther than the snap distance, where it is', () => {
+    const out = { x: 0, y: 0 };
+    expect(interpolate(out, undefined, undefined, 5, 6, 0.5, 16)).toEqual({ x: 5, y: 6 });
+    expect(interpolate(out, 0, 0, 17, 0, 0.5, 16)).toEqual({ x: 17, y: 0 });
+    expect(interpolate(out, 0, 0, 0, -17, 0.5, 16)).toEqual({ x: 0, y: -17 });
+    expect(interpolate(out, 0, 0, 16, 0, 0.5, 16)).toEqual({ x: 8, y: 0 });
+  });
 });

@@ -1,38 +1,82 @@
-// Turns pointer and keyboard events into the game's movement input.
+// Turns pointer and keyboard events into the game's input.
 import type { Input } from '../game';
 import { keysToVector, knobOffset, MOVE_KEYS, stickVector, type Vec } from './math';
 
-/** Thumb travel, in CSS pixels, that gives full speed. */
+/** Thumb travel, in CSS pixels, that gives full speed or full aim. */
 const STICK_RADIUS_CSS = 40;
+/** A left-half touch shorter than this, in ms, and ... */
+export const TAP_MS = 200;
+/** ... that moves less than this, in CSS pixels, is a dash, not a move. */
+export const TAP_SLOP_CSS = 10;
+/** The mouse stops aiming this long after its last move, ms. */
+export const MOUSE_AIM_MS = 1500;
 
-/** What the joystick overlay should show. */
+const DASH_KEYS = ['Space'];
+const CURL_KEYS = ['ShiftLeft', 'ShiftRight'];
+
+/** What a joystick overlay should show. */
 export interface StickView {
   active: boolean;
   /** Knob offset as a fraction of the base radius, length 0 to 1. */
   knob: Vec;
 }
 
+/** Where things are on the host, in CSS pixels from its top-left corner. The engine sets it. */
+export interface ControlsLayout {
+  /** Her position on the screen, which the mouse aims from. */
+  centerX: number;
+  centerY: number;
+  /** The curl button's touch area: a circle. */
+  curlX: number;
+  curlY: number;
+  curlRadius: number;
+}
+
+type Role = 'move' | 'aim' | 'curl';
+
+interface Touch {
+  role: Role;
+  originX: number;
+  originY: number;
+  dx: number;
+  dy: number;
+  downAt: number;
+  /** Farthest the touch got from where it went down, CSS px. */
+  reach: number;
+}
+
+const IDLE: StickView = { active: false, knob: { x: 0, y: 0 } };
+
 /**
- * Movement from a touch joystick on the left half of `host`, or from WASD and the arrow keys.
- * The joystick reads the thumb's offset from where it went down. Everything is released
- * on window blur and when the page is hidden.
+ * Twin-stick touch controls, the keyboard, and mouse aim.
+ *
+ * Every touch is tracked by its pointer id, so up to three thumbs work at once and one never
+ * moves or ends another. A touch that starts on the curl button holds the curl. Otherwise a
+ * touch on the left half of the screen is the move joystick, and on the right half the aim
+ * joystick; a second touch on a half that is taken is ignored. A quick, short touch on the
+ * left half is a dash. The mouse only aims, and only for a moment after it moves.
+ * Everything is released on window blur and when the page is hidden.
  */
 export class Controls {
-  private pointerId: number | null = null;
-  private originX = 0;
-  private originY = 0;
-  private dx = 0;
-  private dy = 0;
+  private readonly touches = new Map<number, Touch>();
   private readonly keys = new Set<string>();
   private readonly host: HTMLElement;
+  private readonly now: () => number;
+  private layout: ControlsLayout | null = null;
+  private dashQueued = false;
+  private mouseX = 0;
+  private mouseY = 0;
+  private mouseAt = -Infinity;
 
-  constructor(host: HTMLElement) {
+  /** `now` is the clock in ms; tests pass a fake one. */
+  constructor(host: HTMLElement, now: () => number = () => performance.now()) {
     this.host = host;
+    this.now = now;
     host.addEventListener('pointerdown', this.onDown);
     host.addEventListener('pointermove', this.onMove);
     host.addEventListener('pointerup', this.onUp);
-    host.addEventListener('pointercancel', this.onUp);
-    host.addEventListener('lostpointercapture', this.onUp);
+    host.addEventListener('pointercancel', this.onCancel);
+    host.addEventListener('lostpointercapture', this.onCancel);
     host.addEventListener('contextmenu', this.onPrevent);
     // iOS Safari: stop pinch zoom and scroll even where touch-action is ignored.
     host.addEventListener('touchmove', this.onPrevent, { passive: false });
@@ -43,26 +87,52 @@ export class Controls {
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
-  /** Current movement input. The joystick wins over the keys while held. */
+  /** Tells the controls where her centre and the curl button are on the host. */
+  setLayout(layout: ControlsLayout): void {
+    this.layout = layout;
+  }
+
+  /**
+   * The input for the next step. `dash` is true once per press: reading it clears it, so
+   * the caller reads once per frame and gives `dash` to the first step only.
+   */
   read(): Input {
-    const v =
-      this.pointerId !== null
-        ? stickVector(this.dx, this.dy, STICK_RADIUS_CSS)
-        : keysToVector(this.keys);
-    return { moveX: v.x, moveY: v.y };
+    const now = this.now();
+    const move = this.touchOf('move');
+    let mv: Vec;
+    if (move) mv = this.isTapSoFar(move, now) ? { x: 0, y: 0 } : stickVector(move.dx, move.dy, STICK_RADIUS_CSS);
+    else mv = keysToVector(this.keys);
+
+    const aimTouch = this.touchOf('aim');
+    const aim = aimTouch ? stickVector(aimTouch.dx, aimTouch.dy, STICK_RADIUS_CSS) : this.mouseAim(now);
+
+    const dash = this.dashQueued;
+    this.dashQueued = false;
+    const curl = this.touchOf('curl') !== null || CURL_KEYS.some((k) => this.keys.has(k));
+    return { moveX: mv.x, moveY: mv.y, aimX: aim.x, aimY: aim.y, dash, curl };
   }
 
+  /** The move joystick overlay. */
   stick(): StickView {
-    return {
-      active: this.pointerId !== null,
-      knob: knobOffset(this.dx, this.dy, STICK_RADIUS_CSS),
-    };
+    return this.view('move');
   }
 
-  /** Releases the joystick and all keys, for example when the page is hidden. */
+  /** The aim joystick overlay. */
+  aimStick(): StickView {
+    return this.view('aim');
+  }
+
+  /** Whether the curl button is held by a touch. */
+  curlPressed(): boolean {
+    return this.touchOf('curl') !== null;
+  }
+
+  /** Releases every touch and key and drops a pending dash, for example when the page is hidden. */
   readonly reset = (): void => {
-    this.release();
+    for (const id of [...this.touches.keys()]) this.release(id);
     this.keys.clear();
+    this.dashQueued = false;
+    this.mouseAt = -Infinity;
   };
 
   destroy(): void {
@@ -70,8 +140,8 @@ export class Controls {
     host.removeEventListener('pointerdown', this.onDown);
     host.removeEventListener('pointermove', this.onMove);
     host.removeEventListener('pointerup', this.onUp);
-    host.removeEventListener('pointercancel', this.onUp);
-    host.removeEventListener('lostpointercapture', this.onUp);
+    host.removeEventListener('pointercancel', this.onCancel);
+    host.removeEventListener('lostpointercapture', this.onCancel);
     host.removeEventListener('contextmenu', this.onPrevent);
     host.removeEventListener('touchmove', this.onPrevent);
     host.removeEventListener('gesturestart', this.onPrevent);
@@ -82,24 +152,68 @@ export class Controls {
     this.reset();
   }
 
-  private release(): void {
-    const id = this.pointerId;
-    this.pointerId = null;
-    this.dx = 0;
-    this.dy = 0;
-    if (id !== null && this.host.hasPointerCapture?.(id)) this.host.releasePointerCapture(id);
+  private touchOf(role: Role): Touch | null {
+    for (const t of this.touches.values()) if (t.role === role) return t;
+    return null;
+  }
+
+  private view(role: Role): StickView {
+    const t = this.touchOf(role);
+    if (!t) return IDLE;
+    if (role === 'move' && this.isTapSoFar(t, this.now())) return { active: true, knob: { x: 0, y: 0 } };
+    return { active: true, knob: knobOffset(t.dx, t.dy, STICK_RADIUS_CSS) };
+  }
+
+  /** A move touch that could still end as a dash tap does not move her yet. */
+  private isTapSoFar(t: Touch, now: number): boolean {
+    return now - t.downAt < TAP_MS && t.reach < TAP_SLOP_CSS;
+  }
+
+  private mouseAim(now: number): Vec {
+    const l = this.layout;
+    if (!l || now - this.mouseAt > MOUSE_AIM_MS) return { x: 0, y: 0 };
+    const dx = this.mouseX - l.centerX;
+    const dy = this.mouseY - l.centerY;
+    const d = Math.hypot(dx, dy);
+    return d >= 1 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
+  }
+
+  /** Ends touch `id`. Returns it, or undefined when it was not tracked. */
+  private release(id: number): Touch | undefined {
+    const t = this.touches.get(id);
+    if (!t) return undefined;
+    this.touches.delete(id);
+    if (this.host.hasPointerCapture?.(id)) this.host.releasePointerCapture(id);
+    return t;
+  }
+
+  /** Pointer position relative to the host. */
+  private local(e: PointerEvent): { x: number; y: number; width: number } {
+    const rect = this.host.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top, width: rect.width };
   }
 
   private readonly onDown = (e: PointerEvent): void => {
     e.preventDefault();
-    if (this.pointerId !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const rect = this.host.getBoundingClientRect();
-    if (e.clientX - rect.left >= rect.width / 2) return;
-    this.pointerId = e.pointerId;
-    this.originX = e.clientX;
-    this.originY = e.clientY;
-    this.dx = 0;
-    this.dy = 0;
+    if (this.touches.has(e.pointerId)) return;
+    const at = this.local(e);
+    const l = this.layout;
+    const onCurl = l !== null && Math.hypot(at.x - l.curlX, at.y - l.curlY) <= l.curlRadius;
+    let role: Role;
+    if (onCurl) role = 'curl';
+    else if (e.pointerType === 'mouse') return;
+    else role = at.x < at.width / 2 ? 'move' : 'aim';
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (this.touchOf(role)) return;
+    this.touches.set(e.pointerId, {
+      role,
+      originX: e.clientX,
+      originY: e.clientY,
+      dx: 0,
+      dy: 0,
+      downAt: this.now(),
+      reach: 0,
+    });
     try {
       this.host.setPointerCapture(e.pointerId);
     } catch {
@@ -108,13 +222,31 @@ export class Controls {
   };
 
   private readonly onMove = (e: PointerEvent): void => {
-    if (e.pointerId !== this.pointerId) return;
-    this.dx = e.clientX - this.originX;
-    this.dy = e.clientY - this.originY;
+    if (e.pointerType === 'mouse') {
+      const at = this.local(e);
+      this.mouseX = at.x;
+      this.mouseY = at.y;
+      this.mouseAt = this.now();
+    }
+    const t = this.touches.get(e.pointerId);
+    if (!t) return;
+    t.dx = e.clientX - t.originX;
+    t.dy = e.clientY - t.originY;
+    t.reach = Math.max(t.reach, Math.hypot(t.dx, t.dy));
   };
 
   private readonly onUp = (e: PointerEvent): void => {
-    if (e.pointerId === this.pointerId) this.release();
+    const t = this.touches.get(e.pointerId);
+    if (t) {
+      // The up event's own position counts, in case no move event came before it.
+      t.reach = Math.max(t.reach, Math.hypot(e.clientX - t.originX, e.clientY - t.originY));
+      if (t.role === 'move' && this.isTapSoFar(t, this.now())) this.dashQueued = true;
+    }
+    this.release(e.pointerId);
+  };
+
+  private readonly onCancel = (e: PointerEvent): void => {
+    this.release(e.pointerId);
   };
 
   private readonly onVisibility = (): void => {
@@ -126,7 +258,13 @@ export class Controls {
   };
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
-    if (!MOVE_KEYS.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (DASH_KEYS.includes(e.code)) {
+      e.preventDefault();
+      if (!e.repeat) this.dashQueued = true;
+      return;
+    }
+    if (!MOVE_KEYS.has(e.code) && !CURL_KEYS.includes(e.code)) return;
     e.preventDefault();
     this.keys.add(e.code);
   };

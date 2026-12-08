@@ -1,6 +1,6 @@
 // Dev-only playtest handle on `window.__xmasGame`. Only imported behind `import.meta.env.DEV`,
 // so the production bundle drops it.
-import { tuning, type GameState } from '../game';
+import { tuning, type GameState, type Input } from '../game';
 
 export interface XmasGameSnapshot {
   phase: GameState['phase'];
@@ -15,6 +15,32 @@ export interface XmasGameSnapshot {
   spawned: number;
   playerX: number;
   playerY: number;
+  /** View size in world units, which follows the screen. */
+  viewWidth: number;
+  viewHeight: number;
+  dashCharges: number;
+  curled: boolean;
+  curlCharge: number;
+  /** Unit vector of her last throw. */
+  throwX: number;
+  throwY: number;
+  burstTimer: number;
+}
+
+/** Work time of the frames in the last 3 s, ms. */
+export interface XmasGameFrameTimes {
+  avgMs: number;
+  maxMs: number;
+  /** Frames measured. */
+  frames: number;
+}
+
+/** What the engine lends the handle. */
+export interface DebugSources {
+  fps(): number;
+  frame(): XmasGameFrameTimes;
+  view(): { width: number; height: number };
+  input(): Input;
 }
 
 export interface XmasGameDebug {
@@ -22,6 +48,10 @@ export interface XmasGameDebug {
   state(): XmasGameSnapshot;
   /** Average rendered frames per second over the last 3 s, and whether the page is visible. */
   fps(): { fps: number; visible: boolean };
+  /** Average and largest work time (update and draw) of one frame over the last 3 s, ms. */
+  frame(): XmasGameFrameTimes;
+  /** The last input the engine gave to `step`. */
+  input(): Input;
   /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
   stress(n: number): number;
 }
@@ -34,7 +64,7 @@ declare global {
 }
 
 /** Installs the handle for one run. Returns a function that removes it. */
-export function installDebug(state: GameState, fps: () => number): () => void {
+export function installDebug(state: GameState, sources: DebugSources): () => void {
   const handle: XmasGameDebug = {
     state: () => ({
       phase: state.phase,
@@ -47,8 +77,18 @@ export function installDebug(state: GameState, fps: () => number): () => void {
       spawned: state.spawned,
       playerX: state.player.x,
       playerY: state.player.y,
+      viewWidth: sources.view().width,
+      viewHeight: sources.view().height,
+      dashCharges: state.player.dashCharges,
+      curled: state.player.curled,
+      curlCharge: state.player.curlCharge,
+      throwX: state.player.throwX,
+      throwY: state.player.throwY,
+      burstTimer: state.player.burstTimer,
     }),
-    fps: () => ({ fps: fps(), visible: document.visibilityState === 'visible' }),
+    fps: () => ({ fps: sources.fps(), visible: document.visibilityState === 'visible' }),
+    frame: () => sources.frame(),
+    input: () => sources.input(),
     stress: (n) => stress(state, n),
   };
   window.__xmasGame = handle;
@@ -76,6 +116,7 @@ export function stress(state: GameState, n: number): number {
       maxHealth: health,
       facingX: -Math.cos(angle),
       facingY: -Math.sin(angle),
+      hitTimer: 0,
     });
   }
   return count;

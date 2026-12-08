@@ -1,8 +1,8 @@
-import { createGame, step, tuning } from '../../game';
+import { createGame, idleInput, step, tuning } from '../../game';
 import type { GameState } from '../../game';
 import { fleeNearest, standStill } from './players';
 
-const idle = { moveX: 0, moveY: 0 };
+const idle = idleInput();
 const DT = 1 / 60;
 
 function addEnemy(s: GameState, x: number, y: number, health = 2) {
@@ -15,20 +15,21 @@ function addEnemy(s: GameState, x: number, y: number, health = 2) {
     maxHealth: health,
     facingX: 0,
     facingY: 0,
+    hitTimer: 0,
   });
 }
 
 describe('movement', () => {
   test('moves with the input at player speed', () => {
     const s = createGame(1);
-    step(s, { moveX: 1, moveY: 0 }, 0.1);
+    step(s, { ...idle, moveX: 1 }, 0.1);
     expect(s.player.x).toBeCloseTo(tuning.PLAYER_SPEED * 0.1);
     expect(s.player.facingX).toBeCloseTo(1);
   });
 
   test('clamps input longer than 1', () => {
     const s = createGame(1);
-    step(s, { moveX: 3, moveY: 4 }, 0.1);
+    step(s, { ...idle, moveX: 3, moveY: 4 }, 0.1);
     expect(Math.hypot(s.player.x, s.player.y)).toBeCloseTo(
       tuning.PLAYER_SPEED * 0.1,
     );
@@ -36,7 +37,7 @@ describe('movement', () => {
 
   test('keeps facing when input stops', () => {
     const s = createGame(1);
-    step(s, { moveX: -1, moveY: 0 }, DT);
+    step(s, { ...idle, moveX: -1 }, DT);
     step(s, idle, DT);
     expect(s.player.facingX).toBeCloseTo(-1);
   });
@@ -128,7 +129,7 @@ describe('damage', () => {
 });
 
 describe('spawning', () => {
-  test('enemies appear outside the view', () => {
+  test('enemies appear on the spawn ring', () => {
     const s = createGame(5);
     for (let i = 0; i < 600; i++) step(s, idle, DT);
     expect(s.enemies.length + s.defeated).toBeGreaterThan(0);
@@ -136,10 +137,20 @@ describe('spawning', () => {
     for (let i = 0; i < 300 && first.enemies.length === 0; i++)
       step(first, idle, DT);
     const e = first.enemies[0]!;
-    const inView =
-      Math.abs(e.x - first.player.x) < tuning.VIEW_WIDTH / 2 &&
-      Math.abs(e.y - first.player.y) < tuning.VIEW_HEIGHT / 2;
-    expect(inView).toBe(false);
+    expect(
+      Math.hypot(e.x - first.player.x, e.y - first.player.y),
+    ).toBeGreaterThan(tuning.SPAWN_RADIUS - 1);
+  });
+
+  test('a snowman that strays too far returns to the spawn ring', () => {
+    const s = createGame(1);
+    s.spawnBudget = -1000;
+    addEnemy(s, tuning.DESPAWN_RADIUS + 50, 0, 1000);
+    step(s, idle, DT);
+    const e = s.enemies[0]!;
+    const d = Math.hypot(e.x - s.player.x, e.y - s.player.y);
+    expect(d).toBeGreaterThan(tuning.SPAWN_RADIUS - 2);
+    expect(d).toBeLessThanOrEqual(tuning.SPAWN_RADIUS);
   });
 
   test('spawn rate and enemy health grow with time', () => {
@@ -188,7 +199,7 @@ describe('end of a run', () => {
     expect(s.player.health).toBe(0);
     const time = s.time;
     const x = s.player.x;
-    step(s, { moveX: 1, moveY: 0 }, 1);
+    step(s, { ...idle, moveX: 1 }, 1);
     expect(s.time).toBe(time);
     expect(s.player.x).toBe(x);
   });

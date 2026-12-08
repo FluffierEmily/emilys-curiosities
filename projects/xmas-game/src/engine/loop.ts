@@ -9,6 +9,8 @@ export interface LoopHooks {
   isOver(): boolean;
   /** Called once, `overDelayMs` after the run is over. */
   onOver(): void;
+  /** Called after each frame with the ms its update and draw took. */
+  measure?(workMs: number, now: number): void;
 }
 
 export interface Loop {
@@ -26,11 +28,13 @@ export function startLoop(hooks: LoopHooks, overDelayMs: number): Loop {
 
   function frame(now: number): void {
     raf = 0;
+    const start = performance.now();
     const tick = advanceClock(acc, last, now);
     acc = tick.acc;
     last = now;
     if (tick.steps > 0) hooks.update(tick.steps);
     hooks.draw(acc / STEP, tick.steps, now);
+    hooks.measure?.(performance.now() - start, now);
     if (hooks.isOver()) {
       overTimer ??= setTimeout(() => {
         if (!stopped) hooks.onOver();

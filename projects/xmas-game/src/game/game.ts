@@ -10,6 +10,18 @@ function random(state: GameState): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+/** An input with no movement, no aim, no dash and no curl. */
+export function idleInput(): Input {
+  return {
+    moveX: 0,
+    moveY: 0,
+    aimX: 0,
+    aimY: 0,
+    dash: false,
+    curl: false,
+  };
+}
+
 export function createGame(seed: number): GameState {
   return {
     phase: 'playing',
@@ -25,6 +37,16 @@ export function createGame(seed: number): GameState {
       facingX: 0,
       facingY: 1,
       hurtTimer: 0,
+      dashCharges: T.DASH_MAX_CHARGES,
+      maxDashCharges: T.DASH_MAX_CHARGES,
+      dashRecharge: 0,
+      dashTimer: 0,
+      curled: false,
+      curlCharge: 0,
+      burstTimer: 0,
+      burstRadius: 0,
+      throwX: 0,
+      throwY: 1,
     },
     enemies: [],
     snowballs: [],
@@ -37,9 +59,7 @@ export function createGame(seed: number): GameState {
   };
 }
 
-const VIEW_DIAGONAL = Math.hypot(T.VIEW_WIDTH, T.VIEW_HEIGHT);
-const SPAWN_DISTANCE = VIEW_DIAGONAL / 2 + T.SPAWN_MARGIN;
-const DESPAWN_DISTANCE_SQ = (VIEW_DIAGONAL * T.DESPAWN_DIAGONALS) ** 2;
+const DESPAWN_DISTANCE_SQ = T.DESPAWN_RADIUS ** 2;
 
 /** Most live snowmen at this survival time. */
 function enemyCap(time: number): number {
@@ -49,34 +69,50 @@ function enemyCap(time: number): number {
   );
 }
 
-/** Puts a snowman on the spawn ring around the player at a random angle. */
+/**
+ * Puts a snowman on the spawn ring around the player at a random angle. It
+ * draws again, a few times, if the spot is already taken by another snowman.
+ */
 function placeOnRing(state: GameState, e: Snowman): void {
-  const angle = random(state) * Math.PI * 2;
-  e.x = state.player.x + Math.cos(angle) * SPAWN_DISTANCE;
-  e.y = state.player.y + Math.sin(angle) * SPAWN_DISTANCE;
+  const gap = (e.radius * 2) ** 2;
+  let angle = 0;
+  let x = 0;
+  let y = 0;
+  for (let tries = 0; tries < T.SPAWN_RING_TRIES; tries++) {
+    angle = random(state) * Math.PI * 2;
+    x = state.player.x + Math.cos(angle) * T.SPAWN_RADIUS;
+    y = state.player.y + Math.sin(angle) * T.SPAWN_RADIUS;
+    const taken = state.enemies.some(
+      (o) => o !== e && (o.x - x) ** 2 + (o.y - y) ** 2 < gap,
+    );
+    if (!taken) break;
+  }
+  e.x = x;
+  e.y = y;
   e.facingX = -Math.cos(angle);
   e.facingY = -Math.sin(angle);
 }
 
 function spawnEnemy(state: GameState): void {
-  const angle = random(state) * Math.PI * 2;
-  const dist = SPAWN_DISTANCE;
   const health = Math.floor(
     T.SNOWMAN_BASE_HEALTH +
       T.SNOWMAN_HEALTH_PER_SECOND * state.time +
       T.SNOWMAN_HEALTH_PER_SECOND_SQUARED * state.time * state.time,
   );
   state.spawned++;
-  state.enemies.push({
+  const e: Snowman = {
     id: state.nextId++,
-    x: state.player.x + Math.cos(angle) * dist,
-    y: state.player.y + Math.sin(angle) * dist,
+    x: 0,
+    y: 0,
     radius: T.SNOWMAN_RADIUS,
     health,
     maxHealth: health,
-    facingX: -Math.cos(angle),
-    facingY: -Math.sin(angle),
-  });
+    facingX: 0,
+    facingY: 0,
+    hitTimer: 0,
+  };
+  placeOnRing(state, e);
+  state.enemies.push(e);
 }
 
 function nearestEnemyInRange(state: GameState): Snowman | null {
@@ -184,12 +220,80 @@ function separate(state: GameState): void {
   }
 }
 
+/** Ends the curl: pushes nearby snowmen away, by a reach and force that grow with the charge. */
+function releaseCurl(state: GameState): void {
+  const { player } = state;
+  const c = player.curlCharge;
+  const radius =
+    T.CURL_BURST_RADIUS_MIN +
+    (T.CURL_BURST_RADIUS_MAX - T.CURL_BURST_RADIUS_MIN) * c;
+  const force =
+    T.CURL_BURST_FORCE_MIN +
+    (T.CURL_BURST_FORCE_MAX - T.CURL_BURST_FORCE_MIN) * c;
+  for (const e of state.enemies) {
+    const dx = e.x - player.x;
+    const dy = e.y - player.y;
+    const d = Math.hypot(dx, dy);
+    if (d > radius) continue;
+    // Push straight away from her; one with no direction goes to her right.
+    const nx = d > 1e-6 ? dx / d : 1;
+    const ny = d > 1e-6 ? dy / d : 0;
+    e.x += nx * force;
+    e.y += ny * force;
+  }
+  player.burstRadius = radius;
+  player.burstTimer = T.CURL_BURST_DURATION;
+  player.curled = false;
+  player.curlCharge = 0;
+}
+
 /** Advances the run by `dt` seconds. Mutates `state`. */
 export function step(state: GameState, input: Input, dt: number): void {
   if (state.phase !== 'playing' || !(dt > 0)) return;
   dt = Math.min(dt, T.MAX_STEP);
   const { player } = state;
   state.time += dt;
+
+  // Dash charges return over time.
+  if (player.dashCharges < player.maxDashCharges) {
+    player.dashRecharge -= dt;
+    if (player.dashRecharge <= 0) {
+      player.dashCharges++;
+      player.dashRecharge =
+        player.dashCharges < player.maxDashCharges ? T.DASH_RECHARGE : 0;
+    }
+  }
+
+  // Curl: charge while held, push snowmen away on release.
+  const wantCurl = input.curl === true;
+  if (wantCurl) {
+    player.curled = true;
+    player.curlCharge = Math.min(
+      1,
+      player.curlCharge + dt / T.CURL_CHARGE_TIME,
+    );
+  } else if (player.curled) {
+    releaseCurl(state);
+  }
+  if (player.burstTimer > 0) {
+    player.burstTimer = Math.max(0, player.burstTimer - dt);
+    if (player.burstTimer === 0) player.burstRadius = 0;
+  }
+
+  // Dash: spends a charge and moves her along her facing.
+  if (
+    input.dash === true &&
+    !player.curled &&
+    player.dashTimer <= 0 &&
+    player.dashCharges > 0
+  ) {
+    if (player.dashCharges === player.maxDashCharges) {
+      player.dashRecharge = T.DASH_RECHARGE;
+    }
+    player.dashCharges--;
+    player.dashTimer = T.DASH_DURATION;
+  }
+  const dashing = player.dashTimer > 0;
 
   // Player movement.
   let mx = Number.isFinite(input.moveX) ? input.moveX : 0;
@@ -199,9 +303,21 @@ export function step(state: GameState, input: Input, dt: number): void {
     mx /= len;
     my /= len;
   }
-  player.x += mx * T.PLAYER_SPEED * dt;
-  player.y += my * T.PLAYER_SPEED * dt;
-  if (len > 1e-6) {
+  if (player.curled) {
+    mx = 0;
+    my = 0;
+  }
+  if (dashing) {
+    const dashDt = Math.min(dt, player.dashTimer);
+    const dashSpeed = T.DASH_DISTANCE / T.DASH_DURATION;
+    player.x += player.facingX * dashSpeed * dashDt;
+    player.y += player.facingY * dashSpeed * dashDt;
+    player.dashTimer = Math.max(0, player.dashTimer - dt);
+  } else {
+    player.x += mx * T.PLAYER_SPEED * dt;
+    player.y += my * T.PLAYER_SPEED * dt;
+  }
+  if (len > 1e-6 && !dashing && !player.curled) {
     player.facingX = mx / Math.min(len, 1);
     player.facingY = my / Math.min(len, 1);
     const f = Math.hypot(player.facingX, player.facingY);
@@ -254,9 +370,10 @@ export function step(state: GameState, input: Input, dt: number): void {
     if (ex * ex + ey * ey <= (reach + 0.001) ** 2) touching++;
   }
 
-  // Contact damage.
-  if (touching > 0) {
-    player.health -= touching * T.SNOWMAN_CONTACT_DPS * dt;
+  // Contact damage. The dash dodges it and the curl cuts it.
+  if (touching > 0 && !dashing) {
+    const taken = player.curled ? T.CURL_DAMAGE_TAKEN : 1;
+    player.health -= touching * T.SNOWMAN_CONTACT_DPS * taken * dt;
     player.hurtTimer = 0.15;
   } else if (player.hurtTimer > 0) {
     player.hurtTimer = Math.max(0, player.hurtTimer - dt);
@@ -264,12 +381,19 @@ export function step(state: GameState, input: Input, dt: number): void {
 
   // Firing.
   state.fireTimer = Math.max(0, state.fireTimer - dt);
-  if (state.fireTimer <= 0) {
-    const target = nearestEnemyInRange(state);
-    if (target) {
-      const dx = target.x - player.x;
-      const dy = target.y - player.y;
+  if (state.fireTimer <= 0 && !player.curled) {
+    // An aim past the dead zone throws that way; otherwise at the nearest snowman.
+    const ax = Number.isFinite(input.aimX) ? input.aimX : 0;
+    const ay = Number.isFinite(input.aimY) ? input.aimY : 0;
+    const aimLen = Math.hypot(ax, ay);
+    const aimed = aimLen > T.AIM_DEADZONE;
+    const target = aimed ? null : nearestEnemyInRange(state);
+    if (aimed || target) {
+      const dx = aimed ? ax : target!.x - player.x;
+      const dy = aimed ? ay : target!.y - player.y;
       const d = Math.hypot(dx, dy) || 1;
+      player.throwX = dx / d;
+      player.throwY = dy / d;
       state.snowballs.push({
         id: state.nextId++,
         x: player.x,
@@ -282,6 +406,10 @@ export function step(state: GameState, input: Input, dt: number): void {
       });
       state.fireTimer = T.FIRE_INTERVAL;
     }
+  }
+
+  for (const e of state.enemies) {
+    if (e.hitTimer > 0) e.hitTimer = Math.max(0, e.hitTimer - dt);
   }
 
   // Snowballs fly and hit.
@@ -299,6 +427,7 @@ export function step(state: GameState, input: Input, dt: number): void {
         const dy = e.y - b.y;
         if (e.health > 0 && dx * dx + dy * dy <= r * r) {
           e.health -= b.damage;
+          e.hitTimer = T.HIT_FLASH;
           hit = true;
           break;
         }
