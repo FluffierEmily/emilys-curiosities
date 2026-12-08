@@ -19,7 +19,9 @@ if (process.env.XMAS_BALANCE !== 'consented') {
   );
 }
 
-const DT = 1 / 60;
+/** The step factor, as in the balance run: XMAS_BALANCE_STEP, from 1 to 6. The default is 4. */
+const STEP = Math.min(6, Math.max(1, Number(process.env.XMAS_BALANCE_STEP ?? 4) || 4));
+const DT = STEP / 60;
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** Runs stop here, in simulated seconds. A run that gets here is capped. */
 const MAX_SECONDS = 1200;
