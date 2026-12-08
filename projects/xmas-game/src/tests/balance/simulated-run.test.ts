@@ -1,3 +1,7 @@
+// The balance run. It is not part of the tests, and the test command leaves
+// it out. Don't run it without Emily's consent: see "Testing" in
+// process/PREFERENCES.md. With consent, run from the repo root:
+//   XMAS_BALANCE=consented pnpm --filter @curiosities/xmas-game test
 import { ITEMS, createGame, idleInput, step, tuning } from '../../game';
 import type { GameState, Snowman } from '../../game';
 import {
@@ -6,8 +10,8 @@ import {
   fleeNearest,
   kite,
   standStill,
-} from './players';
-import type { ScriptedPlayer } from './players';
+} from '../game/players';
+import type { ScriptedPlayer } from '../game/players';
 
 const DT = 1 / 60;
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -40,7 +44,9 @@ interface Run {
   /** Defeated and spawned counts at 60 s, or null if the run ended sooner. */
   at60: { defeated: number; spawned: number } | null;
   /** Survival time at each chest that appeared, and how far from her. */
-  chestSpawns: { time: number; distance: number }[];
+  chestSpawns: { time: number; distance: number; held: boolean }[];
+  /** True once the limit has held a chest back since the last chest appeared. */
+  held: boolean;
   /** Survival time and tier of each chest that she opened. */
   chestsOpened: { time: number; tier: string }[];
 }
@@ -107,6 +113,7 @@ function play(player: ScriptedPlayer, seed: number, stopAt = MAX_SECONDS): Run {
     windows: OVERLAP_WINDOWS.map(() => ({ worst: 0, steps: 0, live: 0 })),
     at60: null,
     chestSpawns: [],
+    held: false,
     chestsOpened: [],
   };
   const limit = Math.ceil(Math.min(stopAt, MAX_SECONDS) / DT);
@@ -120,10 +127,15 @@ function play(player: ScriptedPlayer, seed: number, stopAt = MAX_SECONDS): Run {
         run.chestSpawns.push({
           time: state.time,
           distance: Math.hypot(ev.x - state.player.x, ev.y - state.player.y),
+          held: run.held,
         });
+        run.held = false;
       } else if (ev.type === 'itemFound' && ev.item !== 'rickyBlue') {
         run.chestsOpened.push({ time: state.time, tier: ITEMS[ev.item].tier });
       }
+    }
+    if (state.chestTimer === 0 && state.chests.length >= tuning.CHEST_LIMIT) {
+      run.held = true;
     }
     const revived = state.events.some((ev) => ev.type === 'revived');
     const enemies = state.enemies;
@@ -140,14 +152,18 @@ function play(player: ScriptedPlayer, seed: number, stopAt = MAX_SECONDS): Run {
       // A jump this long is a spawn or a move back to the ring, not a walk.
       if (moved > JUMP_DISTANCE) {
         // A revive or a hit with the weights pushes snowmen; that is not an appearance.
-        if (state.time <= 120 && !revived && e.hitTimer < tuning.HIT_FLASH) {
+        if (
+          state.time <= 120 &&
+          !revived &&
+          (state.stats.knockback === 0 || e.hitTimer < tuning.HIT_FLASH)
+        ) {
           run.nearestAppear = Math.min(run.nearestAppear, d);
           run.appearSamples++;
         }
       } else if (
         moved / DT > run.maxMove &&
         // A snowman hit in this step may have been pushed back by the weights.
-        e.hitTimer < tuning.HIT_FLASH &&
+        (state.stats.knockback === 0 || e.hitTimer < tuning.HIT_FLASH) &&
         !wasPushed(e, trail, i, prevPlayer, enemies)
       ) {
         // The push-apart step cannot reach this snowman, so the move is a walk.
@@ -186,7 +202,10 @@ const median = (xs: number[]) => {
   return (v[(v.length - 1) >> 1]! + v[v.length >> 1]!) / 2;
 };
 
-describe('simulated runs', () => {
+// Skipped without consent, under any Vitest config.
+const consented = process.env.XMAS_BALANCE === 'consented';
+
+describe.skipIf(!consented)('simulated runs', () => {
   let still: Run[];
   let casual: Run[];
   let dashing: Run[];
@@ -309,27 +328,52 @@ describe('simulated runs', () => {
     }
   });
 
-  test('chests appear 20 to 30 seconds apart and 200 to 400 units from her', () => {
-    // The first three chests of every run, before the limit of 3 can hold one back.
-    let gaps = 0;
-    let spawns = 0;
-    for (const r of every) {
-      const times = r.chestSpawns.slice(0, 3).map((c) => c.time);
-      expect(times).toHaveLength(3);
-      times.forEach((t, i) => {
-        const gap = t - (times[i - 1] ?? 0);
-        expect(gap).toBeGreaterThanOrEqual(tuning.CHEST_INTERVAL_MIN - DT);
-        expect(gap).toBeLessThanOrEqual(tuning.CHEST_INTERVAL_MAX + DT);
-        gaps++;
+  /** Gaps between chests that the limit did not hold back, and the number left out. */
+  function chestGaps(runs: Run[]) {
+    const gaps: number[] = [];
+    let leftOut = 0;
+    for (const r of runs) {
+      r.chestSpawns.forEach((c, i) => {
+        if (c.held) leftOut++;
+        else gaps.push(c.time - (r.chestSpawns[i - 1]?.time ?? 0));
       });
+    }
+    return { gaps, leftOut };
+  }
+
+  test('chests appear 20 to 30 seconds apart and 200 to 400 units from her', () => {
+    const { gaps, leftOut } = chestGaps(every);
+    const total = every.reduce((n, r) => n + r.chestSpawns.length, 0);
+    expect(gaps.length + leftOut).toBe(total);
+    expect(gaps.length).toBeGreaterThanOrEqual(3 * every.length);
+    // Runs that hold chests back at the limit are rare in the first minutes.
+    expect(leftOut).toBeLessThan(total / 3);
+    for (const g of gaps) {
+      expect(g).toBeGreaterThanOrEqual(tuning.CHEST_INTERVAL_MIN - DT);
+      expect(g).toBeLessThanOrEqual(tuning.CHEST_INTERVAL_MAX + DT);
+    }
+    for (const r of every) {
       for (const c of r.chestSpawns) {
         expect(c.distance).toBeGreaterThanOrEqual(tuning.CHEST_DISTANCE_MIN - 1e-6);
         expect(c.distance).toBeLessThanOrEqual(tuning.CHEST_DISTANCE_MAX + 1e-6);
-        spawns++;
       }
     }
-    expect(gaps).toBe(3 * every.length);
-    expect(spawns).toBeGreaterThanOrEqual(3 * every.length);
+  });
+
+  test('a casual player who opens no chest still gets one every 20 to 30 seconds', () => {
+    expect(casual).toHaveLength(SEEDS.length);
+    const { gaps, leftOut } = chestGaps(casual);
+    const total = casual.reduce((n, r) => n + r.chestSpawns.length, 0);
+    expect(gaps.length + leftOut).toBe(total);
+    // The whole run: about one chest each 25 s, so well over 3 per run.
+    for (const r of casual) {
+      expect(r.chestSpawns.length).toBeGreaterThan(r.state.time / 30 - 2);
+    }
+    expect(leftOut).toBeLessThan(total / 3);
+    for (const g of gaps) {
+      expect(g).toBeGreaterThanOrEqual(tuning.CHEST_INTERVAL_MIN - DT);
+      expect(g).toBeLessThanOrEqual(tuning.CHEST_INTERVAL_MAX + DT);
+    }
   });
 
   test('a collector opens at least one chest in each minute on the median', () => {

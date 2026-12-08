@@ -79,19 +79,19 @@ describe('the item table', () => {
 });
 
 describe('the effect of each item', () => {
-  test('mocha: move speed +8%', () => {
+  test('mocha: move speed +15%', () => {
     const s = quiet();
     give(s, 'mocha');
     step(s, { ...idle, moveX: 1 }, 0.1);
-    expect(s.stats.moveSpeed).toBeCloseTo(tuning.PLAYER_SPEED * 1.08);
-    expect(s.player.x).toBeCloseTo(tuning.PLAYER_SPEED * 1.08 * 0.1);
+    expect(s.stats.moveSpeed).toBeCloseTo(tuning.PLAYER_SPEED * 1.15);
+    expect(s.player.x).toBeCloseTo(tuning.PLAYER_SPEED * 1.15 * 0.1);
   });
 
-  test('mate: move speed +15%', () => {
+  test('mate: move speed +25%', () => {
     const s = quiet();
     give(s, 'mate');
     step(s, { ...idle, moveY: 1 }, 0.1);
-    expect(s.player.y).toBeCloseTo(tuning.PLAYER_SPEED * 1.15 * 0.1);
+    expect(s.player.y).toBeCloseTo(tuning.PLAYER_SPEED * 1.25 * 0.1);
   });
 
   test('sprouts: maximum health up, and she heals as much', () => {
@@ -111,10 +111,10 @@ describe('the effect of each item', () => {
     expect(e.health).toBeCloseTo(100 - 1.25);
   });
 
-  test('salad: fire rate +12%', () => {
+  test('salad: fire rate +20%', () => {
     const { s } = shoot([['salad', 1]], 20, 1);
-    expect(s.stats.fireInterval).toBeCloseTo(tuning.FIRE_INTERVAL / 1.12);
-    expect(s.fireTimer).toBeCloseTo(tuning.FIRE_INTERVAL / 1.12);
+    expect(s.stats.fireInterval).toBeCloseTo(tuning.FIRE_INTERVAL / 1.2);
+    expect(s.fireTimer).toBeCloseTo(tuning.FIRE_INTERVAL / 1.2);
   });
 
   test('weights: a snowball pushes its target back 6 units', () => {
@@ -197,17 +197,18 @@ describe('the effect of each item', () => {
     expect(s.stats.revivesLeft).toBe(2);
   });
 
-  test('rickyBlue: the curl release is a blast of 3 damage', () => {
+  test('rickyBlue: the curl release takes 60% of the maximum health', () => {
     for (const [copies, health] of [
       [0, 10],
-      [1, 7],
+      [1, 4],
     ] as const) {
       const s = quiet();
       give(s, 'rickyBlue', copies);
       const e = addEnemy(s, 12, 0, 10);
       step(s, { ...idle, curl: true }, DT);
       step(s, idle, DT);
-      expect(e.health).toBe(health);
+      expect(e.health).toBeCloseTo(health);
+      expect(e.hitTimer > 0).toBe(copies > 0);
       expect(s.events.some((ev) => ev.type === 'blast')).toBe(copies > 0);
     }
   });
@@ -216,14 +217,30 @@ describe('the effect of each item', () => {
     const reach = (copies: number) => {
       const s = quiet();
       give(s, 'rickyBlue', copies);
-      addEnemy(s, 12, 0, 2);
+      addEnemy(s, 12, 0, 2).health = 1;
       step(s, { ...idle, curl: true }, DT);
       step(s, idle, DT);
       const blast = s.events.find((ev) => ev.type === 'blast');
       expect(s.defeated).toBe(1);
       return blast?.type === 'blast' ? blast.radius : 0;
     };
-    expect(reach(3) / reach(1)).toBeCloseTo(1.5);
+    expect(reach(3) / reach(1)).toBeCloseTo(1.75 / 1.25);
+  });
+});
+
+describe('the blast force', () => {
+  test('the first copy adds 50% to the force, and later copies add none', () => {
+    const push = (copies: number) => {
+      const s = quiet();
+      give(s, 'rickyBlue', copies);
+      const e = addEnemy(s, 12, 0, 1000);
+      step(s, { ...idle, curl: true }, DT);
+      step(s, idle, DT);
+      return e.x - 12;
+    };
+    // The snowman also walks toward her, so compare the pushes to each other.
+    expect((push(1) - push(0)) / push(0)).toBeGreaterThan(0.3);
+    expect(push(2) - push(1)).toBeCloseTo(0, 0);
   });
 });
 
@@ -235,10 +252,10 @@ describe('stacking', () => {
     expect(s.stats.damage).toBeCloseTo(2.5);
     give(s, 'mocha', 2);
     give(s, 'mate');
-    expect(s.stats.moveSpeed).toBeCloseTo(tuning.PLAYER_SPEED * 1.31);
+    expect(s.stats.moveSpeed).toBeCloseTo(tuning.PLAYER_SPEED * 1.55);
     give(s, 'salad');
     give(s, 'moro');
-    expect(s.stats.fireInterval).toBeCloseTo(tuning.FIRE_INTERVAL / 1.62);
+    expect(s.stats.fireInterval).toBeCloseTo(tuning.FIRE_INTERVAL / 1.7);
   });
 });
 
@@ -279,14 +296,42 @@ describe('chests', () => {
       expect(gap).toBeGreaterThanOrEqual(20 - DT);
       expect(gap).toBeLessThanOrEqual(30 + DT);
     });
-    // Opening one lets the next appear.
+    // Opening one at the limit starts a new timer of 20 to 30 seconds.
+    expect(s.chestTimer).toBe(0);
     const c = s.chests[0]!;
     s.player.x = c.x;
     s.player.y = c.y;
     step(s, idle, DT);
-    expect(s.chests).toHaveLength(2);
+    expect(s.chests.length).toBeLessThan(tuning.CHEST_LIMIT);
+    expect(s.chestTimer).toBeGreaterThanOrEqual(20);
+    expect(s.chestTimer).toBeLessThanOrEqual(30);
+  });
+
+  test('at the limit, the farthest chest goes if it is over 600 units away', () => {
+    const s = quiet();
+    const at = (id: number, x: number) =>
+      s.chests.push({ id, x, y: 0, radius: tuning.CHEST_RADIUS });
+    at(1, 300);
+    at(2, 650);
+    at(3, 800);
+    s.chestTimer = 0;
     step(s, idle, DT);
+    expect(s.chests.map((c) => c.id)).not.toContain(3);
+    expect(s.chests.map((c) => c.id)).toContain(2);
     expect(s.chests).toHaveLength(3);
+    expect(s.events.map((e) => e.type)).toEqual(['chestSpawned']);
+    expect(s.chestTimer).toBeGreaterThanOrEqual(20);
+  });
+
+  test('at the limit with no chest over 600 units away, the timer waits', () => {
+    const s = quiet();
+    for (const x of [300, 450, 590]) {
+      s.chests.push({ id: x, x, y: 0, radius: tuning.CHEST_RADIUS });
+    }
+    s.chestTimer = 0;
+    run(s, 10);
+    expect(s.chests.map((c) => c.id)).toEqual([300, 450, 590]);
+    expect(s.chestTimer).toBe(0);
   });
 
   test('she opens a chest by walking into it, and it gives one item', () => {
@@ -436,6 +481,17 @@ describe('the Ricky & Blue drop', () => {
     step(s, idle, DT);
     expect(s.items.rickyBlue).toBe(2);
     expect(s.stats.blastLevel).toBe(2);
+  });
+
+  test('a step that ends the run gives no drop', () => {
+    const s = quiet();
+    s.player.health = 0.01;
+    addEnemy(s, 11, 0);
+    s.damageTaken = 99.995;
+    step(s, idle, DT);
+    expect(s.phase).toBe('over');
+    expect(s.damageTaken).toBeGreaterThanOrEqual(100);
+    expect(s.items.rickyBlue).toBe(0);
   });
 
   test('damage taken counts only the health she loses', () => {

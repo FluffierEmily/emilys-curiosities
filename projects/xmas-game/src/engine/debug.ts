@@ -62,9 +62,21 @@ export interface DebugSources {
   sticks(): XmasGameSticks;
   curlButton(): XmasGameCurlButton;
   arrows(): XmasGameArrow[];
-  banner(): string | null;
+  banner(): XmasGameBanner;
+  alpha(): number;
   events(): GameEvent[];
   itemRow(): { x: number; y: number };
+  scene(): void;
+}
+
+/** The item banner: the name it holds, whether it shows, and its box in world units from the view's top-left. */
+export interface XmasGameBanner {
+  text: string;
+  visible: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 /** The curl button's centre and the radius of its touch area, world units from the view's top-left. */
@@ -95,12 +107,19 @@ export interface XmasGameDebug {
   curlButton(): XmasGameCurlButton;
   /** The edge arrows on show, one for each chest off the screen. */
   arrows(): XmasGameArrow[];
-  /** The item name that the banner shows, or null. */
-  banner(): string | null;
+  /** The item banner. */
+  banner(): XmasGameBanner;
+  /** Her sprite's alpha: below 1 in the blinks while a revive protects her. */
+  alpha(): number;
   /** The game events of every step since the last drawn frame that ran a step. */
   events(): GameEvent[];
   /** The top-left corner of the row of held items, world units from the view's top-left. */
   itemRow(): { x: number; y: number };
+  /**
+   * Stages one picture with every M2 drawing for a screenshot: a chest on and one off the
+   * screen with its arrow, a treat, snowmen, items, the banner, and her protection.
+   */
+  scene(): void;
   /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
   stress(n: number): number;
 }
@@ -147,6 +166,8 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     curlButton: () => sources.curlButton(),
     arrows: () => sources.arrows(),
     banner: () => sources.banner(),
+    alpha: () => sources.alpha(),
+    scene: () => sources.scene(),
     events: () => sources.events(),
     itemRow: () => sources.itemRow(),
     stress: (n) => stress(state, n),

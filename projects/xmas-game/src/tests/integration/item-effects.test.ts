@@ -2,7 +2,7 @@
 // runs the same play twice, without and with the item, and compares.
 import { vi } from 'vitest';
 import { DOUBLE_TAP_MS } from '../../engine/input';
-import { tuning, type ItemId } from '../../game';
+import { rollItem, tuning, type ItemId } from '../../game';
 import { startHarness, stopHarness, type Harness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
@@ -22,16 +22,22 @@ function aimDown(h: Harness): void {
   h.touchMove(2, 300, 560);
 }
 
-test('move speed: with mocha she covers more ground in the same time', async () => {
-  const walked = async (item: ItemId | null) => {
-    const h = await runWith(item);
+test('move speed: a chest that gives mocha makes her cover more ground in the same time', async () => {
+  // She walks into a chest first; with `mocha` the random state is set so that the chest gives it.
+  const walked = async (mocha: boolean) => {
+    const h = await runWith(null);
+    h.placeChest(20, 0);
+    if (mocha) h.rigRandom((s) => rollItem(s) === 'mocha');
+    else h.rigRandom((s) => rollItem(s) === 'weights');
+    h.walk(1, 0, 0.5);
+    expect(h.state.chests).toHaveLength(0);
+    expect(h.state.items.mocha).toBe(mocha ? 1 : 0);
+    const x = h.state.player.x;
     h.walk(1, 0, 1);
-    return h.state.player.x;
+    return h.state.player.x - x;
   };
-  const plain = await walked(null);
-  const fast = await walked('mocha');
-  expect(plain).toBeCloseTo(tuning.PLAYER_SPEED, 0);
-  expect(fast).toBeCloseTo(tuning.PLAYER_SPEED * (1 + tuning.MOCHA_SPEED), 0);
+  expect(await walked(false)).toBeCloseTo(tuning.PLAYER_SPEED, 0);
+  expect(await walked(true)).toBeCloseTo(tuning.PLAYER_SPEED * (1 + tuning.MOCHA_SPEED), 0);
 });
 
 test('maximum health: with sprouts her maximum rises, she heals, and a treat heals her past the old maximum', async () => {

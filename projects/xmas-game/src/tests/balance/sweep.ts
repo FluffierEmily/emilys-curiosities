@@ -1,6 +1,7 @@
 // Survival times of every scripted player on seeds 1 to 10.
-// Run from the repo root:
-//   pnpm --filter @curiosities/xmas-game exec jiti src/tests/game/sweep.ts [player ...]
+// Don't run this without Emily's consent: see "Testing" in process/PREFERENCES.md.
+// With consent, run from the repo root:
+//   XMAS_BALANCE=consented pnpm --filter @curiosities/xmas-game exec jiti src/tests/balance/sweep.ts [player ...]
 // Name players to run only those (the kite and the dash player need `casual`).
 import { createGame, step } from '../../game';
 import {
@@ -9,8 +10,14 @@ import {
   fleeNearest,
   kite,
   standStill,
-} from './players';
-import type { ScriptedPlayer } from './players';
+} from '../game/players';
+import type { ScriptedPlayer } from '../game/players';
+
+if (process.env.XMAS_BALANCE !== 'consented') {
+  throw new Error(
+    "The sweep needs Emily's consent. See Testing in process/PREFERENCES.md.",
+  );
+}
 
 const DT = 1 / 60;
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

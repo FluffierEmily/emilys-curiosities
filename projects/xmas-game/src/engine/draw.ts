@@ -26,27 +26,48 @@ export const COLORS = {
   arrow: 0xf2a33a,
   /** The ring of her protection after a revive. */
   shield: 0x8fd3ff,
-  /** The Ricky & Blue blast. */
-  blast: 0x5b7cfa,
+  /** The Ricky & Blue blast: orange, like both cats. */
+  blast: 0xf28c28,
   /** The banner behind an item's name. */
   banner: 0x2b3440,
 } as const;
 
-/** One look for each item in the HUD row: a colour and a shape. Legendary items get a gold edge. */
-export const ITEM_ICONS: Record<ItemId, { color: number; round: boolean }> = {
-  mocha: { color: 0x6f4a2f, round: true },
-  mate: { color: 0x6aa84f, round: true },
-  sprouts: { color: 0x3c8d2f, round: false },
-  merci: { color: 0x8e1b3a, round: false },
-  salad: { color: 0xf2d16b, round: true },
-  weights: { color: 0x7d8790, round: false },
-  matcha: { color: 0x9bd770, round: false },
-  kaiserschmarrn: { color: 0xe8b04a, round: false },
-  moro: { color: 0xb5651d, round: true },
-  tostones: { color: 0xe3c565, round: true },
-  pjs: { color: 0xd0262b, round: false },
-  necklace: { color: 0xff6fa8, round: true },
-  rickyBlue: { color: 0x3d6fd6, round: true },
+/** Shapes of the item icons, each drawn in a 5 by 5 box. */
+export type IconShape =
+  | 'cup'
+  | 'circle'
+  | 'diamond'
+  | 'square'
+  | 'bowl'
+  | 'bar'
+  | 'triangle'
+  | 'plus'
+  | 'ring'
+  | 'tall'
+  | 'frame'
+  | 'heart'
+  | 'pair';
+
+/**
+ * One look for each item until the sprites arrive: a colour and a shape that no other item
+ * shares, and a short tag for its effect on the banner. Legendary items get a gold edge.
+ */
+export const ITEM_ICONS: Record<ItemId, { color: number; shape: IconShape; tag: string }> = {
+  // A red holiday cup.
+  mocha: { color: 0xd0262b, shape: 'cup', tag: '+SPEED' },
+  mate: { color: 0x2e7d32, shape: 'circle', tag: '+SPEED' },
+  sprouts: { color: 0x9ccc3c, shape: 'diamond', tag: '+HEALTH' },
+  merci: { color: 0x7b3fa0, shape: 'square', tag: '+DAMAGE' },
+  salad: { color: 0xf5d327, shape: 'bowl', tag: '+FIRE RATE' },
+  weights: { color: 0x7d8790, shape: 'bar', tag: '+KNOCKBACK' },
+  matcha: { color: 0x26a69a, shape: 'triangle', tag: '+DASH' },
+  kaiserschmarrn: { color: 0xd9a066, shape: 'plus', tag: '+DAMAGE' },
+  moro: { color: 0x5d4037, shape: 'ring', tag: '+FIRE RATE' },
+  tostones: { color: 0x4fc3f7, shape: 'tall', tag: '+PIERCE' },
+  pjs: { color: 0xd81b60, shape: 'frame', tag: '+REGEN' },
+  necklace: { color: 0xff8fc0, shape: 'heart', tag: '+REVIVE' },
+  // Two orange cats.
+  rickyBlue: { color: 0xf28c28, shape: 'pair', tag: 'CURL BLAST' },
 };
 
 /** Side of one ground pattern tile. */

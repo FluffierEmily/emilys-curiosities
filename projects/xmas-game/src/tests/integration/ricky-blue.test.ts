@@ -7,22 +7,24 @@ import { startHarness, stopHarness } from './harness';
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
 
-test('100 damage taken drops Ricky & Blue, and her next curl release is a blast that hurts every snowman in reach', async () => {
+test('100 damage from a snowman at her side drops Ricky & Blue, and her next curl release is a blast that hurts every snowman in reach', async () => {
   const h = await startHarness();
-  // Nearly 100 damage taken already; a snowman at her side adds the rest.
-  h.state.damageTaken = tuning.RICKY_BLUE_DAMAGE_STEP - 0.5;
-  const close = h.placeSnowman(11, 0);
-  h.advance(0.3);
-  expect(h.debug.state().items.rickyBlue).toBe(0);
-  h.advance(0.3);
-  expect(h.debug.state().damageTaken).toBeGreaterThanOrEqual(tuning.RICKY_BLUE_DAMAGE_STEP);
-  expect(h.debug.state().items.rickyBlue).toBe(1);
-  expect(h.debug.state().stats.blastLevel).toBe(1);
-  expect(h.debug.banner()).toBe(ITEMS.rickyBlue.name);
+  // Sprouts, as from a chest, give her the health to live through the damage.
+  h.giveItem('sprouts');
+  expect(h.state.player.health).toBeGreaterThan(tuning.RICKY_BLUE_DAMAGE_STEP);
+  const close = h.placeSnowman(11, 0, 1e9);
+  while (h.state.items.rickyBlue === 0 && h.state.phase === 'playing' && h.state.time < 200) h.advance(0.5);
+  const s = h.debug.state();
+  expect(s.phase).toBe('playing');
+  expect(s.damageTaken).toBeGreaterThanOrEqual(tuning.RICKY_BLUE_DAMAGE_STEP);
+  expect(s.damageTaken).toBeLessThan(tuning.RICKY_BLUE_DAMAGE_STEP + 1);
+  expect(s.items.rickyBlue).toBe(1);
+  expect(s.stats.blastLevel).toBe(1);
+  expect(h.debug.banner()).toMatchObject({ text: ITEMS.rickyBlue.name, visible: true });
 
   // A second snowman in reach behind her, and one far out of reach.
-  const behind = h.placeSnowman(-20, 0);
-  const far = h.placeSnowman(0, 85);
+  const behind = h.placeSnowman(h.state.player.x - 20, h.state.player.y, 1e9);
+  const far = h.placeSnowman(h.state.player.x, h.state.player.y + 150, 1e9);
   const button = h.curlButton();
   h.touchDown(1, button.x, button.y);
   h.advance(tuning.CURL_CHARGE_TIME + 0.1);
@@ -30,9 +32,11 @@ test('100 damage taken drops Ricky & Blue, and her next curl release is a blast 
   const before = [close.health, behind.health, far.health];
   h.touchUp(1, button.x, button.y);
   h.advance(STEP);
-  expect(h.debug.events()).toContainEqual({ type: 'blast', radius: tuning.CURL_BURST_RADIUS_MAX });
-  expect(before[0] - close.health).toBe(tuning.BLAST_DAMAGE);
-  expect(before[1] - behind.health).toBe(tuning.BLAST_DAMAGE);
+  const blast = h.debug.events().find((e) => e.type === 'blast');
+  expect(blast).toBeDefined();
+  expect(Math.hypot(far.x - h.state.player.x, far.y - h.state.player.y)).toBeGreaterThan(h.state.player.burstRadius);
+  expect(close.health).toBeLessThan(before[0]);
+  expect(behind.health).toBeLessThan(before[1]);
   expect(far.health).toBe(before[2]);
 });
 

@@ -113,6 +113,8 @@ export const CHEST_DISTANCE_MIN = 200;
 export const CHEST_DISTANCE_MAX = 400;
 /** Most chests that exist at the same time. */
 export const CHEST_LIMIT = 3;
+/** At the limit, a chest farther from her than this may be removed for a new one, in units. */
+export const CHEST_REMOVE_DISTANCE = 600;
 /** Chest collision radius. */
 export const CHEST_RADIUS = 8;
 /** Chance that a chest gives a common item. */
@@ -130,15 +132,15 @@ export const TREAT_LIFE = 30;
 export const TREAT_RADIUS = 4;
 
 /** Mocha: move speed share added by each copy. */
-export const MOCHA_SPEED = 0.08;
+export const MOCHA_SPEED = 0.15;
 /** Mate: move speed share added by each copy. */
-export const MATE_SPEED = 0.15;
+export const MATE_SPEED = 0.25;
 /** Sprouts: maximum health, and the health she heals, for each copy. */
 export const SPROUTS_HEALTH = 25;
 /** Merci chocolates: damage share added by each copy. */
 export const MERCI_DAMAGE = 0.25;
 /** Potato-carrot salad: fire rate share added by each copy. */
-export const SALAD_FIRE_RATE = 0.12;
+export const SALAD_FIRE_RATE = 0.2;
 /** Weights: units that a snowball pushes its target back, for each copy. */
 export const WEIGHTS_KNOCKBACK = 6;
 /** Kaiserschmarrn: damage share added by each copy. */
@@ -147,10 +149,12 @@ export const KAISERSCHMARRN_DAMAGE = 1;
 export const MORO_FIRE_RATE = 0.5;
 /** Christmas PJs: health regained per second by each copy. */
 export const PJS_REGEN = 1;
-/** Ricky & Blue: damage that the curl blast deals to each snowman in reach. */
-export const BLAST_DAMAGE = 3;
-/** Ricky & Blue: share that each copy after the first adds to the blast reach. */
+/** Ricky & Blue: share of its maximum health that the curl blast takes from each snowman in reach. */
+export const BLAST_DAMAGE = 0.6;
+/** Ricky & Blue: share that each copy adds to the blast reach. */
 export const BLAST_REACH_PER_COPY = 0.25;
+/** Ricky & Blue: share that the first copy adds to the blast force. */
+export const BLAST_FORCE_BONUS = 0.5;
 /** Ricky & Blue: she gets a copy each time her damage taken passes another multiple of this. */
 export const RICKY_BLUE_DAMAGE_STEP = 100;
 

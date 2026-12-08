@@ -1,5 +1,5 @@
 import * as T from './tuning';
-import type { GameState } from './types';
+import type { GameState, Snowman } from './types';
 
 const GRID_BUCKETS = 1024;
 const gridHead = new Int32Array(GRID_BUCKETS);
@@ -12,11 +12,10 @@ function bucket(cx: number, cy: number): number {
 }
 
 /**
- * Pushes overlapping snowmen apart, and out of the player. A hashed grid
- * finds the close pairs once per step; the passes then only walk that list.
+ * Finds the snowman pairs closer than the pair distance, as a flat list of
+ * indices. A hashed grid finds each pair once.
  */
-export function separate(state: GameState): void {
-  const { player, enemies } = state;
+export function closePairs(enemies: Snowman[]): number[] {
   const near = T.SNOWMAN_RADIUS * 2 + T.SEPARATION_PAIR_MARGIN;
   // A cell as wide as the pair distance, so the nine nearest cells hold every pair.
   const cell = near;
@@ -31,13 +30,19 @@ export function separate(state: GameState): void {
     gridHead[k] = i;
   }
   const pairs: number[] = [];
+  const seen: number[] = [];
   for (let i = 0; i < enemies.length; i++) {
     const a = enemies[i]!;
     const cx = Math.floor(a.x / cell);
     const cy = Math.floor(a.y / cell);
+    seen.length = 0;
     for (let gx = cx - 1; gx <= cx + 1; gx++) {
       for (let gy = cy - 1; gy <= cy + 1; gy++) {
-        for (let j = gridHead[bucket(gx, gy)]!; j >= 0; j = gridNext[j]!) {
+        const k = bucket(gx, gy);
+        // Two of the nine cells can share a bucket; walk it once.
+        if (seen.includes(k)) continue;
+        seen.push(k);
+        for (let j = gridHead[k]!; j >= 0; j = gridNext[j]!) {
           if (j <= i) continue;
           const b = enemies[j]!;
           const dx = b.x - a.x;
@@ -47,6 +52,13 @@ export function separate(state: GameState): void {
       }
     }
   }
+  return pairs;
+}
+
+/** Pushes overlapping snowmen apart, and out of the player. */
+export function separate(state: GameState): void {
+  const { player, enemies } = state;
+  const pairs = closePairs(enemies);
 
   const closeToPlayer = enemies.filter(
     (e) =>

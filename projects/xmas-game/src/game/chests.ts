@@ -29,8 +29,22 @@ export function rollItem(state: GameState): ItemId {
 /** Counts the chest timer down, and puts a new chest near her when it runs out. */
 export function spawnChests(state: GameState, dt: number): void {
   state.chestTimer = Math.max(0, state.chestTimer - dt);
-  // At the limit the timer waits at zero until she opens a chest.
-  if (state.chestTimer > 0 || state.chests.length >= T.CHEST_LIMIT) return;
+  if (state.chestTimer > 0) return;
+  if (state.chests.length >= T.CHEST_LIMIT) {
+    // At the limit, the farthest chest goes if it is far enough. If none is, the timer waits at zero.
+    const { player } = state;
+    let far = -1;
+    let farSq = T.CHEST_REMOVE_DISTANCE ** 2;
+    state.chests.forEach((c, i) => {
+      const sq = (c.x - player.x) ** 2 + (c.y - player.y) ** 2;
+      if (sq > farSq) {
+        farSq = sq;
+        far = i;
+      }
+    });
+    if (far < 0) return;
+    state.chests.splice(far, 1);
+  }
   const angle = random(state) * Math.PI * 2;
   const distance = randomBetween(
     state,
@@ -56,6 +70,9 @@ export function spawnChests(state: GameState, dt: number): void {
 /** She opens a chest by walking into it. It gives one item and is gone. */
 export function openChests(state: GameState): void {
   const { player } = state;
+  // A timer at zero at the limit is a timer that waits.
+  const waiting =
+    state.chestTimer === 0 && state.chests.length >= T.CHEST_LIMIT;
   state.chests = state.chests.filter((c) => {
     const reach = player.radius + c.radius;
     if ((c.x - player.x) ** 2 + (c.y - player.y) ** 2 > reach * reach) {
@@ -64,6 +81,10 @@ export function openChests(state: GameState): void {
     giveItem(state, rollItem(state));
     return false;
   });
+  // A chest opened at the limit starts a new timer.
+  if (waiting && state.chests.length < T.CHEST_LIMIT) {
+    state.chestTimer = drawChestTimer(state);
+  }
 }
 
 /** A defeated snowman may drop a healing treat. */

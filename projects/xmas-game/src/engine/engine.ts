@@ -2,6 +2,7 @@
 import { Application, Container, Graphics, type GraphicsContext } from 'pixi.js';
 import {
   createGame,
+  giveItem,
   idleInput,
   ITEM_IDS,
   ITEMS,
@@ -62,6 +63,12 @@ const CURL_GAP = 4;
 const BANNER_SECONDS = 2;
 /** The banner's bottom edge sits this far above her centre, base pixels, so it never covers her. */
 const BANNER_ABOVE = 16;
+/** Size of one banner font pixel in base pixels. */
+const BANNER_SCALE = 2;
+/** Banner height: padding, the name, a gap, the tag, and padding, base pixels. */
+const BANNER_H = 2 + GLYPH_HEIGHT * BANNER_SCALE + 2 + GLYPH_HEIGHT * BANNER_SCALE + 2;
+/** Seconds that the banner and her protection last in the staged scene, for a screenshot. */
+const SCENE_SECONDS = 10;
 /** Seconds that the flash ring of a revive grows. */
 const REVIVE_FLASH = 0.4;
 /** The tip of an edge arrow stays this far in from the safe edges, base pixels. */
@@ -235,8 +242,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let burstShown = false;
   let shownItems = '';
   let shownShield = '';
-  /** Item names waiting for the banner, and the one showing with the game time it ends at. */
-  const bannerQueue: string[] = [];
+  /** Items waiting for the banner, and the name showing with the game time it ends at. */
+  const bannerQueue: { item: ItemId; seconds: number }[] = [];
   let bannerText = '';
   let bannerUntil = 0;
   let bannerWidth = 0;
@@ -359,7 +366,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   function readEvents(): void {
     lastEvents = frameEvents.splice(0);
     for (const e of lastEvents) {
-      if (e.type === 'itemFound') bannerQueue.push(ITEMS[e.item].name);
+      if (e.type === 'itemFound') bannerQueue.push({ item: e.item, seconds: BANNER_SECONDS });
       else if (e.type === 'revived') revivedAt = state.time;
       else if (e.type === 'blast') blastOn = true;
     }
@@ -404,24 +411,85 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
   }
 
-  /** The name of the item she just found, above her, for `BANNER_SECONDS`. */
+  /**
+   * The name of the item she just found at twice the font size, with a tag for its effect
+   * under it, above her, for `BANNER_SECONDS`.
+   */
   function drawBanner(): void {
     if (bannerText !== '' && state.time >= bannerUntil) bannerText = '';
     if (bannerText === '' && bannerQueue.length > 0) {
-      bannerText = bannerQueue.shift()!;
-      bannerUntil = state.time + BANNER_SECONDS;
-      const { pixels, width } = textPixels(bannerText.toUpperCase());
+      const next = bannerQueue.shift()!;
+      bannerText = ITEMS[next.item].name;
+      bannerUntil = state.time + next.seconds;
+      const name = textPixels(bannerText.toUpperCase());
+      const tag = textPixels(ITEM_ICONS[next.item].tag);
+      bannerWidth = Math.max(name.width, tag.width) * BANNER_SCALE + 4;
       banner.clear();
-      banner.rect(0, 0, width + 4, GLYPH_HEIGHT + 4).fill({ color: COLORS.banner, alpha: 0.8 });
-      for (const [x, y] of pixels) banner.rect(x + 2, y + 2, 1, 1);
-      banner.fill(COLORS.white);
-      bannerWidth = width + 4;
+      banner.rect(0, 0, bannerWidth, BANNER_H).fill({ color: COLORS.banner, alpha: 0.8 });
+      const line = (text: typeof name, y: number, color: number) => {
+        const x = Math.floor((bannerWidth - text.width * BANNER_SCALE) / 2);
+        for (const [px, py] of text.pixels) {
+          banner.rect(x + px * BANNER_SCALE, y + py * BANNER_SCALE, BANNER_SCALE, BANNER_SCALE);
+        }
+        banner.fill(color);
+      };
+      line(name, 2, COLORS.white);
+      line(tag, 2 + GLYPH_HEIGHT * BANNER_SCALE + 2, COLORS.gold);
     }
     banner.visible = bannerText !== '';
     banner.position.set(
       Math.round(viewW / 2 - bannerWidth / 2),
-      Math.floor(viewH / 2) - BANNER_ABOVE - (GLYPH_HEIGHT + 4),
+      Math.floor(viewH / 2) - BANNER_ABOVE - BANNER_H,
     );
+  }
+
+  /**
+   * Dev only: stages one picture with every drawing of M2, for a screenshot in either
+   * orientation. Spawning stops, and the banner and her protection last `SCENE_SECONDS`.
+   */
+  function scene(): void {
+    const p = state.player;
+    state.enemies.length = 0;
+    state.snowballs.length = 0;
+    state.spawnBudget = -Infinity;
+    state.chestTimer = Infinity;
+    const at = (dx: number, dy: number) => ({ id: state.nextId++, x: p.x + dx, y: p.y + dy });
+    // One chest on the screen and one far off it, so an arrow shows.
+    state.chests = [
+      { ...at(30, -40), radius: tuning.CHEST_RADIUS },
+      { ...at(300, -300), radius: tuning.CHEST_RADIUS },
+    ];
+    state.treats = [
+      { ...at(-30, 25), radius: tuning.TREAT_RADIUS, heal: tuning.TREAT_HEAL, life: tuning.TREAT_LIFE },
+    ];
+    for (const [dx, dy] of [
+      [-60, -30],
+      [55, 35],
+      [10, 70],
+    ]) {
+      const e = at(dx, dy);
+      state.enemies.push({
+        ...e,
+        kind: 'snowman',
+        radius: tuning.SNOWMAN_RADIUS,
+        health: 1e6,
+        maxHealth: 1e6,
+        facingX: 0,
+        facingY: 0,
+        hitTimer: 0,
+      });
+    }
+    // Seven kinds of items, two copies of the mocha. Matcha gives the second dash pip, and
+    // sprouts widen the health bar.
+    const items: ItemId[] = ['mocha', 'mocha', 'sprouts', 'merci', 'matcha', 'tostones', 'necklace', 'rickyBlue'];
+    for (const id of items) if (state.items[id] < 2) giveItem(state, id);
+    state.events.length = 0;
+    p.health = p.maxHealth * 0.6;
+    state.protectionTimer = SCENE_SECONDS;
+    bannerQueue.length = 0;
+    bannerText = '';
+    bannerQueue.push({ item: 'rickyBlue', seconds: SCENE_SECONDS });
+    dirty = true;
   }
 
   /**
@@ -491,10 +559,31 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   function drawIcon(id: ItemId, x: number, y: number): void {
-    const { color, round } = ITEM_ICONS[id];
+    const { color, shape } = ITEM_ICONS[id];
     const edge = ITEMS[id].tier === 'legendary' ? COLORS.gold : COLORS.outline;
-    if (round) itemRow.circle(x + ICON / 2, y + ICON / 2, ICON / 2);
-    else itemRow.rect(x, y, ICON, ICON);
+    const g = itemRow;
+    const poly = (points: number[]) => g.poly(points.map((v, i) => v + (i % 2 === 0 ? x : y)));
+    if (shape === 'ring' || shape === 'frame') {
+      // Hollow shapes: a thick line in the item's colour, with a thin edge outside it.
+      if (shape === 'ring') g.circle(x + 2.5, y + 2.5, 2.5);
+      else g.rect(x, y, ICON, ICON);
+      g.stroke({ width: 1, color: edge });
+      if (shape === 'ring') g.circle(x + 2.5, y + 2.5, 1.75);
+      else g.rect(x + 0.75, y + 0.75, ICON - 1.5, ICON - 1.5);
+      g.stroke({ width: 1.5, color });
+      return;
+    }
+    if (shape === 'cup') g.rect(x, y + 1, 4, 4).rect(x + 4, y + 2, 1, 2);
+    else if (shape === 'circle') g.circle(x + 2.5, y + 2.5, 2.5);
+    else if (shape === 'diamond') poly([2.5, 0, 5, 2.5, 2.5, 5, 0, 2.5]);
+    else if (shape === 'square') g.rect(x, y, ICON, ICON);
+    else if (shape === 'bowl') poly([0, 1, 5, 1, 4, 5, 1, 5]);
+    else if (shape === 'bar') g.rect(x, y + 1.5, ICON, 2).rect(x, y, 1.5, 5).rect(x + 3.5, y, 1.5, 5);
+    else if (shape === 'triangle') poly([2.5, 0, 5, 5, 0, 5]);
+    else if (shape === 'plus') g.rect(x + 1.5, y, 2, 5).rect(x, y + 1.5, 5, 2);
+    else if (shape === 'tall') g.rect(x + 1, y, 3, 5);
+    else if (shape === 'heart') poly([2.5, 5, 0, 2, 0.5, 0.5, 2.5, 1.5, 4.5, 0.5, 5, 2]);
+    else g.circle(x + 1.25, y + 2.5, 1.25).circle(x + 3.75, y + 2.5, 1.25);
     itemRow.fill(color).stroke({ width: 1, color: edge });
   }
 
@@ -697,7 +786,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         sticks: () => ({ move: controls.stick().start, aim: controls.aimStick().start }),
         curlButton: () => ({ x: curlX, y: curlY, radius: CURL_BUTTON.radius + CURL_BUTTON.reach }),
         arrows: () => shownArrows.map((a) => ({ ...a })),
-        banner: () => (banner.visible ? bannerText : null),
+        banner: () => ({
+          text: bannerText,
+          visible: banner.visible,
+          x: banner.x,
+          y: banner.y,
+          width: bannerWidth,
+          height: BANNER_H,
+        }),
+        alpha: () => player.alpha,
+        scene,
         events: () => [...lastEvents],
         itemRow: () => ({ x: itemRow.x, y: itemRow.y }),
       })

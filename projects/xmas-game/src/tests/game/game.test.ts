@@ -1,3 +1,4 @@
+import { closePairs } from '../../game/separation';
 import { createGame, idleInput, step, tuning } from '../../game';
 import type { GameState } from '../../game';
 import { fleeNearest, standStill } from './players';
@@ -274,5 +275,33 @@ describe('repairs', () => {
     ] as const) {
       expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(11);
     }
+  });
+});
+
+describe('the push-apart search', () => {
+  test('finds every close pair once, also when two cells share a bucket', () => {
+    const s = createGame(1);
+    let seed = 12345;
+    const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) | 0) >>> 8;
+    for (let i = 0; i < 400; i++) {
+      addEnemy(s, (next() % 6000) / 10 - 300, (next() % 6000) / 10 - 300);
+    }
+    const near = tuning.SNOWMAN_RADIUS * 2 + tuning.SEPARATION_PAIR_MARGIN;
+    const expected: string[] = [];
+    const e = s.enemies;
+    for (let i = 0; i < e.length; i++) {
+      for (let j = i + 1; j < e.length; j++) {
+        if (Math.hypot(e[i]!.x - e[j]!.x, e[i]!.y - e[j]!.y) < near) {
+          expected.push(`${i},${j}`);
+        }
+      }
+    }
+    const pairs = closePairs(e);
+    const found: string[] = [];
+    for (let k = 0; k < pairs.length; k += 2) {
+      found.push(`${pairs[k]},${pairs[k + 1]}`);
+    }
+    expect(expected.length).toBeGreaterThan(50);
+    expect(found.sort()).toEqual(expected.sort());
   });
 });

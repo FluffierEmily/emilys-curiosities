@@ -66,6 +66,11 @@ export interface Harness {
   placeTreat(x: number, y: number): Treat;
   /** Gives her one copy of an item through the game's own `giveItem`. */
   giveItem(id: ItemId): void;
+  /**
+   * Sets the random state to the first one from which `roll` succeeds, so that a chance
+   * comes out the way the test needs. `roll` gets a scratch copy of the state to draw from.
+   */
+  rigRandom(roll: (scratch: GameState) => boolean): void;
   destroy(): void;
 }
 
@@ -248,6 +253,15 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
       return t;
     },
     giveItem: (id) => giveItem(run, id),
+    rigRandom(roll) {
+      for (let rng = 1; rng < 1_000_000; rng++) {
+        if (roll({ ...run, rng })) {
+          run.rng = rng;
+          return;
+        }
+      }
+      throw new Error('no random state makes the roll succeed');
+    },
     destroy: stopHarness,
   };
 }

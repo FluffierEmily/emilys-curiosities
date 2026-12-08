@@ -21,13 +21,13 @@ test('walking into a chest gives one item, removes the chest, and shows the name
   expect(s.chests).toHaveLength(0);
   expect(held(s.items)).toBe(1);
   const found = ITEM_IDS.find((id) => s.items[id] === 1)!;
-  expect(h.debug.banner()).toBe(ITEMS[found].name);
+  expect(h.debug.banner()).toMatchObject({ text: ITEMS[found].name, visible: true });
 
   // Walking on finds nothing more, and the banner goes after about 2 s.
   h.walk(1, 0, 1);
   expect(held(h.debug.state().items)).toBe(1);
   h.advance(1);
-  expect(h.debug.banner()).toBeNull();
+  expect(h.debug.banner().visible).toBe(false);
 });
 
 test('a chest opened in the middle of a slow frame is not lost', async () => {
@@ -40,5 +40,5 @@ test('a chest opened in the middle of a slow frame is not lost', async () => {
   h.slowFrame(15);
   expect(h.state.chests).toHaveLength(0);
   expect(h.debug.events().filter((e) => e.type === 'itemFound')).toHaveLength(1);
-  expect(h.debug.banner()).not.toBeNull();
+  expect(h.debug.banner().visible).toBe(true);
 });

@@ -158,14 +158,15 @@ function releaseCurl(state: GameState): void {
   const { player } = state;
   const c = player.curlCharge;
   const level = state.stats.blastLevel;
-  // Ricky & Blue turn the push into a blast; each copy after the first widens it.
+  // Ricky & Blue turn the push into a blast; each copy widens it, and the first adds force.
   const radius =
     (T.CURL_BURST_RADIUS_MIN +
       (T.CURL_BURST_RADIUS_MAX - T.CURL_BURST_RADIUS_MIN) * c) *
-    (level > 0 ? 1 + T.BLAST_REACH_PER_COPY * (level - 1) : 1);
+    (1 + T.BLAST_REACH_PER_COPY * level);
   const force =
-    T.CURL_BURST_FORCE_MIN +
-    (T.CURL_BURST_FORCE_MAX - T.CURL_BURST_FORCE_MIN) * c;
+    (T.CURL_BURST_FORCE_MIN +
+      (T.CURL_BURST_FORCE_MAX - T.CURL_BURST_FORCE_MIN) * c) *
+    (level > 0 ? 1 + T.BLAST_FORCE_BONUS : 1);
   for (const e of state.enemies) {
     const dx = e.x - player.x;
     const dy = e.y - player.y;
@@ -176,7 +177,10 @@ function releaseCurl(state: GameState): void {
     const ny = d > 1e-6 ? dy / d : 0;
     e.x += nx * force;
     e.y += ny * force;
-    if (level > 0) e.health -= T.BLAST_DAMAGE;
+    if (level > 0) {
+      e.health -= T.BLAST_DAMAGE * e.maxHealth;
+      e.hitTimer = T.HIT_FLASH;
+    }
   }
   if (level > 0) state.events.push({ type: 'blast', radius });
   player.burstRadius = radius;
@@ -426,7 +430,6 @@ export function step(state: GameState, input: Input, dt: number): void {
   }
 
 
-  dropRickyBlue(state);
   if (player.health <= 0) {
     if (tryRevive(state)) {
       separate(state);
@@ -435,4 +438,6 @@ export function step(state: GameState, input: Input, dt: number): void {
       state.phase = 'over';
     }
   }
+  // A step that ends the run gives no drop.
+  if (state.phase === 'playing') dropRickyBlue(state);
 }

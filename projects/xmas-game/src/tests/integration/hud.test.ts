@@ -3,8 +3,7 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import { CURL_BUTTON, STICK } from '../../engine/draw';
-import { ITEMS, tuning } from '../../game';
-import { apps } from '../engine/pixi-stub';
+import { ITEM_IDS, ITEMS, tuning } from '../../game';
 import { LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
@@ -29,21 +28,20 @@ for (const [name, screen, row] of [
     if (name === 'landscape') expect(row.x).toBeGreaterThan(b.x + CURL_BUTTON.radius);
     else expect(row.y + 5).toBeLessThan(b.y - b.radius);
 
-    // The banner shows the first item found, and its bottom edge stays above her head.
-    expect(h.debug.banner()).toBe(ITEMS.mocha.name);
-    const banner = apps[0].stage.children.at(-5)!;
-    expect(banner.visible).toBe(true);
-    expect(banner.y + 9).toBeLessThan(Math.floor(viewHeight / 2) - 6);
-    expect(banner.x).toBeGreaterThanOrEqual(0);
+    // The banner shows the first item found, inside the view, and its bottom edge stays above her head.
+    const banner = h.debug.banner();
+    expect(banner).toMatchObject({ text: ITEMS.mocha.name, visible: true });
+    expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 6);
+    expect(banner.x).toBeGreaterThanOrEqual(1);
+    expect(banner.x + banner.width).toBeLessThanOrEqual(viewWidth - 1);
     expect(banner.y).toBeGreaterThan(row.y + 5);
     // The names queue, one for each copy found: each shows for about 2 s.
     h.advance(2.05);
-    expect(h.debug.banner()).toBe(ITEMS.mocha.name);
+    expect(h.debug.banner()).toMatchObject({ text: ITEMS.mocha.name, visible: true });
     h.advance(2.05);
-    expect(h.debug.banner()).toBe(ITEMS.necklace.name);
+    expect(h.debug.banner()).toMatchObject({ text: ITEMS.necklace.name, visible: true });
     h.advance(2.1);
-    expect(h.debug.banner()).toBeNull();
-    expect(viewWidth).toBeGreaterThan(0);
+    expect(h.debug.banner().visible).toBe(false);
   });
 }
 
@@ -52,15 +50,25 @@ test('she blinks while the revive protects her, and stops blinking after it', as
   h.giveItem('necklace');
   h.state.player.health = 0.5;
   h.placeSnowman(11, 0);
-  const world = apps[0].stage.children[1];
-  const player = world.children[3].children[0];
   const alphas = new Set<number>();
   while (h.state.time < 3 && h.debug.state().stats.revivesLeft > 0) h.advance(STEP);
   for (let i = 0; i < 30; i++) {
     h.advance(STEP);
-    alphas.add(player.alpha);
+    alphas.add(h.debug.alpha());
   }
   expect([...alphas].sort()).toEqual([0.5, 1]);
   h.advance(tuning.REVIVE_PROTECTION);
-  expect(player.alpha).toBe(1);
+  expect(h.debug.alpha()).toBe(1);
+});
+
+test('the longest item name with its tag fits a portrait view 167 units wide', async () => {
+  const h = await startHarness({ screen: { width: 390, height: 844 } });
+  const longest = ITEM_IDS.reduce((a, b) => (ITEMS[a].name.length >= ITEMS[b].name.length ? a : b));
+  h.giveItem(longest);
+  h.advance(STEP);
+  const banner = h.debug.banner();
+  expect(banner.text).toBe(ITEMS[longest].name);
+  expect(banner.width).toBeLessThanOrEqual(167 - 2);
+  // Twice the font size: two lines of 10 units and the padding.
+  expect(banner.height).toBe(26);
 });
