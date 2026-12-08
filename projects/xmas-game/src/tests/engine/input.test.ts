@@ -253,3 +253,40 @@ test('destroy removes the listeners', () => {
   expect(controls.read()).toEqual(IDLE);
   expect(controls.stick().active).toBe(false);
 });
+
+test('a live thumb that loses its capture on the host ends; a lost capture from a child is ignored', () => {
+  const child = document.createElement('span');
+  host.appendChild(child);
+  hold(1, 100, 600);
+  hold(2, 300, 600);
+  pointer('pointermove', { pointerId: 2, clientX: 340, clientY: 600 });
+  child.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 2, bubbles: true, pointerType: 'touch' }));
+  expect(controls.aimStick().active).toBe(true);
+  expect(controls.read().aimX).toBeCloseTo(1);
+  pointer('lostpointercapture', { pointerId: 2 });
+  expect(controls.aimStick().active).toBe(false);
+  expect(controls.read().aimX).toBe(0);
+  expect(controls.stick().active).toBe(true);
+});
+
+test('a move thumb that crosses into the right half stays the move joystick', () => {
+  hold(1, 150, 600);
+  pointer('pointermove', { pointerId: 1, clientX: 350, clientY: 600 });
+  const input = controls.read();
+  expect(input.moveX).toBeCloseTo(1);
+  expect(input.aimX).toBe(0);
+  expect(controls.aimStick().active).toBe(false);
+  // The right half is still free for the aim thumb.
+  hold(2, 300, 600);
+  expect(controls.aimStick().active).toBe(true);
+});
+
+test('an aim thumb that crosses into the left half stays the aim joystick', () => {
+  hold(1, 250, 600);
+  pointer('pointermove', { pointerId: 1, clientX: 50, clientY: 600 });
+  const input = controls.read();
+  expect(input.aimX).toBeCloseTo(-1);
+  expect(input.moveX).toBe(0);
+  expect(controls.stick().active).toBe(false);
+  expect(controls.aimStick().start).toEqual({ x: 250, y: 600 });
+});

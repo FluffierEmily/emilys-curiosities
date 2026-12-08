@@ -41,6 +41,13 @@ export interface DebugSources {
   frame(): XmasGameFrameTimes;
   view(): { width: number; height: number };
   input(): Input;
+  sticks(): XmasGameSticks;
+}
+
+/** Where each joystick's thumb went down, CSS px from the play area's top-left. Null when idle. */
+export interface XmasGameSticks {
+  move: { x: number; y: number } | null;
+  aim: { x: number; y: number } | null;
 }
 
 export interface XmasGameDebug {
@@ -52,6 +59,8 @@ export interface XmasGameDebug {
   frame(): XmasGameFrameTimes;
   /** The last input the engine gave to `step`. */
   input(): Input;
+  /** Where each active joystick's thumb went down, where its faint ring is drawn. */
+  sticks(): XmasGameSticks;
   /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
   stress(n: number): number;
 }
@@ -89,6 +98,7 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     fps: () => ({ fps: sources.fps(), visible: document.visibilityState === 'visible' }),
     frame: () => sources.frame(),
     input: () => sources.input(),
+    sticks: () => sources.sticks(),
     stress: (n) => stress(state, n),
   };
   window.__xmasGame = handle;

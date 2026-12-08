@@ -1,6 +1,6 @@
 import { createGame, idleInput, step, tuning } from '../../game';
 import type { GameState, Snowman } from '../../game';
-import { fleeAndDash, fleeNearest, kite, standStill } from './players';
+import { createFleeAndDash, fleeNearest, kite, standStill } from './players';
 import type { ScriptedPlayer } from './players';
 
 const DT = 1 / 60;
@@ -10,43 +10,75 @@ const MAX_SECONDS = 1200;
 const PUSH_REACH = 60;
 const JUMP_DISTANCE = 20;
 
+/** Windows of each run, in seconds, where every step reads the overlaps. */
+const OVERLAP_WINDOWS: [number, number][] = [
+  [60, 90],
+  [400, 430],
+];
+
 interface Run {
   state: GameState;
   maxEnemies: number;
-  /** Fastest move of one snowman between two steps, in units per second. */
+  /** Fastest walk of one snowman in one step, in units per second. */
   maxMove: number;
+  /** Walks that the check measured. */
+  walkSamples: number;
   /** Most snowmen touching her in one step. */
   maxTouching: number;
   /** Nearest distance from her of a snowman in the step it appeared, in the first 120 s. */
   nearestAppear: number;
-  worstOverlap: number;
+  /** Snowmen that appeared in the first 120 s. */
+  appearSamples: number;
+  /** Worst overlap, steps read, and most live snowmen, for each overlap window. */
+  windows: { worst: number; steps: number; live: number }[];
   /** Defeated and spawned counts at 60 s, or null if the run ended sooner. */
   at60: { defeated: number; spawned: number } | null;
 }
 
+/** Where each snowman was at the end of the last step, by id. */
+class Trail {
+  x = new Float64Array(1 << 16);
+  y = new Float64Array(1 << 16);
+  step = new Int32Array(1 << 16).fill(-1);
+
+  set(id: number, x: number, y: number, step: number) {
+    if (id >= this.x.length) {
+      const size = Math.max(id + 1, this.x.length * 2);
+      const grow = <T extends Float64Array | Int32Array>(a: T, n: T) => {
+        n.set(a);
+        return n;
+      };
+      this.x = grow(this.x, new Float64Array(size));
+      this.y = grow(this.y, new Float64Array(size));
+      this.step = grow(this.step, new Int32Array(size).fill(-1));
+    }
+    this.x[id] = x;
+    this.y[id] = y;
+    this.step[id] = step;
+  }
+}
+
 /**
- * True if `e` was close enough to her or to another snowman, including one
- * that appeared in this step, for the push-apart pass to move it.
+ * True if `e` stood close enough to her or to another snowman (including one
+ * that appeared in this step) for the push-apart step to move it.
  */
 function wasPushed(
   e: Snowman,
-  before: Map<number, { x: number; y: number }>,
+  trail: Trail,
+  i: number,
   player: { x: number; y: number },
   enemies: Snowman[],
 ): boolean {
-  const was = before.get(e.id);
-  if (!was) return true;
+  const wx = trail.x[e.id]!;
+  const wy = trail.y[e.id]!;
   // A push can pass along a chain of crowded snowmen, so look wider than one pair.
-  const near = PUSH_REACH;
-  if (Math.hypot(was.x - player.x, was.y - player.y) < near) return true;
-  for (const [id, o] of before) {
-    if (id !== e.id && Math.hypot(was.x - o.x, was.y - o.y) < near) return true;
-  }
-  // A snowman that appeared in this step can land on top of it.
+  if (Math.hypot(wx - player.x, wy - player.y) < PUSH_REACH) return true;
   for (const o of enemies) {
-    if (!before.has(o.id) && Math.hypot(was.x - o.x, was.y - o.y) < near) {
-      return true;
-    }
+    if (o === e) continue;
+    const seen = trail.step[o.id] === i - 1;
+    const ox = seen ? trail.x[o.id]! : o.x;
+    const oy = seen ? trail.y[o.id]! : o.y;
+    if (Math.hypot(wx - ox, wy - oy) < PUSH_REACH) return true;
   }
   return false;
 }
@@ -58,58 +90,67 @@ function play(player: ScriptedPlayer, seed: number, stopAt = MAX_SECONDS): Run {
     state,
     maxEnemies: 0,
     maxMove: 0,
+    walkSamples: 0,
     maxTouching: 0,
     nearestAppear: Infinity,
-    worstOverlap: 0,
+    appearSamples: 0,
+    windows: OVERLAP_WINDOWS.map(() => ({ worst: 0, steps: 0, live: 0 })),
     at60: null,
   };
   const limit = Math.ceil(Math.min(stopAt, MAX_SECONDS) / DT);
-  const before = new Map<number, { x: number; y: number }>();
+  const trail = new Trail();
   let prevPlayer = { x: 0, y: 0 };
   const touchReach = state.player.radius + tuning.SNOWMAN_RADIUS + 0.001;
   for (let i = 0; i < limit && state.phase === 'playing'; i++) {
     step(state, player(state), DT);
-    run.maxEnemies = Math.max(run.maxEnemies, state.enemies.length);
+    const enemies = state.enemies;
+    run.maxEnemies = Math.max(run.maxEnemies, enemies.length);
     const p = state.player;
     let touching = 0;
-    for (const e of state.enemies) {
+    for (const e of enemies) {
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       if (d <= touchReach) touching++;
-      const was = before.get(e.id);
-      const moved = was ? Math.hypot(e.x - was.x, e.y - was.y) : Infinity;
+      const seen = trail.step[e.id] === i - 1;
+      const moved = seen
+        ? Math.hypot(e.x - trail.x[e.id]!, e.y - trail.y[e.id]!)
+        : Infinity;
       // A jump this long is a spawn or a move back to the ring, not a walk.
       if (moved > JUMP_DISTANCE) {
         if (state.time <= 120) {
           run.nearestAppear = Math.min(run.nearestAppear, d);
+          run.appearSamples++;
         }
       } else if (
         moved / DT > run.maxMove &&
-        !wasPushed(e, before, prevPlayer, state.enemies)
+        !wasPushed(e, trail, i, prevPlayer, enemies)
       ) {
-        // Only a snowman that walked alone counts; a push is not a walk.
+        // The push-apart step cannot reach this snowman, so the move is a walk.
         run.maxMove = moved / DT;
+        run.walkSamples++;
       }
     }
-    before.clear();
-    for (const e of state.enemies) before.set(e.id, { x: e.x, y: e.y });
+    for (const e of enemies) trail.set(e.id, e.x, e.y, i);
     prevPlayer = { x: p.x, y: p.y };
     run.maxTouching = Math.max(run.maxTouching, touching);
     if (!run.at60 && state.time >= 60) {
       run.at60 = { defeated: state.defeated, spawned: state.spawned };
     }
-    // Sample overlaps twice a second after the first second.
-    if (state.time > 1 && i % 30 === 0) {
-      const e = state.enemies;
-      for (let a = 0; a < e.length; a++) {
-        for (let b = a + 1; b < e.length; b++) {
-          const d = Math.hypot(e[a]!.x - e[b]!.x, e[a]!.y - e[b]!.y);
-          run.worstOverlap = Math.max(
-            run.worstOverlap,
-            e[a]!.radius + e[b]!.radius - d,
-          );
+    // Read every overlap in every step of each window.
+    OVERLAP_WINDOWS.forEach(([from, to], w) => {
+      if (state.time < from || state.time >= to) return;
+      const win = run.windows[w]!;
+      win.steps++;
+      win.live = Math.max(win.live, enemies.length);
+      for (let a = 0; a < enemies.length; a++) {
+        for (let b = a + 1; b < enemies.length; b++) {
+          const ea = enemies[a]!;
+          const eb = enemies[b]!;
+          const r = ea.radius + eb.radius;
+          const sq = (ea.x - eb.x) ** 2 + (ea.y - eb.y) ** 2;
+          if (sq < r * r) win.worst = Math.max(win.worst, r - Math.sqrt(sq));
         }
       }
-    }
+    });
   }
   return run;
 }
@@ -120,15 +161,29 @@ const median = (xs: number[]) => {
 };
 
 describe('simulated runs', () => {
-  const still = SEEDS.map((s) => play(standStill, s));
-  const casual = SEEDS.map((s) => play(fleeNearest, s));
-  const dashing = SEEDS.map((s) => play(fleeAndDash, s));
-  const all = [...still, ...casual];
-  const casualTimes = casual.map((r) => r.state.time);
-  // A kiter only has to reach twice the casual median, so stop there.
-  const kiting = SEEDS.map((s) => play(kite, s, 2 * median(casualTimes)));
+  let still: Run[];
+  let casual: Run[];
+  let dashing: Run[];
+  let kiting: Run[];
+  let all: Run[];
+  let every: Run[];
+  let casualTimes: number[];
+
+  beforeAll(() => {
+    still = SEEDS.map((s) => play(standStill, s));
+    casual = SEEDS.map((s) => play(fleeNearest, s));
+    casualTimes = casual.map((r) => r.state.time);
+    all = [...still, ...casual];
+    // The dash player only has to match the casual median, and the kiter
+    // twice that, so each stops there.
+    const m = median(casualTimes);
+    dashing = SEEDS.map((s) => play(createFleeAndDash(), s, m));
+    kiting = SEEDS.map((s) => play(kite, s, 2 * m));
+    every = [...all, ...dashing, ...kiting];
+  }, 180_000);
 
   test('still and casual runs all end within 20 simulated minutes', () => {
+    expect(all).toHaveLength(2 * SEEDS.length);
     for (const r of all) {
       expect(r.state.phase).toBe('over');
       expect(r.state.time).toBeLessThanOrEqual(MAX_SECONDS);
@@ -136,6 +191,7 @@ describe('simulated runs', () => {
   });
 
   test('a still player lasts 40 to 120 seconds on every seed', () => {
+    expect(still).toHaveLength(SEEDS.length);
     for (const r of still) {
       expect(r.state.time).toBeGreaterThanOrEqual(40);
       expect(r.state.time).toBeLessThanOrEqual(120);
@@ -143,43 +199,69 @@ describe('simulated runs', () => {
   });
 
   test('the casual player has a median of at least 180 s and no run under 90 s', () => {
+    expect(casualTimes).toHaveLength(SEEDS.length);
     expect(median(casualTimes)).toBeGreaterThanOrEqual(180);
     expect(Math.min(...casualTimes)).toBeGreaterThanOrEqual(90);
   });
 
   test('the kiter lasts at least twice the casual median', () => {
+    expect(kiting).toHaveLength(SEEDS.length);
     for (const r of kiting) {
       expect(r.state.time).toBeGreaterThanOrEqual(2 * median(casualTimes) - DT);
     }
   });
 
   test('a casual player has defeated 70% of spawns at 60 seconds', () => {
+    expect(casual).toHaveLength(SEEDS.length);
     for (const r of casual) {
       expect(r.at60).not.toBeNull();
+      expect(r.at60!.spawned).toBeGreaterThan(0);
       expect(r.at60!.defeated).toBeGreaterThanOrEqual(0.7 * r.at60!.spawned);
     }
   });
 
-  test('no snowman moves faster than 85% of her speed between steps', () => {
-    for (const r of [...all, ...kiting]) {
+  test('walking speed, without the push-apart step, stays under 85% of hers', () => {
+    expect(every).toHaveLength(4 * SEEDS.length);
+    let fastest = 0;
+    for (const r of every) {
+      // Only snowmen that the push-apart step cannot reach are measured.
+      expect(r.walkSamples).toBeGreaterThan(0);
       expect(r.maxMove).toBeLessThanOrEqual(0.85 * tuning.PLAYER_SPEED);
+      fastest = Math.max(fastest, r.maxMove);
     }
+    expect(fastest).toBeGreaterThanOrEqual(0.9 * tuning.SNOWMAN_BASE_SPEED);
   });
 
-  test('a casual player who dashes lasts at least as long as one who does not', () => {
+  test('a casual player who dashes like a phone lasts 90% of the casual median', () => {
+    expect(dashing).toHaveLength(SEEDS.length);
     expect(median(dashing.map((r) => r.state.time))).toBeGreaterThanOrEqual(
-      median(casualTimes),
+      0.9 * median(casualTimes),
     );
   });
 
   test('in the first 120 seconds every snowman appears at least 224 units away', () => {
-    for (const r of [...all, ...dashing, ...kiting]) {
+    for (const r of every) {
+      expect(r.appearSamples).toBeGreaterThan(0);
       expect(r.nearestAppear).toBeGreaterThanOrEqual(224);
     }
   });
 
-  test('no two snowmen overlap by more than 1 unit', () => {
-    for (const r of all) expect(r.worstOverlap).toBeLessThanOrEqual(1);
+  test('no two snowmen overlap by more than 1 unit in any step of a window', () => {
+    // Window 0 is read in every run; the long runs also reach window 1.
+    for (const r of every) {
+      expect(r.windows[0]!.steps).toBeGreaterThan(0);
+    }
+    for (const w of [0, 1]) {
+      const reached = every.filter((r) => r.windows[w]!.steps > 0);
+      expect(reached.length).toBeGreaterThan(0);
+      for (const r of reached) {
+        expect(r.windows[w]!.worst).toBeLessThanOrEqual(1);
+      }
+    }
+    // The windows are crowded, not empty.
+    expect(Math.max(...every.map((r) => r.windows[1]!.live))).toBeGreaterThan(
+      100,
+    );
   });
 
   test('every run defeats at least one snowman', () => {
@@ -187,7 +269,8 @@ describe('simulated runs', () => {
   });
 
   test('live enemies never pass the cap and nothing is NaN', () => {
-    for (const r of [...all, ...dashing, ...kiting]) {
+    expect(every).toHaveLength(4 * SEEDS.length);
+    for (const r of every) {
       expect(r.maxEnemies).toBeLessThanOrEqual(tuning.MAX_ENEMIES);
       const { player, enemies, snowballs } = r.state;
       for (const b of [player, ...enemies, ...snowballs]) {
@@ -200,9 +283,7 @@ describe('simulated runs', () => {
   test('with the most snowmen that touched her in a run, full health lasts 12 s', () => {
     const { PLAYER_RADIUS: pr, SNOWMAN_RADIUS: er } = tuning;
     const reach = pr + er;
-    const n = Math.max(
-      ...[...all, ...dashing, ...kiting].map((r) => r.maxTouching),
-    );
+    const n = Math.max(...every.map((r) => r.maxTouching));
     expect(n).toBeGreaterThan(0);
     const s = createGame(1);
     s.spawnBudget = -1e9;

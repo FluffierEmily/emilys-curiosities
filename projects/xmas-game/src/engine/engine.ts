@@ -15,6 +15,7 @@ import {
   snowmanContext,
   STICK,
   stickBaseContext,
+  stickRingContext,
   stickKnobContext,
 } from './draw';
 import { GLYPH_HEIGHT, textPixels } from './font';
@@ -87,6 +88,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     snowman: snowmanContext(),
     snowball: snowballContext(tuning.SNOWBALL_RADIUS),
     stickBase: stickBaseContext(),
+    stickRing: stickRingContext(),
     stickKnob: stickKnobContext(),
   };
   const ground = new Graphics(contexts.ground);
@@ -112,7 +114,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const aimStick = new Container({ visible: false });
   const aimKnob = new Graphics(contexts.stickKnob);
   aimStick.addChild(new Graphics(contexts.stickBase), aimKnob);
-  app.stage.addChild(ground, world, health, pips, curlButton, timer, stick, aimStick);
+  // Faint rings where each joystick's thumb went down; the bases stay fixed.
+  const moveRing = new Graphics({ context: contexts.stickRing, visible: false });
+  const aimRing = new Graphics({ context: contexts.stickRing, visible: false });
+  app.stage.addChild(ground, world, health, pips, curlButton, timer, moveRing, aimRing, stick, aimStick);
+  // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
+  // teardown frees them itself.
+  const ownedContexts = [trail, burst, health, pips, curlButton, timer].map((g) => g.context);
 
   // Positions before the latest step, keyed by body id, for drawing between steps.
   const prevX = new Map<number, number>();
@@ -167,6 +175,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const workMs: number[] = [];
 
   function draw(alpha: number, steps: number, now: number): void {
+    // A host that had no size at the first layout gets its fit at the first frame it has one,
+    // so mouse aim and the curl button work without waiting for a resize.
+    if (fitted === '') layout();
     lastAlpha = alpha;
     // Per-step work (counts, facing, tint, HUD) runs only when the state changed.
     const refresh = dirty || steps > 0;
@@ -232,16 +243,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       changed = true;
     }
 
-    const moveKey = stickKey(controls.stick(), knob);
+    const moveKey = stickKey(controls.stick(), knob, moveRing, screenFit);
     if (moveKey !== shownStick) {
       shownStick = moveKey;
-      stick.visible = moveKey !== '';
+      stick.visible = moveRing.visible = moveKey !== '';
       changed = true;
     }
-    const aimKey = stickKey(controls.aimStick(), aimKnob);
+    const aimKey = stickKey(controls.aimStick(), aimKnob, aimRing, screenFit);
     if (aimKey !== shownAim) {
       shownAim = aimKey;
-      aimStick.visible = aimKey !== '';
+      aimStick.visible = aimRing.visible = aimKey !== '';
       changed = true;
     }
 
@@ -369,6 +380,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   probe.setAttribute('aria-hidden', 'true');
   host.appendChild(probe);
   let fitted = '';
+  // The canvas offset and scale on the host, CSS px, for placing the thumb rings.
+  const screenFit = { left: 0, top: 0, scale: 1 };
 
   /** Refits the view to the host. The run goes on untouched; only the drawing follows. */
   function layout(): void {
@@ -394,6 +407,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       app.renderer.resize(viewW, viewH);
     }
     safe = nextSafe;
+    screenFit.left = fit.left;
+    screenFit.top = fit.top;
+    screenFit.scale = fit.scale;
     canvas.style.width = `${viewW * fit.scale}px`;
     canvas.style.height = `${viewH * fit.scale}px`;
     canvas.style.left = `${fit.left}px`;
@@ -445,6 +461,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         frame: frameTimes,
         view: () => ({ width: viewW, height: viewH }),
         input: () => ({ ...lastInput }),
+        sticks: () => ({ move: controls.stick().start, aim: controls.aimStick().start }),
       })
     : null;
 
@@ -463,6 +480,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       probe.remove();
       app.destroy({ removeView: true }, { children: true });
       for (const c of Object.values(contexts)) c.destroy();
+      for (const c of ownedContexts) c.destroy();
     },
   };
 }
@@ -476,13 +494,24 @@ function place(c: Container, x: number, y: number): boolean {
   return true;
 }
 
-/** Moves a joystick knob to its offset. Returns a key that changes when the overlay does. */
-function stickKey(s: StickView, knob: Container): string {
-  if (!s.active) return '';
+/**
+ * Moves a joystick knob to its offset and its ring under the thumb's start point.
+ * Returns a key that changes when the overlay does.
+ */
+function stickKey(
+  s: StickView,
+  knob: Container,
+  ring: Container,
+  fit: { left: number; top: number; scale: number },
+): string {
+  if (!s.active || !s.start) return '';
   const kx = Math.round(s.knob.x * STICK.base);
   const ky = Math.round(s.knob.y * STICK.base);
   knob.position.set(kx, ky);
-  return `${kx},${ky}`;
+  const rx = Math.round((s.start.x - fit.left) / fit.scale);
+  const ry = Math.round((s.start.y - fit.top) / fit.scale);
+  ring.position.set(rx, ry);
+  return `${kx},${ky},${rx},${ry}`;
 }
 
 /** Grows `pool` to at least `count` graphics in `parent`, and shows only the first `count`. */

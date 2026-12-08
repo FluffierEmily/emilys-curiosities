@@ -20,7 +20,7 @@ export const PLAYER_MAX_HEALTH = 100;
 /** Seconds between snowballs. */
 export const FIRE_INTERVAL = 0.5;
 /** Snowballs only target enemies this close to the player. */
-export const FIRE_RANGE = 110;
+export const FIRE_RANGE = 90;
 /** Snowball speed, units per second. */
 export const SNOWBALL_SPEED = 160;
 /** Snowball collision radius. */
@@ -52,9 +52,9 @@ export const SNOWMAN_HEALTH_PER_SECOND_SQUARED = 0.0002;
 /** Spawns per second at time zero. */
 export const SPAWN_RATE_BASE = 0.3;
 /** Extra spawns per second for each second of survival time. */
-export const SPAWN_RATE_PER_SECOND = 0.01;
+export const SPAWN_RATE_PER_SECOND = 0.008;
 /** Extra spawns per second for each second squared of survival time. */
-export const SPAWN_RATE_PER_SECOND_SQUARED = 0.0001;
+export const SPAWN_RATE_PER_SECOND_SQUARED = 0.00008;
 /** Most live snowmen at time zero. */
 export const ENEMY_CAP_BASE = 25;
 /** Extra live snowmen allowed per second of survival time. */

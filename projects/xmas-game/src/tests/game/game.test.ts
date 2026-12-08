@@ -66,7 +66,7 @@ describe('firing and targeting', () => {
   test('fires at a fixed interval', () => {
     const s = createGame(1);
     s.spawnBudget = -1000;
-    addEnemy(s, 0, 100, 1000);
+    addEnemy(s, 0, 80, 1000);
     for (let i = 0; i < 60; i++) step(s, idle, DT);
     // One shot at t=0, then one every FIRE_INTERVAL.
     const expected = 1 + Math.floor((59 * DT) / tuning.FIRE_INTERVAL);

@@ -27,10 +27,13 @@ const pixi = vi.hoisted(() => {
     }
   }
   class Graphics extends Container {
-    context: unknown;
-    constructor(context?: unknown) {
-      super();
-      this.context = context;
+    context: GraphicsContext;
+    owned: boolean;
+    constructor(arg?: GraphicsContext | { context?: GraphicsContext; visible?: boolean }) {
+      const options = arg instanceof GraphicsContext ? { context: arg } : (arg ?? {});
+      super(options);
+      this.owned = !options.context;
+      this.context = options.context ?? new GraphicsContext();
     }
     clear() {
       return this;
@@ -51,7 +54,11 @@ const pixi = vi.hoisted(() => {
       return this;
     }
   }
+  const contexts: GraphicsContext[] = [];
   class GraphicsContext {
+    constructor() {
+      contexts.push(this);
+    }
     rect() {
       return this;
     }
@@ -67,7 +74,10 @@ const pixi = vi.hoisted(() => {
     stroke() {
       return this;
     }
-    destroy() {}
+    destroyed = false;
+    destroy() {
+      this.destroyed = true;
+    }
   }
   const apps: Application[] = [];
   class Application {
@@ -96,7 +106,7 @@ const pixi = vi.hoisted(() => {
       this.canvas.remove();
     }
   }
-  return { apps, Application, Container, Graphics, GraphicsContext };
+  return { apps, contexts, Application, Container, Graphics, GraphicsContext };
 });
 vi.mock('pixi.js', () => pixi);
 
@@ -116,6 +126,7 @@ let engine: Engine | null = null;
 beforeEach(() => {
   queued = null;
   pixi.apps.length = 0;
+  pixi.contexts.length = 0;
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     queued = cb;
     return 1;
@@ -268,4 +279,61 @@ test('held keys repeat in every step and show in the debug handle', async () => 
   for (const k of ['dashCharges', 'throwX', 'throwY', 'burstTimer'] as const) expect(typeof s[k]).toBe('number');
   window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft' }));
   window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
+});
+
+test('destroy frees every graphics context, shared and owned', async () => {
+  const e = await start();
+  expect(pixi.contexts.length).toBeGreaterThan(0);
+  e.destroy();
+  expect(pixi.contexts.filter((c) => !c.destroyed)).toEqual([]);
+});
+
+test('a host with no size at the start is fitted at its first frame with a size', async () => {
+  screenW = 0;
+  screenH = 0;
+  await start();
+  screenW = 390;
+  screenH = 844;
+  let now = play(0, 1);
+  expect(debug().state()).toMatchObject({ viewWidth: 168, viewHeight: 362 });
+  // The mouse aim works without a resize: her centre is known.
+  host.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 421 }));
+  now = play(now, 2);
+  expect(debug().input().aimX).toBeCloseTo(1, 1);
+  // So does the curl button's touch area, about (30, 54) CSS px at this size.
+  host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 }) as DOMRect;
+  host.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 30, clientY: 54 }));
+  play(now, 2);
+  expect(debug().input().curl).toBe(true);
+});
+
+test('a joystick ring sits under the start point of its thumb, far from the fixed base', async () => {
+  await start();
+  host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 }) as DOMRect;
+  const touch = (type: string, pointerId: number, clientX: number, clientY: number) =>
+    host.dispatchEvent(new PointerEvent(type, { pointerId, pointerType: 'touch', clientX, clientY }));
+  touch('pointerdown', 1, 150, 300);
+  touch('pointerdown', 2, 300, 200);
+  let now = play(0, 2);
+  expect(debug().sticks()).toEqual({ move: { x: 150, y: 300 }, aim: { x: 300, y: 200 } });
+  // The rings are the stage children drawn just under the two fixed joysticks.
+  const stage = pixi.apps[0].stage.children;
+  const [moveRing, aimRing] = stage.slice(-4, -2);
+  expect(moveRing.visible && aimRing.visible).toBe(true);
+  // 1 CSS px of canvas hangs past the left edge and 1/3 px past the top; a unit is 7/3 px.
+  expect([moveRing.x, moveRing.y]).toEqual([Math.round(151 / (7 / 3)), Math.round((300 + 1 / 3) / (7 / 3))]);
+  expect([aimRing.x, aimRing.y]).toEqual([Math.round(301 / (7 / 3)), Math.round((200 + 1 / 3) / (7 / 3))]);
+
+  // In landscape the ring follows the new scale.
+  screenW = 844;
+  screenH = 390;
+  window.dispatchEvent(new Event('resize'));
+  now = play(now, 1);
+  expect(aimRing.x).toBe(Math.round((300 + 1 / 3) / (7 / 3)));
+
+  touch('pointerup', 1, 150, 300);
+  touch('pointerup', 2, 300, 200);
+  play(now, 1);
+  expect(debug().sticks()).toEqual({ move: null, aim: null });
+  expect(moveRing.visible || aimRing.visible).toBe(false);
 });

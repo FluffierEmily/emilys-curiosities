@@ -265,7 +265,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   }
 
   // Curl: charge while held, push snowmen away on release.
-  const wantCurl = input.curl === true;
+  const wantCurl = input.curl === true && player.dashTimer <= 0;
   if (wantCurl) {
     player.curled = true;
     player.curlCharge = Math.min(

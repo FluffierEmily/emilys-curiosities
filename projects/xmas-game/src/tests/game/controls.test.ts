@@ -104,6 +104,23 @@ describe('dash', () => {
 });
 
 describe('curl', () => {
+  test('a curl held during a dash waits until the dash ends', () => {
+    const s = quiet();
+    step(s, { ...idle, moveY: 1 }, DT);
+    step(s, { ...idle, dash: true }, DT);
+    const y = s.player.y;
+    step(s, { ...idle, curl: true }, DT);
+    expect(s.player.curled).toBe(false);
+    expect(s.player.curlCharge).toBe(0);
+    expect(s.player.y).toBeGreaterThan(y);
+    run(s, { ...idle, curl: true }, tuning.DASH_DURATION);
+    expect(s.player.dashTimer).toBe(0);
+    expect(s.player.curled).toBe(true);
+    const stop = s.player.y;
+    run(s, { ...idle, curl: true }, 0.2);
+    expect(s.player.y).toBe(stop);
+  });
+
   test('stops movement and throwing', () => {
     const s = quiet();
     addEnemy(s, 0, 50);

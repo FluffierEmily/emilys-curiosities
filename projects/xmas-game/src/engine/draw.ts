@@ -137,6 +137,11 @@ export function stickBaseContext(): GraphicsContext {
     .stroke({ width: 1, color: COLORS.outline, alpha: 0.4 });
 }
 
+/** The faint ring under the place where a joystick thumb went down. */
+export function stickRingContext(): GraphicsContext {
+  return new GraphicsContext().circle(0, 0, STICK.knob + 3).stroke({ width: 1, color: COLORS.outline, alpha: 0.3 });
+}
+
 export function stickKnobContext(): GraphicsContext {
   return new GraphicsContext()
     .circle(0, 0, STICK.knob)

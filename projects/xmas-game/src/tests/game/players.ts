@@ -60,21 +60,37 @@ export const kite: ScriptedPlayer = (state) => {
   return moving(fx / len, fy / len);
 };
 
+/** Seconds from a snowman touching her to the thumb leaving the move stick. */
+export const DASH_REACTION = 0.25;
+/** Seconds with no move input before the dash tap, as a phone needs. */
+export const DASH_RELEASE = 0.15;
+
 /**
- * Casual player who also dashes: flees like `fleeNearest`, and dashes when a
- * snowman touches her and she has a charge.
+ * Casual player who also dashes the way a phone allows. A touch starts a
+ * reaction time, then she lets go of the move stick, and then she taps once.
+ * Each call makes a new player with its own memory; use one per run.
  */
-export const fleeAndDash: ScriptedPlayer = (state) => {
-  const input = fleeNearest(state);
-  const { player } = state;
-  if (player.dashCharges > 0 && player.dashTimer <= 0) {
-    const reach = player.radius + tuning.SNOWMAN_RADIUS + 0.001;
-    input.dash = state.enemies.some(
-      (e) => (e.x - player.x) ** 2 + (e.y - player.y) ** 2 <= reach * reach,
-    );
-  }
-  return input;
-};
+export function createFleeAndDash(): ScriptedPlayer {
+  let touchedAt: number | null = null;
+  return (state) => {
+    const { player } = state;
+    if (touchedAt === null) {
+      const reach = player.radius + tuning.SNOWMAN_RADIUS + 0.001;
+      const touching = state.enemies.some(
+        (e) => (e.x - player.x) ** 2 + (e.y - player.y) ** 2 <= reach * reach,
+      );
+      if (touching && player.dashCharges > 0 && player.dashTimer <= 0) {
+        touchedAt = state.time;
+      }
+    }
+    if (touchedAt === null) return fleeNearest(state);
+    const waited = state.time - touchedAt;
+    if (waited < DASH_REACTION) return fleeNearest(state);
+    if (waited < DASH_REACTION + DASH_RELEASE) return idleInput();
+    touchedAt = null;
+    return { ...idleInput(), dash: true };
+  };
+}
 
 export interface RunResult {
   state: GameState;

@@ -19,6 +19,8 @@ export interface StickView {
   active: boolean;
   /** Knob offset as a fraction of the base radius, length 0 to 1. */
   knob: Vec;
+  /** Where the thumb went down, CSS px from the host's top-left corner. Null when idle. */
+  start: Vec | null;
 }
 
 /** Where things are on the host, in CSS pixels from its top-left corner. The engine sets it. */
@@ -38,6 +40,9 @@ interface Touch {
   role: Role;
   originX: number;
   originY: number;
+  /** Where it went down, relative to the host. */
+  startX: number;
+  startY: number;
   dx: number;
   dy: number;
   downAt: number;
@@ -45,7 +50,7 @@ interface Touch {
   reach: number;
 }
 
-const IDLE: StickView = { active: false, knob: { x: 0, y: 0 } };
+const IDLE: StickView = { active: false, knob: { x: 0, y: 0 }, start: null };
 
 /**
  * Twin-stick touch controls, the keyboard, and mouse aim.
@@ -76,7 +81,7 @@ export class Controls {
     host.addEventListener('pointermove', this.onMove);
     host.addEventListener('pointerup', this.onUp);
     host.addEventListener('pointercancel', this.onCancel);
-    host.addEventListener('lostpointercapture', this.onCancel);
+    host.addEventListener('lostpointercapture', this.onLostCapture);
     host.addEventListener('contextmenu', this.onPrevent);
     // iOS Safari: stop pinch zoom and scroll even where touch-action is ignored.
     host.addEventListener('touchmove', this.onPrevent, { passive: false });
@@ -141,7 +146,7 @@ export class Controls {
     host.removeEventListener('pointermove', this.onMove);
     host.removeEventListener('pointerup', this.onUp);
     host.removeEventListener('pointercancel', this.onCancel);
-    host.removeEventListener('lostpointercapture', this.onCancel);
+    host.removeEventListener('lostpointercapture', this.onLostCapture);
     host.removeEventListener('contextmenu', this.onPrevent);
     host.removeEventListener('touchmove', this.onPrevent);
     host.removeEventListener('gesturestart', this.onPrevent);
@@ -160,8 +165,9 @@ export class Controls {
   private view(role: Role): StickView {
     const t = this.touchOf(role);
     if (!t) return IDLE;
-    if (role === 'move' && this.isTapSoFar(t, this.now())) return { active: true, knob: { x: 0, y: 0 } };
-    return { active: true, knob: knobOffset(t.dx, t.dy, STICK_RADIUS_CSS) };
+    const start = { x: t.startX, y: t.startY };
+    if (role === 'move' && this.isTapSoFar(t, this.now())) return { active: true, knob: { x: 0, y: 0 }, start };
+    return { active: true, knob: knobOffset(t.dx, t.dy, STICK_RADIUS_CSS), start };
   }
 
   /** A move touch that could still end as a dash tap does not move her yet. */
@@ -209,6 +215,8 @@ export class Controls {
       role,
       originX: e.clientX,
       originY: e.clientY,
+      startX: at.x,
+      startY: at.y,
       dx: 0,
       dy: 0,
       downAt: this.now(),
@@ -247,6 +255,11 @@ export class Controls {
 
   private readonly onCancel = (e: PointerEvent): void => {
     this.release(e.pointerId);
+  };
+
+  /** Only the host's own capture counts; a child's lost capture that bubbles up is not ours. */
+  private readonly onLostCapture = (e: PointerEvent): void => {
+    if (e.target === this.host) this.release(e.pointerId);
   };
 
   private readonly onVisibility = (): void => {
