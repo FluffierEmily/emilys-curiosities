@@ -13,6 +13,7 @@ The game is built in a loop of five steps: plan, develop, test, review, and feed
 | `plans/` | One plan per iteration: a task graph and a task table |
 | `reviews/` | One review report per iteration: scores, issues, and instructions |
 | `feedback/` | One feedback report per iteration: what went wrong in the process, why, and how to fix it |
+| `tools/` | Scripts that the Test step runs, such as the scripted playtest |
 
 Plans, review reports, and feedback reports share one file name: `M<milestone>-i<iteration>.md`. For example, `feedback/M3-i2.md` is the feedback report for the second iteration of milestone M3.
 

@@ -2,7 +2,7 @@
 
 The scope of each milestone comes from [GAME_DESIGN.md](../GAME_DESIGN.md).
 
-The first priority is a working MVP. Milestone M0 is the MVP, and it is closed.
+The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestone M1 is closed too.
 
 ## Milestone order
 
@@ -58,16 +58,7 @@ Open major and minor issues from closed milestones go here, with a link to the r
 
 | Issue | From | Severity | Planned for |
 | --- | --- | --- | --- |
-| The input model needs press and release events and an aim vector for the dash, the curl, and the aim joystick | [Review M0 iteration 1](reviews/M0-i1.md) | Note | M1 |
 | `step` needs a stats object that items change, an enemy kind, and a list of events | [Review M0 iteration 1](reviews/M0-i1.md) | Note | M2 |
-| R12: a snowball that hits gives no sign until the snowman is defeated | [Review M0 iteration 2](reviews/M0-i2.md) | Major | M1 |
-| R13: the snowball is hard to see | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M1 |
-| R18: two balance checks only compare constants, and one test has a time limit | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M1 |
-| R19: no test covers the drawing between steps or the move back to the spawn ring | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M1 |
-| The engine reads the input once per frame for up to 15 steps | [Review M0 iteration 2](reviews/M0-i2.md) | Note | M1 |
-| The fire range is wider than the view, so she throws at snowmen off the side of the screen | [Review M0 iteration 2](reviews/M0-i2.md) | Note | M1 |
-| A script that runs the scripted players over all seeds for a set of constants and prints one table | [Review M0 iteration 2](reviews/M0-i2.md) | Note | M1 |
-| The debug handle reports the work time of each frame | [Review M0 iteration 2](reviews/M0-i2.md) | Note | M1 |
 | R15: a snowman that moves back to the spawn ring keeps its first health | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M2 |
 | R16: the push-apart search can miss a pair 12 to 20 units apart | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M2 |
 | Fit the snowman health curve to the damage that items give | [Review M0 iteration 2](reviews/M0-i2.md) | Note | M2 |
@@ -83,3 +74,8 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | On a real phone: the back swipe from the left edge, the home-bar swipe in landscape, and a dash by accident | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M6 |
 | Bring typical runs back to 10 to 15 minutes once items exist | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M3 |
 | The run must pause when the page is hidden | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M4 |
+| R20: in portrait the curl button sits far from both thumbs. Waits for Emily's decision. | [Review M1 iteration 2](reviews/M1-i2.md) | Major | Emily |
+| R34: run the dash player to the cap and report how much the dash helps | [Review M1 iteration 2](reviews/M1-i2.md) | Minor | M2 |
+| Check 6 reads nothing after 430 seconds | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M3 |
+| The frame in which `draw` calls `layout()` renders twice | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M5 |
+| The ring test finds the rings by their place in the stage | [Review M1 iteration 2](reviews/M1-i2.md) | Note | A |
