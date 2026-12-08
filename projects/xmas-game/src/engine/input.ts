@@ -4,10 +4,15 @@ import { keysToVector, knobOffset, MOVE_KEYS, stickVector, type Vec } from './ma
 
 /** Thumb travel, in CSS pixels, that gives full speed or full aim. */
 const STICK_RADIUS_CSS = 40;
-/** A left-half touch shorter than this, in ms, and ... */
+/** A tap is a left-half touch that ends within this many ms of going down, ... */
 export const TAP_MS = 200;
-/** ... that moves less than this, in CSS pixels, is a dash, not a move. */
+/** ... and that moves less than this many CSS pixels. */
 export const TAP_SLOP_CSS = 10;
+/**
+ * A left-half touch that goes down within this many ms after a tap ended is the second tap
+ * of a double tap: it dashes at once and then works as the move joystick.
+ */
+export const DOUBLE_TAP_MS = 300;
 /** The mouse stops aiming this long after its last move, ms. */
 export const MOUSE_AIM_MS = 1500;
 
@@ -45,9 +50,12 @@ interface Touch {
   startY: number;
   dx: number;
   dy: number;
+  /** Event time stamp of the down, ms. */
   downAt: number;
   /** Farthest the touch got from where it went down, CSS px. */
   reach: number;
+  /** True for the second tap of a double tap, which can't arm another pair. */
+  dashed: boolean;
 }
 
 const IDLE: StickView = { active: false, knob: { x: 0, y: 0 }, start: null };
@@ -58,8 +66,8 @@ const IDLE: StickView = { active: false, knob: { x: 0, y: 0 }, start: null };
  * Every touch is tracked by its pointer id, so up to three thumbs work at once and one never
  * moves or ends another. A touch that starts on the curl button holds the curl. Otherwise a
  * touch on the left half of the screen is the move joystick, and on the right half the aim
- * joystick; a second touch on a half that is taken is ignored. A quick, short touch on the
- * left half is a dash. The mouse only aims, and only for a moment after it moves.
+ * joystick; a second touch on a half that is taken is ignored. A double tap on the left half
+ * is a dash. The mouse only aims, and only for a moment after it moves.
  * Everything is released on window blur and when the page is hidden.
  */
 export class Controls {
@@ -69,6 +77,8 @@ export class Controls {
   private readonly now: () => number;
   private layout: ControlsLayout | null = null;
   private dashQueued = false;
+  /** Event time stamp at which the last left-half tap ended, ms. -Infinity when no pair is armed. */
+  private tapEndedAt = -Infinity;
   private mouseX = 0;
   private mouseY = 0;
   private mouseAt = -Infinity;
@@ -105,7 +115,8 @@ export class Controls {
     const now = this.now();
     const move = this.touchOf('move');
     let mv: Vec;
-    if (move) mv = this.isTapSoFar(move, now) ? { x: 0, y: 0 } : stickVector(move.dx, move.dy, STICK_RADIUS_CSS);
+    // The dead zone is the tap slop, so a tap that slips never moves her or turns her dash.
+    if (move) mv = stickVector(move.dx, move.dy, STICK_RADIUS_CSS, TAP_SLOP_CSS / STICK_RADIUS_CSS);
     else mv = keysToVector(this.keys);
 
     const aimTouch = this.touchOf('aim');
@@ -137,6 +148,7 @@ export class Controls {
     for (const id of [...this.touches.keys()]) this.release(id);
     this.keys.clear();
     this.dashQueued = false;
+    this.tapEndedAt = -Infinity;
     this.mouseAt = -Infinity;
   };
 
@@ -166,13 +178,7 @@ export class Controls {
     const t = this.touchOf(role);
     if (!t) return IDLE;
     const start = { x: t.startX, y: t.startY };
-    if (role === 'move' && this.isTapSoFar(t, this.now())) return { active: true, knob: { x: 0, y: 0 }, start };
     return { active: true, knob: knobOffset(t.dx, t.dy, STICK_RADIUS_CSS), start };
-  }
-
-  /** A move touch that could still end as a dash tap does not move her yet. */
-  private isTapSoFar(t: Touch, now: number): boolean {
-    return now - t.downAt < TAP_MS && t.reach < TAP_SLOP_CSS;
   }
 
   private mouseAim(now: number): Vec {
@@ -211,6 +217,12 @@ export class Controls {
     else role = at.x < at.width / 2 ? 'move' : 'aim';
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (this.touchOf(role)) return;
+    // Event time stamps, not the frame clock, so a slow frame does not lose a double tap.
+    const dashed = role === 'move' && e.timeStamp - this.tapEndedAt <= DOUBLE_TAP_MS;
+    if (dashed) {
+      this.dashQueued = true;
+      this.tapEndedAt = -Infinity;
+    }
     this.touches.set(e.pointerId, {
       role,
       originX: e.clientX,
@@ -219,8 +231,9 @@ export class Controls {
       startY: at.y,
       dx: 0,
       dy: 0,
-      downAt: this.now(),
+      downAt: e.timeStamp,
       reach: 0,
+      dashed,
     });
     try {
       this.host.setPointerCapture(e.pointerId);
@@ -248,7 +261,12 @@ export class Controls {
     if (t) {
       // The up event's own position counts, in case no move event came before it.
       t.reach = Math.max(t.reach, Math.hypot(e.clientX - t.originX, e.clientY - t.originY));
-      if (t.role === 'move' && this.isTapSoFar(t, this.now())) this.dashQueued = true;
+      // A tap arms a pair, any other move touch disarms it. The second tap arms nothing,
+      // so a third quick tap does not dash again from the same pair.
+      if (t.role === 'move') {
+        const tap = !t.dashed && e.timeStamp - t.downAt < TAP_MS && t.reach < TAP_SLOP_CSS;
+        this.tapEndedAt = tap ? e.timeStamp : -Infinity;
+      }
     }
     this.release(e.pointerId);
   };

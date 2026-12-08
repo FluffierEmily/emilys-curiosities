@@ -1,4 +1,4 @@
-import { Controls, MOUSE_AIM_MS, TAP_MS } from '../../engine/input';
+import { Controls, DOUBLE_TAP_MS, MOUSE_AIM_MS, TAP_MS, TAP_SLOP_CSS } from '../../engine/input';
 
 let host: HTMLDivElement;
 let controls: Controls;
@@ -21,8 +21,18 @@ afterEach(() => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
 });
 
-function pointer(type: string, init: PointerEventInit): void {
-  host.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', ...init }));
+/** Sends a pointer event whose time stamp is `at`, or the fake clock. */
+function pointer(type: string, init: PointerEventInit, at = clock): void {
+  const e = new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', ...init });
+  Object.defineProperty(e, 'timeStamp', { value: at });
+  host.dispatchEvent(e);
+}
+
+/** A tap at (`x`, `y`) that lasts `ms` and ends `ms` later on the clock. */
+function tap(pointerId: number, x: number, y: number, ms = 50): void {
+  pointer('pointerdown', { pointerId, clientX: x, clientY: y });
+  clock += ms;
+  pointer('pointerup', { pointerId, clientX: x, clientY: y });
 }
 
 function key(type: 'keydown' | 'keyup', code: string, repeat = false): void {
@@ -131,38 +141,155 @@ test('a second touch on a half that is taken is ignored', () => {
   expect(controls.read().moveX).toBeCloseTo(1);
 });
 
-test('a tap on the left half gives exactly one dash and does not move her', () => {
-  pointer('pointerdown', { pointerId: 1, clientX: 100, clientY: 600 });
-  pointer('pointermove', { pointerId: 1, clientX: 105, clientY: 604 });
-  expect(controls.read()).toEqual(IDLE);
-  clock += TAP_MS - 50;
-  pointer('pointerup', { pointerId: 1, clientX: 105, clientY: 604 });
+test('a double tap on the left half gives exactly one dash, when the second touch goes down', () => {
+  tap(1, 100, 600);
+  clock += DOUBLE_TAP_MS - 50;
+  pointer('pointerdown', { pointerId: 2, clientX: 110, clientY: 590 });
   expect(controls.read()).toEqual({ ...IDLE, dash: true });
   expect(controls.read().dash).toBe(false);
+  clock += 50;
+  pointer('pointerup', { pointerId: 2, clientX: 110, clientY: 590 });
+  expect(controls.read().dash).toBe(false);
 });
 
-test('a long touch or a wide touch on the left half gives no dash', () => {
-  pointer('pointerdown', { pointerId: 1, clientX: 100, clientY: 600 });
-  clock += TAP_MS + 1;
-  pointer('pointerup', { pointerId: 1, clientX: 100, clientY: 600 });
-  expect(controls.read().dash).toBe(false);
+test('a single tap does nothing', () => {
+  tap(1, 100, 600);
+  expect(controls.read()).toEqual(IDLE);
+  clock += 1000;
+  expect(controls.read()).toEqual(IDLE);
+});
 
+test('two taps more than the double-tap window apart give no dash', () => {
+  tap(1, 100, 600);
+  clock += 400;
+  tap(2, 100, 600);
+  expect(controls.read().dash).toBe(false);
+});
+
+test('a second touch that stays down and drags dashes once, then moves her', () => {
+  tap(1, 100, 600);
+  clock += 100;
   pointer('pointerdown', { pointerId: 2, clientX: 100, clientY: 600 });
-  pointer('pointermove', { pointerId: 2, clientX: 112, clientY: 600 });
-  pointer('pointermove', { pointerId: 2, clientX: 100, clientY: 600 });
-  pointer('pointerup', { pointerId: 2, clientX: 100, clientY: 600 });
-  expect(controls.read().dash).toBe(false);
+  expect(controls.read()).toEqual({ ...IDLE, dash: true });
+  clock += 500;
+  pointer('pointermove', { pointerId: 2, clientX: 140, clientY: 600 });
+  const input = controls.read();
+  expect(input.dash).toBe(false);
+  expect(input.moveX).toBeCloseTo(1);
+  expect(controls.stick().active).toBe(true);
+});
 
-  // A tap on the right half is not a dash either.
-  pointer('pointerdown', { pointerId: 3, clientX: 300, clientY: 600 });
-  pointer('pointerup', { pointerId: 3, clientX: 300, clientY: 600 });
+test('a joystick touch moves her at once, with no wait', () => {
+  pointer('pointerdown', { pointerId: 1, clientX: 100, clientY: 600 });
+  pointer('pointermove', { pointerId: 1, clientX: 100, clientY: 640 });
+  expect(controls.read().moveY).toBeCloseTo(1);
+  expect(controls.stick().knob.y).toBeCloseTo(1);
+});
+
+test('a third quick tap after a double tap does not dash again from the same pair', () => {
+  tap(1, 100, 600);
+  clock += 100;
+  tap(2, 100, 600);
+  expect(controls.read().dash).toBe(true);
+  clock += 100;
+  tap(3, 100, 600);
+  expect(controls.read().dash).toBe(false);
+  // The third tap is a fresh first tap: a fourth one makes a new pair.
+  clock += 100;
+  tap(4, 100, 600);
+  expect(controls.read().dash).toBe(true);
+});
+
+test('a tap on the right half or on the curl button between the taps neither breaks nor fakes the pair', () => {
+  tap(1, 100, 600);
+  clock += 50;
+  tap(2, 300, 600);
+  clock += 50;
+  tap(3, 30, 60);
+  expect(controls.read()).toEqual(IDLE);
+  clock += 50;
+  tap(4, 100, 600);
+  expect(controls.read().dash).toBe(true);
+
+  // A right-half tap and a curl tap do not count as the first tap either.
+  clock += 1000;
+  tap(5, 300, 600);
+  clock += 50;
+  tap(6, 100, 600);
+  clock += 50;
+  tap(7, 30, 60);
+  clock += 50;
+  pointer('pointerdown', { pointerId: 8, clientX: 30, clientY: 60 });
   expect(controls.read().dash).toBe(false);
 });
 
-test('a wide move unlocks the joystick at once, inside the tap window', () => {
+test('a first touch that lasted the tap time or moved the slop does not arm the pair', () => {
+  tap(1, 100, 600, TAP_MS);
+  clock += 50;
+  tap(2, 100, 600);
+  expect(controls.read().dash).toBe(false);
+
+  clock += 1000;
+  pointer('pointerdown', { pointerId: 3, clientX: 100, clientY: 600 });
+  pointer('pointermove', { pointerId: 3, clientX: 100 + TAP_SLOP_CSS, clientY: 600 });
+  pointer('pointermove', { pointerId: 3, clientX: 100, clientY: 600 });
+  clock += 50;
+  pointer('pointerup', { pointerId: 3, clientX: 100, clientY: 600 });
+  clock += 50;
+  tap(4, 100, 600);
+  expect(controls.read().dash).toBe(false);
+});
+
+test('a first tap that slips less than the slop does not move her or turn her dash', () => {
   pointer('pointerdown', { pointerId: 1, clientX: 100, clientY: 600 });
-  pointer('pointermove', { pointerId: 1, clientX: 140, clientY: 600 });
-  expect(controls.read().moveX).toBeCloseTo(1);
+  pointer('pointermove', { pointerId: 1, clientX: 100 + TAP_SLOP_CSS - 2, clientY: 600 });
+  clock += 50;
+  expect(controls.read()).toEqual(IDLE);
+  pointer('pointerup', { pointerId: 1, clientX: 100 + TAP_SLOP_CSS - 2, clientY: 600 });
+  clock += 100;
+  pointer('pointerdown', { pointerId: 2, clientX: 100, clientY: 600 });
+  expect(controls.read()).toEqual({ ...IDLE, dash: true });
+});
+
+test('a cancelled first touch does not arm the pair', () => {
+  pointer('pointerdown', { pointerId: 1, clientX: 100, clientY: 600 });
+  clock += 50;
+  pointer('pointercancel', { pointerId: 1, clientX: 100, clientY: 600 });
+  clock += 100;
+  pointer('pointerdown', { pointerId: 2, clientX: 100, clientY: 600 });
+  expect(controls.read().dash).toBe(false);
+});
+
+test('a cancelled aim touch between the taps leaves the pair as it was', () => {
+  tap(1, 100, 600);
+  pointer('pointerdown', { pointerId: 2, clientX: 300, clientY: 600 });
+  pointer('pointercancel', { pointerId: 2, clientX: 300, clientY: 600 });
+  clock += 100;
+  pointer('pointerdown', { pointerId: 3, clientX: 100, clientY: 600 });
+  expect(controls.read().dash).toBe(true);
+});
+
+test('the armed pair clears on window blur and when the page is hidden', () => {
+  tap(1, 100, 600);
+  window.dispatchEvent(new Event('blur'));
+  clock += 50;
+  tap(2, 100, 600);
+  // The second tap above is now a fresh first tap, so clear again before the next one.
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+  clock += 50;
+  pointer('pointerdown', { pointerId: 3, clientX: 100, clientY: 600 });
+  expect(controls.read().dash).toBe(false);
+});
+
+test('the time between taps uses the event time stamps, so a slow frame keeps the double tap', () => {
+  pointer('pointerdown', { pointerId: 1, clientX: 100, clientY: 600 }, 0);
+  pointer('pointerup', { pointerId: 1, clientX: 100, clientY: 600 }, 80);
+  pointer('pointerdown', { pointerId: 2, clientX: 100, clientY: 600 }, 300);
+  // The events are handled long after they happened, by the fake clock.
+  clock += 5000;
+  expect(controls.read().dash).toBe(true);
 });
 
 test('Space gives one dash per press, not per key repeat', () => {
