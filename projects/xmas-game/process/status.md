@@ -1,8 +1,8 @@
 # Status
 
-- **Loop version in use.** [v7](loops/loop-v7.md)
-- **Current milestone.** M2 Chests and items, not started. M1 Full controls closed after 3 iterations. Issue R20 waits for Emily.
-- **Current iteration.** None
+- **Loop version in use.** [v8](loops/loop-v8.md)
+- **Current milestone.** M2 Chests and items. M1 Full controls closed after 3 iterations.
+- **Current iteration.** M2 iteration 2, in Develop. See [the plan](plans/M2-i2.md).
 
 ## History
 
@@ -15,6 +15,7 @@ Add one row when an iteration ends.
 | M1 | 1 | v4 | Not passed: Controls scored 6, Balance scored 6, Performance scored 5 | 0 | [Plan](plans/M1-i1.md) | [Review](reviews/M1-i1.md) | [Feedback](feedback/M1-i1.md) |
 | M1 | 2 | v5 | Passed. M1 closed. | 0 | [Plan](plans/M1-i2.md) | [Review](reviews/M1-i2.md) | [Feedback](feedback/M1-i2.md) |
 | M1 | 3 | v6 | Passed. M1 closed again after Emily's issue E3. | 0 | [Plan](plans/M1-i3.md) | [Review](reviews/M1-i3.md) | [Feedback](feedback/M1-i3.md) |
+| M2 | 1 | v7 | Not passed: Balance scored 6 | 0 | [Plan](plans/M2-i1.md) | [Review](reviews/M2-i1.md) | [Feedback](feedback/M2-i1.md) |
 
 ## Limit alerts
 

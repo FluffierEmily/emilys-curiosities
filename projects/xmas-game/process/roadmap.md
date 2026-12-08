@@ -73,27 +73,26 @@ Open major and minor issues from closed milestones go here, with a link to the r
 
 | Issue | From | Severity | Planned for |
 | --- | --- | --- | --- |
-| `step` needs a stats object that items change, an enemy kind, and a list of events | [Review M0 iteration 1](reviews/M0-i1.md) | Note | M2 |
-| R15: a snowman that moves back to the spawn ring keeps its first health | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M2 |
-| R16: the push-apart search can miss a pair 12 to 20 units apart | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M2 |
-| Fit the snowman health curve to the damage that items give | [Review M0 iteration 2](reviews/M0-i2.md) | Note | M2 |
 | R14: no frame-rate measurement exists for a phone | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M5 |
 | R17: `step` creates two new arrays each time | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M5 |
 | Match snowmen to shapes by id when sprites with animation arrive | [Review M0 iteration 2](reviews/M0-i2.md) | Note | A |
 | When a run ends in the middle of a frame, the last drawing jumps by one step | Opus review of the pull request | Minor | M5 |
 | The page blocks zoom on the menu screens too | Opus review of the pull request | Minor | M4 |
 | The home page's bundle still holds the title of the unlisted game | Opus review of the pull request | Minor | M6 |
-| No scripted player aims or curls, so no balance check covers the curl | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M2 |
 | A press that arrives while she is curled or dashing is dropped with no sign | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M5 |
 | `separate` and `closeToPlayer` create new arrays in every step | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M5 |
 | On a real phone: the back swipe from the left edge, the home-bar swipe in landscape, and a dash by accident | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M6 |
 | Bring typical runs back to 10 to 15 minutes once items exist | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M3 |
 | The run must pause when the page is hidden | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M4 |
-| R20: in portrait the curl button sits far from both thumbs. Waits for Emily's decision. | [Review M1 iteration 2](reviews/M1-i2.md) | Major | Emily |
-| R34: run the dash player to the cap and report how much the dash helps | [Review M1 iteration 2](reviews/M1-i2.md) | Minor | M2 |
 | Check 6 reads nothing after 430 seconds | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M3 |
 | The frame in which `draw` calls `layout()` renders twice | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M5 |
 | The ring test finds the rings by their place in the stage | [Review M1 iteration 2](reviews/M1-i2.md) | Note | A |
 | Nothing on the screen says that the dash is a double tap | [Review M1 iteration 3](reviews/M1-i3.md) | Note | M4 |
 | A touch within 0.3 seconds after a short touch by accident dashes. Ask Emily after she plays on her phone. | [Review M1 iteration 3](reviews/M1-i3.md) | Note | Emily |
-| Integration tests for the mechanics of M1, one for each: the move joystick, the aim joystick, two thumbs at the same time, the double-tap dash, the curl, the mouse aim, and a turn of the screen in the middle of a run | Emily's testing rule, loop v7 | Major | M2, first task |
+| Check the odds of a legendary and of the necklace again when portals give a legendary | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M3 |
+| Bring the dash player and the collector back to runs of 10 to 15 minutes with enemy attacks and stage timing | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M3 |
+| One copy of the PJs almost cancels one touching snowman | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M3 |
+| Treats drop inside the crowd and must stay clear of solid things | [Review M2 iteration 1](reviews/M2-i1.md) | Note | T |
+| The banner queue has no limit, and many dash pips or a wide health bar may reach the timer in portrait | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M4 |
+| In portrait, check whether a high left thumb curls by accident | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Emily |
+| R40: Ricky & Blue needs 100 damage taken, and she has 100 health. Waits for Emily's decision. | [Review M2 iteration 1](reviews/M2-i1.md) | Major | Emily |
