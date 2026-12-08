@@ -435,4 +435,47 @@ describe('branches', () => {
     }
     expect(s.broken).toContain(o.id);
   });
+
+  it('lets an enemy through a gap under 12 units between a tall solid and a branch within 3 seconds', () => {
+    const s = field();
+    const all = obstaclesNear(s, 0, 0, 3000);
+    let pair: [Obstacle, Obstacle] | null = null;
+    for (const a of all) {
+      if (a.kind !== 'tall') continue;
+      for (const b of all) {
+        const d = b.kind === 'branch' ? Math.hypot(b.x - a.x, b.y - a.y) : 99;
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        if (d >= 16 && d <= 20 && !all.some((c) => c !== a && c !== b && Math.hypot(c.x - mx, c.y - my) < 70)) {
+          pair = [a, b];
+        }
+      }
+    }
+    if (!pair) throw new Error('no gap found');
+    const [a, b] = pair;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    const nx = -(b.y - a.y) / d;
+    const ny = (b.x - a.x) / d;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    s.player.health = s.player.maxHealth = 1e9;
+    put(s, mx - nx * 9, my - ny * 9);
+    const e = addEnemy(s, 'snowman', mx + nx * 13, my + ny * 13);
+    run(s, 180);
+    expect(Math.hypot(e.x - s.player.x, e.y - s.player.y)).toBeLessThan(e.radius + s.player.radius + 1);
+  });
+
+  it('does not wear a branch that an enemy walks past at 3 units', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    put(s, o.x + 200, o.y + 200);
+    const e = addEnemy(s, 'snowman', 0, 0);
+    for (let i = 0; i < 40; i++) {
+      e.x = o.x - 20;
+      e.y = o.y + o.radius + e.radius + 3;
+      walkEnemy(s, e, 1, 0, 0.1);
+    }
+    expect(s.broken).not.toContain(o.id);
+    expect(s.wear[o.id]?.touch ?? 0).toBe(0);
+  });
 });

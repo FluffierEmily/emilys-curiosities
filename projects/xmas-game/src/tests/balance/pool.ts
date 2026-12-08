@@ -31,6 +31,8 @@ export async function playAll(jobs: Job[]): Promise<JobResult[]> {
     (w) =>
       new Promise<void>((resolve, reject) => {
         w.once('error', reject);
+        // A worker that exits with work left would hold the pool until the time limit.
+        w.once('exit', (code) => reject(new Error(`A worker of the balance run exited with code ${code}.`)));
         const give = () => {
           if (next >= jobs.length) return resolve();
           const i = next++;

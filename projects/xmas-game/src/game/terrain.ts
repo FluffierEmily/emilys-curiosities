@@ -103,7 +103,7 @@ function buildCell(biome: Biome, cx: number, cy: number): Obstacle[] {
     }
   } else if (roll < batchChance + scatterChance) {
     const count =
-      T.SCATTER_MIN + Math.floor(rand() * (T.SCATTER_MAX - T.SCATTER_MIN + 1));
+      T.SCATTER_MIN + Math.floor(rand() * (T.SCATTER_MAX[biome] - T.SCATTER_MIN + 1));
     const span = T.CELL_SIZE - 2 * T.BRANCH_RADIUS;
     for (let i = 0; i < count; i++) {
       for (let t = 0; t < tries; t++) {
@@ -428,15 +428,7 @@ export function walkEnemy(
   if (!hit) {
     e.x = nx;
     e.y = ny;
-    // An enemy beside a branch touches it, and a touch wears it.
-    for (let i = 0; i < list.length; i++) {
-      const o = list[i]!;
-      if (o.kind !== 'branch') continue;
-      const reach = o.radius + e.radius + T.BRANCH_TOUCH_SLACK;
-      if ((o.x - nx) ** 2 + (o.y - ny) ** 2 <= reach * reach) {
-        wearBranch(state, o, 0, dt);
-      }
-    }
+    wearTouched(state, e, list, dt);
     return;
   }
   const move = Math.hypot(dx, dy);
@@ -456,11 +448,23 @@ export function walkEnemy(
   const side = Math.abs(along) < 0.15 * move ? (e.id % 2 === 0 ? 1 : -1) : Math.sign(along);
   tx *= side;
   ty *= side;
-  const branch = hit.kind === 'branch' ? hit : null;
   e.x += tx * move;
   e.y += ty * move;
   pushOut(state, e, e.radius);
-  if (branch) wearBranch(state, branch, 0, dt);
+  // Every branch that it touches wears, not only the one that it overlaps most.
+  wearTouched(state, e, scan(state, e.x, e.y, e.radius + MAX_BASE), dt);
+}
+
+/** An enemy beside a branch touches it, and a touch wears it. */
+function wearTouched(state: GameState, e: Snowman, list: readonly Obstacle[], dt: number): void {
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i]!;
+    if (o.kind !== 'branch') continue;
+    const reach = o.radius + e.radius + T.BRANCH_TOUCH_SLACK;
+    if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= reach * reach) {
+      wearBranch(state, o, 0, dt);
+    }
+  }
 }
 
 /**

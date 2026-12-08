@@ -321,17 +321,22 @@ export const TALL_SHARE = {
 };
 /** Share of the cells that hold scattered branches, by biome. */
 export const SCATTER_CHANCE = {
-  forest: 0.45,
+  forest: 0.3,
   lake: 0.3,
   dresden: 0.45,
   suburb: 0.45,
 };
-/** Fewest and most scattered branches in a cell. */
+/** Fewest scattered branches in a cell, and the most by biome. */
 export const SCATTER_MIN = 2;
-export const SCATTER_MAX = 4;
+export const SCATTER_MAX = {
+  forest: 3,
+  lake: 4,
+  dresden: 4,
+  suburb: 4,
+};
 /** Share of the cells that hold a concentrated batch of branches, by biome. */
 export const BATCH_CHANCE = {
-  forest: 0.2,
+  forest: 0.12,
   lake: 0.1,
   dresden: 0.2,
   suburb: 0.2,

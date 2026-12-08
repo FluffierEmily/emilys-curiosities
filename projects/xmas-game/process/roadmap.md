@@ -2,7 +2,7 @@
 
 The scope of each milestone comes from [GAME_DESIGN.md](../GAME_DESIGN.md).
 
-The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1, M2, and M3 are closed too.
+The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1, M2, M3, and T are closed too.
 
 ## Milestone order
 
@@ -92,7 +92,7 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | Check the odds of a legendary and of the necklace again when portals give a legendary | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M5 |
 | Bring the dash player and the collector back to runs of 10 to 15 minutes with enemy attacks and stage timing | [Review M2 iteration 1](reviews/M2-i1.md) | Note | When a balance run has Emily's consent |
 | One copy of the PJs almost cancels one touching snowman | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Emily, by play |
-| Treats drop inside the crowd and must stay clear of solid things | [Review M2 iteration 1](reviews/M2-i1.md) | Note | T |
+| Treats drop inside the crowd. They now stay clear of solid things. | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Closed |
 | The banner queue has no limit, and many dash pips or a wide health bar may reach the timer in portrait | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M4 |
 | In portrait, check whether a high left thumb curls by accident | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Emily |
 | R40: Ricky & Blue needs 100 damage taken, and she has 100 health. Emily decided: the limit stays at 100. A game that does not deal 100 damage in a run would need no healing and no health items. Closed. | [Review M2 iteration 1](reviews/M2-i1.md) | Major | Closed |
@@ -107,3 +107,8 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The frame rate needs a measure with clouds, nails, forms, and shots on the field | [Review M3 iteration 1](reviews/M3-i1.md) | Note | M5 |
 | The biome does not change the color of an enemy yet. A car on a diagonal line is turned pixel art. The shots and the nails must stay readable as sprites. | [Review M3 iteration 2](reviews/M3-i2.md) | Note | A |
 | The chest is drawn as a wrapped Christmas present, on Emily's request. Its sprite keeps that design. | [Review M3 iteration 2](reviews/M3-i2.md) | Note | A |
+| R71: with no aim input she throws at the nearest enemy also when a branch is on the line. To prefer a clear line changes a rule of the design. | [Review T iteration 1](reviews/T-i1.md) | Minor | Emily |
+| On the code of M3, 4 of the 17 checks of the balance run fail: the casual scripted player lasts a median of 118 seconds, and the first stage lasts 180. | [Review T iteration 1](reviews/T-i1.md) | Note | Emily, by play |
+| The balance run has not played the terrain, and its scripted players don't know about obstacles. 30 seeds in place of 10 would make its medians less noisy. | [Review T iteration 1](reviews/T-i1.md) | Note | When a balance run has Emily's consent |
+| Eleven questions about the terrain, the hail, and the ice, in "For Emily's play" of both reviews of T | [Review T iteration 2](reviews/T-i2.md) | Note | Emily |
+| The dash over a low solid, cover from what the elves throw, and the densities of the layout are choices of the project manager. Emily confirms or changes them. | [Plan T iteration 1](plans/T-i1.md) | Note | Emily |

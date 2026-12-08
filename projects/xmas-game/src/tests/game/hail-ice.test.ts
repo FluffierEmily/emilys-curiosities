@@ -284,9 +284,35 @@ describe('ice', () => {
     const s = onIce();
     gust(s, s.player.x, s.player.y, 1e4);
     run(s, DT, { dash: true });
-    run(s, 0.1);
+    run(s, 0.14 - DT);
     expect(s.player.health).toBe(s.player.maxHealth);
-    run(s, 0.5);
+    run(s, 0.03);
+    expect(s.player.health).toBeLessThan(s.player.maxHealth);
+  });
+
+  it('counts the safe time inside a step: at 4/60 second she loses only the part after 0.15', () => {
+    const s = onIce();
+    gust(s, s.player.x, s.player.y, 1e4);
+    run(s, 4 / 60, { dash: true }, 4 / 60);
+    run(s, 4 / 60, {}, 4 / 60);
+    expect(s.player.health).toBe(s.player.maxHealth);
+    run(s, 4 / 60, {}, 4 / 60);
+    expect(s.player.maxHealth - s.player.health).toBeCloseTo(5 * (0.2 - 0.15), 2);
+  });
+
+  it('keeps her protected 0.15 seconds from a slide that a solid stops, and no longer', () => {
+    const s = field('lake');
+    const o = obstaclesNear(s, 0, 0, 3000).find((c: Obstacle) => c.kind === 'tall')!;
+    s.player.x = o.x - o.radius - s.player.radius - 3;
+    s.player.y = o.y;
+    s.player.facingX = 1;
+    s.player.facingY = 0;
+    s.player.health = s.player.maxHealth = 1e9;
+    for (let i = 0; i < 3; i++) enemyAt(s, s.player.x, s.player.y, 1e9);
+    run(s, DT, { dash: true });
+    run(s, 0.1 - DT);
+    expect(s.player.health).toBe(s.player.maxHealth);
+    run(s, 0.1);
     expect(s.player.health).toBeLessThan(s.player.maxHealth);
   });
 
@@ -367,5 +393,34 @@ describe('ice', () => {
     const s = onIce();
     run(s, DT, { dash: true });
     expect(() => structuredClone(s)).not.toThrow();
+  });
+
+  it('keeps her protected 0.15 seconds from a dash that a tall solid stops, and no longer', () => {
+    const s = field();
+    const o = obstaclesNear(s, 0, 0, 3000).find((c: Obstacle) => c.kind === 'tall')!;
+    s.player.x = o.x - o.radius - s.player.radius - 3;
+    s.player.y = o.y;
+    s.player.facingX = 1;
+    s.player.facingY = 0;
+    s.player.health = s.player.maxHealth = 1e9;
+    for (let i = 0; i < 3; i++) enemyAt(s, s.player.x, s.player.y, 1e9);
+    run(s, DT, { dash: true });
+    run(s, 0.1 - DT);
+    expect(s.player.health).toBe(s.player.maxHealth);
+    run(s, 0.1);
+    expect(s.player.health).toBeLessThan(s.player.maxHealth);
+  });
+});
+
+describe('the safe time of a dash', () => {
+  it('dodges a single hit for 0.15 seconds also at a step of 0.1 second', () => {
+    const s = field();
+    step(s, { ...idleInput(), moveX: 1, dash: true }, 0.1);
+    // Half of the second step is safe: 0.15 - 0.1 leaves 0.05 of its 0.1 seconds.
+    s.zones.push({ id: s.nextId++, kind: 'nail', x: s.player.x, y: s.player.y, radius: 60, warn: 0, life: 5 });
+    step(s, idleInput(), 0.1);
+    expect(s.player.health).toBe(s.player.maxHealth);
+    step(s, idleInput(), 0.1);
+    expect(s.player.health).toBeLessThan(s.player.maxHealth);
   });
 });

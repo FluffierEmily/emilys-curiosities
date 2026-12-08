@@ -1,8 +1,8 @@
 # Status
 
 - **Loop version in use.** [v13](loops/loop-v13.md)
-- **Current milestone.** T Terrain and weather. M3 Stages and enemies closed after 2 iterations.
-- **Current iteration.** T iteration 2, in Develop. See [the plan](plans/T-i2.md).
+- **Current milestone.** M4 Menus and album. T Terrain and weather closed after 2 iterations.
+- **Current iteration.** M4 iteration 1, not started.
 
 ## History
 
@@ -21,6 +21,7 @@ Add one row when an iteration ends.
 | M3 | 1 | v10 | Not passed: Balance scored 6 | 0 | [Plan](plans/M3-i1.md) | [Review](reviews/M3-i1.md) | [Feedback](feedback/M3-i1.md) |
 | M3 | 2 | v11 | Passed. M3 closed. | 0 | [Plan](plans/M3-i2.md) | [Review](reviews/M3-i2.md) | [Feedback](feedback/M3-i2.md) |
 | T | 1 | v12 | Not passed: Balance scored 6 | 0 | [Plan](plans/T-i1.md) | [Review](reviews/T-i1.md) | [Feedback](feedback/T-i1.md) |
+| T | 2 | v13 | Passed. T closed. | 0 | [Plan](plans/T-i2.md) | [Review](reviews/T-i2.md) | [Feedback](feedback/T-i2.md) |
 
 ## Limit alerts
 

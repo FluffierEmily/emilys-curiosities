@@ -239,6 +239,7 @@ describe('a shot', () => {
   test('does nothing while she dashes or is protected', () => {
     const s = quiet();
     s.player.dashTimer = 0.1;
+    s.player.safeTimer = 0.1;
     shotOnHer(s);
     step(s, idle, DT);
     expect(s.player.health).toBe(100);

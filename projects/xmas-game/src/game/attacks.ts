@@ -202,8 +202,11 @@ function hurtEnemy(e: Snowman, amount: number): void {
 export function updateAttacks(
   state: GameState,
   dt: number,
-  dashing: boolean,
+  safeShare: number,
 ): void {
+  // Damage over time counts for the part of the step after her safe time; a hit counts
+  // as dodged when most of the step is safe.
+  const dashing = safeShare >= 0.5;
   const timers = state.attackTimers;
   const { player } = state;
   const lap = lapScale(state);
@@ -306,8 +309,9 @@ export function updateAttacks(
     }
     return true;
   });
-  if (inCloud) hurtPlayer(state, T.CLOUD_DPS * lap * dt, dashing);
-  if (hailOnHer > 0) hurtPlayer(state, T.HAIL_DPS * hailOnHer, dashing);
+  const unsafe = 1 - safeShare;
+  if (inCloud) hurtPlayer(state, T.CLOUD_DPS * lap * dt * unsafe, safeShare >= 1);
+  if (hailOnHer > 0) hurtPlayer(state, T.HAIL_DPS * hailOnHer * unsafe, safeShare >= 1);
 
   if (hailBiome && !state.portal) {
     if (!hunting) {

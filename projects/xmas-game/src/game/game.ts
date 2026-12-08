@@ -5,7 +5,7 @@ import {
   spawnChests,
   updateTreats,
 } from './chests';
-import { iceWalk, slideSafe, slideStep } from './ice';
+import { iceWalk, slideStep } from './ice';
 import { baseStats, dropRickyBlue, emptyItems, heal, tryRevive } from './items';
 import { random } from './random';
 import {
@@ -77,6 +77,7 @@ export function createGame(seed: number): GameState {
       vx: 0,
       vy: 0,
       slideTimer: 0,
+      safeTimer: 0,
     },
     enemies: [],
     snowballs: [],
@@ -355,14 +356,20 @@ export function step(state: GameState, input: Input, dt: number): void {
       player.vx = player.facingX * T.SLIDE_SPEED;
       player.vy = player.facingY * T.SLIDE_SPEED;
       player.slideTimer = T.SLIDE_TIME;
+      player.safeTimer = T.SLIDE_SAFE_TIME;
     } else {
       player.dashTimer = T.DASH_DURATION;
+      player.safeTimer = T.DASH_DURATION;
       player.slideTimer = 0;
     }
   }
   const dashing = player.dashTimer > 0;
-  // The dash and the first moments of a slide dodge damage.
-  const dodging = dashing || slideSafe(player);
+  // The first 0.15 seconds of a dash or a slide dodge damage, whatever stops the move.
+  // The share of this step that is safe lets damage count for the rest of it.
+  // Rounded, so that an error of the subtraction does not turn a half step of safety into less.
+  const safeShare = Math.round((Math.min(dt, player.safeTimer) / dt) * 1e9) / 1e9;
+  player.safeTimer = Math.max(0, player.safeTimer - dt);
+  const dodging = safeShare >= 0.5;
 
   // Player movement.
   let mx = Number.isFinite(input.moveX) ? input.moveX : 0;
@@ -489,7 +496,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   }
   balls.length = keep;
 
-  updateAttacks(state, dt, dodging);
+  updateAttacks(state, dt, safeShare);
 
   // Remove defeated enemies.
   let alive = 0;
@@ -551,7 +558,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   // A push can land a snowman deep in a crowd, which one search may not clear.
   if (knocked) separate(state);
 
-  formContacts(state, dodging);
+  formContacts(state, safeShare >= 0.5);
 
   // Each enemy that touches her adds its share of the contact damage.
   const lap = lapScale(state);
@@ -567,11 +574,11 @@ export function step(state: GameState, input: Input, dt: number): void {
 
   // Contact damage. The dash dodges it and the curl cuts it.
   state.protectionTimer = Math.max(0, state.protectionTimer - dt);
-  if (touching > 0 && !dodging && state.protectionTimer <= 0) {
+  if (touching > 0 && safeShare < 1 && state.protectionTimer <= 0) {
     const taken = player.curled ? T.CURL_DAMAGE_TAKEN : 1;
     const lost = Math.min(
       player.health,
-      touching * T.SNOWMAN_CONTACT_DPS * taken * dt,
+      touching * T.SNOWMAN_CONTACT_DPS * taken * dt * (1 - safeShare),
     );
     player.health -= lost;
     state.damageTaken += lost;

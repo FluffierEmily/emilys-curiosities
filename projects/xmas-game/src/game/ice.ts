@@ -1,11 +1,6 @@
 import { walkPlayer, slidePlayer } from './terrain';
 import * as T from './tuning';
-import type { GameState, Player } from './types';
-
-/** True in the first moments of a slide, when she takes no damage. */
-export function slideSafe(player: Player): boolean {
-  return player.slideTimer > T.SLIDE_TIME - T.SLIDE_SAFE_TIME;
-}
+import type { GameState } from './types';
 
 /**
  * Her walk on ice. Her speed (vx, vy) moves toward the input at a fixed rate, so a step

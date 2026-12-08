@@ -55,10 +55,11 @@ export const COLORS = {
   crate: 0xb07a3c,
   van: 0x4f7a5a,
   brick: 0xa0523d,
-  bag: 0x22262b,
-  /** A gust of hail: a pale icy fill and a steel rim. */
-  hailIce: 0xdcecf8,
-  hailRim: 0x5b7896,
+  /** A trash bag: dark green, apart from the dark battery that an elf throws. */
+  bag: 0x2f4a3a,
+  /** A gust of hail: a storm-blue fill, darker than ice and snow, and a dark rim. */
+  hailIce: 0x4a6480,
+  hailRim: 0x2f4560,
 } as const;
 
 /** Looks up the drawing of `kind`, and fails loudly when a kind has none. */
@@ -309,7 +310,7 @@ export function hailShadowContext(radius: number): GraphicsContext {
 }
 
 /**
- * A gust of hail: a pale icy circle with a steel rim, full of white hailstones with dark
+ * A gust of hail: a storm-blue circle with a dark rim, full of white hailstones with dark
  * edges and a short dark streak above each, the trail of its fall. `frame` 0 or 1 shifts the
  * stones down, so two contexts in turn make them fall.
  */
@@ -317,7 +318,7 @@ export function hailGustContext(radius: number, frame = 0): GraphicsContext {
   const r = Math.round(radius);
   const c = new GraphicsContext()
     .circle(0, 0, r)
-    .fill({ color: COLORS.hailIce, alpha: 0.5 })
+    .fill({ color: COLORS.hailIce, alpha: 0.45 })
     .circle(0, 0, r)
     .stroke({ width: 1, color: COLORS.hailRim, alpha: 0.9 });
   // Stones spread evenly over the circle on a golden-angle spiral, so every size looks alike.
@@ -400,7 +401,7 @@ export function treeContext(): GraphicsContext {
   return c.rect(-1, -26, 2, 2).fill(COLORS.gold);
 }
 
-/** A grey boulder under a cap of snow, low and wide on its base. */
+/** A grey boulder under a cap of snow, low and wide on its base, with one crack and a tuft of moss. */
 export function boulderContext(): GraphicsContext {
   const c = baseShadow(tuning.LOW_RADIUS);
   solid(
@@ -413,7 +414,9 @@ export function boulderContext(): GraphicsContext {
     COLORS.rock,
   );
   c.rect(-7, -9, 14, 1).rect(-4, -11, 8, 2).fill(COLORS.white);
-  return c.rect(2, -5, 1, 3).rect(-5, -3, 2, 1).fill(COLORS.outline);
+  // One crack that runs down, not two marks side by side: those read as eyes.
+  c.rect(2, -6, 1, 2).rect(3, -4, 1, 2).rect(2, -2, 1, 1).fill(COLORS.outline);
+  return c.rect(-8, -2, 3, 1).rect(-7, -3, 1, 1).fill(COLORS.elf);
 }
 
 /** A fallen branch: a brown stick with a twig and a green sprig, low on the ground. */
@@ -509,7 +512,7 @@ export function mailboxContext(): GraphicsContext {
   return c.rect(4, -15, 1, 5).rect(5, -15, 2, 2).fill(COLORS.red);
 }
 
-/** A black trash bag, tied at the top with a yellow tie. */
+/** A dark green trash bag, tied at the top. */
 export function trashBagContext(): GraphicsContext {
   const c = baseShadow(tuning.BRANCH_RADIUS);
   solid(
@@ -522,7 +525,7 @@ export function trashBagContext(): GraphicsContext {
     COLORS.bag,
   );
   c.rect(-2, -5, 1, 3).fill(COLORS.healthEmpty);
-  return c.rect(-2, -10, 1, 1).rect(1, -10, 1, 1).fill(COLORS.gold);
+  return c.rect(-2, -10, 1, 1).rect(1, -10, 1, 1).fill(COLORS.healthEmpty);
 }
 
 /** The drawing of each obstacle kind in each biome. Each stands on the centre of its base. */

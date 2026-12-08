@@ -54,6 +54,8 @@ export interface Player extends Body {
   vy: number;
   /** Seconds left of the slide after a dash on ice. 0 when she is not in one. */
   slideTimer: number;
+  /** Seconds left in which she takes no damage after a dash or a slide began. */
+  safeTimer: number;
 }
 
 /** The four stages of a lap, in order. */
