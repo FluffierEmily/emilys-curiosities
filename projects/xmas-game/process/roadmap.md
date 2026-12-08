@@ -11,7 +11,8 @@ flowchart TD
     M0[M0 MVP] --> M1[M1 Full controls]
     M1 --> M2[M2 Chests and items]
     M2 --> M3[M3 Stages and enemies]
-    M3 --> M4[M4 Menus and album]
+    M3 --> T[T Terrain and weather]
+    T --> M4[M4 Menus and album]
     M4 --> M5[M5 Sound and tuning]
     M5 --> M6[M6 Release]
     M0 --> A[A Art track]
@@ -26,6 +27,7 @@ flowchart TD
 | M1 | Full controls | Play in landscape and in portrait, two thumbs at the same time, the aim joystick, mouse aim, the dash with charges, and the curl button with its charge |
 | M2 | Chests and items | Chest spawns, the edge arrow, the three tiers, the effects of all 13 items, healing drops, the Ricky & Blue drop, and the necklace revive |
 | M3 | Stages and enemies | 3-minute stages, portals with a legendary item, the four biomes, snowmen, gingerbread, and elves with their biome attacks, and lap scaling |
+| T | Terrain and weather | Fixed obstacle layouts for each biome, trees, boulders, and branches that break, hail, the ice of the frozen lake, and the sliding dash. See "What the terrain milestone contains" below. |
 | M4 | Menus and album | The intro note, pause, the album, local storage, the cabin cutscene, and the "Keep going?" prompt |
 | M5 | Sound and tuning | Sound effects, the mute button, balance, and phone performance |
 | M6 | Release | The full site build, the deploy, Emily's phone playtest, and Emily's rewrite of the intro note |
@@ -35,7 +37,7 @@ The art track runs beside M1 to M4 because sprite files and code files have diff
 
 Each milestone gets at most 3 iterations. A milestone that reaches the limit with no critical issue closes, and its open issues move to the backlog.
 
-If time runs short, cut M5 first. The game is playable without it.
+If time runs short, cut M5 first. The game is playable without it. Inside milestone T, cut from the end of its build order.
 
 ## What the MVP contains
 
@@ -51,6 +53,19 @@ If time runs short, cut M5 first. The game is playable without it.
 - The simulated run in the tests.
 
 The MVP leaves out the aim joystick, the dash, the curl, chests, items, biomes, the album, saved progress, sprites, and sound.
+
+## What the terrain milestone contains
+
+The rules are in "Terrain and weather" in [GAME_DESIGN.md](../GAME_DESIGN.md). Emily settled them in a design interview.
+
+The milestone uses placeholder shapes and builds in this order. If time runs short, it cuts from the end, so the ice goes first.
+
+1. Trees and boulders: one fixed layout for each biome, permanent in the data, drawn and simulated only near the screen. Snowmen slide around them, snowballs break on them, and she throws at the nearest snowman that she has a clear throw at.
+2. Branches in scattered and concentrated batches, with every way that they break.
+3. Hail in the winter forest and the frozen lake, with the hunting phase at the end of a stage.
+4. The ice of the frozen lake, its patches of snow, and the sliding dash.
+
+The art track draws the forest set first. The other biomes use the forest shapes in other colors until their own sprites exist.
 
 ## Backlog
 
