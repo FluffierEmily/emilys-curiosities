@@ -2,7 +2,7 @@
 
 The scope of each milestone comes from [GAME_DESIGN.md](../GAME_DESIGN.md).
 
-The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1 and M2 are closed too.
+The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1, M2, and M3 are closed too.
 
 ## Milestone order
 
@@ -82,23 +82,28 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | A press that arrives while she is curled or dashing is dropped with no sign | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M5 |
 | `separate` and `closeToPlayer` create new arrays in every step | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M5 |
 | On a real phone: the back swipe from the left edge, the home-bar swipe in landscape, and a dash by accident | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M6 |
-| Bring typical runs back to 10 to 15 minutes once items exist | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M3 |
+| Bring typical runs back to 10 to 15 minutes once items exist | [Review M1 iteration 1](reviews/M1-i1.md) | Note | Emily, by play |
 | The run must pause when the page is hidden | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M4 |
-| Check 6 reads nothing after 430 seconds | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M3 |
+| Check 6 of the balance run reads nothing after 430 seconds | [Review M1 iteration 2](reviews/M1-i2.md) | Note | When a balance run has Emily's consent |
 | The frame in which `draw` calls `layout()` renders twice | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M5 |
 | The ring test finds the rings by their place in the stage | [Review M1 iteration 2](reviews/M1-i2.md) | Note | A |
 | Nothing on the screen says that the dash is a double tap | [Review M1 iteration 3](reviews/M1-i3.md) | Note | M4 |
 | A touch within 0.3 seconds after a short touch by accident dashes. Ask Emily after she plays on her phone. | [Review M1 iteration 3](reviews/M1-i3.md) | Note | Emily |
-| Check the odds of a legendary and of the necklace again when portals give a legendary | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M3 |
-| Bring the dash player and the collector back to runs of 10 to 15 minutes with enemy attacks and stage timing | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M3 |
-| One copy of the PJs almost cancels one touching snowman | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M3 |
+| Check the odds of a legendary and of the necklace again when portals give a legendary | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M5 |
+| Bring the dash player and the collector back to runs of 10 to 15 minutes with enemy attacks and stage timing | [Review M2 iteration 1](reviews/M2-i1.md) | Note | When a balance run has Emily's consent |
+| One copy of the PJs almost cancels one touching snowman | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Emily, by play |
 | Treats drop inside the crowd and must stay clear of solid things | [Review M2 iteration 1](reviews/M2-i1.md) | Note | T |
 | The banner queue has no limit, and many dash pips or a wide health bar may reach the timer in portrait | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M4 |
 | In portrait, check whether a high left thumb curls by accident | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Emily |
 | R40: Ricky & Blue needs 100 damage taken, and she has 100 health. Emily decided: the limit stays at 100. A game that does not deal 100 damage in a run would need no healing and no health items. Closed. | [Review M2 iteration 1](reviews/M2-i1.md) | Major | Closed |
-| Check the odds of a legendary again when portals give a sure one, and the run length against the stronger speed items | [Review M2 iteration 2](reviews/M2-i2.md) | Note | M3 |
+| Check the odds of a legendary again when portals give a sure one, and the run length against the stronger speed items | [Review M2 iteration 2](reviews/M2-i2.md) | Note | M5 |
 | The item icons, the treat, the chest, and the curl button need real sprites | [Review M2 iteration 2](reviews/M2-i2.md) | Note | A |
-| `rigRandom` in the integration tests assumes that the next random roll is the one the test needs | [Review M2 iteration 2](reviews/M2-i2.md) | Note | M3 |
+| `rigRandom` in the integration tests assumes that the next random roll is the one the test needs | [Review M2 iteration 2](reviews/M2-i2.md) | Note | M5 |
 | Eight questions about how the items feel, in "For Emily's play". No balance run measured the final code of M2. | [Review M2 iteration 2](reviews/M2-i2.md) | Note | Emily |
-| R54: in landscape the banner covers a band of the field 34 to 60 units above her | [Review M2 iteration 3](reviews/M2-i3.md) | Minor | M4 |
+| R54: in landscape the banner covers a band of the field 34 to 60 units above her. Closed by R60: the banner is at half opacity and the normal size. | [Review M2 iteration 3](reviews/M2-i3.md) | Minor | Closed |
 | Four more questions about the curl blast, the curl icon, and the banner, in "For Emily's play" | [Review M2 iteration 3](reviews/M2-i3.md) | Note | Emily |
+| Twelve questions about the stages, the enemies, and the attacks, in "For Emily's play" of both reviews of M3 | [Review M3 iteration 2](reviews/M3-i2.md) | Note | Emily |
+| Lap 2 is much harder than "about 25%", because the difficulty clock keeps rising on top of the lap. Ask Emily after she has played lap 1. | [Review M3 iteration 1](reviews/M3-i1.md) | Note | Emily |
+| The frame rate needs a measure with clouds, nails, forms, and shots on the field | [Review M3 iteration 1](reviews/M3-i1.md) | Note | M5 |
+| The biome does not change the color of an enemy yet. A car on a diagonal line is turned pixel art. The shots and the nails must stay readable as sprites. | [Review M3 iteration 2](reviews/M3-i2.md) | Note | A |
+| The chest is drawn as a wrapped Christmas present, on Emily's request. Its sprite keeps that design. | [Review M3 iteration 2](reviews/M3-i2.md) | Note | A |

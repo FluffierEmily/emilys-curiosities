@@ -1,8 +1,8 @@
 # Status
 
-- **Loop version in use.** [v11](loops/loop-v11.md)
-- **Current milestone.** M3 Stages and enemies. M2 Chests and items closed after 3 iterations.
-- **Current iteration.** M3 iteration 2, in Develop. See [the plan](plans/M3-i2.md).
+- **Loop version in use.** [v12](loops/loop-v12.md)
+- **Current milestone.** T Terrain and weather. M3 Stages and enemies closed after 2 iterations.
+- **Current iteration.** T iteration 1, not started.
 
 ## History
 
@@ -19,6 +19,7 @@ Add one row when an iteration ends.
 | M2 | 2 | v8, then v9 from the Test step | Not passed: Balance scored 6 | 0 | [Plan](plans/M2-i2.md) | [Review](reviews/M2-i2.md) | [Feedback](feedback/M2-i2.md) |
 | M2 | 3 | v9 | Passed. M2 closed. | 0 | [Plan](plans/M2-i3.md) | [Review](reviews/M2-i3.md) | [Feedback](feedback/M2-i3.md) |
 | M3 | 1 | v10 | Not passed: Balance scored 6 | 0 | [Plan](plans/M3-i1.md) | [Review](reviews/M3-i1.md) | [Feedback](feedback/M3-i1.md) |
+| M3 | 2 | v11 | Passed. M3 closed. | 0 | [Plan](plans/M3-i2.md) | [Review](reviews/M3-i2.md) | [Feedback](feedback/M3-i2.md) |
 
 ## Limit alerts
 
