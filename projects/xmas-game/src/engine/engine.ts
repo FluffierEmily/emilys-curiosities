@@ -8,28 +8,39 @@ import {
   ITEMS,
   step,
   tuning,
-  type Chest,
+  type Biome,
+  type EnemyKind,
   type GameEvent,
   type GameState,
   type Input,
   type ItemId,
+  type Zone,
 } from '../game';
+import { SHOT_KINDS } from '../game/stages';
 import type { RunResult } from '../store';
 import { STEP } from './clock';
-import { installDebug, type XmasGameArrow, type XmasGameFrameTimes } from './debug';
+import { installDebug, type XmasGameArrow, type XmasGameFrameTimes, type XmasGamePortalArrow } from './debug';
 import {
   arrowContext,
+  BIOME_NAMES,
+  carContext,
   chestContext,
   COLORS,
   CURL_BUTTON,
   curledContext,
+  ENEMY_DRAWINGS,
   GROUND_TILE,
   groundContext,
   ITEM_ICONS,
+  lapTag,
+  pick,
   playerContext,
+  PORTAL_BANNER,
+  portalContext,
+  SHOT_DRAWINGS,
   snowballContext,
-  snowmanContext,
   STICK,
+  ZONE_DRAWINGS,
   stickBaseContext,
   stickRingContext,
   stickKnobContext,
@@ -87,6 +98,26 @@ const REVIVE_FLASH = 0.4;
 const ARROW_INSET = 3;
 /** Side of one item icon in the HUD row, base pixels. */
 const ICON = 5;
+/** Seconds that the flash of a bursting clock shows. */
+const CLOCK_FLASH = 0.3;
+
+/** A banner: a title at twice the font size, and a tag under it. */
+interface BannerEntry {
+  title: string;
+  tag: string;
+  seconds: number;
+}
+
+function itemBanner(item: ItemId, seconds: number): BannerEntry {
+  return { title: ITEMS[item].name, tag: ITEM_ICONS[item].tag, seconds };
+}
+
+/** Makes one context from each drawing in `table`. */
+function build<K extends string>(table: Record<K, () => GraphicsContext>): Record<K, GraphicsContext> {
+  const out = {} as Record<K, GraphicsContext>;
+  for (const k of Object.keys(table) as K[]) out[k] = table[k]();
+  return out;
+}
 
 export interface EngineOptions {
   /** Aborting before Pixi finishes starting makes `startEngine` clean up and return null. */
@@ -133,35 +164,56 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
   const contexts = {
-    ground: groundContext(),
     player: playerContext(),
     curled: curledContext(),
-    snowman: snowmanContext(),
     snowball: snowballContext(tuning.SNOWBALL_RADIUS),
     chest: chestContext(),
     treat: treatContext(),
     arrow: arrowContext(),
+    portalArrow: arrowContext(COLORS.portal),
     stickBase: stickBaseContext(),
     stickRing: stickRingContext(),
     stickKnob: stickKnobContext(),
   };
-  const ground = new Graphics(contexts.ground);
+  const grounds = {} as Record<Biome, GraphicsContext>;
+  for (const b of Object.keys(BIOME_NAMES) as Biome[]) grounds[b] = groundContext(b);
+  const enemyContexts = build(ENEMY_DRAWINGS);
+  const shotContexts = build(SHOT_DRAWINGS);
+  // Drawings that follow a body's radius, made on first use, keyed by kind and whole radius.
+  const sized = new Map<string, GraphicsContext>();
+  function sizedContext(kind: string, radius: number, make: (r: number) => GraphicsContext): GraphicsContext {
+    const r = Math.max(1, Math.round(radius));
+    const key = `${kind}:${r}`;
+    let c = sized.get(key);
+    if (!c) sized.set(key, (c = make(r)));
+    return c;
+  }
+  const ground = new Graphics(pick(grounds, state.biome));
   const world = new Container();
   const bodies = new Container({ sortableChildren: true });
   const balls = new Container();
   const treats = new Container();
-  // The dash trail, the push ring, and the treats lie on the ground, under the bodies.
+  const portals = new Container();
+  const zones = new Container();
+  const shots = new Container();
+  // The dash trail, the push ring, the portal, the zones, the warning marks, and the treats lie
+  // on the ground, under the bodies.
   const trail = new Graphics();
   const burst = new Graphics();
+  const marks = new Graphics();
   // The revive flash and her protection ring sit over the bodies.
   const shield = new Graphics();
-  world.addChild(trail, burst, treats, bodies, balls, shield);
+  world.addChild(trail, burst, portals, zones, marks, treats, bodies, balls, shots, shield);
   const player = new Graphics(contexts.player);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
   const ballPool: Graphics[] = [];
   const chestPool: Graphics[] = [];
   const treatPool: Graphics[] = [];
+  const portalPool: Graphics[] = [];
+  const zonePool: Graphics[] = [];
+  const shotPool: Graphics[] = [];
+  const carPool: Graphics[] = [];
 
   const health = new Graphics();
   const pips = new Graphics();
@@ -171,6 +223,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const banner = new Graphics({ visible: false });
   const arrows = new Container();
   const arrowPool: Graphics[] = [];
+  const portalArrow = arrows.addChild(new Graphics({ context: contexts.portalArrow, visible: false }));
   const stick = new Container({ visible: false });
   const knob = new Graphics(contexts.stickKnob);
   stick.addChild(new Graphics(contexts.stickBase), knob);
@@ -197,7 +250,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, shield, health, pips, curlButton, timer, itemRow, banner].map((g) => g.context);
+  const ownedContexts = [trail, burst, marks, shield, health, pips, curlButton, timer, itemRow, banner].map((g) => g.context);
 
   // Positions before the latest step, keyed by body id, for drawing between steps.
   const prevX = new Map<number, number>();
@@ -214,6 +267,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     keep(state.player);
     state.enemies.forEach(keep);
     state.snowballs.forEach(keep);
+    state.shots.forEach(keep);
+    state.cars.forEach(keep);
   }
 
   /** Sets `lerped` to the body's position `alpha` of the way from its previous step. */
@@ -231,9 +286,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     frameEvents.push(...state.events);
     state.events.length = 0;
   }
+  /** Until this clock time, ms, the staged scene holds still: no step runs. */
+  let heldUntil = -Infinity;
   function update(steps: number): void {
     const held = controls.read();
     takeEvents();
+    if (performance.now() < heldUntil) {
+      snapshot();
+      return;
+    }
     for (let i = 0; i < steps && state.phase === 'playing'; i++) {
       if (i === steps - 1) snapshot();
       lastInput = i === 0 ? held : { ...held, dash: false };
@@ -254,8 +315,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let burstShown = false;
   let shownItems = '';
   let shownShield = '';
-  /** Items waiting for the banner, and the name showing with the game time it ends at. */
-  const bannerQueue: { item: ItemId; seconds: number }[] = [];
+  let marksShown = false;
+  /** Clocks that burst, with the game time of the burst, while their flash shows. */
+  let clockFlashes: { x: number; y: number; radius: number; at: number }[] = [];
+  let portalArrowShown: XmasGamePortalArrow | null = null;
+  /** Banners waiting, and the title showing with the game time it ends at. */
+  const bannerQueue: BannerEntry[] = [];
   let bannerText = '';
   let bannerUntil = 0;
   let bannerWidth = 0;
@@ -313,7 +378,25 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       player.alpha = state.protectionTimer > 0 && Math.floor(state.time * 10) % 2 === 0 ? 0.5 : 1;
       drawBurst();
       drawShield();
-      fillPool(enemyPool, bodies, contexts.snowman, state.enemies.length);
+      const floor = pick(grounds, state.biome);
+      if (ground.context !== floor) ground.context = floor;
+      fillKinds(enemyPool, bodies, state.enemies, (e) => pick(enemyContexts, e.kind));
+      fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
+      fillKinds(zonePool, zones, state.zones, (z) => sizedContext(z.kind, z.radius, pick(ZONE_DRAWINGS, z.kind)));
+      fillKinds(carPool, bodies, state.cars, (c) => sizedContext('car', c.radius, carContext));
+      fillKinds(portalPool, portals, state.portal ? [state.portal] : [], (q) =>
+        sizedContext('portal', q.radius, portalContext),
+      );
+      state.zones.forEach((z, i) => place(zonePool[i], z.x, z.y));
+      if (state.portal) place(portalPool[0], state.portal.x, state.portal.y);
+      // A car shows only its line while it warns.
+      state.cars.forEach((c, i) => {
+        const g = carPool[i];
+        g.visible = c.warn <= 0;
+        g.scale.x = c.vx < 0 ? -1 : 1;
+        g.zIndex = c.y;
+      });
+      drawMarks();
       fillPool(ballPool, balls, contexts.snowball, state.snowballs.length);
       fillPool(chestPool, bodies, contexts.chest, state.chests.length);
       fillPool(treatPool, treats, contexts.treat, state.treats.length);
@@ -340,6 +423,14 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.snowballs.forEach((b, i) => {
       const pos = lerp(b.id, b.x, b.y, alpha);
       changed = place(ballPool[i], pos.x, pos.y) || changed;
+    });
+    state.shots.forEach((s, i) => {
+      const pos = lerp(s.id, s.x, s.y, alpha);
+      changed = place(shotPool[i], pos.x, pos.y) || changed;
+    });
+    state.cars.forEach((c, i) => {
+      const pos = lerp(c.id, c.x, c.y, alpha);
+      changed = place(carPool[i], pos.x, pos.y) || changed;
     });
 
     // Fading puffs behind her while she dashes.
@@ -379,10 +470,61 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** Takes the events of the steps since the last draw. */
   function readEvents(): void {
     lastEvents = frameEvents.splice(0);
+    // A new biome and an open portal jump ahead of the item banners that wait; the banner on
+    // show finishes first. The name of the biome goes before the item that the portal gave.
+    const first: BannerEntry[] = [];
     for (const e of lastEvents) {
-      if (e.type === 'itemFound') bannerQueue.push({ item: e.item, seconds: BANNER_SECONDS });
+      if (e.type === 'stageStarted') {
+        first.push({ title: pick(BIOME_NAMES, e.biome), tag: lapTag(e.lap), seconds: BANNER_SECONDS });
+      } else if (e.type === 'portalOpened') first.push({ ...PORTAL_BANNER, seconds: BANNER_SECONDS });
+    }
+    bannerQueue.unshift(...first);
+    for (const e of lastEvents) {
+      if (e.type === 'itemFound') bannerQueue.push(itemBanner(e.item, BANNER_SECONDS));
+      else if (e.type === 'stageStarted') {
+        // Giving the item may already have sent `itemFound`; its banner shows once.
+        const found = lastEvents.some((f) => f.type === 'itemFound' && f.item === e.item);
+        if (!found) bannerQueue.push(itemBanner(e.item, BANNER_SECONDS));
+      } else if (e.type === 'clockBurst') clockFlashes.push({ x: e.x, y: e.y, radius: e.radius, at: state.time });
       else if (e.type === 'revived') revivedAt = state.time;
       else if (e.type === 'blast') blastOn = true;
+    }
+  }
+
+  /**
+   * Marks on the ground: the warning circle of each ticking clock, the line of each car that
+   * warns, and the flash of a clock that burst.
+   */
+  function drawMarks(): void {
+    clockFlashes = clockFlashes.filter((f) => state.time - f.at < CLOCK_FLASH);
+    const ticking = state.zones.some((z) => z.kind === 'clock' && z.warn > 0);
+    const on = ticking || clockFlashes.length > 0 || state.cars.some((c) => c.warn > 0);
+    if (!on && !marksShown) return;
+    marksShown = on;
+    marks.clear();
+    if (!on) return;
+    for (const z of state.zones) {
+      if (z.kind !== 'clock' || z.warn <= 0) continue;
+      // The circle pulses with the ticks.
+      const tick = Math.floor(z.warn * 4) % 2 === 0;
+      const x = Math.round(z.x);
+      const y = Math.round(z.y);
+      const r = Math.round(z.radius);
+      marks.circle(x, y, r).fill({ color: COLORS.warn, alpha: tick ? 0.22 : 0.12 });
+      marks.circle(x, y, r).stroke({ width: 1, color: COLORS.warn, alpha: 0.9 });
+    }
+    for (const c of state.cars) {
+      if (c.warn <= 0) continue;
+      const line = [c.fromX, c.fromY, c.toX, c.toY].map(Math.round);
+      marks.poly(line, false).stroke({ width: 2, color: COLORS.warn, alpha: 0.7 });
+    }
+    for (const f of clockFlashes) {
+      const t = (state.time - f.at) / CLOCK_FLASH;
+      const x = Math.round(f.x);
+      const y = Math.round(f.y);
+      const r = Math.round(f.radius);
+      marks.circle(x, y, r).fill({ color: COLORS.white, alpha: 0.7 * (1 - t) });
+      marks.circle(x, y, r).stroke({ width: 2, color: COLORS.warn, alpha: 1 - t });
     }
   }
 
@@ -433,10 +575,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     if (bannerText !== '' && state.time >= bannerUntil) bannerText = '';
     if (bannerText === '' && bannerQueue.length > 0) {
       const next = bannerQueue.shift()!;
-      bannerText = ITEMS[next.item].name;
+      bannerText = next.title;
       bannerUntil = state.time + next.seconds;
       const name = textPixels(bannerText.toUpperCase());
-      const tag = textPixels(ITEM_ICONS[next.item].tag);
+      const tag = textPixels(next.tag);
       bannerWidth = Math.max(name.width, tag.width) * BANNER_SCALE + 4;
       banner.clear();
       banner.rect(0, 0, bannerWidth, BANNER_H).fill({ color: COLORS.banner, alpha: 0.8 });
@@ -458,13 +600,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /**
-   * Dev only: stages one picture with every drawing of M2, for a screenshot in either
-   * orientation. Spawning stops, and the banner and her protection last `SCENE_SECONDS`.
+   * Dev only: stages one picture of `biome` for a screenshot in either orientation: every
+   * drawing of M2, one of each enemy kind of the biome, two shots in flight, the portal off
+   * the screen, and the attacks of the biome. It builds from a clean field each time, and the
+   * game holds still for `SCENE_SECONDS`.
    */
-  function scene(): void {
+  function scene(biome: Biome = 'forest'): void {
     const p = state.player;
-    state.enemies.length = 0;
-    state.snowballs.length = 0;
+    state.biome = biome;
+    for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars]) list.length = 0;
     state.spawnBudget = -Infinity;
     state.chestTimer = Infinity;
     const at = (dx: number, dy: number) => ({ id: state.nextId++, x: p.x + dx, y: p.y + dy });
@@ -476,22 +620,77 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.treats = [
       { ...at(-30, 25), radius: tuning.TREAT_RADIUS, heal: tuning.TREAT_HEAL, life: tuning.TREAT_LIFE },
     ];
-    for (const [dx, dy] of [
-      [-60, -30],
-      [55, 35],
-      [10, 70],
-    ]) {
-      const e = at(dx, dy);
+    // The portal off the screen the other way, so its own arrow shows.
+    state.portal = { ...at(-300, 300), radius: tuning.PORTAL_RADIUS };
+    const enemy = (kind: EnemyKind, dx: number, dy: number, radius: number) =>
       state.enemies.push({
-        ...e,
-        kind: 'snowman',
-        radius: tuning.SNOWMAN_RADIUS,
+        ...at(dx, dy),
+        kind,
+        radius,
         health: 1e6,
         maxHealth: 1e6,
-        facingX: 0,
+        facingX: dx > 0 ? -1 : 1,
         facingY: 0,
         hitTimer: 0,
+        throwTimer: tuning.ELF_THROW_INTERVAL,
       });
+    enemy('snowman', -60, -30, tuning.SNOWMAN_RADIUS);
+    enemy('gingerbread', 55, 35, tuning.SNOWMAN_RADIUS);
+    enemy('elf', -20, 60, tuning.SNOWMAN_RADIUS);
+    // Two shots of the biome's kind, flying from the elf at her.
+    for (const share of [0.7, 0.4]) {
+      const d = Math.hypot(20, 60);
+      state.shots.push({
+        ...at(-20 * share, 60 * share),
+        radius: tuning.SHOT_RADIUS,
+        kind: SHOT_KINDS[biome],
+        vx: (20 / d) * tuning.SHOT_SPEED,
+        vy: (-60 / d) * tuning.SHOT_SPEED,
+        damage: tuning.SHOT_DAMAGE,
+        life: tuning.SHOT_LIFETIME,
+      });
+    }
+    const zone = (kind: Zone['kind'], dx: number, dy: number, radius: number, warn: number, life: number) =>
+      state.zones.push({ ...at(dx, dy), kind, radius, warn, life });
+    if (biome === 'lake') zone('clock', 40, -5, tuning.CLOCK_RADIUS, tuning.CLOCK_WARN / 2, 0);
+    if (biome === 'dresden') {
+      // A swarm of forms on her right, in an arc.
+      for (let i = 0; i < tuning.FORM_COUNT; i++) {
+        const angle = (i / (tuning.FORM_COUNT - 1) - 0.5) * tuning.FORM_ARC;
+        enemy('form', Math.round(70 * Math.cos(angle)), Math.round(70 * Math.sin(angle)), tuning.FORM_RADIUS);
+      }
+    }
+    if (biome === 'suburb') {
+      const nails = [
+        [0, 0],
+        [6, 4],
+        [-5, 6],
+        [8, -6],
+        [-7, -4],
+        [2, 9],
+      ];
+      for (const [dx, dy] of nails.slice(0, tuning.NAIL_COUNT)) {
+        zone('nail', 35 + dx, -10 + dy, tuning.NAIL_RADIUS, 0, tuning.NAIL_LIFE);
+      }
+      zone('puddle', -45, -55, tuning.PUDDLE_RADIUS, 0, tuning.PUDDLE_LIFE);
+      zone('cloud', 45, 65, tuning.CLOUD_RADIUS, 0, tuning.CLOUD_LIFE);
+      const car = (dx: number, dy: number, ux: number, uy: number, warn: number) => {
+        const c = at(dx, dy);
+        state.cars.push({
+          ...c,
+          radius: tuning.CAR_RADIUS,
+          warn,
+          fromX: c.x - ux * tuning.CAR_HALF_LENGTH,
+          fromY: c.y - uy * tuning.CAR_HALF_LENGTH,
+          toX: c.x + ux * tuning.CAR_HALF_LENGTH,
+          toY: c.y + uy * tuning.CAR_HALF_LENGTH,
+          vx: ux * tuning.CAR_SPEED,
+          vy: uy * tuning.CAR_SPEED,
+        });
+      };
+      // One car in its warning, its line across the screen, and one driving down.
+      car(0, 45, 1, 0, tuning.CAR_WARN);
+      car(-65, 10, 0, 1, 0);
     }
     // Seven kinds of items, two copies of the mocha. Matcha gives the second dash pip, and
     // sprouts widen the health bar.
@@ -502,46 +701,60 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.protectionTimer = SCENE_SECONDS;
     bannerQueue.length = 0;
     bannerText = '';
-    bannerQueue.push({ item: 'rickyBlue', seconds: SCENE_SECONDS });
+    bannerQueue.push(itemBanner('rickyBlue', SCENE_SECONDS));
+    heldUntil = performance.now() + SCENE_SECONDS * 1000;
+    snapshot();
     dirty = true;
   }
 
   /**
-   * An arrow at the safe edge for each chest off the screen, on the line from her to it.
-   * Returns whether an arrow changed.
+   * An arrow at the safe edge for each chest off the screen, and one in another color for the
+   * portal, on the line from her to it. Returns whether an arrow changed.
    */
   function drawArrows(cx: number, cy: number, halfW: number, halfH: number): boolean {
-    const off: Chest[] = [];
-    for (const c of state.chests) {
-      const sx = halfW + c.x - cx;
-      const sy = halfH + c.y - cy;
-      const r = c.radius;
-      if (sx + r < 0 || sx - r > viewW || sy + r < 0 || sy - r > viewH) off.push(c);
-    }
-    fillPool(arrowPool, arrows, contexts.arrow, off.length);
-    let changed = off.length !== shownArrows.length;
-    shownArrows.length = off.length;
-    off.forEach((c, i) => {
-      const dx = c.x - cx;
-      const dy = c.y - cy;
+    const offScreen = (b: { x: number; y: number; radius: number }) => {
+      const sx = halfW + b.x - cx;
+      const sy = halfH + b.y - cy;
+      const r = b.radius;
+      return sx + r < 0 || sx - r > viewW || sy + r < 0 || sy - r > viewH;
+    };
+    /** Points `g` from the edge at `b`. Returns whether it moved or turned. */
+    const aim = (g: Graphics, b: { x: number; y: number }): boolean => {
+      const dx = b.x - cx;
+      const dy = b.y - cy;
       const left = safe.left + ARROW_INSET - halfW;
       const right = viewW - safe.right - ARROW_INSET - halfW;
       const top = safe.top + ARROW_INSET - halfH;
       const bottom = viewH - safe.bottom - ARROW_INSET - halfH;
-      // The share of the way to the chest at which the line leaves the safe area.
+      // The share of the way to the target at which the line leaves the safe area.
       const t = Math.min(
         dx > 0 ? right / dx : dx < 0 ? left / dx : Infinity,
         dy > 0 ? bottom / dy : dy < 0 ? top / dy : Infinity,
       );
       const angle = Math.atan2(dy, dx);
-      const g = arrowPool[i];
-      changed = place(g, halfW + dx * t, halfH + dy * t) || changed;
+      let moved = place(g, halfW + dx * t, halfH + dy * t);
       if (g.rotation !== angle) {
         g.rotation = angle;
-        changed = true;
+        moved = true;
       }
-      shownArrows[i] = { x: g.x, y: g.y, angle, chest: c.id };
+      return moved;
+    };
+    const off = state.chests.filter(offScreen);
+    fillPool(arrowPool, arrows, contexts.arrow, off.length);
+    let changed = off.length !== shownArrows.length;
+    shownArrows.length = off.length;
+    off.forEach((c, i) => {
+      const g = arrowPool[i];
+      changed = aim(g, c) || changed;
+      shownArrows[i] = { x: g.x, y: g.y, angle: g.rotation, chest: c.id };
     });
+    const portal = state.portal && offScreen(state.portal) ? state.portal : null;
+    if (portalArrow.visible !== (portal !== null)) {
+      portalArrow.visible = portal !== null;
+      changed = true;
+    }
+    if (portal) changed = aim(portalArrow, portal) || changed;
+    portalArrowShown = portal ? { x: portalArrow.x, y: portalArrow.y, angle: portalArrow.rotation } : null;
     return changed;
   }
 
@@ -804,6 +1017,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         sticks: () => ({ move: controls.stick().start, aim: controls.aimStick().start }),
         curlButton: () => ({ x: curlX, y: curlY, radius: CURL_BUTTON.radius + CURL_BUTTON.reach }),
         arrows: () => shownArrows.map((a) => ({ ...a })),
+        portalArrow: () => (portalArrowShown ? { ...portalArrowShown } : null),
         banner: () => ({
           text: bannerText,
           visible: banner.visible,
@@ -833,7 +1047,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       controls.destroy();
       probe.remove();
       app.destroy({ removeView: true }, { children: true });
-      for (const c of Object.values(contexts)) c.destroy();
+      for (const table of [contexts, grounds, enemyContexts, shotContexts]) {
+        for (const c of Object.values<GraphicsContext>(table)) c.destroy();
+      }
+      for (const c of sized.values()) c.destroy();
       for (const c of ownedContexts) c.destroy();
     },
   };
@@ -866,6 +1083,19 @@ function stickKey(
   const ry = Math.round((s.start.y - fit.top) / fit.scale);
   ring.position.set(rx, ry);
   return `${kx},${ky},${rx},${ry}`;
+}
+
+/**
+ * Grows `pool` to at least one graphic for each of `items` in `parent`, gives each the drawing
+ * of its item, and shows only the first `items.length`.
+ */
+function fillKinds<T>(pool: Graphics[], parent: Container, items: T[], contextOf: (item: T) => GraphicsContext): void {
+  items.forEach((item, i) => {
+    const c = contextOf(item);
+    if (i === pool.length) pool.push(parent.addChild(new Graphics(c)));
+    else if (pool[i].context !== c) pool[i].context = c;
+  });
+  for (let i = 0; i < pool.length; i++) pool[i].visible = i < items.length;
 }
 
 /** Grows `pool` to at least `count` graphics in `parent`, and shows only the first `count`. */

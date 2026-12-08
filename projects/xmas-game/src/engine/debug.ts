@@ -1,6 +1,6 @@
 // Dev-only playtest handle on `window.__xmasGame`. Only imported behind `import.meta.env.DEV`,
 // so the production bundle drops it.
-import { tuning, type GameEvent, type GameState, type Input, type ItemId, type Stats } from '../game';
+import { tuning, type Biome, type GameEvent, type GameState, type Input, type ItemId, type Stats } from '../game';
 
 export interface XmasGameSnapshot {
   phase: GameState['phase'];
@@ -34,6 +34,24 @@ export interface XmasGameSnapshot {
   /** A copy of the numbers that items change. */
   stats: Stats;
   damageTaken: number;
+  biome: GameState['biome'];
+  lap: number;
+  /** Stages that she has finished. */
+  stage: number;
+  stageTime: number;
+  /** Live counts of what the elves threw, of the zones, and of the cars. */
+  shots: number;
+  zones: number;
+  cars: number;
+  /** True while the portal of the stage is open. */
+  portalOpen: boolean;
+}
+
+/** The edge arrow that points at the open portal, world units from the view's top-left; `angle` in radians. */
+export interface XmasGamePortalArrow {
+  x: number;
+  y: number;
+  angle: number;
 }
 
 /** An edge arrow on the screen, world units from the view's top-left; `angle` in radians. */
@@ -62,11 +80,12 @@ export interface DebugSources {
   sticks(): XmasGameSticks;
   curlButton(): XmasGameCurlButton;
   arrows(): XmasGameArrow[];
+  portalArrow(): XmasGamePortalArrow | null;
   banner(): XmasGameBanner;
   alpha(): number;
   events(): GameEvent[];
   itemRow(): { x: number; y: number };
-  scene(): void;
+  scene(biome?: Biome): void;
 }
 
 /** The item banner: the name it holds, whether it shows, and its box in world units from the view's top-left. */
@@ -107,7 +126,9 @@ export interface XmasGameDebug {
   curlButton(): XmasGameCurlButton;
   /** The edge arrows on show, one for each chest off the screen. */
   arrows(): XmasGameArrow[];
-  /** The item banner. */
+  /** The edge arrow of the portal, or null while the portal is shut or on the screen. */
+  portalArrow(): XmasGamePortalArrow | null;
+  /** The banner: an item, the start of a stage, or the open portal. */
   banner(): XmasGameBanner;
   /** Her sprite's alpha: below 1 in the blinks while a revive protects her. */
   alpha(): number;
@@ -116,10 +137,12 @@ export interface XmasGameDebug {
   /** The top-left corner of the row of held items, world units from the view's top-left. */
   itemRow(): { x: number; y: number };
   /**
-   * Stages one picture with every M2 drawing for a screenshot: a chest on and one off the
-   * screen with its arrow, a treat, snowmen, items, the banner, and her protection.
+   * Stages one picture of `biome` (the forest by default) for a screenshot, held still for
+   * 10 s: every M2 drawing (a chest on and one off the screen with its arrow, a treat, items,
+   * the banner, and her protection), one of each enemy kind of the biome, two shots in flight,
+   * the portal off the screen with its arrow, and the attacks of the biome.
    */
-  scene(): void;
+  scene(biome?: Biome): void;
   /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
   stress(n: number): number;
 }
@@ -158,6 +181,14 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
       items: { ...state.items },
       stats: { ...state.stats },
       damageTaken: state.damageTaken,
+      biome: state.biome,
+      lap: state.lap,
+      stage: state.stage,
+      stageTime: state.stageTime,
+      shots: state.shots.length,
+      zones: state.zones.length,
+      cars: state.cars.length,
+      portalOpen: state.portal !== null,
     }),
     fps: () => ({ fps: sources.fps(), visible: document.visibilityState === 'visible' }),
     frame: () => sources.frame(),
@@ -165,9 +196,10 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     sticks: () => sources.sticks(),
     curlButton: () => sources.curlButton(),
     arrows: () => sources.arrows(),
+    portalArrow: () => sources.portalArrow(),
     banner: () => sources.banner(),
     alpha: () => sources.alpha(),
-    scene: () => sources.scene(),
+    scene: (biome) => sources.scene(biome),
     events: () => sources.events(),
     itemRow: () => sources.itemRow(),
     stress: (n) => stress(state, n),
@@ -198,6 +230,7 @@ export function stress(state: GameState, n: number): number {
       facingX: -Math.cos(angle),
       facingY: -Math.sin(angle),
       hitTimer: 0,
+      throwTimer: 0,
       kind: 'snowman',
     });
   }

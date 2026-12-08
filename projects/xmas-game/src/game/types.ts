@@ -51,9 +51,20 @@ export interface Player extends Body {
   throwY: number;
 }
 
+/** The four stages of a lap, in order. */
+export type Biome = 'forest' | 'lake' | 'dresden' | 'suburb';
+
+/**
+ * The kinds of enemy. A gingerbread runs, an elf stands off and throws, and a
+ * form is one sheet of a claim-form swarm.
+ */
+export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form';
+
+/** Any enemy. The name is from the time when the snowman was the only kind. */
 export interface Snowman extends Body {
-  /** What kind of enemy it is. M3 adds gingerbread and elves. */
-  kind: 'snowman';
+  kind: EnemyKind;
+  /** Seconds until an elf throws again. Other kinds leave it at 0. */
+  throwTimer: number;
   /** A fraction of a point is possible, because damage has fractions. */
   health: number;
   maxHealth: number;
@@ -77,6 +88,54 @@ export interface Snowball extends Body {
 }
 
 export type Chest = Body;
+
+/** The way out of a stage. It opens when the stage time is up, and it stays where it opened. */
+export type Portal = Body;
+
+/** Something that an elf threw at her. The biome decides the kind. */
+export interface Shot extends Body {
+  kind: 'ornament' | 'clipboard' | 'letter' | 'battery';
+  vx: number;
+  vy: number;
+  damage: number;
+  /** Seconds left before it disappears. */
+  life: number;
+}
+
+/**
+ * A round area on the ground. A clock ticks and then bursts once. A puddle
+ * slows her. A cloud drains health. A nail hurts once and is gone.
+ */
+export interface Zone extends Body {
+  kind: 'clock' | 'puddle' | 'cloud' | 'nail';
+  /** Seconds of warning left. The zone does nothing while this is above 0. */
+  warn: number;
+  /** Seconds left after the warning before it disappears. */
+  life: number;
+}
+
+/** A reckless car. It shows its line for `warn` seconds, then drives from one end to the other. */
+export interface Car extends Body {
+  /** Seconds of warning left. The car stands at `fromX`, `fromY` while this is above 0. */
+  warn: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  vx: number;
+  vy: number;
+  /** Ids of the bodies it has hit (0 is her), so that it hits each once. */
+  hitIds?: number[];
+}
+
+/** Seconds until each attack of a biome comes next. Attacks of other biomes sleep. */
+export interface AttackTimers {
+  clock: number;
+  forms: number;
+  nails: number;
+  puddle: number;
+  car: number;
+}
 
 export interface Treat extends Body {
   /** Health that it gives. */
@@ -130,7 +189,12 @@ export type GameEvent =
   | { type: 'treatDropped'; id: number; x: number; y: number }
   | { type: 'healed'; amount: number }
   | { type: 'revived' }
-  | { type: 'blast'; radius: number };
+  | { type: 'blast'; radius: number }
+  | { type: 'portalOpened'; x: number; y: number }
+  | { type: 'stageStarted'; biome: Biome; lap: number; item: ItemId }
+  | { type: 'lapCompleted'; lap: number }
+  | { type: 'clockBurst'; x: number; y: number; radius: number }
+  | { type: 'carWarned'; id: number };
 
 export interface GameState {
   phase: Phase;
@@ -167,6 +231,24 @@ export interface GameState {
   chestTimer: number;
   /** Damage taken at which the next Ricky & Blue copy drops. */
   nextRickyBlue: number;
-  /** Seconds left in which she takes no damage, after a revive. */
+  /** Seconds left in which she takes no damage, after a revive or a portal. */
   protectionTimer: number;
+  /** The biome of this stage. */
+  biome: Biome;
+  /** The lap, from 1. A lap is four stages. */
+  lap: number;
+  /** Stages that she has finished in the run. */
+  stage: number;
+  /** Seconds in this stage. Spawn rate and enemy health grow with it. */
+  stageTime: number;
+  /** The open portal of this stage, or null before it opens. */
+  portal: Portal | null;
+  /** What the elves have thrown. */
+  shots: Shot[];
+  /** Clocks, puddles, clouds, and nails on the ground. */
+  zones: Zone[];
+  /** Reckless cars, warned or driving. */
+  cars: Car[];
+  /** Seconds until the next attack of the biome. */
+  attackTimers: AttackTimers;
 }

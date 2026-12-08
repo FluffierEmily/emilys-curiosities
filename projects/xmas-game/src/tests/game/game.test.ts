@@ -18,6 +18,7 @@ function addEnemy(s: GameState, x: number, y: number, health = 2) {
     facingX: 0,
     facingY: 0,
     hitTimer: 0,
+    throwTimer: 0,
   });
 }
 
@@ -160,7 +161,7 @@ describe('spawning', () => {
   test('spawn rate and enemy health grow with time', () => {
     const count = (startTime: number) => {
       const s = createGame(3);
-      s.time = startTime;
+      s.stageTime = startTime;
       s.player.health = 1e9;
       s.player.maxHealth = 1e9;
       for (let i = 0; i < 600; i++) step(s, idle, DT);
@@ -171,7 +172,7 @@ describe('spawning', () => {
     early.spawnBudget = 1;
     step(early, idle, DT);
     const late = createGame(3);
-    late.time = 300;
+    late.stageTime = 300;
     late.spawnBudget = 1;
     step(late, idle, DT);
     expect(late.enemies[0]!.maxHealth).toBeGreaterThan(
@@ -244,13 +245,13 @@ describe('repairs', () => {
     const s = createGame(1);
     s.player.x = 0;
     for (let i = 0; i < 600 && s.enemies.length === 0; i++) step(s, idle, DT);
-    expect(s.enemies[0]!.kind).toBe('snowman');
+    expect(['snowman', 'gingerbread', 'elf']).toContain(s.enemies[0]!.kind);
   });
 
   test('a snowman that returns to the ring gets the health of a new one', () => {
     const s = createGame(1);
     s.spawnBudget = -1e9;
-    s.time = 100;
+    s.stageTime = 100;
     addEnemy(s, tuning.DESPAWN_RADIUS + 50, 0, 1);
     step(s, idle, DT);
     const e = s.enemies[0]!;

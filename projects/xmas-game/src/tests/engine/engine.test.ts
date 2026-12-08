@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import { startEngine, type Engine } from '../../engine/engine';
+import { ITEMS, type GameState } from '../../game';
 import * as pixi from './pixi-stub';
 
 vi.mock('pixi.js', () => import('./pixi-stub'));
@@ -230,4 +231,35 @@ test('a joystick ring sits under the start point of its thumb, far from the fixe
   play(now, 1);
   expect(debug().sticks()).toEqual({ move: null, aim: null });
   expect(moveRing.visible || aimRing.visible).toBe(false);
+});
+
+test('a new stage shows its biome and lap, then the legendary item once, with its hazards drawn', async () => {
+  let state!: GameState;
+  engine = await startEngine(host, {
+    signal: new AbortController().signal,
+    onOver: vi.fn(),
+    seed: 7,
+    inspect: (s) => (state = s),
+  });
+  let now = play(0, 1);
+  state.biome = 'suburb';
+  const p = state.player;
+  const body = (dx: number, radius: number) => ({ id: state.nextId++, x: p.x + dx, y: p.y, radius });
+  state.portal = body(400, 10);
+  state.shots.push({ ...body(20, 2), kind: 'battery', vx: 0, vy: 0, damage: 0, life: 99 });
+  state.zones.push({ ...body(-40, 28), kind: 'clock', warn: 99, life: 99 });
+  state.cars.push({ ...body(60, 9), warn: 99, fromX: 0, fromY: 0, toX: 1, toY: 1, vx: 0, vy: 0 });
+  // Giving the item already sent `itemFound`: its banner must not show twice.
+  state.events.push(
+    { type: 'itemFound', item: 'moro' },
+    { type: 'stageStarted', biome: 'suburb', lap: 2, item: 'moro' },
+  );
+  now = play(now, 1);
+  expect(debug().banner()).toMatchObject({ text: 'SUBURB', visible: true });
+  expect(debug().portalArrow()).not.toBeNull();
+  expect(debug().state()).toMatchObject({ biome: 'suburb', portalOpen: true });
+  now = play(now, Math.ceil(2 / STEP) + 1);
+  expect(debug().banner()).toMatchObject({ text: ITEMS.moro.name, visible: true });
+  play(now, Math.ceil(2 / STEP) + 1);
+  expect(debug().banner().visible).toBe(false);
 });

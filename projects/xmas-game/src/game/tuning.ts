@@ -164,3 +164,142 @@ export const REVIVE_RADIUS = 40;
 export const REVIVE_PUSH = 40;
 /** Seconds after a revive in which she takes no damage. */
 export const REVIVE_PROTECTION = 1;
+
+/** Seconds of stage time until the portal opens. */
+export const STAGE_DURATION = 180;
+/** Nearest distance from her at which the portal opens, in units. */
+export const PORTAL_DISTANCE_MIN = 200;
+/** Farthest distance from her at which the portal opens, in units. */
+export const PORTAL_DISTANCE_MAX = 300;
+/** Portal collision radius. */
+export const PORTAL_RADIUS = 10;
+/** Seconds without damage after she arrives in a new stage. */
+export const PORTAL_PROTECTION = 2;
+/** Seconds of difficulty clock that each finished stage adds. */
+export const STAGE_DIFFICULTY_STEP = 60;
+/** Share that enemy health and damage grow by for each lap after the first. */
+export const LAP_SCALING = 0.25;
+
+/** Gingerbread speed, as a share of the snowman speed. */
+export const GINGERBREAD_SPEED = 1.15;
+/** Gingerbread speed ceiling, units per second. */
+export const GINGERBREAD_MAX_SPEED = 57;
+/** Gingerbread health, as a share of the snowman health. */
+export const GINGERBREAD_HEALTH = 0.6;
+/** Gingerbread touch damage, as a share of the snowman touch damage. */
+export const GINGERBREAD_CONTACT = 0.75;
+/** Elf speed, as a share of the snowman speed. */
+export const ELF_SPEED = 0.9;
+/** Elf health, as a share of the snowman health. */
+export const ELF_HEALTH = 0.5;
+/** An elf walks until it is this far from her, in units. */
+export const ELF_STAND_DISTANCE = 80;
+/** Seconds between the throws of an elf. */
+export const ELF_THROW_INTERVAL = 2.5;
+/** Most elves alive at the same time; the next one spawns as a snowman. */
+export const ELF_MAX = 6;
+/** Shot speed, units per second. */
+export const SHOT_SPEED = 80;
+/** Seconds before a shot that misses disappears. */
+export const SHOT_LIFETIME = 2.5;
+/** Shot collision radius. */
+export const SHOT_RADIUS = 2;
+/** Damage of one shot, before lap scaling. */
+export const SHOT_DAMAGE = 5;
+
+/** Chance that a new enemy is a gingerbread or an elf in each biome. A snowman takes the rest. */
+export const BIOME_MIX = {
+  forest: { gingerbread: 0.2, elf: 0.1 },
+  lake: { gingerbread: 0.25, elf: 0.2 },
+  dresden: { gingerbread: 0.3, elf: 0.25 },
+  suburb: { gingerbread: 0.3, elf: 0.3 },
+} as const;
+
+/** An elf throws only while it is this close to her, in units. */
+export const ELF_THROW_RANGE = 120;
+
+/** Shortest seconds between ticking clocks (frozen lake). */
+export const CLOCK_INTERVAL_MIN = 12;
+/** Longest seconds between ticking clocks. */
+export const CLOCK_INTERVAL_MAX = 18;
+/** A clock lands within this distance of her, in units. */
+export const CLOCK_DROP_RANGE = 40;
+/** Seconds that a clock ticks before it bursts. */
+export const CLOCK_WARN = 3;
+/** Radius of the warning circle and of the burst, in units. */
+export const CLOCK_RADIUS = 28;
+/** Damage of a burst to her and to every enemy inside; hers grows with the lap. */
+export const CLOCK_DAMAGE = 12;
+
+/** Shortest seconds between swarms of claim forms (Dresden). */
+export const FORMS_INTERVAL_MIN = 20;
+/** Longest seconds between swarms of claim forms. */
+export const FORMS_INTERVAL_MAX = 30;
+/** Forms in one swarm. */
+export const FORM_COUNT = 8;
+/** Width of the spawn-ring arc that a swarm spreads over, in radians. */
+export const FORM_ARC = 0.8;
+/** Form speed, units per second; it does not grow with the clock. */
+export const FORM_SPEED = 75;
+/** Form health before lap scaling. */
+export const FORM_HEALTH = 1;
+/** Damage of a form that touches her; it is then gone. */
+export const FORM_DAMAGE = 2;
+/** Form collision radius. */
+export const FORM_RADIUS = 4;
+
+/** Shortest seconds between nail patches (suburb). */
+export const NAILS_INTERVAL_MIN = 10;
+/** Longest seconds between nail patches. */
+export const NAILS_INTERVAL_MAX = 15;
+/** Nails in one patch. */
+export const NAIL_COUNT = 6;
+/** Radius of a nail patch, in units. */
+export const NAIL_PATCH_RADIUS = 30;
+/** Nearest distance of a patch ahead of her, in units. */
+export const NAIL_AHEAD_MIN = 40;
+/** Farthest distance of a patch ahead of her, in units. */
+export const NAIL_AHEAD_MAX = 80;
+/** Nail collision radius. */
+export const NAIL_RADIUS = 3;
+/** Damage when she steps on a nail. */
+export const NAIL_DAMAGE = 4;
+/** Seconds that a nail lies. */
+export const NAIL_LIFE = 30;
+
+/** Shortest seconds between puddles of AC fluid. */
+export const PUDDLE_INTERVAL_MIN = 15;
+/** Longest seconds between puddles. */
+export const PUDDLE_INTERVAL_MAX = 20;
+/** Radius of a puddle, in units. */
+export const PUDDLE_RADIUS = 22;
+/** Nearest distance of a puddle from her, in units. */
+export const PUDDLE_DISTANCE_MIN = 30;
+/** Farthest distance of a puddle from her, in units. */
+export const PUDDLE_DISTANCE_MAX = 70;
+/** Seconds that a puddle lies. */
+export const PUDDLE_LIFE = 12;
+/** Share of her walking speed inside a puddle. A dash is not slowed. */
+export const PUDDLE_SLOW = 0.6;
+
+/** Radius of a corrosion cloud, in units. */
+export const CLOUD_RADIUS = 18;
+/** Seconds that a cloud lasts. */
+export const CLOUD_LIFE = 5;
+/** Health per second that a cloud takes while she stands in it. */
+export const CLOUD_DPS = 4;
+
+/** Shortest seconds between reckless cars. */
+export const CAR_INTERVAL_MIN = 25;
+/** Longest seconds between reckless cars. */
+export const CAR_INTERVAL_MAX = 35;
+/** Seconds that the line shows before the car drives. */
+export const CAR_WARN = 2;
+/** Car collision radius. */
+export const CAR_RADIUS = 9;
+/** Car speed, units per second. */
+export const CAR_SPEED = 260;
+/** Distance from her to each end of the line, in units. */
+export const CAR_HALF_LENGTH = 300;
+/** Damage of a car to her (grows with the lap) and to each enemy it touches. */
+export const CAR_DAMAGE = 15;

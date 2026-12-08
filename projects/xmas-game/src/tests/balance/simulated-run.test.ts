@@ -439,6 +439,7 @@ describe.skipIf(!consented)('simulated runs', () => {
         facingX: 0,
         facingY: 0,
         hitTimer: 0,
+        throwTimer: 0,
       });
     }
     for (let i = 0; i < 12 * 60; i++) step(s, idleInput(), DT);

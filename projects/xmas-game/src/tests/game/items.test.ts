@@ -34,6 +34,7 @@ function addEnemy(s: GameState, x: number, y: number, health = 1000) {
     facingX: 0,
     facingY: 0,
     hitTimer: 0,
+    throwTimer: 0,
   });
   return s.enemies[s.enemies.length - 1]!;
 }

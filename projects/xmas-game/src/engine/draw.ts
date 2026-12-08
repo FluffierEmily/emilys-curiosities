@@ -1,6 +1,6 @@
 // Placeholder shapes, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
 import { GraphicsContext } from 'pixi.js';
-import { tuning, type ItemId } from '../game';
+import { tuning, type Biome, type EnemyKind, type ItemId, type Shot, type Zone } from '../game';
 
 export const COLORS = {
   snow: 0xe4ecf3,
@@ -30,7 +30,51 @@ export const COLORS = {
   blast: 0xf28c28,
   /** The banner behind an item's name. */
   banner: 0x2b3440,
+  ginger: 0xa0622d,
+  elf: 0x2e8b3a,
+  /** The portal, and the edge arrow that points at it. */
+  portal: 0x9b5de5,
+  portalGlow: 0xd7b8ff,
+  /** Warning marks: the circle of a clock and the line of a car. */
+  warn: 0xe0302a,
+  metal: 0x6b7480,
+  copper: 0xd88a3a,
+  puddle: 0x3fbfa8,
+  cloud: 0xa8c040,
+  car: 0x3a6fb0,
+  glass: 0xbfe3f5,
 } as const;
+
+/** Looks up the drawing of `kind`, and fails loudly when a kind has none. */
+export function pick<K extends string, V>(table: Record<K, V>, kind: K): V {
+  const v = table[kind];
+  if (v === undefined) throw new Error(`No drawing for the kind "${kind}"`);
+  return v;
+}
+
+/** The name of each biome on the banner at the start of its stage. */
+export const BIOME_NAMES: Record<Biome, string> = {
+  forest: 'WINTER FOREST',
+  lake: 'FROZEN LAKE',
+  dresden: 'DRESDEN',
+  suburb: 'SUBURB',
+};
+
+/** The tag under the biome's name. */
+export function lapTag(lap: number): string {
+  return `LAP ${lap}`;
+}
+
+/** The banner when the portal opens. */
+export const PORTAL_BANNER = { title: 'PORTAL OPEN', tag: 'FIND THE ARROW' } as const;
+
+/** Ground colors of each biome: the base, the specks, and the drifts. */
+const GROUNDS: Record<Biome, { base: number; speck: number; drift: number }> = {
+  forest: { base: COLORS.snow, speck: COLORS.speck, drift: COLORS.drift },
+  lake: { base: 0xc4e2f2, speck: 0x9fcbe2, drift: 0xeaf7fd },
+  dresden: { base: 0xb7b0a6, speck: 0x9a9389, drift: 0xcbc5bc },
+  suburb: { base: 0x9c9385, speck: 0x837a6d, drift: 0xb1a99c },
+};
 
 /** Shapes of the item icons, each drawn in a 5 by 5 box. */
 export type IconShape =
@@ -144,11 +188,172 @@ export function snowballContext(radius: number): GraphicsContext {
     .fill(COLORS.white);
 }
 
+/** A gingerbread facing right: smaller than a snowman, brown, with white icing. */
+export function gingerbreadContext(): GraphicsContext {
+  const c = new GraphicsContext();
+  c.ellipse(0, 5, 4, 1).fill({ color: COLORS.outline, alpha: 0.15 });
+  // Arms and legs, then the body and the head.
+  c.rect(-5, -1, 10, 2).rect(-3, 2, 2, 3).rect(1, 2, 2, 3).fill(COLORS.ginger).stroke({ width: 1, color: COLORS.outline });
+  c.rect(-2, -2, 4, 5).fill(COLORS.ginger);
+  c.circle(0, -4, 2.5).fill(COLORS.ginger).stroke({ width: 1, color: COLORS.outline });
+  c.rect(0, -5, 1, 1).rect(2, -5, 1, 1).fill(COLORS.hair);
+  // Icing buttons and cuffs.
+  c.rect(0, -1, 1, 1).rect(0, 1, 1, 1).rect(-5, -1, 1, 2).rect(4, -1, 1, 2).fill(COLORS.white);
+  return c;
+}
+
+/** An elf facing right: a green coat and a red pointed hat with a white bobble. */
+export function elfContext(): GraphicsContext {
+  const c = new GraphicsContext();
+  c.ellipse(0, 6, 5, 1.5).fill({ color: COLORS.outline, alpha: 0.15 });
+  c.rect(-3, -1, 6, 6).fill(COLORS.elf).stroke({ width: 1, color: COLORS.outline });
+  c.rect(-3, 2, 6, 1).fill(COLORS.hair);
+  c.rect(-2, -4, 4, 3).fill(COLORS.skin);
+  c.rect(1, -3, 1, 1).fill(COLORS.hair);
+  c.poly([-3, -4, 3, -4, -1, -10]).fill(COLORS.red).stroke({ width: 1, color: COLORS.outline });
+  c.rect(-3, -11, 2, 2).fill(COLORS.white);
+  return c;
+}
+
+/** A claim form: a small white sheet with lines of print and a red box to tick. */
+export function formContext(): GraphicsContext {
+  return new GraphicsContext()
+    .ellipse(0, 5, 3, 1)
+    .fill({ color: COLORS.outline, alpha: 0.15 })
+    .rect(-3, -4, 6, 7)
+    .fill(COLORS.white)
+    .stroke({ width: 1, color: COLORS.outline })
+    .rect(-2, -3, 4, 1)
+    .rect(-2, -1, 3, 1)
+    .fill(COLORS.metal)
+    .rect(-2, 1, 1, 1)
+    .fill(COLORS.red);
+}
+
+/** One drawing for each enemy kind. */
+export const ENEMY_DRAWINGS: Record<EnemyKind, () => GraphicsContext> = {
+  snowman: snowmanContext,
+  gingerbread: gingerbreadContext,
+  elf: elfContext,
+  form: formContext,
+};
+
+/** One drawing for each kind of shot, about 5 units across. */
+export const SHOT_DRAWINGS: Record<Shot['kind'], () => GraphicsContext> = {
+  // A red bauble with a gold cap.
+  ornament: () =>
+    new GraphicsContext()
+      .circle(0, 0, 2.5)
+      .fill(COLORS.red)
+      .stroke({ width: 1, color: COLORS.outline })
+      .rect(-1, -4, 2, 1)
+      .fill(COLORS.gold),
+  // A brown board with a white sheet and a metal clip.
+  clipboard: () =>
+    new GraphicsContext()
+      .rect(-2, -3, 4, 6)
+      .fill(COLORS.wood)
+      .stroke({ width: 1, color: COLORS.outline })
+      .rect(-1, -1, 2, 3)
+      .fill(COLORS.white)
+      .rect(-1, -3, 2, 1)
+      .fill(COLORS.metal),
+  // A white envelope with a red seal.
+  letter: () =>
+    new GraphicsContext()
+      .rect(-3, -2, 6, 4)
+      .fill(COLORS.white)
+      .stroke({ width: 1, color: COLORS.outline })
+      .rect(-1, -1, 2, 2)
+      .fill(COLORS.red),
+  // A dark cell with a copper end.
+  battery: () =>
+    new GraphicsContext()
+      .rect(-2, -3, 4, 6)
+      .fill(COLORS.outline)
+      .rect(-2, -3, 4, 2)
+      .fill(COLORS.copper)
+      .rect(-1, -4, 2, 1)
+      .fill(COLORS.metal),
+};
+
+/** One drawing for each zone kind, for a zone of `radius` units. */
+export const ZONE_DRAWINGS: Record<Zone['kind'], (radius: number) => GraphicsContext> = {
+  // The clock itself; its warning circle is drawn apart, while it ticks.
+  clock: () =>
+    new GraphicsContext()
+      .circle(0, 0, 4)
+      .fill(COLORS.white)
+      .stroke({ width: 1, color: COLORS.outline })
+      .rect(0, -3, 1, 3)
+      .rect(0, 0, 2, 1)
+      .fill(COLORS.outline)
+      .rect(-1, -6, 3, 1)
+      .fill(COLORS.red),
+  // A slick of green-blue fluid.
+  puddle: (r) =>
+    new GraphicsContext()
+      .circle(0, 0, r)
+      .fill({ color: COLORS.puddle, alpha: 0.45 })
+      .stroke({ width: 1, color: COLORS.puddle, alpha: 0.8 })
+      .rect(-Math.round(r / 3), -Math.round(r / 3), 4, 1)
+      .fill({ color: COLORS.white, alpha: 0.6 }),
+  // A sickly yellow-green haze with a few puffs.
+  cloud: (r) => {
+    const c = new GraphicsContext().circle(0, 0, r).fill({ color: COLORS.cloud, alpha: 0.3 });
+    const p = Math.round(r / 2);
+    c.circle(-p, 0, p).circle(p, -1, p).circle(0, -p + 2, p).fill({ color: COLORS.cloud, alpha: 0.3 });
+    return c;
+  },
+  // A grey nail lying on the ground, its point to the right.
+  nail: () =>
+    new GraphicsContext()
+      .rect(-2, -2, 1, 4)
+      .rect(-1, -1, 4, 2)
+      .fill(COLORS.metal)
+      .rect(3, 0, 1, 1)
+      .fill(COLORS.outline),
+};
+
+/** A car facing right, about twice its radius long: a blue body, windows, and wheels. */
+export function carContext(radius: number): GraphicsContext {
+  const r = Math.round(radius);
+  return new GraphicsContext()
+    .ellipse(0, Math.round(r / 2) + 2, r + 1, 2)
+    .fill({ color: COLORS.shadow, alpha: 0.2 })
+    .rect(-r - 1, -3, 2 * r + 2, 6)
+    .fill(COLORS.car)
+    .stroke({ width: 1, color: COLORS.outline })
+    .rect(-Math.round(r / 2), -7, r, 4)
+    .fill(COLORS.car)
+    .stroke({ width: 1, color: COLORS.outline })
+    .rect(-Math.round(r / 2) + 1, -6, r - 2, 3)
+    .fill(COLORS.glass)
+    .rect(-r + 1, 2, 4, 3)
+    .rect(r - 5, 2, 4, 3)
+    .fill(COLORS.hair)
+    .rect(r, -2, 1, 2)
+    .fill(COLORS.gold);
+}
+
+/** The portal on the ground: a purple ring round a pale glow. */
+export function portalContext(radius: number): GraphicsContext {
+  const r = Math.round(radius);
+  return new GraphicsContext()
+    .circle(0, 0, r)
+    .fill({ color: COLORS.portalGlow, alpha: 0.6 })
+    .circle(0, 0, r)
+    .stroke({ width: 2, color: COLORS.portal })
+    .circle(0, 0, Math.max(1, r - 4))
+    .stroke({ width: 1, color: COLORS.portal, alpha: 0.6 });
+}
+
 /**
- * The snowy ground pattern, big enough to cover the largest view in either orientation when
- * shifted up to one tile left and up. Tile-local positions repeat every `GROUND_TILE`.
+ * The ground pattern of `biome`, big enough to cover the largest view in either orientation
+ * when shifted up to one tile left and up. Tile-local positions repeat every `GROUND_TILE`.
  */
-export function groundContext(): GraphicsContext {
+export function groundContext(biome: Biome): GraphicsContext {
+  const colors = pick(GROUNDS, biome);
   const specks: [number, number, number][] = [
     [5, 7, 2],
     [31, 12, 1],
@@ -167,14 +372,15 @@ export function groundContext(): GraphicsContext {
       for (let tx = 0; tx < side; tx += GROUND_TILE) draw(tx, ty);
     }
   };
+  c.rect(0, 0, side, side).fill(colors.base);
   eachTile((tx, ty) => {
     for (const [x, y, w] of specks) c.rect(tx + x, ty + y, w, 1);
   });
-  c.fill(COLORS.speck);
+  c.fill(colors.speck);
   eachTile((tx, ty) => {
     for (const [x, y] of drifts) c.rect(tx + x, ty + y, 4, 1).rect(tx + x + 1, ty + y - 1, 2, 1);
   });
-  c.fill(COLORS.drift);
+  c.fill(colors.drift);
   return c;
 }
 
@@ -203,10 +409,10 @@ export function treatContext(): GraphicsContext {
 }
 
 /** The edge arrow, pointing along +x with its tip at the origin. */
-export function arrowContext(): GraphicsContext {
+export function arrowContext(color: number = COLORS.arrow): GraphicsContext {
   return new GraphicsContext()
     .poly([0, 0, -7, -5, -5, 0, -7, 5])
-    .fill(COLORS.arrow)
+    .fill(color)
     .stroke({ width: 1, color: COLORS.outline });
 }
 

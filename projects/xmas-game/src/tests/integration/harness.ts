@@ -237,6 +237,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
         facingX: 0,
         facingY: 0,
         hitTimer: 0,
+        throwTimer: 0,
         kind: 'snowman',
       };
       run.enemies.push(e);

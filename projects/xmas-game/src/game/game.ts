@@ -7,9 +7,24 @@ import {
 } from './chests';
 import { baseStats, dropRickyBlue, emptyItems, heal, tryRevive } from './items';
 import { random } from './random';
+import {
+  formContacts,
+  spawnCloud,
+  hurtPlayer,
+  updateAttacks,
+  walkingShare,
+} from './attacks';
 import { separate } from './separation';
+import {
+  SHOT_KINDS,
+  difficulty,
+  enterPortal,
+  lapScale,
+  newAttackTimers,
+  openPortal,
+} from './stages';
 import * as T from './tuning';
-import type { GameState, Input, Snowman } from './types';
+import type { EnemyKind, GameState, Input, Snowman } from './types';
 
 /** An input with no movement, no aim, no dash and no curl. */
 export function idleInput(): Input {
@@ -66,6 +81,15 @@ export function createGame(seed: number): GameState {
     chestTimer: 0,
     nextRickyBlue: T.RICKY_BLUE_DAMAGE_STEP,
     protectionTimer: 0,
+    biome: 'forest',
+    lap: 1,
+    stage: 0,
+    stageTime: 0,
+    portal: null,
+    shots: [],
+    zones: [],
+    cars: [],
+    attackTimers: newAttackTimers(),
   };
   state.chestTimer = drawChestTimer(state);
   return state;
@@ -73,7 +97,7 @@ export function createGame(seed: number): GameState {
 
 const DESPAWN_DISTANCE_SQ = T.DESPAWN_RADIUS ** 2;
 
-/** Most live snowmen at this survival time. */
+/** Most live snowmen at this difficulty clock. */
 function enemyCap(time: number): number {
   return Math.min(
     T.MAX_ENEMIES,
@@ -109,21 +133,42 @@ function placeOnRing(state: GameState, e: Snowman): void {
   e.facingY = -Math.sin(angle);
 }
 
-/** Health of a snowman that appears at this survival time. */
-function newSnowmanHealth(state: GameState): number {
-  return Math.floor(
+/** Health of an enemy of this kind that appears now. */
+function newEnemyHealth(state: GameState, kind: EnemyKind): number {
+  const clock = difficulty(state);
+  const base = Math.floor(
     T.SNOWMAN_BASE_HEALTH +
-      T.SNOWMAN_HEALTH_PER_SECOND * state.time +
-      T.SNOWMAN_HEALTH_PER_SECOND_SQUARED * state.time * state.time,
+      T.SNOWMAN_HEALTH_PER_SECOND * clock +
+      T.SNOWMAN_HEALTH_PER_SECOND_SQUARED * clock * clock,
   );
+  if (kind === 'form') return T.FORM_HEALTH;
+  const share =
+    kind === 'gingerbread'
+      ? T.GINGERBREAD_HEALTH
+      : kind === 'elf'
+        ? T.ELF_HEALTH
+        : 1;
+  return base * share * lapScale(state);
+}
+
+/** The kind of the next enemy: the mix of the biome, with at most 6 elves. */
+function pickKind(state: GameState): EnemyKind {
+  const mix = T.BIOME_MIX[state.biome];
+  const r = random(state);
+  if (r < mix.elf) {
+    const elves = state.enemies.filter((o) => o.kind === 'elf').length;
+    return elves < T.ELF_MAX ? 'elf' : 'snowman';
+  }
+  return r < mix.elf + mix.gingerbread ? 'gingerbread' : 'snowman';
 }
 
 function spawnEnemy(state: GameState): void {
-  const health = newSnowmanHealth(state);
+  const kind = pickKind(state);
+  const health = newEnemyHealth(state, kind);
   state.spawned++;
   const e: Snowman = {
     id: state.nextId++,
-    kind: 'snowman',
+    kind,
     x: 0,
     y: 0,
     radius: T.SNOWMAN_RADIUS,
@@ -132,6 +177,7 @@ function spawnEnemy(state: GameState): void {
     facingX: 0,
     facingY: 0,
     hitTimer: 0,
+    throwTimer: kind === 'elf' ? T.ELF_THROW_INTERVAL : 0,
   };
   placeOnRing(state, e);
   state.enemies.push(e);
@@ -190,6 +236,39 @@ function releaseCurl(state: GameState): void {
   player.curlCharge = 0;
 }
 
+/** Walking speed of a kind, given the snowman speed. */
+function kindSpeed(kind: EnemyKind, speed: number): number {
+  if (kind === 'form') return T.FORM_SPEED;
+  if (kind === 'gingerbread') {
+    return Math.min(T.GINGERBREAD_MAX_SPEED, speed * T.GINGERBREAD_SPEED);
+  }
+  return kind === 'elf' ? speed * T.ELF_SPEED : speed;
+}
+
+/** Share of the snowman touch damage that a kind does. */
+function contactShare(kind: EnemyKind): number {
+  if (kind === 'gingerbread') return T.GINGERBREAD_CONTACT;
+  return kind === 'snowman' ? 1 : 0;
+}
+
+/** An elf throws one shot at the place where she is now. */
+function throwShot(state: GameState, e: Snowman): void {
+  const dx = state.player.x - e.x;
+  const dy = state.player.y - e.y;
+  const d = Math.hypot(dx, dy) || 1;
+  state.shots.push({
+    id: state.nextId++,
+    kind: SHOT_KINDS[state.biome],
+    x: e.x,
+    y: e.y,
+    radius: T.SHOT_RADIUS,
+    vx: (dx / d) * T.SHOT_SPEED,
+    vy: (dy / d) * T.SHOT_SPEED,
+    damage: T.SHOT_DAMAGE * lapScale(state),
+    life: T.SHOT_LIFETIME,
+  });
+}
+
 /** Advances the run by `dt` seconds. Mutates `state`. */
 export function step(state: GameState, input: Input, dt: number): void {
   state.events.length = 0;
@@ -197,6 +276,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   dt = Math.min(dt, T.MAX_STEP);
   const { player, stats } = state;
   state.time += dt;
+  state.stageTime += dt;
 
   // Dash charges return over time.
   if (player.dashCharges < stats.dashCharges) {
@@ -258,8 +338,9 @@ export function step(state: GameState, input: Input, dt: number): void {
     player.y += player.facingY * dashSpeed * dashDt;
     player.dashTimer = Math.max(0, player.dashTimer - dt);
   } else {
-    player.x += mx * stats.moveSpeed * dt;
-    player.y += my * stats.moveSpeed * dt;
+    const walk = stats.moveSpeed * walkingShare(state) * dt;
+    player.x += mx * walk;
+    player.y += my * walk;
   }
   if (len > 1e-6 && !dashing && !player.curled) {
     player.facingX = mx / Math.min(len, 1);
@@ -272,17 +353,25 @@ export function step(state: GameState, input: Input, dt: number): void {
   // Chests appear, and she opens the ones that she touches.
   spawnChests(state, dt);
   openChests(state);
+  openPortal(state);
+  enterPortal(state);
   if (stats.regen > 0) heal(state, stats.regen * dt, false);
 
   // Spawning.
+  const clock = difficulty(state);
   const rate =
     T.SPAWN_RATE_BASE +
-    T.SPAWN_RATE_PER_SECOND * state.time +
-    T.SPAWN_RATE_PER_SECOND_SQUARED * state.time * state.time;
+    T.SPAWN_RATE_PER_SECOND * clock +
+    T.SPAWN_RATE_PER_SECOND_SQUARED * clock * clock;
   state.spawnBudget += rate * dt;
+  // Forms are not part of the mix, so they do not count against the cap.
+  let live = state.enemies.filter((o) => o.kind !== 'form').length;
   while (state.spawnBudget >= 1) {
     state.spawnBudget -= 1;
-    if (state.enemies.length < enemyCap(state.time)) spawnEnemy(state);
+    if (live < enemyCap(clock)) {
+      spawnEnemy(state);
+      live++;
+    }
   }
 
   for (const e of state.enemies) {
@@ -331,6 +420,8 @@ export function step(state: GameState, input: Input, dt: number): void {
   }
   balls.length = keep;
 
+  updateAttacks(state, dt, dashing);
+
   // Remove defeated enemies.
   let alive = 0;
   for (const e of state.enemies) {
@@ -347,15 +438,15 @@ export function step(state: GameState, input: Input, dt: number): void {
   // Enemies walk toward the player.
   const speed = Math.min(
     T.SNOWMAN_MAX_SPEED,
-    T.SNOWMAN_BASE_SPEED + T.SNOWMAN_SPEED_PER_SECOND * state.time,
+    T.SNOWMAN_BASE_SPEED + T.SNOWMAN_SPEED_PER_SECOND * clock,
   );
   state.enemySpeed = speed;
   for (const e of state.enemies) {
     const fx = e.x - player.x;
     const fy = e.y - player.y;
     if (fx * fx + fy * fy > DESPAWN_DISTANCE_SQ) {
-      // A snowman that returns to the ring is a new one: it gets today's health.
-      e.health = e.maxHealth = newSnowmanHealth(state);
+      // An enemy that returns to the ring is a new one: it gets today's health.
+      e.health = e.maxHealth = newEnemyHealth(state, e.kind);
       placeOnRing(state, e);
     }
     const dx = player.x - e.x;
@@ -365,23 +456,40 @@ export function step(state: GameState, input: Input, dt: number): void {
       e.facingX = dx / d;
       e.facingY = dy / d;
     }
-    const reach = player.radius + e.radius;
-    if (d > reach) {
-      const move = Math.min(speed * dt, d - reach);
+    // An elf stops at its distance; the others walk up to her.
+    const stop =
+      e.kind === 'elf'
+        ? T.ELF_STAND_DISTANCE
+        : player.radius + e.radius;
+    if (d > stop) {
+      const move = Math.min(kindSpeed(e.kind, speed) * dt, d - stop);
       e.x += e.facingX * move;
       e.y += e.facingY * move;
+    }
+    if (e.kind === 'elf' && d <= T.ELF_THROW_RANGE) {
+      e.throwTimer -= dt;
+      if (e.throwTimer <= 0) {
+        e.throwTimer += T.ELF_THROW_INTERVAL;
+        throwShot(state, e);
+      }
     }
   }
   separate(state);
   // A push can land a snowman deep in a crowd, which one search may not clear.
   if (knocked) separate(state);
 
+  formContacts(state, dashing);
+
+  // Each enemy that touches her adds its share of the contact damage.
+  const lap = lapScale(state);
   let touching = 0;
   for (const e of state.enemies) {
     const reach = player.radius + e.radius;
     const ex = player.x - e.x;
     const ey = player.y - e.y;
-    if (ex * ex + ey * ey <= (reach + 0.001) ** 2) touching++;
+    if (ex * ex + ey * ey <= (reach + 0.001) ** 2) {
+      touching += contactShare(e.kind) * lap;
+    }
   }
 
   // Contact damage. The dash dodges it and the curl cuts it.
@@ -398,6 +506,28 @@ export function step(state: GameState, input: Input, dt: number): void {
   } else if (player.hurtTimer > 0) {
     player.hurtTimer = Math.max(0, player.hurtTimer - dt);
   }
+
+  // Shots fly. She takes no damage from one while she dashes or is protected.
+  let keepShots = 0;
+  for (const sh of state.shots) {
+    sh.x += sh.vx * dt;
+    sh.y += sh.vy * dt;
+    sh.life -= dt;
+    // A battery that runs out leaves a cloud, and so does one that hits her.
+    if (sh.life <= 0) {
+      if (sh.kind === 'battery') spawnCloud(state, sh.x, sh.y);
+      continue;
+    }
+    const reach = player.radius + sh.radius;
+    const hits =
+      (sh.x - player.x) ** 2 + (sh.y - player.y) ** 2 <= reach * reach;
+    if (hits && hurtPlayer(state, sh.damage, dashing)) {
+      if (sh.kind === 'battery') spawnCloud(state, sh.x, sh.y);
+      continue;
+    }
+    state.shots[keepShots++] = sh;
+  }
+  state.shots.length = keepShots;
 
   // Firing.
   state.fireTimer = Math.max(0, state.fireTimer - dt);

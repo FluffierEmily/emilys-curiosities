@@ -49,6 +49,11 @@ const GLYPHS: Record<string, string[]> = {
 /** Glyph height in font pixels. */
 export const GLYPH_HEIGHT = 5;
 
+/** The characters of `text` that the font has no glyph for. */
+export function missingGlyphs(text: string): string[] {
+  return [...text].filter((ch) => !GLYPHS[ch]);
+}
+
 /** Lit pixels of `text` in font pixels, with 1 pixel between glyphs. Unknown characters are skipped. */
 export function textPixels(text: string): { pixels: [number, number][]; width: number } {
   const pixels: [number, number][] = [];

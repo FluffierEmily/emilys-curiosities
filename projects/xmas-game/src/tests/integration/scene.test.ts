@@ -1,7 +1,7 @@
-// The staged scene of the debug handle, for screenshots of every M2 drawing.
+// The staged scene of the debug handle, for screenshots of every M2 and M3 drawing.
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
-import { ITEM_IDS, tuning } from '../../game';
+import { ITEM_IDS, tuning, type Biome, type EnemyKind, type Shot, type Zone } from '../../game';
 import { LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
@@ -33,3 +33,41 @@ for (const [name, screen] of [
     }
   });
 }
+
+test('the staged scene of each biome builds in portrait and in landscape, from a clean field each time', async () => {
+  const scenes: Record<Biome, { shot: Shot['kind']; kinds: EnemyKind[]; zones: Zone['kind'][]; cars: boolean[] }> = {
+    forest: { shot: 'ornament', kinds: ['snowman', 'gingerbread', 'elf'], zones: [], cars: [] },
+    lake: { shot: 'clipboard', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['clock'], cars: [] },
+    dresden: { shot: 'letter', kinds: ['snowman', 'gingerbread', 'elf', 'form'], zones: [], cars: [] },
+    suburb: {
+      shot: 'battery',
+      kinds: ['snowman', 'gingerbread', 'elf'],
+      zones: ['cloud', ...Array<Zone['kind']>(tuning.NAIL_COUNT).fill('nail'), 'puddle'],
+      cars: [true, false],
+    },
+  };
+  for (const screen of [PORTRAIT, LANDSCAPE]) {
+    const h = await startHarness({ screen, isolate: false });
+    h.advance(1);
+    for (const biome of Object.keys(scenes) as Biome[]) {
+      const want = scenes[biome];
+      h.debug.scene(biome);
+      h.advance(STEP);
+      const s = h.debug.state();
+      expect(s.biome).toBe(biome);
+      expect([...new Set(h.state.enemies.map((e) => e.kind))].sort()).toEqual([...want.kinds].sort());
+      expect(s.enemies).toBe(3 + (biome === 'dresden' ? tuning.FORM_COUNT : 0));
+      expect(h.state.shots.map((x) => x.kind)).toEqual([want.shot, want.shot]);
+      expect(h.state.zones.map((z) => z.kind).sort()).toEqual(want.zones);
+      expect(h.state.cars.map((c) => c.warn > 0)).toEqual(want.cars);
+      expect(s.chests).toHaveLength(2);
+      expect(h.debug.portalArrow()).not.toBeNull();
+      expect(h.debug.banner().visible).toBe(true);
+    }
+    // It holds still for a screenshot.
+    const shot = { ...h.state.shots[0] };
+    h.advance(5);
+    expect(h.state.shots[0]).toMatchObject({ x: shot.x, y: shot.y });
+    expect(h.state.cars).toHaveLength(2);
+  }
+});

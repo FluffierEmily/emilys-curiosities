@@ -3,16 +3,23 @@ export { ITEMS, ITEM_IDS, giveItem } from './items';
 export type { ItemDef, ItemEffect, Tier } from './items';
 export { rollItem, rollTier } from './chests';
 export type {
+  AttackTimers,
+  Biome,
+  Car,
   Chest,
+  EnemyKind,
   GameEvent,
   GameState,
   Input,
   ItemId,
   Phase,
   Player,
+  Portal,
+  Shot,
   Snowball,
   Snowman,
   Stats,
   Treat,
+  Zone,
 } from './types';
 export * as tuning from './tuning';
