@@ -1,0 +1,97 @@
+import { ITEM_IDS, ITEMS, giveItem, heal } from './items';
+import type { Tier } from './items';
+import { random, randomBetween } from './random';
+import * as T from './tuning';
+import type { GameState, ItemId } from './types';
+
+/** Seconds from now until the next chest. */
+export function drawChestTimer(state: GameState): number {
+  return randomBetween(state, T.CHEST_INTERVAL_MIN, T.CHEST_INTERVAL_MAX);
+}
+
+/** The tier of a chest: common 70%, rare 25%, legendary 5%. */
+export function rollTier(state: GameState): Tier {
+  const r = random(state);
+  if (r < T.CHEST_COMMON_CHANCE) return 'common';
+  if (r < T.CHEST_COMMON_CHANCE + T.CHEST_RARE_CHANCE) return 'rare';
+  return 'legendary';
+}
+
+/** The item of a chest: a tier roll, then a random item of that tier. Ricky & Blue is never in the pool. */
+export function rollItem(state: GameState): ItemId {
+  const tier = rollTier(state);
+  const pool = ITEM_IDS.filter(
+    (id) => ITEMS[id].tier === tier && id !== 'rickyBlue',
+  );
+  return pool[Math.floor(random(state) * pool.length)]!;
+}
+
+/** Counts the chest timer down, and puts a new chest near her when it runs out. */
+export function spawnChests(state: GameState, dt: number): void {
+  state.chestTimer = Math.max(0, state.chestTimer - dt);
+  // At the limit the timer waits at zero until she opens a chest.
+  if (state.chestTimer > 0 || state.chests.length >= T.CHEST_LIMIT) return;
+  const angle = random(state) * Math.PI * 2;
+  const distance = randomBetween(
+    state,
+    T.CHEST_DISTANCE_MIN,
+    T.CHEST_DISTANCE_MAX,
+  );
+  const chest = {
+    id: state.nextId++,
+    x: state.player.x + Math.cos(angle) * distance,
+    y: state.player.y + Math.sin(angle) * distance,
+    radius: T.CHEST_RADIUS,
+  };
+  state.chests.push(chest);
+  state.events.push({
+    type: 'chestSpawned',
+    id: chest.id,
+    x: chest.x,
+    y: chest.y,
+  });
+  state.chestTimer = drawChestTimer(state);
+}
+
+/** She opens a chest by walking into it. It gives one item and is gone. */
+export function openChests(state: GameState): void {
+  const { player } = state;
+  state.chests = state.chests.filter((c) => {
+    const reach = player.radius + c.radius;
+    if ((c.x - player.x) ** 2 + (c.y - player.y) ** 2 > reach * reach) {
+      return true;
+    }
+    giveItem(state, rollItem(state));
+    return false;
+  });
+}
+
+/** A defeated snowman may drop a healing treat. */
+export function maybeDropTreat(state: GameState, x: number, y: number): void {
+  if (random(state) >= T.TREAT_DROP_CHANCE) return;
+  const treat = {
+    id: state.nextId++,
+    x,
+    y,
+    radius: T.TREAT_RADIUS,
+    heal: T.TREAT_HEAL,
+    life: T.TREAT_LIFE,
+  };
+  state.treats.push(treat);
+  state.events.push({ type: 'treatDropped', id: treat.id, x, y });
+}
+
+/** Treats run out of life, and she picks one up by walking over it. */
+export function updateTreats(state: GameState, dt: number): void {
+  const { player } = state;
+  state.treats = state.treats.filter((t) => {
+    t.life -= dt;
+    if (t.life <= 0) return false;
+    const reach = player.radius + t.radius;
+    if ((t.x - player.x) ** 2 + (t.y - player.y) ** 2 > reach * reach) {
+      return true;
+    }
+    heal(state, t.heal);
+    return false;
+  });
+}

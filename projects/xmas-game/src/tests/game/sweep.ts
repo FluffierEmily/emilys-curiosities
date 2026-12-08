@@ -3,7 +3,13 @@
 //   pnpm --filter @curiosities/xmas-game exec jiti src/tests/game/sweep.ts [player ...]
 // Name players to run only those (the kite and the dash player need `casual`).
 import { createGame, step } from '../../game';
-import { createFleeAndDash, fleeNearest, kite, standStill } from './players';
+import {
+  collector,
+  createFleeAndDash,
+  fleeNearest,
+  kite,
+  standStill,
+} from './players';
 import type { ScriptedPlayer } from './players';
 
 const DT = 1 / 60;
@@ -16,12 +22,27 @@ const PLAYERS: Record<string, () => ScriptedPlayer> = {
   casual: () => fleeNearest,
   'casual+dash': createFleeAndDash,
   kite: () => kite,
+  collector: () => collector,
 };
 
-function survival(player: ScriptedPlayer, seed: number, cap: number): number {
+/** Share of the snowmen spawned by this second that the collector defeated. */
+const SHARE_AT = 180;
+const collectorShares: number[] = [];
+
+function survival(
+  player: ScriptedPlayer,
+  seed: number,
+  cap: number,
+  shares?: number[],
+): number {
   const state = createGame(seed);
+  let share = false;
   while (state.phase === 'playing' && state.time < cap) {
     step(state, player(state), DT);
+    if (shares && !share && state.time >= SHARE_AT) {
+      shares.push(state.defeated / state.spawned);
+      share = true;
+    }
   }
   return state.time;
 }
@@ -37,19 +58,22 @@ const print = (line: string) =>
 
 const fmt = (n: number) => n.toFixed(0).padStart(5);
 
-// The kite stops at twice the casual median, the dash player at the median.
+// The kite stops at twice the casual median. The other players run to the cap.
 const results: Record<string, number[]> = {};
 const only = process.argv.slice(2);
 for (const [name, player] of Object.entries(PLAYERS)) {
   if (only.length > 0 && !only.includes(name)) continue;
   const casualMedian = median(results['casual'] ?? []);
   const cap =
-    name === 'kite'
-      ? 2 * casualMedian
-      : name === 'casual+dash'
-        ? casualMedian
-        : MAX_SECONDS;
-  results[name] = SEEDS.map((s) => survival(player(), s, cap));
+    name === 'kite' ? 2 * casualMedian : MAX_SECONDS;
+  results[name] = SEEDS.map((s) =>
+    survival(
+      player(),
+      s,
+      cap,
+      name === 'collector' ? collectorShares : undefined,
+    ),
+  );
 }
 
 print(
@@ -70,5 +94,19 @@ for (const [name, times] of Object.entries(results)) {
       fmt(Math.min(...times)).padStart(6),
       fmt(Math.max(...times)).padStart(6),
     ].join(' '),
+  );
+}
+
+const casualRuns = results['casual'];
+const dashRuns = results['casual+dash'];
+if (casualRuns && dashRuns) {
+  print(
+    `median: casual ${median(casualRuns).toFixed(0)}, casual+dash ${median(dashRuns).toFixed(0)}`,
+  );
+}
+if (collectorShares.length > 0) {
+  const share = collectorShares.reduce((a, b) => a + b, 0);
+  print(
+    `collector, defeated share of spawned at ${SHARE_AT} s: ${((100 * share) / collectorShares.length).toFixed(0)}% (${collectorShares.length} of ${SEEDS.length} runs reached it)`,
   );
 }

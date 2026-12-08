@@ -1,15 +1,30 @@
 // Runs one game: owns the game state, the Pixi scene, and input, and drives them with the loop.
 import { Application, Container, Graphics, type GraphicsContext } from 'pixi.js';
-import { createGame, idleInput, step, tuning, type GameState, type Input } from '../game';
+import {
+  createGame,
+  idleInput,
+  ITEM_IDS,
+  ITEMS,
+  step,
+  tuning,
+  type Chest,
+  type GameEvent,
+  type GameState,
+  type Input,
+  type ItemId,
+} from '../game';
 import type { RunResult } from '../store';
 import { STEP } from './clock';
-import { installDebug, type XmasGameFrameTimes } from './debug';
+import { installDebug, type XmasGameArrow, type XmasGameFrameTimes } from './debug';
 import {
+  arrowContext,
+  chestContext,
   COLORS,
   CURL_BUTTON,
   curledContext,
   GROUND_TILE,
   groundContext,
+  ITEM_ICONS,
   playerContext,
   snowballContext,
   snowmanContext,
@@ -17,6 +32,7 @@ import {
   stickBaseContext,
   stickRingContext,
   stickKnobContext,
+  treatContext,
 } from './draw';
 import { GLYPH_HEIGHT, textPixels } from './font';
 import { Controls, type StickView } from './input';
@@ -34,11 +50,24 @@ const SNAP_DISTANCE = 16;
 const FPS_WINDOW_MS = 3000;
 /** HUD margin in from the safe edges, base pixels. */
 const HUD_MARGIN = 4;
-/** Health bar size, base pixels. */
-const BAR_W = 52;
+/** Health bar size, base pixels: the inner width at the starting maximum health, the widest it grows, and the height. */
+const BAR_W = 50;
+const BAR_MAX_W = 80;
 const BAR_H = 6;
 /** Side of one dash charge pip, base pixels. */
 const PIP = 6;
+/** Space between the move joystick's base and the curl button's touch area in portrait, base pixels. */
+const CURL_GAP = 4;
+/** Seconds that the banner with an item's name shows. */
+const BANNER_SECONDS = 2;
+/** The banner's bottom edge sits this far above her centre, base pixels, so it never covers her. */
+const BANNER_ABOVE = 16;
+/** Seconds that the flash ring of a revive grows. */
+const REVIVE_FLASH = 0.4;
+/** The tip of an edge arrow stays this far in from the safe edges, base pixels. */
+const ARROW_INSET = 3;
+/** Side of one item icon in the HUD row, base pixels. */
+const ICON = 5;
 
 export interface EngineOptions {
   /** Aborting before Pixi finishes starting makes `startEngine` clean up and return null. */
@@ -46,6 +75,8 @@ export interface EngineOptions {
   /** Called once, a moment after her health reaches zero. */
   onOver: (result: RunResult) => void;
   seed?: number;
+  /** Tests: called once with the new run's state, before the first step. */
+  inspect?: (state: GameState) => void;
 }
 
 export interface Engine {
@@ -78,6 +109,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   const state: GameState = createGame(options.seed ?? (Math.random() * 2 ** 32) | 0);
+  options.inspect?.(state);
   const controls = new Controls(host);
 
   // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
@@ -87,6 +119,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     curled: curledContext(),
     snowman: snowmanContext(),
     snowball: snowballContext(tuning.SNOWBALL_RADIUS),
+    chest: chestContext(),
+    treat: treatContext(),
+    arrow: arrowContext(),
     stickBase: stickBaseContext(),
     stickRing: stickRingContext(),
     stickKnob: stickKnobContext(),
@@ -95,19 +130,28 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const world = new Container();
   const bodies = new Container({ sortableChildren: true });
   const balls = new Container();
-  // The dash trail and the push ring lie on the ground, under the bodies.
+  const treats = new Container();
+  // The dash trail, the push ring, and the treats lie on the ground, under the bodies.
   const trail = new Graphics();
   const burst = new Graphics();
-  world.addChild(trail, burst, bodies, balls);
+  // The revive flash and her protection ring sit over the bodies.
+  const shield = new Graphics();
+  world.addChild(trail, burst, treats, bodies, balls, shield);
   const player = new Graphics(contexts.player);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
   const ballPool: Graphics[] = [];
+  const chestPool: Graphics[] = [];
+  const treatPool: Graphics[] = [];
 
   const health = new Graphics();
   const pips = new Graphics();
   const curlButton = new Graphics();
   const timer = new Graphics();
+  const itemRow = new Graphics();
+  const banner = new Graphics({ visible: false });
+  const arrows = new Container();
+  const arrowPool: Graphics[] = [];
   const stick = new Container({ visible: false });
   const knob = new Graphics(contexts.stickKnob);
   stick.addChild(new Graphics(contexts.stickBase), knob);
@@ -117,10 +161,24 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // Faint rings where each joystick's thumb went down; the bases stay fixed.
   const moveRing = new Graphics({ context: contexts.stickRing, visible: false });
   const aimRing = new Graphics({ context: contexts.stickRing, visible: false });
-  app.stage.addChild(ground, world, health, pips, curlButton, timer, moveRing, aimRing, stick, aimStick);
+  app.stage.addChild(
+    ground,
+    world,
+    arrows,
+    health,
+    pips,
+    curlButton,
+    timer,
+    itemRow,
+    banner,
+    moveRing,
+    aimRing,
+    stick,
+    aimStick,
+  );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, health, pips, curlButton, timer].map((g) => g.context);
+  const ownedContexts = [trail, burst, shield, health, pips, curlButton, timer, itemRow, banner].map((g) => g.context);
 
   // Positions before the latest step, keyed by body id, for drawing between steps.
   const prevX = new Map<number, number>();
@@ -146,17 +204,27 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   // One read per frame. Held values repeat in every step; a dash goes to the first step only.
   let lastInput: Input = idleInput();
+  // `step` clears its events, so the events of every step in a frame move here until drawn.
+  // Events pushed between steps, for example by a test, move here at the next update.
+  const frameEvents: GameEvent[] = [];
+  let lastEvents: GameEvent[] = [];
+  function takeEvents(): void {
+    frameEvents.push(...state.events);
+    state.events.length = 0;
+  }
   function update(steps: number): void {
     const held = controls.read();
+    takeEvents();
     for (let i = 0; i < steps && state.phase === 'playing'; i++) {
       if (i === steps - 1) snapshot();
       lastInput = i === 0 ? held : { ...held, dash: false };
       step(state, lastInput, STEP);
+      takeEvents();
     }
   }
 
   let dirty = true;
-  let shownHealth = -1;
+  let shownHealth = '';
   let shownTime = '';
   let timerWidth = 0;
   let shownStick = '';
@@ -165,6 +233,18 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let shownCurl = '';
   let trailShown = false;
   let burstShown = false;
+  let shownItems = '';
+  let shownShield = '';
+  /** Item names waiting for the banner, and the one showing with the game time it ends at. */
+  const bannerQueue: string[] = [];
+  let bannerText = '';
+  let bannerUntil = 0;
+  let bannerWidth = 0;
+  /** Game time of the last revive, for its flash ring. */
+  let revivedAt = -Infinity;
+  /** True while the push ring on show is a Ricky & Blue blast. */
+  let blastOn = false;
+  const shownArrows: XmasGameArrow[] = [];
   let facing = 1;
   // The curl button's centre, base pixels; `layout` sets it.
   let curlX = 0;
@@ -196,6 +276,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     place(burst, cx, cy);
 
     if (refresh) {
+      readEvents();
       if (p.facingX > 0.01) facing = 1;
       else if (p.facingX < -0.01) facing = -1;
       const pose = p.curled ? contexts.curled : contexts.player;
@@ -207,11 +288,23 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       player.zIndex = p.y;
       // Flicker red while she takes damage.
       player.tint = p.hurtTimer > 0 && Math.floor(state.time * 12) % 2 === 0 ? COLORS.hurt : 0xffffff;
+      // She blinks while the revive protects her.
+      player.alpha = state.protectionTimer > 0 && Math.floor(state.time * 10) % 2 === 0 ? 0.5 : 1;
       drawBurst();
+      drawShield();
       fillPool(enemyPool, bodies, contexts.snowman, state.enemies.length);
       fillPool(ballPool, balls, contexts.snowball, state.snowballs.length);
+      fillPool(chestPool, bodies, contexts.chest, state.chests.length);
+      fillPool(treatPool, treats, contexts.treat, state.treats.length);
+      state.chests.forEach((c, i) => {
+        place(chestPool[i], c.x, c.y);
+        chestPool[i].zIndex = c.y;
+      });
+      state.treats.forEach((t, i) => place(treatPool[i], t.x, t.y));
       drawHud();
+      drawBanner();
     }
+    changed = drawArrows(cx, cy, halfW, halfH) || changed;
 
     state.enemies.forEach((e, i) => {
       const g = enemyPool[i];
@@ -262,26 +355,157 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     while (renderTimes.length > 0 && now - renderTimes[0] > FPS_WINDOW_MS) renderTimes.shift();
   }
 
-  /** The push ring after a curl: it grows and fades over `CURL_BURST_DURATION`. */
+  /** Takes the events of the steps since the last draw. */
+  function readEvents(): void {
+    lastEvents = frameEvents.splice(0);
+    for (const e of lastEvents) {
+      if (e.type === 'itemFound') bannerQueue.push(ITEMS[e.item].name);
+      else if (e.type === 'revived') revivedAt = state.time;
+      else if (e.type === 'blast') blastOn = true;
+    }
+  }
+
+  /** The push ring after a curl: it grows and fades over `CURL_BURST_DURATION`. A blast is bolder. */
   function drawBurst(): void {
     const p = state.player;
     const on = p.burstTimer > 0 && p.burstRadius > 0;
+    if (!on) blastOn = false;
     if (!on && !burstShown) return;
     burstShown = on;
     burst.clear();
     if (!on) return;
     const t = 1 - p.burstTimer / tuning.CURL_BURST_DURATION;
     const r = Math.round(p.burstRadius * (0.4 + 0.6 * t));
+    if (blastOn) {
+      burst.circle(0, 0, r).fill({ color: COLORS.blast, alpha: 0.4 * (1 - t) });
+      burst.circle(0, 0, r).stroke({ width: 3, color: COLORS.blast, alpha: 0.9 * (1 - t) });
+      burst.circle(0, 0, Math.round(r * 0.6)).stroke({ width: 2, color: COLORS.gold, alpha: 0.9 * (1 - t) });
+      return;
+    }
     burst.circle(0, 0, r).fill({ color: COLORS.white, alpha: 0.25 * (1 - t) });
     burst.circle(0, 0, r).stroke({ width: 2, color: COLORS.outline, alpha: 0.6 * (1 - t) });
+  }
+
+  /** The flash ring of a revive, then a ring round her for as long as it protects her. */
+  function drawShield(): void {
+    const since = state.time - revivedAt;
+    const flash = since >= 0 && since < REVIVE_FLASH ? since / REVIVE_FLASH : -1;
+    const guarded = state.protectionTimer > 0;
+    const key = `${flash >= 0 ? Math.round(flash * 12) : -1},${guarded}`;
+    place(shield, state.player.x, state.player.y);
+    if (key === shownShield) return;
+    shownShield = key;
+    shield.clear();
+    if (guarded) shield.circle(0, 0, 9).stroke({ width: 1, color: COLORS.shield, alpha: 0.9 });
+    if (flash >= 0) {
+      const r = Math.round(8 + (tuning.REVIVE_RADIUS - 8) * flash);
+      shield.circle(0, 0, r).fill({ color: COLORS.white, alpha: 0.5 * (1 - flash) });
+      shield.circle(0, 0, r).stroke({ width: 2, color: COLORS.shield, alpha: 1 - flash });
+    }
+  }
+
+  /** The name of the item she just found, above her, for `BANNER_SECONDS`. */
+  function drawBanner(): void {
+    if (bannerText !== '' && state.time >= bannerUntil) bannerText = '';
+    if (bannerText === '' && bannerQueue.length > 0) {
+      bannerText = bannerQueue.shift()!;
+      bannerUntil = state.time + BANNER_SECONDS;
+      const { pixels, width } = textPixels(bannerText.toUpperCase());
+      banner.clear();
+      banner.rect(0, 0, width + 4, GLYPH_HEIGHT + 4).fill({ color: COLORS.banner, alpha: 0.8 });
+      for (const [x, y] of pixels) banner.rect(x + 2, y + 2, 1, 1);
+      banner.fill(COLORS.white);
+      bannerWidth = width + 4;
+    }
+    banner.visible = bannerText !== '';
+    banner.position.set(
+      Math.round(viewW / 2 - bannerWidth / 2),
+      Math.floor(viewH / 2) - BANNER_ABOVE - (GLYPH_HEIGHT + 4),
+    );
+  }
+
+  /**
+   * An arrow at the safe edge for each chest off the screen, on the line from her to it.
+   * Returns whether an arrow changed.
+   */
+  function drawArrows(cx: number, cy: number, halfW: number, halfH: number): boolean {
+    const off: Chest[] = [];
+    for (const c of state.chests) {
+      const sx = halfW + c.x - cx;
+      const sy = halfH + c.y - cy;
+      const r = c.radius;
+      if (sx + r < 0 || sx - r > viewW || sy + r < 0 || sy - r > viewH) off.push(c);
+    }
+    fillPool(arrowPool, arrows, contexts.arrow, off.length);
+    let changed = off.length !== shownArrows.length;
+    shownArrows.length = off.length;
+    off.forEach((c, i) => {
+      const dx = c.x - cx;
+      const dy = c.y - cy;
+      const left = safe.left + ARROW_INSET - halfW;
+      const right = viewW - safe.right - ARROW_INSET - halfW;
+      const top = safe.top + ARROW_INSET - halfH;
+      const bottom = viewH - safe.bottom - ARROW_INSET - halfH;
+      // The share of the way to the chest at which the line leaves the safe area.
+      const t = Math.min(
+        dx > 0 ? right / dx : dx < 0 ? left / dx : Infinity,
+        dy > 0 ? bottom / dy : dy < 0 ? top / dy : Infinity,
+      );
+      const angle = Math.atan2(dy, dx);
+      const g = arrowPool[i];
+      changed = place(g, halfW + dx * t, halfH + dy * t) || changed;
+      if (g.rotation !== angle) {
+        g.rotation = angle;
+        changed = true;
+      }
+      shownArrows[i] = { x: g.x, y: g.y, angle, chest: c.id };
+    });
+    return changed;
+  }
+
+  /** The items she holds: an icon and a count each, in rows that wrap. */
+  function drawItems(): void {
+    const portrait = viewH > viewW;
+    const x0 = portrait ? safe.left + HUD_MARGIN : curlX + CURL_BUTTON.radius + CURL_BUTTON.reach + 2;
+    itemRow.position.set(x0, safe.top + HUD_MARGIN + BAR_H + 4);
+    const held = ITEM_IDS.filter((id) => state.items[id] > 0);
+    const key = `${viewW},${x0},${held.map((id) => `${id}${state.items[id]}`).join()}`;
+    if (key === shownItems) return;
+    shownItems = key;
+    itemRow.clear();
+    const maxW = viewW - safe.right - HUD_MARGIN - x0;
+    let x = 0;
+    let y = 0;
+    for (const id of held) {
+      const { pixels, width } = textPixels(String(state.items[id]));
+      const w = ICON + 1 + width;
+      if (x > 0 && x + w > maxW) {
+        x = 0;
+        y += ICON + 2;
+      }
+      drawIcon(id, x, y);
+      for (const [px, py] of pixels) itemRow.rect(x + ICON + 1 + px, y + py, 1, 1);
+      itemRow.fill(COLORS.outline);
+      x += w + 3;
+    }
+  }
+
+  function drawIcon(id: ItemId, x: number, y: number): void {
+    const { color, round } = ITEM_ICONS[id];
+    const edge = ITEMS[id].tier === 'legendary' ? COLORS.gold : COLORS.outline;
+    if (round) itemRow.circle(x + ICON / 2, y + ICON / 2, ICON / 2);
+    else itemRow.rect(x, y, ICON, ICON);
+    itemRow.fill(color).stroke({ width: 1, color: edge });
   }
 
   function drawHud(): void {
     const p = state.player;
     const hp = Math.max(0, Math.ceil(p.health));
-    if (hp !== shownHealth) {
-      shownHealth = hp;
-      const w = 50;
+    // The bar grows with her maximum health, up to `BAR_MAX_W`.
+    const w = Math.min(BAR_MAX_W, Math.round((BAR_W * p.maxHealth) / tuning.PLAYER_MAX_HEALTH));
+    const healthKey = `${hp},${w}`;
+    if (healthKey !== shownHealth) {
+      shownHealth = healthKey;
       const filled = Math.round((w * hp) / p.maxHealth);
       health.clear();
       health.rect(0, 0, w + 2, 6).fill(COLORS.outline);
@@ -309,7 +533,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         }
       }
     }
-    pips.position.set(safe.left + HUD_MARGIN + BAR_W + 3, safe.top + HUD_MARGIN);
+    pips.position.set(safe.left + HUD_MARGIN + w + 2 + 3, safe.top + HUD_MARGIN);
 
     // The curl button: darker while held, with a red ring that fills with the charge.
     const held = p.curled || controls.curlPressed();
@@ -328,6 +552,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       }
     }
     curlButton.position.set(curlX, curlY);
+    drawItems();
     const time = formatTime(state.time);
     if (time !== shownTime) {
       shownTime = time;
@@ -417,8 +642,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const stickY = viewH - safe.bottom - STICK.bottom;
     stick.position.set(safe.left + STICK.side, stickY);
     aimStick.position.set(viewW - safe.right - STICK.side, stickY);
-    curlX = safe.left + HUD_MARGIN + CURL_BUTTON.radius;
-    curlY = safe.top + HUD_MARGIN + BAR_H + 4 + CURL_BUTTON.radius;
+    if (viewH > viewW) {
+      // Portrait: above the move joystick's base, its touch area clear of the base.
+      curlX = safe.left + STICK.side;
+      curlY = stickY - STICK.base - CURL_GAP - CURL_BUTTON.reach - CURL_BUTTON.radius;
+    } else {
+      // Landscape: the upper-left corner, below the health bar.
+      curlX = safe.left + HUD_MARGIN + CURL_BUTTON.radius;
+      curlY = safe.top + HUD_MARGIN + BAR_H + 4 + CURL_BUTTON.radius;
+    }
     // Her centre and the curl button in CSS px, for mouse aim and the button's touch area.
     controls.setLayout({
       centerX: fit.left + Math.floor(viewW / 2) * fit.scale,
@@ -428,7 +660,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       curlRadius: (CURL_BUTTON.radius + CURL_BUTTON.reach) * fit.scale,
     });
     // Redraw now, in the same task as the resize, so no stretched or blank frame shows.
-    shownHealth = -1;
+    shownHealth = '';
+    shownItems = '';
     shownTime = '';
     shownPips = '';
     shownCurl = '';
@@ -462,6 +695,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         view: () => ({ width: viewW, height: viewH }),
         input: () => ({ ...lastInput }),
         sticks: () => ({ move: controls.stick().start, aim: controls.aimStick().start }),
+        curlButton: () => ({ x: curlX, y: curlY, radius: CURL_BUTTON.radius + CURL_BUTTON.reach }),
+        arrows: () => shownArrows.map((a) => ({ ...a })),
+        banner: () => (banner.visible ? bannerText : null),
+        events: () => [...lastEvents],
+        itemRow: () => ({ x: itemRow.x, y: itemRow.y }),
       })
     : null;
 

@@ -1,6 +1,12 @@
-import { createGame, idleInput, step, tuning } from '../../game';
+import { ITEMS, createGame, idleInput, step, tuning } from '../../game';
 import type { GameState, Snowman } from '../../game';
-import { createFleeAndDash, fleeNearest, kite, standStill } from './players';
+import {
+  collector,
+  createFleeAndDash,
+  fleeNearest,
+  kite,
+  standStill,
+} from './players';
 import type { ScriptedPlayer } from './players';
 
 const DT = 1 / 60;
@@ -33,6 +39,10 @@ interface Run {
   windows: { worst: number; steps: number; live: number }[];
   /** Defeated and spawned counts at 60 s, or null if the run ended sooner. */
   at60: { defeated: number; spawned: number } | null;
+  /** Survival time at each chest that appeared, and how far from her. */
+  chestSpawns: { time: number; distance: number }[];
+  /** Survival time and tier of each chest that she opened. */
+  chestsOpened: { time: number; tier: string }[];
 }
 
 /** Where each snowman was at the end of the last step, by id. */
@@ -96,6 +106,8 @@ function play(player: ScriptedPlayer, seed: number, stopAt = MAX_SECONDS): Run {
     appearSamples: 0,
     windows: OVERLAP_WINDOWS.map(() => ({ worst: 0, steps: 0, live: 0 })),
     at60: null,
+    chestSpawns: [],
+    chestsOpened: [],
   };
   const limit = Math.ceil(Math.min(stopAt, MAX_SECONDS) / DT);
   const trail = new Trail();
@@ -103,6 +115,17 @@ function play(player: ScriptedPlayer, seed: number, stopAt = MAX_SECONDS): Run {
   const touchReach = state.player.radius + tuning.SNOWMAN_RADIUS + 0.001;
   for (let i = 0; i < limit && state.phase === 'playing'; i++) {
     step(state, player(state), DT);
+    for (const ev of state.events) {
+      if (ev.type === 'chestSpawned') {
+        run.chestSpawns.push({
+          time: state.time,
+          distance: Math.hypot(ev.x - state.player.x, ev.y - state.player.y),
+        });
+      } else if (ev.type === 'itemFound' && ev.item !== 'rickyBlue') {
+        run.chestsOpened.push({ time: state.time, tier: ITEMS[ev.item].tier });
+      }
+    }
+    const revived = state.events.some((ev) => ev.type === 'revived');
     const enemies = state.enemies;
     run.maxEnemies = Math.max(run.maxEnemies, enemies.length);
     const p = state.player;
@@ -116,12 +139,15 @@ function play(player: ScriptedPlayer, seed: number, stopAt = MAX_SECONDS): Run {
         : Infinity;
       // A jump this long is a spawn or a move back to the ring, not a walk.
       if (moved > JUMP_DISTANCE) {
-        if (state.time <= 120) {
+        // A revive or a hit with the weights pushes snowmen; that is not an appearance.
+        if (state.time <= 120 && !revived && e.hitTimer < tuning.HIT_FLASH) {
           run.nearestAppear = Math.min(run.nearestAppear, d);
           run.appearSamples++;
         }
       } else if (
         moved / DT > run.maxMove &&
+        // A snowman hit in this step may have been pushed back by the weights.
+        e.hitTimer < tuning.HIT_FLASH &&
         !wasPushed(e, trail, i, prevPlayer, enemies)
       ) {
         // The push-apart step cannot reach this snowman, so the move is a walk.
@@ -165,6 +191,7 @@ describe('simulated runs', () => {
   let casual: Run[];
   let dashing: Run[];
   let kiting: Run[];
+  let collecting: Run[];
   let all: Run[];
   let every: Run[];
   let casualTimes: number[];
@@ -179,7 +206,9 @@ describe('simulated runs', () => {
     const m = median(casualTimes);
     dashing = SEEDS.map((s) => play(createFleeAndDash(), s, m));
     kiting = SEEDS.map((s) => play(kite, s, 2 * m));
-    every = [...all, ...dashing, ...kiting];
+    // The collector stops at twice the casual median, like the kiter.
+    collecting = SEEDS.map((s) => play(collector, s, 2 * m));
+    every = [...all, ...dashing, ...kiting, ...collecting];
   }, 180_000);
 
   test('still and casual runs all end within 20 simulated minutes', () => {
@@ -221,7 +250,7 @@ describe('simulated runs', () => {
   });
 
   test('walking speed, without the push-apart step, stays under 85% of hers', () => {
-    expect(every).toHaveLength(4 * SEEDS.length);
+    expect(every).toHaveLength(5 * SEEDS.length);
     let fastest = 0;
     for (const r of every) {
       // Only snowmen that the push-apart step cannot reach are measured.
@@ -269,7 +298,7 @@ describe('simulated runs', () => {
   });
 
   test('live enemies never pass the cap and nothing is NaN', () => {
-    expect(every).toHaveLength(4 * SEEDS.length);
+    expect(every).toHaveLength(5 * SEEDS.length);
     for (const r of every) {
       expect(r.maxEnemies).toBeLessThanOrEqual(tuning.MAX_ENEMIES);
       const { player, enemies, snowballs } = r.state;
@@ -278,6 +307,72 @@ describe('simulated runs', () => {
       }
       expect(Number.isNaN(player.health)).toBe(false);
     }
+  });
+
+  test('chests appear 20 to 30 seconds apart and 200 to 400 units from her', () => {
+    // The first three chests of every run, before the limit of 3 can hold one back.
+    let gaps = 0;
+    let spawns = 0;
+    for (const r of every) {
+      const times = r.chestSpawns.slice(0, 3).map((c) => c.time);
+      expect(times).toHaveLength(3);
+      times.forEach((t, i) => {
+        const gap = t - (times[i - 1] ?? 0);
+        expect(gap).toBeGreaterThanOrEqual(tuning.CHEST_INTERVAL_MIN - DT);
+        expect(gap).toBeLessThanOrEqual(tuning.CHEST_INTERVAL_MAX + DT);
+        gaps++;
+      });
+      for (const c of r.chestSpawns) {
+        expect(c.distance).toBeGreaterThanOrEqual(tuning.CHEST_DISTANCE_MIN - 1e-6);
+        expect(c.distance).toBeLessThanOrEqual(tuning.CHEST_DISTANCE_MAX + 1e-6);
+        spawns++;
+      }
+    }
+    expect(gaps).toBe(3 * every.length);
+    expect(spawns).toBeGreaterThanOrEqual(3 * every.length);
+  });
+
+  test('a collector opens at least one chest in each minute on the median', () => {
+    expect(collecting).toHaveLength(SEEDS.length);
+    let measured = 0;
+    for (let minute = 0; minute < 3; minute++) {
+      // Only collectors that lived through the whole minute count.
+      const runs = collecting.filter((r) => r.state.time >= 60 * (minute + 1));
+      expect(runs.length).toBeGreaterThanOrEqual(SEEDS.length / 2);
+      const opened = runs.map(
+        (r) =>
+          r.chestsOpened.filter(
+            (c) => c.time > 60 * minute && c.time <= 60 * (minute + 1),
+          ).length,
+      );
+      expect(opened).toHaveLength(runs.length);
+      expect(median(opened)).toBeGreaterThanOrEqual(1);
+      measured += opened.length;
+    }
+    expect(measured).toBeGreaterThanOrEqual(3 * (SEEDS.length / 2));
+  });
+
+  test('a collector lasts at least 1.5 times the casual median', () => {
+    const times = collecting.map((r) => r.state.time);
+    expect(times).toHaveLength(SEEDS.length);
+    expect(median(times)).toBeGreaterThanOrEqual(1.5 * median(casualTimes) - DT);
+  });
+
+  test('collectors open mostly commons, and every tier at least once', () => {
+    const tally: Record<string, number> = { common: 0, rare: 0, legendary: 0 };
+    let opened = 0;
+    for (const r of collecting) {
+      for (const c of r.chestsOpened) {
+        tally[c.tier]!++;
+        opened++;
+      }
+    }
+    expect(opened).toBe(tally.common! + tally.rare! + tally.legendary!);
+    expect(opened).toBeGreaterThanOrEqual(50);
+    expect(tally.rare).toBeGreaterThanOrEqual(1);
+    expect(tally.legendary).toBeGreaterThanOrEqual(1);
+    expect(tally.common).toBeGreaterThan(tally.rare!);
+    expect(tally.common).toBeGreaterThan(tally.legendary!);
   });
 
   test('with the most snowmen that touched her in a run, full health lasts 12 s', () => {
@@ -291,6 +386,7 @@ describe('simulated runs', () => {
       const a = (i / n) * Math.PI * 2;
       s.enemies.push({
         id: s.nextId++,
+        kind: 'snowman',
         x: Math.cos(a) * reach,
         y: Math.sin(a) * reach,
         radius: er,

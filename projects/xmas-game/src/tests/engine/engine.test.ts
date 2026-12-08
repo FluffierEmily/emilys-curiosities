@@ -1,114 +1,9 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import { startEngine, type Engine } from '../../engine/engine';
+import * as pixi from './pixi-stub';
 
-// Pixi needs WebGL, which happy-dom lacks, so a stand-in records what the engine asks of it.
-const pixi = vi.hoisted(() => {
-  class Container {
-    x = 0;
-    y = 0;
-    visible = true;
-    zIndex = 0;
-    tint = 0xffffff;
-    scale = { x: 1, y: 1 };
-    children: Container[] = [];
-    position = {
-      set: (x: number, y: number) => {
-        this.x = x;
-        this.y = y;
-      },
-    };
-    constructor(options?: { visible?: boolean }) {
-      if (options?.visible !== undefined) this.visible = options.visible;
-    }
-    addChild<T extends Container>(...children: T[]): T {
-      this.children.push(...children);
-      return children[0];
-    }
-  }
-  class Graphics extends Container {
-    context: GraphicsContext;
-    owned: boolean;
-    constructor(arg?: GraphicsContext | { context?: GraphicsContext; visible?: boolean }) {
-      const options = arg instanceof GraphicsContext ? { context: arg } : (arg ?? {});
-      super(options);
-      this.owned = !options.context;
-      this.context = options.context ?? new GraphicsContext();
-    }
-    clear() {
-      return this;
-    }
-    rect() {
-      return this;
-    }
-    circle() {
-      return this;
-    }
-    arc() {
-      return this;
-    }
-    fill() {
-      return this;
-    }
-    stroke() {
-      return this;
-    }
-  }
-  const contexts: GraphicsContext[] = [];
-  class GraphicsContext {
-    constructor() {
-      contexts.push(this);
-    }
-    rect() {
-      return this;
-    }
-    circle() {
-      return this;
-    }
-    ellipse() {
-      return this;
-    }
-    fill() {
-      return this;
-    }
-    stroke() {
-      return this;
-    }
-    destroyed = false;
-    destroy() {
-      this.destroyed = true;
-    }
-  }
-  const apps: Application[] = [];
-  class Application {
-    canvas = document.createElement('canvas');
-    stage = new Container();
-    renders = 0;
-    resizes: [number, number][] = [];
-    renderer = {
-      resize: (w: number, h: number) => {
-        this.resizes.push([w, h]);
-        this.canvas.width = w;
-        this.canvas.height = h;
-      },
-    };
-    constructor() {
-      apps.push(this);
-    }
-    async init(options: { width: number; height: number }) {
-      this.canvas.width = options.width;
-      this.canvas.height = options.height;
-    }
-    render() {
-      this.renders++;
-    }
-    destroy() {
-      this.canvas.remove();
-    }
-  }
-  return { apps, contexts, Application, Container, Graphics, GraphicsContext };
-});
-vi.mock('pixi.js', () => pixi);
+vi.mock('pixi.js', () => import('./pixi-stub'));
 
 // A manual requestAnimationFrame: `tick(ms)` runs the queued frame at time `ms`.
 let queued: FrameRequestCallback | null = null;
@@ -125,8 +20,7 @@ let engine: Engine | null = null;
 
 beforeEach(() => {
   queued = null;
-  pixi.apps.length = 0;
-  pixi.contexts.length = 0;
+  pixi.resetPixi();
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     queued = cb;
     return 1;
@@ -300,9 +194,9 @@ test('a host with no size at the start is fitted at its first frame with a size'
   host.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 421 }));
   now = play(now, 2);
   expect(debug().input().aimX).toBeCloseTo(1, 1);
-  // So does the curl button's touch area, about (30, 54) CSS px at this size.
+  // So does the curl button's touch area, about (67, 695) CSS px at this size.
   host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 }) as DOMRect;
-  host.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 30, clientY: 54 }));
+  host.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 67, clientY: 695 }));
   play(now, 2);
   expect(debug().input().curl).toBe(true);
 });

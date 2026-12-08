@@ -1,6 +1,6 @@
 // Placeholder shapes, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
 import { GraphicsContext } from 'pixi.js';
-import { tuning } from '../game';
+import { tuning, type ItemId } from '../game';
 
 export const COLORS = {
   snow: 0xe4ecf3,
@@ -20,7 +20,34 @@ export const COLORS = {
   dash: 0x3d8fd6,
   /** Ground shadows. */
   shadow: 0x2b3440,
+  wood: 0x8a5a2b,
+  gold: 0xf2c14e,
+  /** The edge arrow that points at a chest off the screen. */
+  arrow: 0xf2a33a,
+  /** The ring of her protection after a revive. */
+  shield: 0x8fd3ff,
+  /** The Ricky & Blue blast. */
+  blast: 0x5b7cfa,
+  /** The banner behind an item's name. */
+  banner: 0x2b3440,
 } as const;
+
+/** One look for each item in the HUD row: a colour and a shape. Legendary items get a gold edge. */
+export const ITEM_ICONS: Record<ItemId, { color: number; round: boolean }> = {
+  mocha: { color: 0x6f4a2f, round: true },
+  mate: { color: 0x6aa84f, round: true },
+  sprouts: { color: 0x3c8d2f, round: false },
+  merci: { color: 0x8e1b3a, round: false },
+  salad: { color: 0xf2d16b, round: true },
+  weights: { color: 0x7d8790, round: false },
+  matcha: { color: 0x9bd770, round: false },
+  kaiserschmarrn: { color: 0xe8b04a, round: false },
+  moro: { color: 0xb5651d, round: true },
+  tostones: { color: 0xe3c565, round: true },
+  pjs: { color: 0xd0262b, round: false },
+  necklace: { color: 0xff6fa8, round: true },
+  rickyBlue: { color: 0x3d6fd6, round: true },
+};
 
 /** Side of one ground pattern tile. */
 export const GROUND_TILE = 48;
@@ -128,6 +155,38 @@ export function groundContext(): GraphicsContext {
   });
   c.fill(COLORS.drift);
   return c;
+}
+
+/** A chest, centred on its body: a wooden box with a gold band and a lock. */
+export function chestContext(): GraphicsContext {
+  return new GraphicsContext()
+    .ellipse(0, 6, 8, 2)
+    .fill({ color: COLORS.shadow, alpha: 0.15 })
+    .rect(-7, -6, 14, 11)
+    .fill(COLORS.wood)
+    .stroke({ width: 1, color: COLORS.outline })
+    .rect(-7, -2, 14, 2)
+    .fill(COLORS.gold)
+    .rect(-1, -3, 2, 4)
+    .fill(COLORS.outline);
+}
+
+/** A healing treat: a small red and white candy. */
+export function treatContext(): GraphicsContext {
+  return new GraphicsContext()
+    .circle(0, 0, tuning.TREAT_RADIUS)
+    .fill(COLORS.white)
+    .stroke({ width: 1, color: COLORS.red })
+    .circle(0, 0, 1.5)
+    .fill(COLORS.red);
+}
+
+/** The edge arrow, pointing along +x with its tip at the origin. */
+export function arrowContext(): GraphicsContext {
+  return new GraphicsContext()
+    .poly([0, 0, -7, -5, -5, 0, -7, 5])
+    .fill(COLORS.arrow)
+    .stroke({ width: 1, color: COLORS.outline });
 }
 
 export function stickBaseContext(): GraphicsContext {

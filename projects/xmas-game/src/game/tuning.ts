@@ -58,7 +58,9 @@ export const SPAWN_RATE_PER_SECOND_SQUARED = 0.00008;
 /** Most live snowmen at time zero. */
 export const ENEMY_CAP_BASE = 25;
 /** Extra live snowmen allowed per second of survival time. */
-export const ENEMY_CAP_PER_SECOND = 0.2;
+export const ENEMY_CAP_PER_SECOND = 0.06;
+/** Extra live snowmen allowed per second squared of survival time. */
+export const ENEMY_CAP_PER_SECOND_SQUARED = 0.00035;
 /** Hard ceiling on live snowmen. */
 export const MAX_ENEMIES = 200;
 /** Times a snowman draws a new angle on the ring when another snowman holds the spot. */
@@ -100,3 +102,61 @@ export const CURL_BURST_FORCE_MIN = 8;
 export const CURL_BURST_FORCE_MAX = 28;
 /** Seconds that `burstTimer` runs after a curl, for drawing the push. */
 export const CURL_BURST_DURATION = 0.3;
+
+/** Seconds from the start, and from each chest, to the next chest: the shortest. */
+export const CHEST_INTERVAL_MIN = 20;
+/** Seconds to the next chest: the longest. */
+export const CHEST_INTERVAL_MAX = 30;
+/** Nearest distance from her at which a chest appears, in units. */
+export const CHEST_DISTANCE_MIN = 200;
+/** Farthest distance from her at which a chest appears, in units. */
+export const CHEST_DISTANCE_MAX = 400;
+/** Most chests that exist at the same time. */
+export const CHEST_LIMIT = 3;
+/** Chest collision radius. */
+export const CHEST_RADIUS = 8;
+/** Chance that a chest gives a common item. */
+export const CHEST_COMMON_CHANCE = 0.7;
+/** Chance that a chest gives a rare item. A legendary takes the rest. */
+export const CHEST_RARE_CHANCE = 0.25;
+
+/** Chance that a defeated snowman drops a healing treat. */
+export const TREAT_DROP_CHANCE = 0.04;
+/** Health that a treat gives. */
+export const TREAT_HEAL = 10;
+/** Seconds before a treat disappears. */
+export const TREAT_LIFE = 30;
+/** Treat collision radius. */
+export const TREAT_RADIUS = 4;
+
+/** Mocha: move speed share added by each copy. */
+export const MOCHA_SPEED = 0.08;
+/** Mate: move speed share added by each copy. */
+export const MATE_SPEED = 0.15;
+/** Sprouts: maximum health, and the health she heals, for each copy. */
+export const SPROUTS_HEALTH = 25;
+/** Merci chocolates: damage share added by each copy. */
+export const MERCI_DAMAGE = 0.25;
+/** Potato-carrot salad: fire rate share added by each copy. */
+export const SALAD_FIRE_RATE = 0.12;
+/** Weights: units that a snowball pushes its target back, for each copy. */
+export const WEIGHTS_KNOCKBACK = 6;
+/** Kaiserschmarrn: damage share added by each copy. */
+export const KAISERSCHMARRN_DAMAGE = 1;
+/** Moro de guandules: fire rate share added by each copy. */
+export const MORO_FIRE_RATE = 0.5;
+/** Christmas PJs: health regained per second by each copy. */
+export const PJS_REGEN = 1;
+/** Ricky & Blue: damage that the curl blast deals to each snowman in reach. */
+export const BLAST_DAMAGE = 3;
+/** Ricky & Blue: share that each copy after the first adds to the blast reach. */
+export const BLAST_REACH_PER_COPY = 0.25;
+/** Ricky & Blue: she gets a copy each time her damage taken passes another multiple of this. */
+export const RICKY_BLUE_DAMAGE_STEP = 100;
+
+/** Snowmen this close to her at a revive are pushed back, in units. */
+export const REVIVE_RADIUS = 40;
+/** Distance that a revive pushes those snowmen back, in units. */
+export const REVIVE_PUSH = 40;
+/** Seconds after a revive in which she takes no damage. */
+export const REVIVE_PROTECTION = 1;

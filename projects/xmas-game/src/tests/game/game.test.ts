@@ -8,6 +8,7 @@ const DT = 1 / 60;
 function addEnemy(s: GameState, x: number, y: number, health = 2) {
   s.enemies.push({
     id: s.nextId++,
+    kind: 'snowman',
     x,
     y,
     radius: tuning.SNOWMAN_RADIUS,
@@ -94,6 +95,8 @@ describe('firing and targeting', () => {
       vx: 10,
       vy: 0,
       damage: 1,
+      pierce: 0,
+      hitIds: [],
       life: 0.05,
     });
     step(s, idle, 0.1);
@@ -180,7 +183,10 @@ describe('spawning', () => {
     s.player.health = 1e12;
     for (let i = 0; i < 60 * 150; i++) {
       step(s, idle, DT);
-      const cap = tuning.ENEMY_CAP_BASE + tuning.ENEMY_CAP_PER_SECOND * s.time;
+      const cap =
+        tuning.ENEMY_CAP_BASE +
+        tuning.ENEMY_CAP_PER_SECOND * s.time +
+        tuning.ENEMY_CAP_PER_SECOND_SQUARED * s.time * s.time;
       expect(s.enemies.length).toBeLessThanOrEqual(
         Math.min(tuning.MAX_ENEMIES, cap),
       );
@@ -229,5 +235,44 @@ describe('determinism', () => {
 
   test('standStill helper stays put', () => {
     expect(standStill(createGame(1))).toEqual(idle);
+  });
+});
+
+describe('repairs', () => {
+  test('a snowman has a kind', () => {
+    const s = createGame(1);
+    s.player.x = 0;
+    for (let i = 0; i < 600 && s.enemies.length === 0; i++) step(s, idle, DT);
+    expect(s.enemies[0]!.kind).toBe('snowman');
+  });
+
+  test('a snowman that returns to the ring gets the health of a new one', () => {
+    const s = createGame(1);
+    s.spawnBudget = -1e9;
+    s.time = 100;
+    addEnemy(s, tuning.DESPAWN_RADIUS + 50, 0, 1);
+    step(s, idle, DT);
+    const e = s.enemies[0]!;
+    expect(Math.hypot(e.x, e.y)).toBeCloseTo(tuning.SPAWN_RADIUS, 0);
+    expect(e.health).toBe(5);
+    expect(e.maxHealth).toBe(5);
+  });
+
+  test('the push-apart step finds a pair 12 to 20 units apart', () => {
+    const s = createGame(1);
+    s.spawnBudget = -1e9;
+    // The first two overlap. Pushing them apart brings the second into the third.
+    addEnemy(s, 8, 100, 1000);
+    addEnemy(s, 11.5, 100, 1000);
+    addEnemy(s, 24.5, 100, 1000);
+    step(s, idle, DT);
+    const [a, b, c] = s.enemies;
+    for (const [p, q] of [
+      [a!, b!],
+      [b!, c!],
+      [a!, c!],
+    ] as const) {
+      expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(11);
+    }
   });
 });

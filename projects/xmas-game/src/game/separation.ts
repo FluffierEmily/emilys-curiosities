@@ -1,0 +1,92 @@
+import * as T from './tuning';
+import type { GameState } from './types';
+
+const GRID_BUCKETS = 1024;
+const gridHead = new Int32Array(GRID_BUCKETS);
+let gridNext = new Int32Array(256);
+
+function bucket(cx: number, cy: number): number {
+  return (
+    (Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663)) & (GRID_BUCKETS - 1)
+  );
+}
+
+/**
+ * Pushes overlapping snowmen apart, and out of the player. A hashed grid
+ * finds the close pairs once per step; the passes then only walk that list.
+ */
+export function separate(state: GameState): void {
+  const { player, enemies } = state;
+  const near = T.SNOWMAN_RADIUS * 2 + T.SEPARATION_PAIR_MARGIN;
+  // A cell as wide as the pair distance, so the nine nearest cells hold every pair.
+  const cell = near;
+  if (gridNext.length < enemies.length) {
+    gridNext = new Int32Array(enemies.length * 2);
+  }
+  gridHead.fill(-1);
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i]!;
+    const k = bucket(Math.floor(e.x / cell), Math.floor(e.y / cell));
+    gridNext[i] = gridHead[k]!;
+    gridHead[k] = i;
+  }
+  const pairs: number[] = [];
+  for (let i = 0; i < enemies.length; i++) {
+    const a = enemies[i]!;
+    const cx = Math.floor(a.x / cell);
+    const cy = Math.floor(a.y / cell);
+    for (let gx = cx - 1; gx <= cx + 1; gx++) {
+      for (let gy = cy - 1; gy <= cy + 1; gy++) {
+        for (let j = gridHead[bucket(gx, gy)]!; j >= 0; j = gridNext[j]!) {
+          if (j <= i) continue;
+          const b = enemies[j]!;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          if (dx * dx + dy * dy < near * near) pairs.push(i, j);
+        }
+      }
+    }
+  }
+
+  const closeToPlayer = enemies.filter(
+    (e) =>
+      (e.x - player.x) ** 2 + (e.y - player.y) ** 2 <
+      (player.radius + e.radius + T.SEPARATION_PAIR_MARGIN * 2) ** 2,
+  );
+
+  for (let pass = 0; pass < T.SEPARATION_PASSES; pass++) {
+    let moved = false;
+    for (let k = 0; k < pairs.length; k += 2) {
+      const a = enemies[pairs[k]!]!;
+      const b = enemies[pairs[k + 1]!]!;
+      const min = a.radius + b.radius;
+      let dx = b.x - a.x;
+      let dy = b.y - a.y;
+      let d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= min - T.SEPARATION_TOLERANCE) continue;
+      if (d < 1e-6) {
+        dx = Math.cos(pairs[k]! * 2.4);
+        dy = Math.sin(pairs[k]! * 2.4);
+        d = 1;
+      }
+      moved = true;
+      const push = ((min - d) / 2 / d) * T.SEPARATION_STIFFNESS;
+      a.x -= dx * push;
+      a.y -= dy * push;
+      b.x += dx * push;
+      b.y += dy * push;
+    }
+    for (const e of closeToPlayer) {
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      const reach = player.radius + e.radius;
+      if (d < reach - T.SEPARATION_TOLERANCE && d > 1e-6) {
+        e.x = player.x + (dx / d) * reach;
+        e.y = player.y + (dy / d) * reach;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+}

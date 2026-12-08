@@ -60,6 +60,38 @@ export const kite: ScriptedPlayer = (state) => {
   return moving(fx / len, fy / len);
 };
 
+/** A snowman closer than this keeps the collector from walking to a chest. */
+export const COLLECTOR_CLOSE = 30;
+
+/**
+ * Plays as the casual player, and walks to the nearest chest when no snowman
+ * is within COLLECTOR_CLOSE.
+ */
+export const collector: ScriptedPlayer = (state) => {
+  const { player } = state;
+  const near = state.enemies.some(
+    (e) =>
+      (e.x - player.x) ** 2 + (e.y - player.y) ** 2 <
+      COLLECTOR_CLOSE * COLLECTOR_CLOSE,
+  );
+  if (near || state.chests.length === 0) return fleeNearest(state);
+  let best = Infinity;
+  let bx = 0;
+  let by = 0;
+  for (const c of state.chests) {
+    const dx = c.x - player.x;
+    const dy = c.y - player.y;
+    const sq = dx * dx + dy * dy;
+    if (sq < best) {
+      best = sq;
+      bx = dx;
+      by = dy;
+    }
+  }
+  const d = Math.sqrt(best);
+  return d > 0 ? moving(bx / d, by / d) : idleInput();
+};
+
 /** Seconds from a snowman touching her to the thumb leaving the move stick. */
 export const DASH_REACTION = 0.25;
 /** Seconds with no move input before the dash tap, as a phone needs. */

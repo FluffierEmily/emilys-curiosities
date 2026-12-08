@@ -14,6 +14,7 @@ function quiet(): GameState {
 function addEnemy(s: GameState, x: number, y: number, health = 1000) {
   s.enemies.push({
     id: s.nextId++,
+    kind: 'snowman',
     x,
     y,
     radius: tuning.SNOWMAN_RADIUS,

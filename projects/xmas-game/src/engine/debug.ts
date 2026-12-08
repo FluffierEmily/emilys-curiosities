@@ -1,6 +1,6 @@
 // Dev-only playtest handle on `window.__xmasGame`. Only imported behind `import.meta.env.DEV`,
 // so the production bundle drops it.
-import { tuning, type GameState, type Input } from '../game';
+import { tuning, type GameEvent, type GameState, type Input, type ItemId, type Stats } from '../game';
 
 export interface XmasGameSnapshot {
   phase: GameState['phase'];
@@ -25,6 +25,24 @@ export interface XmasGameSnapshot {
   throwX: number;
   throwY: number;
   burstTimer: number;
+  /** The chests that wait for her; the length is the count. */
+  chests: { id: number; x: number; y: number }[];
+  /** Live healing treats. */
+  treats: number;
+  /** A copy of the count of each item she holds. */
+  items: Record<ItemId, number>;
+  /** A copy of the numbers that items change. */
+  stats: Stats;
+  damageTaken: number;
+}
+
+/** An edge arrow on the screen, world units from the view's top-left; `angle` in radians. */
+export interface XmasGameArrow {
+  x: number;
+  y: number;
+  angle: number;
+  /** The id of the chest it points at. */
+  chest: number;
 }
 
 /** Work time of the frames in the last 3 s, ms. */
@@ -42,6 +60,18 @@ export interface DebugSources {
   view(): { width: number; height: number };
   input(): Input;
   sticks(): XmasGameSticks;
+  curlButton(): XmasGameCurlButton;
+  arrows(): XmasGameArrow[];
+  banner(): string | null;
+  events(): GameEvent[];
+  itemRow(): { x: number; y: number };
+}
+
+/** The curl button's centre and the radius of its touch area, world units from the view's top-left. */
+export interface XmasGameCurlButton {
+  x: number;
+  y: number;
+  radius: number;
 }
 
 /** Where each joystick's thumb went down, CSS px from the play area's top-left. Null when idle. */
@@ -61,6 +91,16 @@ export interface XmasGameDebug {
   input(): Input;
   /** Where each active joystick's thumb went down, where its faint ring is drawn. */
   sticks(): XmasGameSticks;
+  /** Where the curl button sits now; it follows the screen's orientation. */
+  curlButton(): XmasGameCurlButton;
+  /** The edge arrows on show, one for each chest off the screen. */
+  arrows(): XmasGameArrow[];
+  /** The item name that the banner shows, or null. */
+  banner(): string | null;
+  /** The game events of every step since the last drawn frame that ran a step. */
+  events(): GameEvent[];
+  /** The top-left corner of the row of held items, world units from the view's top-left. */
+  itemRow(): { x: number; y: number };
   /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
   stress(n: number): number;
 }
@@ -94,11 +134,21 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
       throwX: state.player.throwX,
       throwY: state.player.throwY,
       burstTimer: state.player.burstTimer,
+      chests: state.chests.map((c) => ({ id: c.id, x: c.x, y: c.y })),
+      treats: state.treats.length,
+      items: { ...state.items },
+      stats: { ...state.stats },
+      damageTaken: state.damageTaken,
     }),
     fps: () => ({ fps: sources.fps(), visible: document.visibilityState === 'visible' }),
     frame: () => sources.frame(),
     input: () => sources.input(),
     sticks: () => sources.sticks(),
+    curlButton: () => sources.curlButton(),
+    arrows: () => sources.arrows(),
+    banner: () => sources.banner(),
+    events: () => sources.events(),
+    itemRow: () => sources.itemRow(),
     stress: (n) => stress(state, n),
   };
   window.__xmasGame = handle;
@@ -127,6 +177,7 @@ export function stress(state: GameState, n: number): number {
       facingX: -Math.cos(angle),
       facingY: -Math.sin(angle),
       hitTimer: 0,
+      kind: 'snowman',
     });
   }
   return count;

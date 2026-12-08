@@ -52,6 +52,9 @@ export interface Player extends Body {
 }
 
 export interface Snowman extends Body {
+  /** What kind of enemy it is. M3 adds gingerbread and elves. */
+  kind: 'snowman';
+  /** A fraction of a point is possible, because damage has fractions. */
   health: number;
   maxHealth: number;
   /** Unit vector toward the player. */
@@ -65,9 +68,69 @@ export interface Snowball extends Body {
   vx: number;
   vy: number;
   damage: number;
+  /** Snowmen it can still pass through. */
+  pierce: number;
+  /** Ids of the snowmen it has hit, so that it never hits one twice. */
+  hitIds: number[];
   /** Seconds left before it disappears. */
   life: number;
 }
+
+export type Chest = Body;
+
+export interface Treat extends Body {
+  /** Health that it gives. */
+  heal: number;
+  /** Seconds left before it disappears. */
+  life: number;
+}
+
+export type ItemId =
+  | 'mocha'
+  | 'mate'
+  | 'sprouts'
+  | 'merci'
+  | 'salad'
+  | 'weights'
+  | 'matcha'
+  | 'kaiserschmarrn'
+  | 'moro'
+  | 'tostones'
+  | 'pjs'
+  | 'necklace'
+  | 'rickyBlue';
+
+/** The numbers that items change. `step` reads these, not the tuning constants. */
+export interface Stats {
+  /** Her walking speed, units per second. */
+  moveSpeed: number;
+  maxHealth: number;
+  /** Damage of one snowball. */
+  damage: number;
+  /** Seconds between snowballs. */
+  fireInterval: number;
+  /** Units that a snowball pushes its target back. */
+  knockback: number;
+  /** Extra snowmen that a snowball passes through. */
+  pierce: number;
+  /** Health she regains each second. */
+  regen: number;
+  /** The most dashes she can hold. */
+  dashCharges: number;
+  /** Revives left. */
+  revivesLeft: number;
+  /** Copies of Ricky & Blue. At 1 or more the curl release is a blast. */
+  blastLevel: number;
+}
+
+/** What happened in the last step. */
+export type GameEvent =
+  | { type: 'chestSpawned'; id: number; x: number; y: number }
+  | { type: 'itemFound'; item: ItemId }
+  | { type: 'treatDropped'; id: number; x: number; y: number }
+  | { type: 'healed'; amount: number }
+  | { type: 'revived' }
+  | { type: 'blast'; radius: number };
 
 export interface GameState {
   phase: Phase;
@@ -89,4 +152,21 @@ export interface GameState {
   /** Current snowman walking speed, units per second. */
   enemySpeed: number;
   nextId: number;
+  /** Chests that wait for her. */
+  chests: Chest[];
+  /** Healing treats on the ground. */
+  treats: Treat[];
+  /** How many copies of each item she holds. */
+  items: Record<ItemId, number>;
+  stats: Stats;
+  /** What happened in the last step. `step` clears it at its start. */
+  events: GameEvent[];
+  /** Total damage that she has taken in the run. */
+  damageTaken: number;
+  /** Seconds until the next chest. */
+  chestTimer: number;
+  /** Damage taken at which the next Ricky & Blue copy drops. */
+  nextRickyBlue: number;
+  /** Seconds left in which she takes no damage, after a revive. */
+  protectionTimer: number;
 }
