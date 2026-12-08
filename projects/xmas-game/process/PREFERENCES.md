@@ -22,6 +22,8 @@ When Emily gives a new preference, add it here first, and then update the loop.
 
 - Test each mechanic on its own with integration tests. This is the main way to test the game.
 - Keep playtests as simple as possible.
+- Keep test time short. Full coverage is not a goal. Test what matters.
+- Don't run the balance run or the sweep without a critical reason. Each run needs Emily's consent.
 
 ## Limits
 

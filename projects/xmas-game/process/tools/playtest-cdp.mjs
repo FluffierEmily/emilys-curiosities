@@ -2,7 +2,7 @@
 // It shows that the build starts and runs in a browser. It does not prove a mechanic:
 // each mechanic has an integration test in `src/tests/integration/`.
 // Start the dev server first. Usage: node process/tools/playtest-cdp.mjs <absolute output folder>
-// The result is printed as JSON, and one screenshot goes to the output folder.
+// The result is printed as JSON, and the screenshots go to the output folder.
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
@@ -108,6 +108,27 @@ try {
   out.snowmen = (await state()).enemies;
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(`${outDir}/landscape.png`, Buffer.from(shot.data, 'base64'));
+
+  // 6. A picture of the staged scene in each orientation, for the review of the drawings.
+  await send('Page.navigate', { url: URL_GAME });
+  await sleep(2500);
+  await ev(`document.querySelector('button').click()`);
+  await sleep(800);
+  out.scene = await ev(`typeof window.__xmasGame.scene === 'function'`);
+  if (out.scene) {
+    for (const [name, width, height] of [
+      ['scene-landscape', 844, 390],
+      ['scene-portrait', 390, 844],
+    ]) {
+      await metrics(width, height);
+      await sleep(600);
+      // The scene is built once. A second call would add its items again.
+      if (name === 'scene-landscape') await ev('window.__xmasGame.scene()');
+      await sleep(600);
+      const picture = await send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(`${outDir}/${name}.png`, Buffer.from(picture.data, 'base64'));
+    }
+  }
 } catch (e) {
   out.error = String(e.stack ?? e);
 } finally {
