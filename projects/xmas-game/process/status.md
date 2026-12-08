@@ -1,8 +1,8 @@
 # Status
 
-- **Loop version in use.** [v9](loops/loop-v9.md)
-- **Current milestone.** M2 Chests and items. M1 Full controls closed after 3 iterations.
-- **Current iteration.** M2 iteration 3, in Develop. It is the last one that the limit allows. See [the plan](plans/M2-i3.md).
+- **Loop version in use.** [v10](loops/loop-v10.md)
+- **Current milestone.** M3 Stages and enemies. M2 Chests and items closed after 3 iterations.
+- **Current iteration.** M3 iteration 1, not started. The next step is Plan.
 
 ## History
 
@@ -17,6 +17,7 @@ Add one row when an iteration ends.
 | M1 | 3 | v6 | Passed. M1 closed again after Emily's issue E3. | 0 | [Plan](plans/M1-i3.md) | [Review](reviews/M1-i3.md) | [Feedback](feedback/M1-i3.md) |
 | M2 | 1 | v7 | Not passed: Balance scored 6 | 0 | [Plan](plans/M2-i1.md) | [Review](reviews/M2-i1.md) | [Feedback](feedback/M2-i1.md) |
 | M2 | 2 | v8, then v9 from the Test step | Not passed: Balance scored 6 | 0 | [Plan](plans/M2-i2.md) | [Review](reviews/M2-i2.md) | [Feedback](feedback/M2-i2.md) |
+| M2 | 3 | v9 | Passed. M2 closed. | 0 | [Plan](plans/M2-i3.md) | [Review](reviews/M2-i3.md) | [Feedback](feedback/M2-i3.md) |
 
 ## Limit alerts
 

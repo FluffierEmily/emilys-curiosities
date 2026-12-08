@@ -2,7 +2,7 @@
 
 The scope of each milestone comes from [GAME_DESIGN.md](../GAME_DESIGN.md).
 
-The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestone M1 is closed too.
+The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1 and M2 are closed too.
 
 ## Milestone order
 
@@ -100,3 +100,5 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The item icons, the treat, the chest, and the curl button need real sprites | [Review M2 iteration 2](reviews/M2-i2.md) | Note | A |
 | `rigRandom` in the integration tests assumes that the next random roll is the one the test needs | [Review M2 iteration 2](reviews/M2-i2.md) | Note | M3 |
 | Eight questions about how the items feel, in "For Emily's play". No balance run measured the final code of M2. | [Review M2 iteration 2](reviews/M2-i2.md) | Note | Emily |
+| R54: in landscape the banner covers a band of the field 34 to 60 units above her | [Review M2 iteration 3](reviews/M2-i3.md) | Minor | M4 |
+| Four more questions about the curl blast, the curl icon, and the banner, in "For Emily's play" | [Review M2 iteration 3](reviews/M2-i3.md) | Note | Emily |
