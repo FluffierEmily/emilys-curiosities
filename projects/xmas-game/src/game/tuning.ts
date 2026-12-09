@@ -413,6 +413,8 @@ export const GROCERY_RISE = 36;
 export const ICE_HEALTH = 100;
 /** Health a second that a thin cell under her loses. */
 export const ICE_DRAIN = 60;
+/** Units from her centre within which a pixel of thin ice drains: full under the centre, none at the radius. */
+export const ICE_DRAIN_RADIUS = 9;
 /** Seconds from 0 health until the cell falls apart. */
 export const ICE_BREAK_SECONDS = 2;
 /** Her health lost when the ice breaks under her. */

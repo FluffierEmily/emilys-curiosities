@@ -29,17 +29,18 @@ export { startPumps } from './pumps';
 export { startTrams } from './traffic';
 export { groundKindAt, levelOf, obstaclesNear, onSnow, partsNear, snowPatchesNear } from './terrain';
 export {
-  ICE_CODE_BROKEN,
-  ICE_CODE_CRACK_1,
-  ICE_CODE_CRACK_2,
-  ICE_CODE_CRACK_3,
-  ICE_CODE_FALLING,
-  ICE_CODE_NONE,
-  ICE_CODE_THICK,
-  ICE_CODE_THIN,
-  ICE_COLS,
-  iceCellAt,
+  CRACK_TILE,
+  ICE_BROKEN,
+  ICE_FALLING_MAX,
+  ICE_FALLING_MIN,
+  ICE_SIDE,
+  ICE_SOLID,
+  ICE_THIN_MAX,
+  ICE_THIN_MIN,
+  ICE_UNKNOWN,
+  crackThreshold,
   iceCodeAt,
+  icePixelAt,
 } from './thin-ice';
 export { LEVEL_SIZE, shapeBounds } from './levels/level';
 export type { ExpandedLevel, GroundArea, Level, LevelRoad, Shape, Spot } from './levels/level';

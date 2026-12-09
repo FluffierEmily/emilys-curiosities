@@ -1,7 +1,7 @@
 import { LEVELS } from './levels';
-import { LEVEL_SIZE, expandLevel, groundAt, iceMap, shapeBounds } from './levels/level';
+import { ICE_CELL, LEVEL_SIZE, expandLevel, groundAt, iceMap, shapeBounds } from './levels/level';
 import type { ExpandedLevel } from './levels/level';
-import { ICE_CODE_BROKEN, iceCellAt } from './thin-ice';
+import { ICE_BROKEN, icePixelAt } from './thin-ice';
 import * as T from './tuning';
 import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch } from './types';
 
@@ -101,7 +101,7 @@ export function groundKindAt(state: Pick<GameState, 'biome'>, x: number, y: numb
  * ice layer at the point is broken. Pass no layer to ignore the broken ice.
  */
 function waterAt(d: Derived, x: number, y: number, ice: IceLayer | null): boolean {
-  if (ice !== null && ice.codes[iceCellAt(x, y)] === ICE_CODE_BROKEN) return true;
+  if (ice !== null && ice.codes[icePixelAt(x, y)] === ICE_BROKEN) return true;
   if (!d.hasWater) return false;
   const wx = wrap(x);
   const wy = wrap(y);
@@ -471,7 +471,7 @@ export function snowPatchesNear(
 /** True when the biome is not the lake, or when the ground at the point is not ice. */
 export function onSnow(state: GameState, x: number, y: number): boolean {
   const cells = derivedOf(state.biome).iceCells;
-  return cells === null || cells[iceCellAt(x, y)] === 0;
+  return cells === null || cells[Math.floor(wrap(y) / ICE_CELL) * (LEVEL_SIZE / ICE_CELL) + Math.floor(wrap(x) / ICE_CELL)] === 0;
 }
 
 // ---------------------------------------------------------------------------

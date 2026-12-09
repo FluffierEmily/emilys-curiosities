@@ -1,11 +1,10 @@
 // Runs one game: owns the game state, the Pixi scene, and input, and drives them with the loop.
 import {
   Application,
-  BufferImageSource,
   Container,
   Graphics,
   Rectangle,
-  Texture,
+  type Texture,
   TilingSprite,
   type GraphicsContext,
 } from 'pixi.js';
@@ -13,14 +12,6 @@ import {
   createGame,
   giveItem,
   groundKindAt,
-  ICE_CODE_BROKEN,
-  ICE_CODE_CRACK_1,
-  ICE_CODE_CRACK_2,
-  ICE_CODE_CRACK_3,
-  ICE_CODE_FALLING,
-  ICE_CODE_THIN,
-  ICE_COLS,
-  iceCellAt,
   idleInput,
   ITEM_IDS,
   ITEMS,
@@ -71,10 +62,6 @@ import {
   groundTileContext,
   hailGustContext,
   hailShadowContext,
-  ICE_CRACK_SIDE,
-  ICE_LAYER_COLORS,
-  ICE_TEXELS,
-  iceCrackPattern,
   ITEM_ICONS,
   LOOK_DRAWINGS,
   OBSTACLE_DRAWINGS,
@@ -174,10 +161,6 @@ const BLAST_SECONDS = 0.4;
 const BLAST_POOL = 8;
 /** The tram's drawing turns in steps of this angle. */
 const TRAM_TURN_STEP = Math.PI / 8;
-/** Half blinks a second of ice about to fall apart: 4 blinks a second. */
-const ICE_BLINK = 8;
-/** Texels along one side of the ice layer's texture. */
-const ICE_SIDE = ICE_COLS * ICE_TEXELS;
 /** The obstacles and snow patches in view are looked up again when she crosses a block of this side. */
 const TERRAIN_BLOCK = 32;
 /** Extra reach of that lookup past the view's half size: the block, and the height of a tall drawing. */
@@ -350,131 +333,19 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // texture, one texel to a cell, blinks over the cells about to fall apart. Only the rows of the
   // cells that changed are uploaded, and nothing in a frame with no change.
   const iceSprite = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
-  iceSprite.tileScale.set(LEVEL_SIZE / ICE_SIDE);
   iceSprite.visible = false;
   const iceFlash = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
-  iceFlash.tileScale.set(LEVEL_SIZE / ICE_COLS);
   iceFlash.visible = false;
-  const crackPattern = iceCrackPattern();
   /** The layer that the textures show, or null. */
   let iceShown: IceLayer | null = null;
-  let iceTexels: Uint8Array | null = null;
-  let flashTexels: Uint8Array | null = null;
-  let iceSource: BufferImageSource | null = null;
-  let flashSource: BufferImageSource | null = null;
-  let iceTexture: Texture | null = null;
-  let flashTexture: Texture | null = null;
-  /** The rows of cells written since the last upload; `iceRowMax` is -1 when none waits. */
-  let iceRowMin = 0;
-  let iceRowMax = -1;
-  const STAIN = [0, 0, 35, 70, 100];
-
-  function texel(buf: Uint8Array, at: number, color: number, a: number): void {
-    buf[at] = (color >> 16) & 255;
-    buf[at + 1] = (color >> 8) & 255;
-    buf[at + 2] = color & 255;
-    buf[at + 3] = a;
-  }
-
-  /** Writes the texels of the cell in column `i`, row `j` from its code (and its neighbours', for the rim of a hole). */
-  function paintIceCell(codes: Uint8Array, i: number, j: number): void {
-    const code = codes[j * ICE_COLS + i];
-    const broken = code === ICE_CODE_BROKEN;
-    const stage = code >= ICE_CODE_CRACK_1 && code <= ICE_CODE_FALLING ? code - ICE_CODE_CRACK_1 + 1 : 0;
-    const crackStage = Math.min(3, stage);
-    const openL = broken && iceCodeOf(codes, i - 1, j) !== ICE_CODE_BROKEN;
-    const openR = broken && iceCodeOf(codes, i + 1, j) !== ICE_CODE_BROKEN;
-    const openU = broken && iceCodeOf(codes, i, j - 1) !== ICE_CODE_BROKEN;
-    const openD = broken && iceCodeOf(codes, i, j + 1) !== ICE_CODE_BROKEN;
-    const buf = iceTexels!;
-    const n = ICE_CRACK_SIDE;
-    for (let ty = 0; ty < ICE_TEXELS; ty++) {
-      const gy = j * ICE_TEXELS + ty;
-      for (let tx = 0; tx < ICE_TEXELS; tx++) {
-        const gx = i * ICE_TEXELS + tx;
-        const o = (gy * ICE_SIDE + gx) * 4;
-        if (broken) {
-          const rim =
-            (tx === 0 && openL) || (tx === ICE_TEXELS - 1 && openR) || (ty === 0 && openU) || (ty === ICE_TEXELS - 1 && openD);
-          texel(buf, o, rim ? ICE_LAYER_COLORS.rim : ICE_LAYER_COLORS.water, 255);
-        } else if (stage > 0) {
-          const line = crackPattern[(gy % n) * n + (gx % n)];
-          const above = crackPattern[((gy + n - 1) % n) * n + (gx % n)];
-          if (line > 0 && line <= crackStage) texel(buf, o, ICE_LAYER_COLORS.crack, 235);
-          else if (above > 0 && above <= crackStage) texel(buf, o, ICE_LAYER_COLORS.edge, 170);
-          else texel(buf, o, ICE_LAYER_COLORS.stain, STAIN[stage]);
-        } else texel(buf, o, 0, 0);
-      }
-    }
-    texel(flashTexels!, (j * ICE_COLS + i) * 4, ICE_LAYER_COLORS.flash, code === ICE_CODE_FALLING ? 140 : 0);
-  }
-
-  /** Shows the layer of a new stage, or hides it, and frees the textures of the one before. */
+  // W6: the layer is now one byte for each unit; the drawing of it is rebuilt by the next task. Nothing shows for now.
   function setIce(ice: IceLayer | null): void {
     iceShown = ice;
-    iceRowMax = -1;
-    const oldIce = iceTexture;
-    const oldFlash = flashTexture;
-    iceTexture = flashTexture = null;
-    iceSource = flashSource = null;
-    iceSprite.texture = iceFlash.texture = Texture.EMPTY;
-    iceSprite.visible = iceFlash.visible = false;
-    oldIce?.destroy(true);
-    oldFlash?.destroy(true);
-    if (ice === null) return;
-    iceTexels ??= new Uint8Array(ICE_SIDE * ICE_SIDE * 4);
-    flashTexels ??= new Uint8Array(ICE_COLS * ICE_COLS * 4);
-    for (let j = 0; j < ICE_COLS; j++) for (let i = 0; i < ICE_COLS; i++) paintIceCell(ice.codes, i, j);
-    iceSource = new BufferImageSource({ resource: iceTexels, width: ICE_SIDE, height: ICE_SIDE, scaleMode: 'nearest' });
-    flashSource = new BufferImageSource({ resource: flashTexels, width: ICE_COLS, height: ICE_COLS, scaleMode: 'nearest' });
-    iceTexture = new Texture({ source: iceSource });
-    flashTexture = new Texture({ source: flashSource });
-    iceSprite.texture = iceTexture;
-    iceFlash.texture = flashTexture;
-    iceSprite.visible = true;
   }
-
-  /** Writes the cells that the last step changed, and their neighbours, into the texels. Runs after each step. */
   function syncIce(): void {
-    const ice = state.ice;
-    if (ice !== iceShown) {
-      setIce(ice);
-      return;
-    }
-    if (ice === null) return;
-    const changed = ice.changed;
-    for (let k = 0; k < changed.length; k++) {
-      const cell = changed[k];
-      const i = cell % ICE_COLS;
-      const j = (cell - i) / ICE_COLS;
-      const l = mod(i - 1, ICE_COLS);
-      const r = mod(i + 1, ICE_COLS);
-      const u = mod(j - 1, ICE_COLS);
-      const d = mod(j + 1, ICE_COLS);
-      paintIceCell(ice.codes, i, j);
-      paintIceCell(ice.codes, l, j);
-      paintIceCell(ice.codes, r, j);
-      paintIceCell(ice.codes, i, u);
-      paintIceCell(ice.codes, i, d);
-      const lo = Math.min(u, j, d);
-      const hi = Math.max(u, j, d);
-      if (iceRowMax < 0) {
-        iceRowMin = lo;
-        iceRowMax = hi;
-      } else {
-        iceRowMin = Math.min(iceRowMin, lo);
-        iceRowMax = Math.max(iceRowMax, hi);
-      }
-    }
+    if (state.ice !== iceShown) setIce(state.ice);
   }
-
-  /** Uploads the rows of cells written since the last upload, once in a frame. */
-  function uploadIce(): void {
-    if (iceRowMax < 0 || !iceSource || !flashSource) return;
-    iceSource.update(iceRowMin * ICE_TEXELS * ICE_SIDE, (iceRowMax + 1) * ICE_TEXELS * ICE_SIDE);
-    flashSource.update(iceRowMin * ICE_COLS, (iceRowMax + 1) * ICE_COLS);
-    iceRowMax = -1;
-  }
+  function uploadIce(): void {}
 
   const world = new Container();
   const bodies = new Container({ sortableChildren: true });
@@ -790,8 +661,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (groundBiome !== state.biome) setGround(state.biome);
       if (state.ice !== iceShown) setIce(state.ice);
       uploadIce();
-      iceFlash.visible =
-        iceShown !== null && iceShown.breaking > 0 && Math.floor(state.time * ICE_BLINK) % 2 === 0;
+      iceFlash.visible = false;
       fillKinds(enemyPool, bodies, state.enemies, (e) => pick(enemyContexts, e.kind));
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
@@ -1545,44 +1415,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const ice = state.ice;
       if (ice === null) return;
       syncIce();
-      const cell = LEVEL_SIZE / ICE_COLS;
-      // The nearest place where the blocks lie on open thin ice, clear of snow and huts.
-      const open = (x: number, y: number) => {
-        for (let dy = 0; dy < 88; dy += cell) {
-          for (let dx = -56; dx < 72; dx += cell) {
-            if (ice.codes[iceCellAt(x + dx, y + dy)] !== ICE_CODE_THIN || groundKindAt(state, x + dx, y + dy) !== 'thinIce') return false;
-          }
-        }
-        return snowPatchesNear(state.biome, x + 8, y + 44, 110).length === 0 && partsNear(state, x + 8, y + 44, 80).length === 0;
-      };
-      search: for (let ring = 0; ring <= 30; ring++) {
-        for (let gx = -ring; gx <= ring; gx++) {
-          for (let gy = -ring; gy <= ring; gy++) {
-            if (Math.max(Math.abs(gx), Math.abs(gy)) !== ring || !open(p.x + gx * 16, p.y + gy * 16)) continue;
-            p.x += gx * 16;
-            p.y += gy * 16;
-            break search;
-          }
-        }
-      }
-      const codes = [ICE_CODE_THIN, ICE_CODE_CRACK_1, ICE_CODE_CRACK_2, ICE_CODE_CRACK_3, ICE_CODE_FALLING, ICE_CODE_BROKEN];
-      codes.forEach((code, k) => {
-        const bx = p.x - 52 + (k % 3) * 40;
-        const by = p.y + 16 + Math.floor(k / 3) * 40;
-        for (let dy = 0; dy < 4 * cell; dy += cell) {
-          for (let dx = 0; dx < 4 * cell; dx += cell) {
-            const at = iceCellAt(bx + dx, by + dy);
-            ice.codes[at] = code;
-            ice.changed.push(at);
-            if (code === ICE_CODE_FALLING) {
-              ice.health[at] = 0;
-              ice.breakCells[ice.breaking] = at;
-              ice.breakTimers[ice.breaking] = tuning.ICE_BREAK_SECONDS;
-              ice.breaking++;
-            }
-          }
-        }
-      });
+      // W6: the staged ice is rebuilt with the new drawing.
       syncIce();
     } else if (kind === 'tram' && state.biome === 'dresden') {
       if (state.trams.length === 0) startTrams(state);
@@ -2063,8 +1896,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of sized.values()) c.destroy();
       for (const c of partContexts.values()) c.destroy();
       groundTexture?.destroy(true);
-      iceTexture?.destroy(true);
-      flashTexture?.destroy(true);
       for (const c of ownedContexts) c.destroy();
     },
   };
@@ -2106,9 +1937,6 @@ function enterAt(
 }
 
 /** The code of the cell in column `i`, row `j` of the ice layer, which wraps at its edges. */
-function iceCodeOf(codes: Uint8Array, i: number, j: number): number {
-  return codes[mod(j, ICE_COLS) * ICE_COLS + mod(i, ICE_COLS)];
-}
 
 /** The copy of a coordinate of the level tile nearest `near`. */
 function nearestCopy(v: number, near: number): number {

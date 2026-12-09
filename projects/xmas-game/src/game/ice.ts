@@ -1,5 +1,5 @@
 import { dashPlayer, landsFree, walkPlayer, slidePlayer } from './terrain';
-import { ICE_CODE_BROKEN, iceCodeAt } from './thin-ice';
+import { ICE_BROKEN, iceCodeAt } from './thin-ice';
 import * as T from './tuning';
 import type { GameState } from './types';
 
@@ -56,7 +56,7 @@ export function crossHoleAhead(state: GameState): boolean {
   const dist = T.DASH_DISTANCE;
   let hole = false;
   for (let d = 3; d <= dist && !hole; d += 3) {
-    hole = iceCodeAt(state, p.x + p.facingX * d, p.y + p.facingY * d) === ICE_CODE_BROKEN;
+    hole = iceCodeAt(state, p.x + p.facingX * d, p.y + p.facingY * d) === ICE_BROKEN;
   }
   if (!hole || !landsFree(state, p.x + p.facingX * dist, p.y + p.facingY * dist, p.radius)) return false;
   dashPlayer(state, p.facingX * dist, p.facingY * dist, dist);

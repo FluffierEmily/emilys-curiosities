@@ -467,18 +467,24 @@ export interface GameState {
 }
 
 /**
- * The state of the ice of the lake, in cells of 8 units over one tile of the level. The level
- * repeats, so a cell has one state for all its copies. One color code for each cell: 0 not ice,
- * 1 thick, 2 thin and whole, 3 to 5 cracks (under 75%, 50%, 25% of the health), 6 at 0 and about
- * to fall apart, 7 broken (open water).
+ * The state of the ice of the lake: one byte for each unit of the level, 1200 by 1200, at the
+ * position modulo 1200. 0 not looked at yet, 1 never breaks, 2 to 201 thin ice with its damage
+ * (2 whole, 201 at 0), 202 to 254 at 0 and counting down, 255 broken (open water).
  */
 export interface IceLayer {
   codes: Uint8Array;
-  health: Float32Array;
-  /** The cells at 0 that count down to falling apart: the first `breaking` entries of both lists. */
-  breakCells: Int32Array;
-  breakTimers: Float32Array;
+  /** For a thin pixel, its damage in codes (a fraction). For a pixel that counts down, the seconds counted. */
+  damage: Float32Array;
+  /** The indexes of the pixels that count down: the first `breaking` entries. It doubles when full. */
+  breakList: Int32Array;
   breaking: number;
-  /** The cells whose code changed in the last step. The next step clears it. */
-  changed: number[];
+  /**
+   * The box of the pixels whose code changed in the last step, in level coordinates 0 to 1199,
+   * both ends in. Empty when right < left. A change on both sides of an edge of the tile gives
+   * a box that spans the tile. The next step resets it.
+   */
+  changedLeft: number;
+  changedTop: number;
+  changedRight: number;
+  changedBottom: number;
 }
