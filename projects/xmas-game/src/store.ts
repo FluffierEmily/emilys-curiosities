@@ -1,25 +1,59 @@
-// The bridge between the game loop and React. It changes only when a run starts or ends.
+// The bridge between the game loop and React. It changes only on what the menus care about:
+// a run starts, holds still, or ends, and she finds something for the album.
 import { useSyncExternalStore } from 'react';
+import type { ItemId } from './game/types';
+import { loadSave, withBest, withCabin, withItem, withNoteSeen, writeSave, type SaveData } from './save';
 
-export type Screen = 'title' | 'playing' | 'over';
+export type Screen = 'note' | 'title' | 'playing' | 'over' | 'album';
 
-/** What the end screen shows about a finished run. */
+/** What lies over a run that holds still. Null while she plays. */
+export type Overlay = 'pause' | 'cutscene' | 'prompt' | null;
+
+/** What the engine reports about a run. */
 export interface RunResult {
   /** Survival time in seconds. */
   time: number;
   /** Enemies defeated. */
   defeated: number;
+  /** The lap that she reached, from 1. */
+  lap: number;
 }
 
 export interface GameStoreState {
   screen: Screen;
+  /** Set only while `screen` is `playing`. The engine holds still while it is not null. */
+  overlay: Overlay;
+  /** True from the moment a menu ends the run until the engine reports the result. */
+  ending: boolean;
   lastRun: RunResult | null;
+  /** True when the last run was longer than every run before it. */
+  newBest: boolean;
+  /** Her best time when the run started, in seconds. 0 before the first run. */
+  bestAtStart: number;
   /** Increases on every start, so each run mounts a fresh game view. */
   runId: number;
+  /** The screen that the album goes back to. */
+  albumFrom: 'title' | 'over';
+  /** What the storage holds. Every change is stored at once. */
+  save: SaveData;
 }
 
-const initial: GameStoreState = { screen: 'title', lastRun: null, runId: 0 };
-let state = initial;
+function initial(): GameStoreState {
+  const save = loadSave();
+  return {
+    screen: save.noteSeen ? 'title' : 'note',
+    overlay: null,
+    ending: false,
+    lastRun: null,
+    newBest: false,
+    bestAtStart: 0,
+    runId: 0,
+    albumFrom: 'title',
+    save,
+  };
+}
+
+let state = initial();
 const listeners = new Set<() => void>();
 
 function set(next: GameStoreState): void {
@@ -27,29 +61,106 @@ function set(next: GameStoreState): void {
   for (const l of listeners) l();
 }
 
+/** Stores `next` when it differs from the save in the state, and returns what to keep. */
+function stored(next: SaveData): SaveData {
+  return next === state.save ? next : writeSave(next);
+}
+
 export function getState(): GameStoreState {
   return state;
 }
 
+/** The listener runs in the same task as the change, before React renders. */
 export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-/** Starts a new run. */
+/** Starts a new run, from the note, the title screen, or the end screen. */
 export function startRun(): void {
-  set({ ...state, screen: 'playing', runId: state.runId + 1 });
+  if (state.screen === 'playing' || state.screen === 'album') return;
+  set({
+    ...state,
+    save: stored(withNoteSeen(state.save)),
+    screen: 'playing',
+    overlay: null,
+    ending: false,
+    bestAtStart: state.save.best?.time ?? 0,
+    runId: state.runId + 1,
+  });
 }
 
-/** Ends the current run. Ignored when no run is playing. */
+/** The engine reports the end of the run. Ignored when no run is playing. */
 export function endRun(result: RunResult): void {
   if (state.screen !== 'playing') return;
-  set({ ...state, screen: 'over', lastRun: result });
+  set({
+    ...state,
+    save: stored(withBest(state.save, result)),
+    screen: 'over',
+    overlay: null,
+    ending: false,
+    lastRun: result,
+    newBest: result.time > state.bestAtStart,
+  });
 }
 
-/** Back to the title screen with no result. For tests. */
+/** The engine asks for the pause menu: its button, a key, or a hidden page. */
+export function pauseRun(): void {
+  if (state.screen !== 'playing' || state.overlay !== null || state.ending) return;
+  set({ ...state, overlay: 'pause' });
+}
+
+/** The pause menu or the prompt lets the run go on. */
+export function resumeRun(): void {
+  if (state.screen !== 'playing' || state.ending) return;
+  if (state.overlay !== 'pause' && state.overlay !== 'prompt') return;
+  set({ ...state, overlay: null });
+}
+
+/** The pause menu or the prompt ends the run. The game view tells the engine, which reports the result. */
+export function quitRun(): void {
+  if (state.screen !== 'playing' || state.ending) return;
+  set({ ...state, ending: true });
+}
+
+/** The engine reports that she finished lap 1: the cabin cutscene plays, and it opens in the album. */
+export function lapOne(): void {
+  if (state.screen !== 'playing' || state.ending) return;
+  set({ ...state, save: stored(withCabin(state.save)), overlay: 'cutscene' });
+}
+
+/** The cutscene of a run is over: the prompt asks whether she keeps going. */
+export function cutsceneDone(): void {
+  if (state.screen !== 'playing' || state.overlay !== 'cutscene') return;
+  set({ ...state, overlay: 'prompt' });
+}
+
+/** The engine reports an item. The first one of its kind opens its album page. */
+export function foundItem(id: ItemId): void {
+  const save = stored(withItem(state.save, id));
+  if (save !== state.save) set({ ...state, save });
+}
+
+/** The engine reports how far the run is, when the page is hidden: a closed tab keeps the time. */
+export function reportProgress(result: RunResult): void {
+  if (state.screen !== 'playing') return;
+  const save = stored(withBest(state.save, result));
+  if (save !== state.save) set({ ...state, save });
+}
+
+export function openAlbum(): void {
+  if (state.screen !== 'title' && state.screen !== 'over') return;
+  set({ ...state, screen: 'album', albumFrom: state.screen });
+}
+
+export function closeAlbum(): void {
+  if (state.screen !== 'album') return;
+  set({ ...state, screen: state.albumFrom });
+}
+
+/** Reads the storage again and starts over, as a new visit does. For tests. */
 export function resetStore(): void {
-  set(initial);
+  set(initial());
 }
 
 /** Subscribes a component to the store. */

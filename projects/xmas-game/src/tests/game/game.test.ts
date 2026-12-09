@@ -115,6 +115,22 @@ describe('damage', () => {
     expect(s.player.health).toBeLessThan(tuning.PLAYER_MAX_HEALTH);
   });
 
+  test('one snowman takes 3 health a second, and a ring of five takes 12 (the limit of 4)', () => {
+    const touch = (n: number) => {
+      const s = createGame(1);
+      s.spawnBudget = -1000;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const r = s.player.radius + tuning.SNOWMAN_RADIUS;
+        addEnemy(s, Math.cos(a) * r, Math.sin(a) * r, 1000);
+      }
+      for (let i = 0; i < 60; i++) step(s, idle, DT);
+      return tuning.PLAYER_MAX_HEALTH - s.player.health;
+    };
+    expect(touch(1)).toBeCloseTo(3, 5);
+    expect(touch(5)).toBeCloseTo(tuning.CONTACT_LIMIT * 3, 5);
+  });
+
   test('distant enemies do not', () => {
     const s = createGame(1);
     s.spawnBudget = -1000;

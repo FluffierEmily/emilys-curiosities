@@ -100,6 +100,8 @@ export interface DebugSources {
   itemRow(): { x: number; y: number };
   scene(biome?: Biome): void;
   speed(): number;
+  pause(): void;
+  lapOne(): void;
 }
 
 /** The item banner: the name it holds, whether it shows, and its box in world units from the view's top-left. */
@@ -176,6 +178,10 @@ export interface XmasGameDebug {
   scene(biome?: Biome): void;
   /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
   stress(n: number): number;
+  /** Does what the pause button does: asks for the pause menu. */
+  pause(): void;
+  /** Does what the end of lap 1 does: the run holds still and reports it, once in a run. */
+  lapOne(): void;
 }
 
 declare global {
@@ -237,6 +243,8 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     events: () => sources.events(),
     itemRow: () => sources.itemRow(),
     stress: (n) => stress(state, n),
+    pause: () => sources.pause(),
+    lapOne: () => sources.lapOne(),
   };
   window.__xmasGame = handle;
   return () => {

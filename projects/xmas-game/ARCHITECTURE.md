@@ -22,7 +22,20 @@ The loop feeds real time into steps of 1/60 second (`clock.ts`) and draws betwee
 
 ## React owns the screens, PixiJS owns the canvas
 
-React draws the title and the end screen. `GameView.tsx` mounts the engine, and `store.ts` tells React when a run starts and ends. React does not render during a run.
+React draws every menu in `src/screens/`. `GameView.tsx` mounts the engine. React does not render during a run, except when she finds an item for the first time.
+
+- `store.ts` is the only bridge. The engine reports to it through callbacks: the end of a run, a pause, the end of lap 1, an item. The menus call it to resume or to end the run.
+- The game view listens to the store with `subscribe`, not in a React effect. A pause therefore holds the engine in the same task as its cause, and no step runs in between.
+- A menu over a run, such as the pause menu, is an overlay. The game view stays mounted under it, and the engine holds still.
+- The cabin cutscene is its own small PixiJS application in `cutscene.ts`, because the album plays it without a run.
+
+## Progress is saved at once
+
+`save.ts` keeps the note flag, the found items, the best run, and the cabin flag under one key of the local storage.
+
+- Every change is written when it happens, not when the run ends. A closed tab loses nothing.
+- A write first joins the save with what the storage holds, so a second tab never takes progress away.
+- A read checks each field alone, and nothing throws. A browser that refuses storage plays without saved progress.
 
 ## Drawings are built once
 
@@ -31,6 +44,10 @@ Each drawing is one `GraphicsContext` in `draw.ts`, built at the start. The engi
 - Pixel art sits on whole units. A rectangle at a half unit renders unevenly.
 - The lookup `pick` throws when a kind has no drawing, so a new enemy or zone can't stay invisible.
 - Every shape is a placeholder until the art track delivers sprites.
+
+## Sprites are data
+
+A sprite is rows of characters with a palette (`src/art/sprite.ts`). It has no import, so the engine, the album in React, and the render script in Node all read the same file. `node process/tools/render-sprite.mjs` writes each sprite as a PNG.
 
 ## The terrain is a function, not data
 
@@ -54,6 +71,17 @@ The layout of a biome is a pure function of the biome and the cell (`terrain.ts`
 `src/tests/balance/` plays whole runs with scripted players. It is not part of the test command: `vite.config.ts` leaves it out unless `XMAS_BALANCE=consented` is set, and each run needs Emily's consent.
 
 The runs play on worker threads, one for each processor core (`pool.ts`). `worker.mjs` loads the TypeScript files of the game directly in Node, so `play.ts` and the files that it imports must hold only TypeScript that Node can erase: no enums.
+
+## The game installs as an app
+
+`vite-plugin-pwa` in `vite.config.ts` writes the manifest and the service worker, as in the measurement tracker of this repo.
+
+- The scope is `/xmas-game` with no slash, because Firebase Hosting strips the slash. With a slash, the installed app would show a browser frame. `firebase.json` sends the header that allows this scope.
+- The page is not precached. It comes from the network first, so the lazy engine chunk always matches the page, and a deploy shows at the next launch. The stored copy is for offline play.
+
+## The plan board is a page of the dev server
+
+`process/board/` draws the task graph of the plan in progress from the plan files and `state.json`. Only `index.html` is an input of the build, so the board is never deployed.
 
 ## The game is unlisted
 

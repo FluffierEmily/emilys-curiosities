@@ -100,7 +100,7 @@ describe('the swarm of claim forms', () => {
     expect(forms[0]!.maxHealth).toBe(1);
   });
 
-  test('a form that touches her does 2 and is gone, not defeated', () => {
+  test('a form that touches her does its damage and is gone, not defeated', () => {
     // From many angles and distances: rounding can leave a form a hair
     // outside her reach, and it must still touch her.
     for (let n = 1; n <= 40; n++) {
@@ -111,7 +111,7 @@ describe('the swarm of claim forms', () => {
       const from = 20 + n * 0.37;
       addEnemy(s, Math.cos(n * 0.7) * from, Math.sin(n * 0.7) * from, 1000, 'form');
       for (let i = 0; i < 120 && s.enemies.length > 0; i++) step(s, idle, DT);
-      expect(s.player.health).toBe(98);
+      expect(s.player.health).toBe(tuning.PLAYER_MAX_HEALTH - tuning.FORM_DAMAGE);
       expect(s.enemies).toHaveLength(0);
       expect(s.defeated).toBe(0);
     }

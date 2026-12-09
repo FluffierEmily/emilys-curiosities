@@ -44,6 +44,18 @@ const fills = () =>
     const d = document.documentElement;
     return c.width >= innerWidth && c.height >= innerHeight && d.scrollWidth <= innerWidth && d.scrollHeight <= innerHeight; })()`);
 
+const click = (label) => ev(`document.querySelector('button[aria-label="${label}"]').click()`);
+const shows = (label) => ev(`!!document.querySelector('[role="dialog"][aria-label="${label}"]')`);
+const snap = async (name) => {
+  const picture = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(`${outDir}/${name}.png`, Buffer.from(picture.data, 'base64'));
+};
+const escape = async () => {
+  const key = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', ...key });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+};
+
 const out = {};
 try {
   let target;
@@ -79,6 +91,7 @@ try {
   await metrics(390, 844);
   await send('Page.navigate', { url: URL_GAME });
   await sleep(2500);
+  await snap('note');
   await ev(`document.querySelector('button').click()`);
   await sleep(1200);
   const start = await state();
@@ -144,6 +157,58 @@ try {
   out.speed4 = Number(((fastTo.time - fastFrom.time) / 2).toFixed(2));
   const fast = await send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(`${outDir}/speed-4.png`, Buffer.from(fast.data, 'base64'));
+
+  // 8. The menus over a run, which need a real browser: the pause menu, the Escape key,
+  // and the cutscene, which is a second PixiJS canvas over the run.
+  await ev(`localStorage.setItem('xmas-game:save', JSON.stringify({ version: 1, noteSeen: true,
+    items: ['mocha', 'necklace', 'rickyBlue', 'tostones'], best: { time: 754, lap: 2, defeated: 812 }, cabin: true }))`);
+  await send('Page.navigate', { url: URL_GAME });
+  await sleep(2500);
+  await snap('title');
+  await click('Play');
+  await sleep(800);
+  await ev('window.__xmasGame.pause()');
+  await sleep(300);
+  const paused = await state();
+  await sleep(700);
+  out.pauseHolds = (await state()).time === paused.time && (await shows('Paused'));
+  await snap('pause-portrait');
+  await escape();
+  await sleep(600);
+  out.escapeResumesOnce = (await state()).time > paused.time && !(await shows('Paused'));
+  await escape();
+  await sleep(300);
+  out.escapePauses = await shows('Paused');
+  await click('Resume');
+  await sleep(300);
+  await ev('window.__xmasGame.lapOne()');
+  await sleep(2500);
+  out.cutsceneCanvases = await ev(`document.querySelectorAll('canvas').length`);
+  await snap('cutscene-walk-portrait');
+  await sleep(4500);
+  await snap('cutscene-cabin-portrait');
+  await metrics(844, 390);
+  await sleep(800);
+  await snap('cutscene-cabin-landscape');
+  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 400, y: 200, id: 1 }] });
+  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(500);
+  out.tapSkipsToPrompt = await shows('Keep going?');
+  await snap('prompt-landscape');
+  const held = await state();
+  await click('Keep going');
+  await sleep(700);
+  out.keepGoingResumes = (await state()).time > held.time;
+  await ev('window.__xmasGame.pause()');
+  await sleep(300);
+  await click('End run');
+  await sleep(500);
+  await metrics(390, 844);
+  await sleep(300);
+  await snap('end');
+  await click('Album');
+  await sleep(300);
+  await snap('album');
 } catch (e) {
   out.error = String(e.stack ?? e);
 } finally {

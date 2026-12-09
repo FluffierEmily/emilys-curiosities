@@ -19,12 +19,11 @@
   color-scheme: dark;
 }
 
-/* The menus keep their content inside the notch and home-bar insets. */
+/* The menus keep their content inside the notch and home-bar insets, and at least 1rem
+   from every edge. This rule is outside a layer, so a padding utility on a screen has no effect. */
 .screen {
-  padding-top: env(safe-area-inset-top);
-  padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
 /* The play area fills the whole screen in both orientations: no scrolling, zooming, text
@@ -64,4 +63,19 @@
   padding-left: env(safe-area-inset-left);
   visibility: hidden;
   pointer-events: none;
+}
+
+/* A menu over the play area: it dims the canvas and does not move or unmount it. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  overflow-y: auto;
+  background: rgb(15 23 42 / 0.85);
+  color: #f1f5f9;
 }

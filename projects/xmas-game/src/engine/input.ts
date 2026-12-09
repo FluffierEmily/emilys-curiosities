@@ -18,6 +18,7 @@ export const MOUSE_AIM_MS = 1500;
 
 const DASH_KEYS = ['Space'];
 const CURL_KEYS = ['ShiftLeft', 'ShiftRight'];
+const PAUSE_KEYS = ['Escape', 'KeyP'];
 
 /** What a joystick overlay should show. */
 export interface StickView {
@@ -37,6 +38,10 @@ export interface ControlsLayout {
   curlX: number;
   curlY: number;
   curlRadius: number;
+  /** The pause button's touch area: a circle carved out of the aim half. None when left out. */
+  pauseX?: number;
+  pauseY?: number;
+  pauseRadius?: number;
 }
 
 type Role = 'move' | 'aim' | 'curl';
@@ -68,9 +73,16 @@ const IDLE: StickView = { active: false, knob: { x: 0, y: 0 }, start: null };
  * touch on the left half of the screen is the move joystick, and on the right half the aim
  * joystick; a second touch on a half that is taken is ignored. A double tap on the left half
  * is a dash. The mouse only aims, and only for a moment after it moves.
- * Everything is released on window blur and when the page is hidden.
+ * A touch or a click on the pause button, Escape, and P ask for the pause through `onPause`.
+ * Everything is released on window blur, when the page is hidden, and when the run pauses.
+ * While paused, every touch and key is ignored.
  */
 export class Controls {
+  /** Called when the player asks for the pause. */
+  onPause: (() => void) | null = null;
+  private paused = false;
+  /** Clock time of the last resume, ms. */
+  private resumedAt = -Infinity;
   private readonly touches = new Map<number, Touch>();
   private readonly keys = new Set<string>();
   private readonly host: HTMLElement;
@@ -143,6 +155,13 @@ export class Controls {
     return this.touchOf('curl') !== null;
   }
 
+  /** Pausing releases everything; while paused no touch or key counts. */
+  setPaused(paused: boolean): void {
+    if (this.paused && !paused) this.resumedAt = this.now();
+    this.paused = paused;
+    this.reset();
+  }
+
   /** Releases every touch and key and drops a pending dash, for example when the page is hidden. */
   readonly reset = (): void => {
     for (const id of [...this.touches.keys()]) this.release(id);
@@ -207,9 +226,15 @@ export class Controls {
 
   private readonly onDown = (e: PointerEvent): void => {
     e.preventDefault();
-    if (this.touches.has(e.pointerId)) return;
+    if (this.paused || this.touches.has(e.pointerId)) return;
     const at = this.local(e);
     const l = this.layout;
+    if (l?.pauseRadius !== undefined && l.pauseX !== undefined && l.pauseY !== undefined) {
+      if (Math.hypot(at.x - l.pauseX, at.y - l.pauseY) <= l.pauseRadius) {
+        if (e.pointerType !== 'mouse' || e.button === 0) this.onPause?.();
+        return;
+      }
+    }
     const onCurl = l !== null && Math.hypot(at.x - l.curlX, at.y - l.curlY) <= l.curlRadius;
     let role: Role;
     if (onCurl) role = 'curl';
@@ -289,7 +314,13 @@ export class Controls {
   };
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (this.paused || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (PAUSE_KEYS.includes(e.code)) {
+      e.preventDefault();
+      // The Escape that resumed the run, seen by a menu listener that ran first, does not pause again.
+      if (!e.repeat && e.timeStamp > this.resumedAt) this.onPause?.();
+      return;
+    }
     if (DASH_KEYS.includes(e.code)) {
       e.preventDefault();
       if (!e.repeat) this.dashQueued = true;

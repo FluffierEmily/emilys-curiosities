@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { endRun } from '../store';
+import { endRun, foundItem, getState, lapOne, pauseRun, reportProgress, subscribe } from '../store';
 import { parseSpeed } from './clock';
 import type { Engine } from './engine';
 
@@ -13,14 +13,37 @@ export default function GameView() {
     if (!host) return;
     const controller = new AbortController();
     let engine: Engine | null = null;
+    // The store's listener runs in the same task as the change, so no step runs after the
+    // cause. An engine that is still loading gets the store's state once it has started.
+    const follow = () => {
+      if (!engine) return;
+      const { overlay, ending } = getState();
+      engine.setPaused(overlay !== null);
+      if (ending) engine.end();
+    };
+    const unsubscribe = subscribe(follow);
     // `?speed=` runs the game clock faster or slower, for playtests; read once per run.
     const speed = parseSpeed(window.location.search);
     // Pixi is loaded lazily so tests and the title screen never touch WebGL.
     import('./engine')
-      .then(({ startEngine }) => startEngine(host, { signal: controller.signal, onOver: endRun, speed }))
+      .then(({ startEngine }) =>
+        startEngine(host, {
+          signal: controller.signal,
+          onOver: endRun,
+          onPause: pauseRun,
+          onLapOne: lapOne,
+          onItem: foundItem,
+          onProgress: reportProgress,
+          hints: getState().save.best === null,
+          speed,
+        }),
+      )
       .then((started) => {
         if (controller.signal.aborted) started?.destroy();
-        else engine = started;
+        else {
+          engine = started;
+          follow();
+        }
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -28,6 +51,7 @@ export default function GameView() {
         setFailed(true);
       });
     return () => {
+      unsubscribe();
       controller.abort();
       engine?.destroy();
     };

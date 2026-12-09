@@ -306,6 +306,11 @@ function throwShot(state: GameState, e: Snowman): void {
 }
 
 /** Advances the run by `dt` seconds. Mutates `state`. */
+/** She ends the run by her own choice, at the pause menu or at the cabin. Her time counts. */
+export function retire(state: GameState): void {
+  state.phase = 'over';
+}
+
 export function step(state: GameState, input: Input, dt: number): void {
   state.events.length = 0;
   if (state.phase !== 'playing' || !(dt > 0)) return;
@@ -505,7 +510,7 @@ export function step(state: GameState, input: Input, dt: number): void {
       state.enemies[alive++] = e;
     } else {
       state.defeated++;
-      maybeDropTreat(state, e.x, e.y);
+      if (e.kind !== 'form') maybeDropTreat(state, e.x, e.y);
     }
   }
   state.enemies.length = alive;
@@ -562,13 +567,18 @@ export function step(state: GameState, input: Input, dt: number): void {
 
   // Each enemy that touches her adds its share of the contact damage.
   const lap = lapScale(state);
+  // Only the first CONTACT_LIMIT touching enemies count; the lap scale applies after the limit.
   let touching = 0;
+  let counted = 0;
   for (const e of state.enemies) {
+    const share = contactShare(e.kind);
+    if (share <= 0) continue;
     const reach = player.radius + e.radius;
     const ex = player.x - e.x;
     const ey = player.y - e.y;
     if (ex * ex + ey * ey <= (reach + 0.001) ** 2) {
-      touching += contactShare(e.kind) * lap;
+      if (counted++ >= T.CONTACT_LIMIT) break;
+      touching += share * lap;
     }
   }
 

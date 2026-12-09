@@ -45,7 +45,9 @@ export const SNOWMAN_SPEED_PER_SECOND = 0.04;
 /** Snowman speed ceiling, units per second. */
 export const SNOWMAN_MAX_SPEED = 50;
 /** Health lost per second for each snowman touching the player. */
-export const SNOWMAN_CONTACT_DPS = 1.2;
+export const SNOWMAN_CONTACT_DPS = 3;
+/** Most enemies whose touch counts at the same time; the rest touch for free. */
+export const CONTACT_LIMIT = 4;
 
 /** Extra snowman health per second squared of survival time. */
 export const SNOWMAN_HEALTH_PER_SECOND_SQUARED = 0.0002;
@@ -123,9 +125,15 @@ export const CHEST_COMMON_CHANCE = 0.7;
 export const CHEST_RARE_CHANCE = 0.25;
 
 /** Chance that a defeated snowman drops a healing treat. */
-export const TREAT_DROP_CHANCE = 0.04;
+export const TREAT_DROP_CHANCE = 0.2;
 /** Health that a treat gives. */
-export const TREAT_HEAL = 10;
+export const TREAT_HEAL = 5;
+/** Most treats on the field at once; a defeat drops none while the field is full. */
+export const TREAT_LIMIT = 30;
+/** Distance from her, in units, inside which a treat flies to her while her health is below the maximum. */
+export const TREAT_MAGNET_REACH = 40;
+/** Speed of a treat in the magnet, in units a second. */
+export const TREAT_MAGNET_SPEED = 160;
 /** Seconds before a treat disappears. */
 export const TREAT_LIFE = 30;
 /** Treat collision radius. */
@@ -205,7 +213,7 @@ export const SHOT_LIFETIME = 2.5;
 /** Shot collision radius. */
 export const SHOT_RADIUS = 2;
 /** Damage of one shot, before lap scaling. */
-export const SHOT_DAMAGE = 5;
+export const SHOT_DAMAGE = 8;
 
 /** Chance that a new enemy is a gingerbread or an elf in each biome. A snowman takes the rest. */
 export const BIOME_MIX = {
@@ -244,7 +252,7 @@ export const FORM_SPEED = 75;
 /** Form health before lap scaling. */
 export const FORM_HEALTH = 1;
 /** Damage of a form that touches her; it is then gone. */
-export const FORM_DAMAGE = 2;
+export const FORM_DAMAGE = 3;
 /** Form collision radius. */
 export const FORM_RADIUS = 4;
 

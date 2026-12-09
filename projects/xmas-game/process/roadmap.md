@@ -77,23 +77,23 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | R17: `step` creates two new arrays each time | [Review M0 iteration 2](reviews/M0-i2.md) | Minor | M5 |
 | Match snowmen to shapes by id when sprites with animation arrive | [Review M0 iteration 2](reviews/M0-i2.md) | Note | A |
 | When a run ends in the middle of a frame, the last drawing jumps by one step | Opus review of the pull request | Minor | M5 |
-| The page blocks zoom on the menu screens too | Opus review of the pull request | Minor | M4 |
+| The page blocks zoom on the menu screens too | Opus review of the pull request | Minor | M6 |
 | The home page's bundle still holds the title of the unlisted game | Opus review of the pull request | Minor | M6 |
 | A press that arrives while she is curled or dashing is dropped with no sign | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M5 |
 | `separate` and `closeToPlayer` create new arrays in every step | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M5 |
 | On a real phone: the back swipe from the left edge, the home-bar swipe in landscape, and a dash by accident | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M6 |
 | Bring typical runs back to 10 to 15 minutes once items exist | [Review M1 iteration 1](reviews/M1-i1.md) | Note | Emily, by play |
-| The run must pause when the page is hidden | [Review M1 iteration 1](reviews/M1-i1.md) | Note | M4 |
+| The run must pause when the page is hidden. It does, with a test. | [Review M1 iteration 1](reviews/M1-i1.md) | Note | Closed |
 | Check 6 of the balance run reads nothing after 430 seconds | [Review M1 iteration 2](reviews/M1-i2.md) | Note | When a balance run has Emily's consent |
 | The frame in which `draw` calls `layout()` renders twice | [Review M1 iteration 2](reviews/M1-i2.md) | Note | M5 |
 | The ring test finds the rings by their place in the stage | [Review M1 iteration 2](reviews/M1-i2.md) | Note | A |
-| Nothing on the screen says that the dash is a double tap | [Review M1 iteration 3](reviews/M1-i3.md) | Note | M4 |
+| Nothing on the screen says that the dash is a double tap. The first run shows a hint, and the pause menu says it. | [Review M1 iteration 3](reviews/M1-i3.md) | Note | Closed |
 | A touch within 0.3 seconds after a short touch by accident dashes. Ask Emily after she plays on her phone. | [Review M1 iteration 3](reviews/M1-i3.md) | Note | Emily |
 | Check the odds of a legendary and of the necklace again when portals give a legendary | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M5 |
 | Bring the dash player and the collector back to runs of 10 to 15 minutes with enemy attacks and stage timing | [Review M2 iteration 1](reviews/M2-i1.md) | Note | When a balance run has Emily's consent |
 | One copy of the PJs almost cancels one touching snowman | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Emily, by play |
 | Treats drop inside the crowd. They now stay clear of solid things. | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Closed |
-| The banner queue has no limit, and many dash pips or a wide health bar may reach the timer in portrait | [Review M2 iteration 1](reviews/M2-i1.md) | Note | M4 |
+| The banner queue has no limit, and many dash pips or a wide health bar may reach the timer in portrait. The queue holds 4, and the pips turn into a number. | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Closed |
 | In portrait, check whether a high left thumb curls by accident | [Review M2 iteration 1](reviews/M2-i1.md) | Note | Emily |
 | R40: Ricky & Blue needs 100 damage taken, and she has 100 health. Emily decided: the limit stays at 100. A game that does not deal 100 damage in a run would need no healing and no health items. Closed. | [Review M2 iteration 1](reviews/M2-i1.md) | Major | Closed |
 | Check the odds of a legendary again when portals give a sure one, and the run length against the stronger speed items | [Review M2 iteration 2](reviews/M2-i2.md) | Note | M5 |
@@ -112,3 +112,12 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The balance run has not played the terrain, and its scripted players don't know about obstacles. 30 seeds in place of 10 would make its medians less noisy. | [Review T iteration 1](reviews/T-i1.md) | Note | When a balance run has Emily's consent |
 | Eleven questions about the terrain, the hail, and the ice, in "For Emily's play" of both reviews of T | [Review T iteration 2](reviews/T-i2.md) | Note | Emily |
 | The densities of the layout are starting numbers of the project manager. Emily decided that trees and boulders both stop a dash. | [Plan T iteration 1](plans/T-i1.md) | Note | Emily, by play |
+| The cutscene has no last line and no sound. It may want a line such as "Merry Christmas" when the art arrives. | [Review M4 iteration 1](reviews/M4-i1.md) | Note | Emily |
+| The art track replaces the 5 by 5 pictures of the album, the drawing of the pause button, and the shapes of the cutscene | [Review M4 iteration 1](reviews/M4-i1.md) | Note | A |
+| The mute button needs a place in the HUD that does not crowd the pause button and the timer | [Review M4 iteration 1](reviews/M4-i1.md) | Note | M5 |
+| The installed app on an iPhone has its own storage, so she installs before her first run. The first launch needs the network. | [Review M4 iteration 1](reviews/M4-i1.md) | Note | M6 |
+| R91: the item name "Merci chocolates" is a brand name on the screen | [Review M4 iteration 1](reviews/M4-i1.md) | Major | Emily |
+| R98: the app and the title screen say "Xmas Game", the working name | [Review M4 iteration 1](reviews/M4-i1.md) | Minor | Emily |
+| Eight questions about the damage, the treats, and the pause, in "For Emily's play" | [Review M4 iteration 1](reviews/M4-i1.md) | Note | Emily |
+| Five questions about the look of the first four sprites, in "Questions for Emily" | [Review A iteration 1](reviews/A-i1.md) | Note | Emily |
+| The app icons come from the present sprite. Run `process/tools/make-icons.mjs` again when the present changes. | [Review A iteration 1](reviews/A-i1.md) | Note | A |

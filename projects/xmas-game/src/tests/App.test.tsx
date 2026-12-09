@@ -1,90 +1,90 @@
-import { StrictMode } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import App from '../App';
-import type { EngineOptions } from '../engine/engine';
-import { resetStore } from '../store';
+import { cutsceneDone, endRun, getState, lapOne, pauseRun, resetStore } from '../store';
 
-// Pixi needs WebGL, which happy-dom lacks, so the engine is replaced with a stub.
-const engine = vi.hoisted(() => ({
-  startEngine: vi.fn(),
-  destroy: vi.fn(),
+vi.mock('../engine/GameView', () => ({ default: () => <div data-testid="game" /> }));
+vi.mock('../engine/CutsceneView', () => ({
+  default: ({ onDone }: { onDone: () => void }) => (
+    <button type="button" data-testid="cutscene" onClick={onDone}>
+      cutscene
+    </button>
+  ),
 }));
-vi.mock('../engine/engine', () => ({ startEngine: engine.startEngine }));
 
 beforeEach(() => {
+  localStorage.clear();
   resetStore();
-  engine.startEngine.mockReset();
-  engine.destroy.mockReset();
-  engine.startEngine.mockResolvedValue({ destroy: engine.destroy });
 });
 
-/** Options passed to the most recent `startEngine` call. */
-function lastOptions(): EngineOptions {
-  return engine.startEngine.mock.calls.at(-1)![1] as EngineOptions;
-}
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
-test('shows the title screen with a play button and no link home', () => {
+test('with an empty storage the note shows, and after play a new visit shows the title', () => {
   render(<App />);
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Xmas Game');
-  expect(screen.getByRole('button', { name: 'Play' })).toHaveAttribute('title', 'Play');
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
-});
-
-test('play starts the engine, and the end of a run shows the survival time', async () => {
-  render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Album' })).not.toBeInTheDocument();
+  click('Play');
   expect(screen.getByTestId('game')).toBeInTheDocument();
-  await waitFor(() => expect(engine.startEngine).toHaveBeenCalledTimes(1));
 
-  act(() => lastOptions().onOver({ time: 125.7, defeated: 30 }));
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Survived');
-  expect(screen.getByText('2:05')).toBeInTheDocument();
-  expect(engine.destroy).toHaveBeenCalledTimes(1);
+  act(() => resetStore());
+  expect(getState().screen).toBe('title');
+  expect(screen.getByRole('button', { name: 'Album' })).toBeInTheDocument();
 });
 
-test('play again starts a fresh engine', async () => {
+test('the title shows the best time once a run has ended', () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-  await waitFor(() => expect(engine.startEngine).toHaveBeenCalledTimes(1));
-  act(() => lastOptions().onOver({ time: 3, defeated: 0 }));
-
-  fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
-  await waitFor(() => expect(engine.startEngine).toHaveBeenCalledTimes(2));
-  expect(engine.startEngine.mock.calls[1][0]).not.toBe(engine.startEngine.mock.calls[0][0]);
+  click('Play');
+  act(() => endRun({ time: 125.7, defeated: 3, lap: 1 }));
+  act(() => resetStore());
+  expect(screen.getByLabelText('Best time')).toHaveTextContent('2:05');
 });
 
-test('under StrictMode the double mount leaves one live engine', async () => {
-  const engines = [{ destroy: vi.fn() }, { destroy: vi.fn() }];
-  engine.startEngine.mockResolvedValueOnce(engines[0]).mockResolvedValueOnce(engines[1]);
-  render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-  await waitFor(() => expect(engine.startEngine).toHaveBeenCalledTimes(2));
-  await waitFor(() => expect(engines[0].destroy).toHaveBeenCalledTimes(1));
-  const [first, second] = engine.startEngine.mock.calls.map((c) => c[1] as EngineOptions);
-  expect(first.signal.aborted).toBe(true);
-  expect(second.signal.aborted).toBe(false);
-  expect(engines[1].destroy).not.toHaveBeenCalled();
-
-  act(() => second.onOver({ time: 61, defeated: 4 }));
-  expect(screen.getByText('1:01')).toBeInTheDocument();
-  expect(engines[1].destroy).toHaveBeenCalledTimes(1);
-});
-
-test('an engine that finishes starting after unmount is destroyed', async () => {
-  let resolve!: (e: { destroy: () => void }) => void;
-  engine.startEngine.mockReturnValue(new Promise((r) => (resolve = r)));
+test('the pause menu keeps the game, resumes with the button and Escape, and end run sets ending', () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-  await waitFor(() => expect(engine.startEngine).toHaveBeenCalledTimes(1));
-  expect(lastOptions().signal.aborted).toBe(false);
+  click('Play');
+  act(() => pauseRun());
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(screen.getByTestId('game')).toBeInTheDocument();
 
-  act(() => lastOptions().onOver({ time: 1, defeated: 0 }));
-  expect(lastOptions().signal.aborted).toBe(true);
-  await act(async () => resolve({ destroy: engine.destroy }));
-  expect(engine.destroy).toHaveBeenCalledTimes(1);
+  click('Resume');
+  expect(getState().overlay).toBeNull();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  act(() => pauseRun());
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(getState().overlay).toBeNull();
+
+  act(() => pauseRun());
+  click('End run');
+  expect(getState().ending).toBe(true);
+});
+
+test('lapOne mounts the cutscene, and its end shows the prompt', () => {
+  render(<App />);
+  click('Play');
+  act(() => lapOne());
+  expect(screen.getByTestId('game')).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId('cutscene'));
+  expect(getState().overlay).toBe('prompt');
+  expect(screen.queryByTestId('cutscene')).not.toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Keep going?' })).toBeInTheDocument();
+});
+
+test('the prompt goes on with one button and ends the run with the other', () => {
+  render(<App />);
+  click('Play');
+  act(() => {
+    lapOne();
+    cutsceneDone();
+  });
+  click('Keep going');
+  expect(getState().overlay).toBeNull();
+  expect(getState().ending).toBe(false);
+
+  act(() => {
+    lapOne();
+    cutsceneDone();
+  });
+  click('End run');
+  expect(getState().ending).toBe(true);
 });

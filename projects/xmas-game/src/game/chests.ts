@@ -96,6 +96,7 @@ export function openChests(state: GameState): void {
 
 /** A defeated snowman may drop a healing treat. */
 export function maybeDropTreat(state: GameState, x: number, y: number): void {
+  if (state.treats.length >= T.TREAT_LIMIT) return;
   if (random(state) >= T.TREAT_DROP_CHANCE) return;
   const spot = freeSpot(state, x, y, T.TREAT_RADIUS);
   x = spot.x;
@@ -112,16 +113,30 @@ export function maybeDropTreat(state: GameState, x: number, y: number): void {
   state.events.push({ type: 'treatDropped', id: treat.id, x, y });
 }
 
-/** Treats run out of life, and she picks one up by walking over it. */
+/**
+ * Treats run out of life. A treat inside the magnet reach flies to her, and she takes it when it
+ * touches her. While her health is full the magnet does not pull and she takes none.
+ */
 export function updateTreats(state: GameState, dt: number): void {
   const { player } = state;
+  const full = player.health >= player.maxHealth;
   state.treats = state.treats.filter((t) => {
     t.life -= dt;
     if (t.life <= 0) return false;
+    if (full) return true;
     const reach = player.radius + t.radius;
-    if ((t.x - player.x) ** 2 + (t.y - player.y) ** 2 > reach * reach) {
-      return true;
+    let dx = player.x - t.x;
+    let dy = player.y - t.y;
+    let d = Math.hypot(dx, dy);
+    if (d > reach && d <= T.TREAT_MAGNET_REACH) {
+      const move = Math.min(T.TREAT_MAGNET_SPEED * dt, d);
+      t.x += (dx / d) * move;
+      t.y += (dy / d) * move;
+      dx = player.x - t.x;
+      dy = player.y - t.y;
+      d = Math.hypot(dx, dy);
     }
+    if (d > reach) return true;
     heal(state, t.heal);
     return false;
   });

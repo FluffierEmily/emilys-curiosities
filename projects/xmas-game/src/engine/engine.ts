@@ -7,6 +7,7 @@ import {
   ITEM_IDS,
   ITEMS,
   obstaclesNear,
+  retire,
   snowPatchesNear,
   step,
   tuning,
@@ -81,6 +82,16 @@ const PIP = 6;
 const CURL_GAP = 4;
 /** Seconds that the banner with an item's name shows. */
 const BANNER_SECONDS = 2;
+/** Seconds that the dash hint shows. */
+const HINT_SECONDS = 3;
+/** Most banners that wait. */
+const BANNER_QUEUE_MAX = 4;
+/** Radius of the pause button's drawing, base pixels. */
+const PAUSE_RADIUS = 6;
+/** Radius of its touch area: 10 units is 46 CSS px across on a phone 390 px wide. */
+const PAUSE_REACH = 10;
+/** Space between the timer and the pause button, base pixels. */
+const PAUSE_GAP = 3;
 /** The curl button's icon, one base pixel for each `#`. */
 const CURL_ICON = [
   '.#######.',
@@ -135,10 +146,18 @@ interface BannerEntry {
   title: string;
   tag: string;
   seconds: number;
+  /** True for the banner of an item: only these make room when the queue is full. */
+  item?: boolean;
 }
 
 function itemBanner(item: ItemId, seconds: number): BannerEntry {
-  return { title: ITEMS[item].name, tag: ITEM_ICONS[item].tag, seconds };
+  return { title: ITEMS[item].name, tag: ITEM_ICONS[item].tag, seconds, item: true };
+}
+
+/** The dash hint, for a touch screen or for keys. */
+function hintBanner(): BannerEntry {
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  return { title: coarse ? 'DOUBLE TAP LEFT' : 'PRESS SPACE', tag: 'TO DASH', seconds: HINT_SECONDS };
 }
 
 /** Makes one context from each drawing in `table`. */
@@ -151,8 +170,18 @@ function build<K extends string>(table: Record<K, () => GraphicsContext>): Recor
 export interface EngineOptions {
   /** Aborting before Pixi finishes starting makes `startEngine` clean up and return null. */
   signal: AbortSignal;
-  /** Called once, a moment after her health reaches zero. */
+  /** Called once in a run: a moment after her health reaches zero, or at once by `end`. */
   onOver: (result: RunResult) => void;
+  /** The player asks for the pause: the pause button, Escape or P, or a hidden page. */
+  onPause?: () => void;
+  /** Called once in a run, in the frame in which she finishes lap 1. The engine holds still. */
+  onLapOne?: () => void;
+  /** Called for every item she finds. */
+  onItem?: (id: ItemId) => void;
+  /** Called with how far the run is when the page is hidden during a run. */
+  onProgress?: (result: RunResult) => void;
+  /** True shows the dash hint after the first banner. */
+  hints?: boolean;
   seed?: number;
   /** Tests: called once with the new run's state, before the first step. */
   inspect?: (state: GameState) => void;
@@ -161,6 +190,13 @@ export interface EngineOptions {
 }
 
 export interface Engine {
+  /**
+   * True holds the run still: no step runs, no input is read, and the canvas keeps its last
+   * frame. Held touches and keys are released. False goes on without catching up.
+   */
+  setPaused(paused: boolean): void;
+  /** Ends the run now, also while paused: `onOver` in the same task. `onOver` never comes twice. */
+  end(): void;
   /** Stops the loop, removes listeners and the canvas, and frees Pixi. Safe to call twice. */
   destroy(): void;
 }
@@ -258,6 +294,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const pips = new Graphics();
   const curlButton = new Graphics();
   const timer = new Graphics();
+  // Two bars in a ring, drawn once; `layout` places it.
+  const pauseButton = new Graphics();
+  pauseButton.circle(0, 0, PAUSE_RADIUS).fill({ color: COLORS.outline, alpha: 0.2 });
+  pauseButton.circle(0, 0, PAUSE_RADIUS).stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
+  pauseButton.rect(-2, -2, 1, 5).rect(1, -2, 1, 5).fill(COLORS.outline);
   const itemRow = new Graphics();
   const banner = new Graphics({ visible: false });
   const arrows = new Container();
@@ -280,6 +321,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     pips,
     curlButton,
     timer,
+    pauseButton,
     itemRow,
     banner,
     moveRing,
@@ -289,7 +331,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, marks, shield, puffs, health, pips, curlButton, timer, itemRow, banner].map((g) => g.context);
+  const ownedContexts = [trail, burst, marks, shield, puffs, health, pips, curlButton, timer, pauseButton, itemRow, banner].map(
+    (g) => g.context,
+  );
 
   // Positions before the latest step, keyed by body id, for drawing between steps.
   const prevX = new Map<number, number>();
@@ -308,6 +352,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.snowballs.forEach(keep);
     state.shots.forEach(keep);
     state.cars.forEach(keep);
+    state.treats.forEach(keep);
   }
 
   /** Sets `lerped` to the body's position `alpha` of the way from its previous step. */
@@ -338,8 +383,57 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (i === steps - 1) snapshot();
       lastInput = i === 0 ? held : { ...held, dash: false };
       step(state, lastInput, STEP);
+      const lapOne = finishedLapOne();
       takeEvents();
+      if (lapOne) {
+        reachLapOne();
+        break;
+      }
     }
+  }
+
+  /** Whether the events of the last step end lap 1. */
+  function finishedLapOne(): boolean {
+    for (const e of state.events) if (e.type === 'lapCompleted' && e.lap === 1) return true;
+    return false;
+  }
+
+  let lapOneReached = false;
+  /** The end of lap 1: the run holds still at once, and the engine reports it once. */
+  function reachLapOne(): void {
+    if (lapOneReached || reported) return;
+    lapOneReached = true;
+    setPaused(true);
+    options.onLapOne?.();
+  }
+
+  let paused = false;
+  let reported = false;
+  function setPaused(next: boolean): void {
+    if (next === paused || reported) return;
+    paused = next;
+    controls.setPaused(next);
+    loop.hold(next);
+  }
+
+  function result(): RunResult {
+    return { time: state.time, defeated: state.defeated, lap: state.lap };
+  }
+
+  /** Reports the end of the run, once. */
+  function report(): void {
+    if (reported) return;
+    reported = true;
+    loop.stop();
+    onOver(result());
+  }
+
+  /** A page hidden during a run keeps its progress and holds the run until the menu resumes it. */
+  function onVisibility(): void {
+    if (!document.hidden || reported || state.phase !== 'playing') return;
+    setPaused(true);
+    options.onProgress?.(result());
+    options.onPause?.();
   }
 
   let dirty = true;
@@ -371,6 +465,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const bannerQueue: BannerEntry[] = [
     { title: pick(BIOME_NAMES, state.biome), tag: lapTag(state.lap), seconds: BANNER_SECONDS },
   ];
+  // Before her first saved best time, the dash hint follows it.
+  if (options.hints) bannerQueue.push(hintBanner());
   let bannerText = '';
   let bannerTag = '';
   let bannerUntil = 0;
@@ -389,6 +485,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // The curl button's centre, base pixels; `layout` sets it.
   let curlX = 0;
   let curlY = 0;
+  // The pause button's centre, base pixels; `layout` sets it.
+  let pauseX = 0;
+  let pauseY = 0;
   let lastAlpha = 0;
   const renderTimes: number[] = [];
   const workAt: number[] = [];
@@ -471,7 +570,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         place(chestPool[i], c.x, c.y);
         chestPool[i].zIndex = c.y;
       });
-      state.treats.forEach((t, i) => place(treatPool[i], t.x, t.y));
       drawHud();
       drawBanner();
     }
@@ -498,6 +596,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.cars.forEach((c, i) => {
       const pos = lerp(c.id, c.x, c.y, alpha);
       changed = place(carPool[i], pos.x, pos.y) || changed;
+    });
+    state.treats.forEach((t, i) => {
+      const pos = lerp(t.id, t.x, t.y, alpha);
+      changed = place(treatPool[i], pos.x, pos.y) || changed;
     });
 
     // Fading puffs behind her while she dashes.
@@ -534,6 +636,20 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     while (renderTimes.length > 0 && now - renderTimes[0] > FPS_WINDOW_MS) renderTimes.shift();
   }
 
+  /**
+   * Adds a banner to the queue, at the front or the back. A full queue drops its oldest item
+   * banner; when it holds none, a new item banner is dropped instead. Other banners always wait.
+   */
+  function queueBanner(entry: BannerEntry, front: boolean): void {
+    if (bannerQueue.length >= BANNER_QUEUE_MAX) {
+      const oldest = bannerQueue.findIndex((b) => b.item === true);
+      if (oldest >= 0) bannerQueue.splice(oldest, 1);
+      else if (entry.item) return;
+    }
+    if (front) bannerQueue.unshift(entry);
+    else bannerQueue.push(entry);
+  }
+
   /** Takes the events of the steps since the last draw. */
   function readEvents(): void {
     lastEvents = frameEvents.splice(0);
@@ -545,13 +661,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         first.push({ title: pick(BIOME_NAMES, e.biome), tag: lapTag(e.lap), seconds: BANNER_SECONDS });
       } else if (e.type === 'portalOpened') first.push({ ...PORTAL_BANNER, seconds: BANNER_SECONDS });
     }
-    bannerQueue.unshift(...first);
+    for (let i = first.length - 1; i >= 0; i--) queueBanner(first[i], true);
     for (const e of lastEvents) {
-      if (e.type === 'itemFound') bannerQueue.push(itemBanner(e.item, BANNER_SECONDS));
-      else if (e.type === 'stageStarted') {
+      if (e.type === 'itemFound') {
+        queueBanner(itemBanner(e.item, BANNER_SECONDS), false);
+        options.onItem?.(e.item);
+      } else if (e.type === 'stageStarted') {
         // Giving the item may already have sent `itemFound`; its banner shows once.
         const found = lastEvents.some((f) => f.type === 'itemFound' && f.item === e.item);
-        if (!found) bannerQueue.push(itemBanner(e.item, BANNER_SECONDS));
+        if (!found) queueBanner(itemBanner(e.item, BANNER_SECONDS), false);
       } else if (e.type === 'clockBurst') clockFlashes.push({ x: e.x, y: e.y, radius: e.radius, at: state.time });
       else if (e.type === 'revived') revivedAt = state.time;
       else if (e.type === 'obstacleBroken') puffList.push({ x: e.x, y: e.y, at: state.time });
@@ -1063,21 +1181,30 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       p.dashCharges < p.maxDashCharges
         ? Math.floor((PIP - 2) * (1 - p.dashRecharge / tuning.DASH_RECHARGE))
         : 0;
-    const pipKey = `${p.dashCharges},${p.maxDashCharges},${partial}`;
+    // When the row of pips would reach the timer, one pip and the number of charges show.
+    const pipsX = safe.left + HUD_MARGIN + w + 2 + 3;
+    const timerX = pauseX - PAUSE_RADIUS - PAUSE_GAP - timerWidth;
+    const compact = pipsX + p.maxDashCharges * (PIP + 2) - 2 + 3 > timerX;
+    const pipKey = `${p.dashCharges},${p.maxDashCharges},${partial},${compact}`;
     if (pipKey !== shownPips) {
       shownPips = pipKey;
       pips.clear();
-      for (let i = 0; i < p.maxDashCharges; i++) {
+      const shown = compact ? 1 : p.maxDashCharges;
+      for (let i = 0; i < shown; i++) {
         const x = i * (PIP + 2);
         pips.rect(x, 0, PIP, PIP).fill(COLORS.outline);
         pips.rect(x + 1, 1, PIP - 2, PIP - 2).fill(COLORS.healthEmpty);
-        if (i < p.dashCharges) pips.rect(x + 1, 1, PIP - 2, PIP - 2).fill(COLORS.dash);
-        else if (i === p.dashCharges && partial > 0) {
+        if (compact ? p.dashCharges > 0 : i < p.dashCharges) pips.rect(x + 1, 1, PIP - 2, PIP - 2).fill(COLORS.dash);
+        else if ((compact || i === p.dashCharges) && partial > 0) {
           pips.rect(x + 1, PIP - 1 - partial, PIP - 2, partial).fill(COLORS.dash);
         }
       }
+      if (compact) {
+        for (const [x, y] of textPixels(String(p.dashCharges)).pixels) pips.rect(PIP + 2 + x, y, 1, 1);
+        pips.fill(COLORS.outline);
+      }
     }
-    pips.position.set(safe.left + HUD_MARGIN + w + 2 + 3, safe.top + HUD_MARGIN);
+    pips.position.set(pipsX, safe.top + HUD_MARGIN);
 
     // The curl button: darker while held, with a red ring that fills with the charge.
     const held = p.curled || controls.curlPressed();
@@ -1117,9 +1244,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       timer.fill(COLORS.outline);
       timerWidth = (x0 + width) * FONT_SCALE;
     }
-    // Right-aligned, its middle level with the health bar's.
+    // Left of the pause button, its middle level with the health bar's.
     timer.position.set(
-      viewW - safe.right - HUD_MARGIN - timerWidth,
+      pauseX - PAUSE_RADIUS - PAUSE_GAP - timerWidth,
       safe.top + HUD_MARGIN + 3 - (GLYPH_HEIGHT * FONT_SCALE) / 2,
     );
   }
@@ -1206,6 +1333,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       curlX = safe.left + HUD_MARGIN + CURL_BUTTON.radius;
       curlY = safe.top + HUD_MARGIN + BAR_H + 4 + CURL_BUTTON.radius;
     }
+    // The upper-right corner, its top level with the health bar's.
+    pauseX = viewW - safe.right - HUD_MARGIN - PAUSE_RADIUS;
+    pauseY = safe.top + HUD_MARGIN + PAUSE_RADIUS;
+    pauseButton.position.set(pauseX, pauseY);
     // Her centre and the curl button in CSS px, for mouse aim and the button's touch area.
     controls.setLayout({
       centerX: fit.left + Math.floor(viewW / 2) * fit.scale,
@@ -1213,6 +1344,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       curlX: fit.left + curlX * fit.scale,
       curlY: fit.top + curlY * fit.scale,
       curlRadius: (CURL_BUTTON.radius + CURL_BUTTON.reach) * fit.scale,
+      pauseX: fit.left + pauseX * fit.scale,
+      pauseY: fit.top + pauseY * fit.scale,
+      pauseRadius: PAUSE_REACH * fit.scale,
     });
     // Redraw now, in the same task as the resize, so no stretched or blank frame shows.
     shownHealth = '';
@@ -1238,12 +1372,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       update,
       draw,
       isOver: () => state.phase === 'over',
-      onOver: () => onOver({ time: state.time, defeated: state.defeated }),
+      onOver: report,
       measure,
     },
     OVER_DELAY_MS,
     speed,
   );
+  const requestPause = () => options.onPause?.();
+  controls.onPause = requestPause;
+  document.addEventListener('visibilitychange', onVisibility);
   const removeDebug = import.meta.env.DEV
     ? installDebug(state, {
         fps,
@@ -1270,15 +1407,26 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         speed: () => speed,
         events: () => [...lastEvents],
         itemRow: () => ({ x: itemRow.x, y: itemRow.y }),
+        pause: requestPause,
+        lapOne: reachLapOne,
       })
     : null;
 
   let destroyed = false;
   return {
+    setPaused(next) {
+      if (!destroyed) setPaused(next);
+    },
+    end() {
+      if (destroyed || reported) return;
+      retire(state);
+      report();
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;
       loop.stop();
+      document.removeEventListener('visibilitychange', onVisibility);
       removeDebug?.();
       observer?.disconnect();
       window.removeEventListener('resize', layout);

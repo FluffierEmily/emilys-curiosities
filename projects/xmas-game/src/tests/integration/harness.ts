@@ -4,7 +4,7 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import type { XmasGameDebug } from '../../engine/debug';
-import { startEngine, type Engine } from '../../engine/engine';
+import { startEngine, type Engine, type EngineOptions } from '../../engine/engine';
 import { giveItem, tuning, type Chest, type GameState, type ItemId, type Snowman, type Treat } from '../../game';
 import { resetPixi } from '../engine/pixi-stub';
 
@@ -23,11 +23,17 @@ export interface HarnessOptions {
   screen?: { width: number; height: number };
   /** Clears snowmen, snowballs, chests, and treats and stops spawning, so a test adds only what it needs. True by default. */
   isolate?: boolean;
+  /** The engine's reports and hints. Each callback does nothing by default. */
+  callbacks?: Partial<Pick<EngineOptions, 'onOver' | 'onPause' | 'onLapOne' | 'onItem' | 'onProgress' | 'hints'>>;
 }
 
 export interface Harness {
   /** The live game state. A test may set it up, but reads it after `advance`. */
   readonly state: GameState;
+  /** The engine's handle: `setPaused` and `end`. */
+  readonly engine: Engine;
+  /** Hides or shows the page and fires the visibility event. */
+  setHidden(hidden: boolean): void;
   /** The dev handle: the last input, the joysticks, and the curl button. */
   readonly debug: XmasGameDebug;
   /** The test clock, ms. */
@@ -54,6 +60,8 @@ export interface Harness {
   setSafeArea(insets: { top?: number; right?: number; bottom?: number; left?: number }): void;
   /** Her centre on the screen, CSS px. */
   center(): { x: number; y: number };
+  /** A point inside the pause button's touch area, CSS px, with no safe-area insets. */
+  pauseButton(): { x: number; y: number };
   /** The curl button's centre and touch radius on the screen, CSS px. */
   curlButton(): { x: number; y: number; radius: number };
   /** Removes every snowman, snowball, chest, and treat, and stops snowmen and chests from spawning. */
@@ -106,6 +114,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     engine = await startEngine(host, {
       signal: new AbortController().signal,
       onOver: () => {},
+      ...options.callbacks,
       seed: SEED,
       inspect: (s) => (state = s),
     });
@@ -114,12 +123,14 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     current = () => {
       engine?.destroy();
       host.remove();
+      delete (document as { hidden?: boolean }).hidden;
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
     };
   }
   if (!engine || !state) throw new Error('the engine did not start');
   const run: GameState = state;
+  const live: Engine = engine;
   const debug = window.__xmasGame!;
 
   function frame(): void {
@@ -174,6 +185,12 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 
   return {
     state: run,
+    engine: live,
+    setHidden(hidden) {
+      // An own property shadows the document's getter; the teardown deletes it.
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    },
     debug,
     now: () => clock,
     advance,
@@ -219,6 +236,13 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
       const f = fit();
       const { viewWidth, viewHeight } = debug.state();
       return { x: f.left + Math.floor(viewWidth / 2) * f.scale, y: f.top + Math.floor(viewHeight / 2) * f.scale };
+    },
+    pauseButton() {
+      // The button sits 4 units in from the upper-right safe corner, 6 units in radius, and its
+      // touch area reaches 10 units: 11 units in from the view's corner is inside it.
+      const f = fit();
+      const { viewWidth } = debug.state();
+      return { x: f.left + (viewWidth - 11) * f.scale, y: f.top + 11 * f.scale };
     },
     curlButton() {
       const f = fit();

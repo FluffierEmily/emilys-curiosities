@@ -171,7 +171,7 @@ describe('the difficulty clock', () => {
     const elf = addEnemy(s, 'elf', 80, 0);
     elf.throwTimer = 0.01;
     run(s, 2);
-    expect(s.shots[0]!.damage).toBeCloseTo(7.5, 5);
+    expect(s.shots[0]!.damage).toBeCloseTo(tuning.SHOT_DAMAGE * 1.5, 5);
   });
 });
 
@@ -186,7 +186,7 @@ describe('the enemy kinds', () => {
     const c = quiet();
     addEnemy(c, 'gingerbread', 0, 0);
     run(c, 60);
-    expect(c.player.health).toBeCloseTo(100 - 1.2 * 0.75, 1);
+    expect(c.player.health).toBeCloseTo(100 - tuning.SNOWMAN_CONTACT_DPS * tuning.GINGERBREAD_CONTACT, 1);
   });
 
   test('a gingerbread never runs faster than 57', () => {
@@ -227,12 +227,12 @@ describe('the enemy kinds', () => {
 });
 
 describe('a shot', () => {
-  test('does 5 damage to her, counted in damageTaken', () => {
+  test('does its damage to her, counted in damageTaken', () => {
     const s = quiet();
     shotOnHer(s);
     step(s, idle, DT);
-    expect(s.player.health).toBe(95);
-    expect(s.damageTaken).toBe(5);
+    expect(s.player.health).toBe(100 - tuning.SHOT_DAMAGE);
+    expect(s.damageTaken).toBe(tuning.SHOT_DAMAGE);
     expect(s.shots).toHaveLength(0);
   });
 
@@ -256,7 +256,7 @@ describe('a shot', () => {
     s.player.curlCharge = 0.5;
     shotOnHer(s);
     step(s, { ...idle, curl: true }, DT);
-    expect(s.player.health).toBeCloseTo(100 - 5 * 0.25, 5);
+    expect(s.player.health).toBeCloseTo(100 - tuning.SHOT_DAMAGE * 0.25, 5);
     const t = quiet();
     addEnemy(t, 'snowman', 30, 0);
     t.shots.push({ ...shotShape(), x: 20, y: 0, vx: 80 });

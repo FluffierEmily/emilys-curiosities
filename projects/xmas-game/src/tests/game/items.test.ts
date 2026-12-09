@@ -392,9 +392,9 @@ describe('chests', () => {
 });
 
 describe('healing treats', () => {
-  test('a defeated snowman drops a treat about 4% of the time', () => {
+  test('a defeated snowman drops a treat at the drop chance', () => {
     const s = quiet();
-    const n = 500;
+    const n = 100;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
       addEnemy(s, Math.cos(a) * 200, Math.sin(a) * 200, 0);
@@ -402,14 +402,74 @@ describe('healing treats', () => {
     step(s, idle, DT);
     expect(s.defeated).toBe(n);
     expect(s.treats.length).toBeGreaterThan(8);
-    expect(s.treats.length).toBeLessThan(35);
+    expect(s.treats.length).toBeLessThanOrEqual(tuning.TREAT_LIMIT);
     expect(s.events.filter((e) => e.type === 'treatDropped')).toHaveLength(
       s.treats.length,
     );
-    expect(s.treats[0]!.heal).toBe(10);
+    expect(s.treats[0]!.heal).toBe(tuning.TREAT_HEAL);
   });
 
-  test('she picks one up by walking over it, and it heals 10', () => {
+  const treatAt = (s: GameState, x: number, y: number) => {
+    s.treats.push({
+      id: s.nextId++,
+      x,
+      y,
+      radius: tuning.TREAT_RADIUS,
+      heal: tuning.TREAT_HEAL,
+      life: 30,
+    });
+    return s.treats[s.treats.length - 1]!;
+  };
+
+  test('a treat in the magnet reach flies to her and is taken when it touches her', () => {
+    const s = quiet();
+    s.player.health = 50;
+    const t = treatAt(s, tuning.TREAT_MAGNET_REACH - 1, 0);
+    step(s, idle, DT);
+    expect(t.x).toBeLessThan(tuning.TREAT_MAGNET_REACH - 1);
+    expect(s.treats).toHaveLength(1);
+    for (let i = 0; i < 30 && s.treats.length > 0; i++) step(s, idle, DT);
+    expect(s.treats).toHaveLength(0);
+    expect(s.player.health).toBe(50 + tuning.TREAT_HEAL);
+  });
+
+  test('a treat just outside the reach does not move', () => {
+    const s = quiet();
+    s.player.health = 50;
+    const t = treatAt(s, tuning.TREAT_MAGNET_REACH + 1, 0);
+    step(s, idle, DT);
+    expect(t.x).toBe(tuning.TREAT_MAGNET_REACH + 1);
+  });
+
+  test('at full health a treat in reach stays, also under her', () => {
+    const s = quiet();
+    const near = treatAt(s, 20, 0);
+    const under = treatAt(s, 0, 0);
+    step(s, idle, DT);
+    expect([near.x, near.y]).toEqual([20, 0]);
+    expect(s.treats).toHaveLength(2);
+    expect(under.x).toBe(0);
+    expect(s.player.health).toBe(s.player.maxHealth);
+  });
+
+  test('a defeat drops no treat while 30 are on the field, and a form drops none', () => {
+    const s = quiet();
+    for (let i = 0; i < tuning.TREAT_LIMIT; i++) treatAt(s, 500 + i, 500);
+    for (let i = 0; i < 100; i++) addEnemy(s, 200 + i, 200, 0);
+    step(s, idle, DT);
+    expect(s.defeated).toBe(100);
+    expect(s.treats).toHaveLength(tuning.TREAT_LIMIT);
+
+    const f = quiet();
+    for (let i = 0; i < 100; i++) {
+      addEnemy(f, 200 + i, 200, 0).kind = 'form';
+    }
+    step(f, idle, DT);
+    expect(f.defeated).toBe(100);
+    expect(f.treats).toHaveLength(0);
+  });
+
+  test('she picks one up by walking over it, and it heals its amount', () => {
     const s = quiet();
     s.player.health = 50;
     s.treats.push({
@@ -421,9 +481,9 @@ describe('healing treats', () => {
       life: 30,
     });
     step(s, idle, DT);
-    expect(s.player.health).toBe(60);
+    expect(s.player.health).toBe(50 + tuning.TREAT_HEAL);
     expect(s.treats).toHaveLength(0);
-    expect(s.events).toContainEqual({ type: 'healed', amount: 10 });
+    expect(s.events).toContainEqual({ type: 'healed', amount: tuning.TREAT_HEAL });
   });
 
   test('a treat disappears after 30 seconds', () => {

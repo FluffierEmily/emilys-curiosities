@@ -26,7 +26,7 @@ Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a whit
 
 Her starting attack is snowballs, thrown in the aim direction.
 
-She has a health bar. Defeated enemies sometimes drop healing treats, such as cookies and cocoa. Some items boost healing.
+She has a health bar. Enemies hit hard, and defeated enemies often drop healing treats, such as cookies and cocoa. A treat near her flies to her like to a magnet. While her health is full, a treat stays where it is. Some items boost healing.
 
 ## Controls
 
@@ -249,3 +249,6 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | Trees and boulders stop what elves throw | Project manager's choice; Emily read it and did not object |
 | 2026-12-09 | Simulated balance runs stay banned until Emily says otherwise, also at 2 seconds a run | Emily's call |
 | 2026-12-09 | This document is committed to the public repo | Emily's call, after a list of the personal details in it |
+| 2026-12-09 | Enemies do more damage, and defeated enemies often drop treats that fly to her from near by | Emily's call |
+| 2026-12-09 | A snowman's touch takes 3 health a second, at most 4 enemies count at once, a treat drops in 1 of 5 defeats and gives 5 health, and the magnet reaches 40 units | Project manager's starting numbers, for Emily to tune by play |
+| 2026-12-09 | The album lists only the items she has found, with a count of all 13 | Project manager's choice from the rule against placeholders in `DESIGN.md`; for Emily to confirm |

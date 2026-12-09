@@ -1,0 +1,16 @@
+{
+  "current": [],
+  "tasks": {
+    "M4-i1": { "S": "done", "T0": "done", "L1": "done", "N1": "done", "G1": "done", "G2": "done", "P1": "done", "E": "done" },
+    "A-i1": { "S": "done", "A0": "done", "A1": "done", "A2": "done", "E": "done" }
+  },
+  "left": {
+    "A": [
+      "The other enemies and the attacks of each biome",
+      "The 13 items, the treat, and the portal",
+      "The obstacles and the ground of the four biomes",
+      "Emily's sprite and the cabin",
+      "The sprites in the engine"
+    ]
+  }
+}

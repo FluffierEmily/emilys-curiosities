@@ -13,6 +13,7 @@ Run these from the repo root.
 | Goal | Command |
 | --- | --- |
 | Play locally at `http://localhost:5173/xmas-game/` | `pnpm --filter @curiosities/xmas-game dev` |
+| See the task graph of the plan in progress | The same dev server, at `http://localhost:5173/xmas-game/process/board/` |
 | Check the types | `pnpm --filter @curiosities/xmas-game typecheck` |
 | Run all tests, in about 7 seconds | `pnpm --filter @curiosities/xmas-game test` |
 | Run one test file | `pnpm --filter @curiosities/xmas-game exec vitest run src/tests/game/terrain.test.ts` |
@@ -37,6 +38,12 @@ The dev server puts a handle on `window.__xmasGame`. A built game does not have 
 | `__xmasGame.fps()` | The measured frame rate |
 
 The full list is the `XmasGameDebug` interface in `src/engine/debug.ts`.
+
+## Install the game on a phone
+
+Open a deployed build in the browser of the phone and choose "Add to Home Screen" or "Install app". The installed game opens with no browser frame. The dev server does not offer the install: the service worker exists only in a build.
+
+On an iPhone, the installed game has its own storage. Progress made in the browser does not move into it.
 
 ## Run the smoke test
 

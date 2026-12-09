@@ -44,10 +44,10 @@ test('maximum health: with sprouts her maximum rises, she heals, and a treat hea
   const h = await runWith('sprouts');
   const max = tuning.PLAYER_MAX_HEALTH + tuning.SPROUTS_HEALTH;
   expect(h.debug.state()).toMatchObject({ maxHealth: max, health: max });
-  h.state.player.health = tuning.PLAYER_MAX_HEALTH - 5;
+  h.state.player.health = tuning.PLAYER_MAX_HEALTH - 2;
   h.placeTreat(20, 0);
   h.walk(1, 0, 0.5);
-  expect(h.state.player.health).toBe(tuning.PLAYER_MAX_HEALTH - 5 + tuning.TREAT_HEAL);
+  expect(h.state.player.health).toBe(tuning.PLAYER_MAX_HEALTH - 2 + tuning.TREAT_HEAL);
   expect(h.state.player.health).toBeGreaterThan(tuning.PLAYER_MAX_HEALTH);
 });
 
