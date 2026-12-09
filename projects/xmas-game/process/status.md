@@ -1,8 +1,8 @@
 # Status
 
 - **Loop version in use.** [v13](loops/loop-v13.md)
-- **Current milestone.** M5 Sound and tuning, not started. M4 Menus and album closed after 2 iterations.
-- **Current iteration.** None. The art track waits for Emily's look at the first four items and at the sprites in the game.
+- **Current milestone.** L Levels: fixed, designed levels replace the endless maps, after Emily's concept change. M4 Menus and album closed after 2 iterations. M5 Sound and tuning follows L.
+- **Current iteration.** L iteration 1, in planning: the four maps go to Emily for approval before anything is built.
 
 ## History
 
@@ -26,6 +26,8 @@ Add one row when an iteration ends.
 | A | 1 | v13 | Passed. The art track stays open. | 0 | [Plan](plans/A-i1.md) | [Review](reviews/A-i1.md) | [Feedback](feedback/A-i1.md) |
 | M4 | 2 | v13 | Passed. M4 closed. | 0 | [Plan](plans/M4-i2.md) | [Review](reviews/M4-i2.md) | [Feedback](feedback/M4-i2.md) |
 | A | 2 | v13 | Passed. The art track stays open. | 0 | [Plan](plans/A-i2.md) | [Review](reviews/A-i2.md) | [Feedback](feedback/A-i2.md) |
+| A | 3 | v13 | Passed. All 13 items are drawn. The art track stays open. | 0 | [Plan](plans/A-i3.md) | [Review](reviews/A-i3.md) | [Feedback](feedback/A-i3.md) |
+| T | 3 | v13 | Stopped after its first task: Emily changed the concept to fixed levels. Its work goes into milestone L. T stays closed. | 0 | [Plan](plans/T-i3.md) | None | None |
 
 ## Limit alerts
 

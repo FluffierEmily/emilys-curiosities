@@ -57,9 +57,10 @@ const MENU_NAVY = 0x0f172a;
  * the two bands, and `her` is the picture pixels for each of her pixels: twice `hud`, because
  * one pixel of an item is half a pixel of a character. `cell` is the width for each item in
  * the band of the album, in item pixels. `snowHeight` and `ground` are the height of the band
- * of snow and its ground line, in her pixels.
+ * of snow and its ground line, in her pixels. `perRow` is the most items in one row: with
+ * more items, each band wraps into more rows, and she stands in the first row of snow.
  */
-const ITEM_SHEET = { album: 6, hud: 3, her: 6, cell: 40, snowHeight: 34, ground: 27 };
+const ITEM_SHEET = { album: 6, hud: 3, her: 6, cell: 40, perRow: 5, snowHeight: 34, ground: 27 };
 
 /** A picture of `width` by `height` pixels, filled with `color`. */
 function canvas(width, height, color) {
@@ -267,9 +268,11 @@ function renderItems(outDir) {
   }
 
   // The sheet is built in picture pixels, because its sprites have three sizes of pixel.
-  const { album, hud, her, cell, snowHeight, ground } = ITEM_SHEET;
-  const albumHeight = cell * album;
-  const snow = canvas((names.length * cell * album) / her, snowHeight, FOREST_GROUND.base);
+  const { album, hud, her, cell, perRow, snowHeight, ground } = ITEM_SHEET;
+  const columns = Math.min(names.length, perRow);
+  const rowCount = Math.ceil(names.length / columns);
+  const albumHeight = rowCount * cell * album;
+  const snow = canvas((columns * cell * album) / her, rowCount * snowHeight, FOREST_GROUND.base);
   scatterSnow(snow);
   const sheet = canvas(snow.width * her, albumHeight + snow.height * her, MENU_NAVY);
   paste(sheet, snow, 0, albumHeight, her);
@@ -277,20 +280,21 @@ function renderItems(outDir) {
   // The band of the album: each item in the middle of its cell.
   names.forEach((name, i) => {
     const sprite = ITEM_ART[name];
-    const left = i * cell + (cell - sprite.rows[0].length) / 2;
-    const top = (cell - sprite.rows.length) / 2;
+    const left = (i % columns) * cell + (cell - sprite.rows[0].length) / 2;
+    const top = Math.floor(i / columns) * cell + (cell - sprite.rows.length) / 2;
     draw(sheet, sprite, left * album, top * album, album);
   });
 
-  // The band of snow: she stands at the left, and the items lie on her ground line.
-  const groundLine = albumHeight + ground * her;
+  // The band of snow: she stands at the left of its first row, and the items lie on the
+  // ground line of their row.
+  const groundLine = (row) => albumHeight + (row * snowHeight + ground) * her;
   const herCell = cell * album * 0.75;
-  stand(sheet, SPRITES.player, Math.round(herCell / 2), groundLine, her);
-  const step = (sheet.width - herCell) / names.length;
+  stand(sheet, SPRITES.player, Math.round(herCell / 2), groundLine(0), her);
+  const step = (sheet.width - herCell) / columns;
   names.forEach((name, i) => {
     const sprite = ITEM_ART[name];
-    const left = Math.round(herCell + (i + 0.5) * step - (sprite.rows[0].length * hud) / 2);
-    draw(sheet, sprite, left, groundLine - sprite.rows.length * hud, hud);
+    const left = Math.round(herCell + ((i % columns) + 0.5) * step - (sprite.rows[0].length * hud) / 2);
+    draw(sheet, sprite, left, groundLine(Math.floor(i / columns)) - sprite.rows.length * hud, hud);
   });
 
   writeFileSync(new URL('sheet.png', outDir), png(sheet, 1));

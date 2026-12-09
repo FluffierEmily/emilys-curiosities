@@ -24,4 +24,6 @@ export type {
 } from './types';
 export { obstaclesNear, onSnow, snowPatchesNear } from './terrain';
 export type { BranchWear, Obstacle, ObstacleKind, SnowPatch } from './types';
+export { nearestRoad, partsNear, roadAt } from './buildings';
+export type { Part, PartKind, RoadLine } from './types';
 export * as tuning from './tuning';

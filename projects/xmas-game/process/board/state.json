@@ -32,15 +32,35 @@
       "A6": "done",
       "A5": "done",
       "E": "done"
+    },
+    "A-i3": {
+      "S": "done",
+      "A7": "done",
+      "A8": "done",
+      "A9": "done",
+      "E": "done"
+    },
+    "T-i3": {
+      "S": "done",
+      "B1": "done",
+      "B2": "waiting",
+      "G4": "waiting",
+      "E": "waiting"
     }
   },
   "left": {
     "A": [
       "The other enemies and the attacks of each biome",
-      "The other nine items, the treat, and the portal",
+      "The treat and the portal",
       "The obstacles and the ground of the four biomes",
-      "Emily's sprite and the cabin",
+      "Emily's sprite, the cabin, and joint sprites of the two of them for the cutscene",
       "The other sprites in the engine, as they are drawn"
+    ],
+    "L": [
+      "The level format and a picture of each of the four maps, for Emily's approval",
+      "Walls that block and guide, and the wrap-around",
+      "The drawing of buildings, roads, and water",
+      "The sprites of the buildings, in the art track"
     ]
   }
 }

@@ -13,7 +13,8 @@ flowchart TD
     M2 --> M3[M3 Stages and enemies]
     M3 --> T[T Terrain and weather]
     T --> M4[M4 Menus and album]
-    M4 --> M5[M5 Sound and tuning]
+    M4 --> L[L Levels]
+    L --> M5[M5 Sound and tuning]
     M5 --> M6[M6 Release]
     M0 --> A[A Art track]
     A --> M5
@@ -29,6 +30,7 @@ flowchart TD
 | M3 | Stages and enemies | 3-minute stages, portals with a legendary item, the four biomes, snowmen, gingerbread, and elves with their biome attacks, and lap scaling |
 | T | Terrain and weather | Fixed obstacle layouts for each biome, trees, boulders, and branches that break, hail, the ice of the frozen lake, and the sliding dash. See "What the terrain milestone contains" below. |
 | M4 | Menus and album | The intro note, pause, the album, local storage, the cabin cutscene, and the "Keep going?" prompt |
+| L | Levels | Fixed, designed levels in place of the endless maps: one level of about 1200 by 1200 units for each biome that wraps around, buildings and roads, the three landmarks of Dresden, the suburb, and a portal at a designed spot. Emily approves a picture of each map before it is built. See "Levels" in [GAME_DESIGN.md](../GAME_DESIGN.md). |
 | M5 | Sound and tuning | Sound effects, the mute button, balance, and phone performance |
 | M6 | Release | The full site build, the deploy, Emily's phone playtest, and Emily's rewrite of the intro note |
 | A | Art track | A script that renders a sprite to a PNG, her sprite, the enemies for each biome, the 13 items, the chest, the portal, the ground of each biome, Emily's sprite, and the cabin |
@@ -131,3 +133,7 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The HUD and the banner still draw the placeholder icons of the items | [Review A iteration 2](reviews/A-i2.md) | Note | A |
 | The Kaiserschmarrn in its paper tray has a grade of 6 after 3 redraws on Opus 5.5: the pieces look a little like bread rolls. It goes to Emily as it is. The trial of Opus 5.5 for a plain item did not reach the grade of Fable 5.2: the other items stay on Fable 5.2. | Emily's correction after [Review A iteration 2](reviews/A-i2.md) | Note | Emily |
 | The necklace: the real one is two-tone. Emily stopped the redraw: the sprite stays one open heart of gold. | [Review A iteration 2](reviews/A-i2.md) | Note | Closed |
+| `src/game/buildings.ts` holds the part type, the sizes of the buildings, and a layout by district and block from the stopped plan. The layout is replaced by level data. No code of the game calls it yet. | [Plan T iteration 3](plans/T-i3.md) | Note | L |
+| The next art plan: a rough first version of each sprite at once, a tool that builds rows from shapes, and artists at the same time on their own files | [Feedback A iteration 3](feedback/A-i3.md) | Note | A |
+| The HUD needs the items at the size of the lower band of the item sheet or larger: finer details are lost below it | [Review A iteration 3](reviews/A-i3.md) | Note | A |
+| The deadline is 20 December. Milestone L is new work of several days. If time runs short, the roadmap cuts M5 first. | Project manager | Note | Emily |

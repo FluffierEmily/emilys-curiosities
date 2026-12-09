@@ -58,6 +58,43 @@ export interface Player extends Body {
   safeTimer: number;
 }
 
+/** The kinds of part that a building is made of. */
+export type PartKind =
+  | 'frauenkirche'
+  | 'semperoper'
+  | 'zwingerGate'
+  | 'zwingerWall'
+  | 'colonial'
+  | 'ranch'
+  | 'grocery'
+  | 'gasShop'
+  | 'gasPump'
+  | 'gasRoof';
+
+/** One rectangle of a building, with its sides along the axes. */
+export interface Part {
+  /** The same for the same part in every run. */
+  id: string;
+  kind: PartKind;
+  /** The centre of the base. */
+  x: number;
+  y: number;
+  /** Half the width and half the depth of the base. */
+  halfW: number;
+  halfH: number;
+  /** How far the drawing reaches above the base, in units. */
+  rise: number;
+  /** False only for the roof of a gas station. */
+  solid: boolean;
+}
+
+/** The centre line of a road: the road runs along `axis`'s other axis, on the line `axis` = `at`. */
+export interface RoadLine {
+  /** 'x': a road that runs down, on the line x = at. 'y': a road that runs across, on y = at. */
+  axis: 'x' | 'y';
+  at: number;
+}
+
 /** The four stages of a lap, in order. */
 export type Biome = 'forest' | 'lake' | 'dresden' | 'suburb';
 

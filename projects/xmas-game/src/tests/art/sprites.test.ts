@@ -29,6 +29,15 @@ test('each item sprite of the art track is 32 by 32 pixels', () => {
     ['kaiserschmarrn', 32, 32],
     ['necklace', 32, 32],
     ['rickyBlue', 32, 32],
+    ['mate', 32, 32],
+    ['matcha', 32, 32],
+    ['sprouts', 32, 32],
+    ['merci', 32, 32],
+    ['weights', 32, 32],
+    ['salad', 32, 32],
+    ['moro', 32, 32],
+    ['tostones', 32, 32],
+    ['pjs', 32, 32],
   ]);
 });
 

@@ -65,7 +65,8 @@ export const SPRITE_KEY: Record<string, number> = {
 };
 
 /**
- * The colors that only the item sprites use: at most 12. An item uses the colors of
+ * The colors that only the item sprites use: at most 19, which is the 5 of iteration 2 and
+ * the at most 14 of iteration 3. An item uses the colors of
  * `PALETTE` where they fit, and these where the forest set has none.
  */
 export const ITEM_PALETTE = {
@@ -77,6 +78,20 @@ export const ITEM_PALETTE = {
   /** The plum compote beside the Kaiserschmarrn. */
   plum: 0x6e2a55,
   plumLight: 0xa3457c,
+  /** Clear glass: its one highlight, its thick base, an ice cube, and a drop of water. */
+  glass: 0x9fd6ec,
+  /** The Mate tea, and its side away from the light. */
+  tea: 0xc3cb3d,
+  teaDark: 0x93a029,
+  /** The matcha, and the leaves of the sprouts. The light one is matcha in milk, and a stem. */
+  matcha: 0x8fc254,
+  matchaLight: 0xcfe6a4,
+  /** The dumbbell, the mesh lid, and the stand of the sprouting jar. The shade is `hairShine`. */
+  metal: 0x5a6473,
+  metalLight: 0x8e9aaa,
+  /** The glazed bowl of the potato-carrot salad, and its side away from the light. Its shine is `glass`. */
+  blue: 0x3d7fc4,
+  blueDark: 0x285a96,
 } as const;
 
 /**
@@ -90,6 +105,15 @@ export const ITEM_KEY: Record<string, number> = {
   m: ITEM_PALETTE.cream,
   U: ITEM_PALETTE.plum,
   u: ITEM_PALETTE.plumLight,
+  a: ITEM_PALETTE.glass,
+  T: ITEM_PALETTE.tea,
+  e: ITEM_PALETTE.teaDark,
+  M: ITEM_PALETTE.matcha,
+  N: ITEM_PALETTE.matchaLight,
+  D: ITEM_PALETTE.metal,
+  d: ITEM_PALETTE.metalLight,
+  X: ITEM_PALETTE.blue,
+  Z: ITEM_PALETTE.blueDark,
 };
 
 /** The ground of the winter forest, for a picture of a sprite on snow. */

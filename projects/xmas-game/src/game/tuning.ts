@@ -416,3 +416,70 @@ export const SLIDE_STEER_DEGREES = 60;
 export const SLIDE_SAFE_TIME = 0.15;
 /** Longest stretch, in units, that a slide moves without a test against the obstacles and the snow. */
 export const SLIDE_STEP = 2;
+
+// Buildings and roads (Dresden and the suburb). Sizes are the full width and depth of a base.
+/** Side of a Dresden district, in units. The home district is centred on her arrival. */
+export const DISTRICT_SIZE = 640;
+/** Units from the lower edge of a landmark's base up to the centre of its district. */
+export const LANDMARK_BACK = 90;
+export const FRAUENKIRCHE_W = 96;
+export const FRAUENKIRCHE_D = 44;
+export const FRAUENKIRCHE_RISE = 110;
+export const SEMPEROPER_W = 120;
+export const SEMPEROPER_D = 40;
+export const SEMPEROPER_RISE = 70;
+/** Inside size of the Zwinger yard. */
+export const ZWINGER_YARD_W = 170;
+export const ZWINGER_YARD_D = 120;
+/** Thickness of a Zwinger wall, and how far its drawing rises. */
+export const ZWINGER_WALL_THICK = 12;
+export const ZWINGER_WALL_RISE = 34;
+/** Width of the opening in the middle of the upper, left, and right wall. */
+export const ZWINGER_OPENING = 36;
+/** Width of one part of the crown gate, the passage between the two, and the gate's rise. */
+export const ZWINGER_GATE_W = 20;
+export const ZWINGER_GATE_PASSAGE = 28;
+export const ZWINGER_GATE_RISE = 78;
+
+/** Distance between the centre lines of two roads, in both directions: the side of a suburb block. */
+export const BLOCK_SIZE = 360;
+/** Width of a road. */
+export const ROAD_WIDTH = 40;
+/** Width of a lot, and how many lots stand on the upper and on the lower side of a block. */
+export const LOT_WIDTH = 100;
+export const LOTS_PER_SIDE = 3;
+/** Units from the road edge to the near edge of a home or of the grocery store. */
+export const HOME_SETBACK = 22;
+export const COLONIAL_W = 48;
+export const COLONIAL_D = 30;
+export const COLONIAL_RISE = 40;
+export const RANCH_W = 68;
+export const RANCH_D = 26;
+export const RANCH_RISE = 22;
+/** Share of the homes that are a colonial, by the hash of the lot. */
+export const COLONIAL_SHARE = 0.5;
+/** Share of blocks with a gas station, and with a grocery store. The grocery store wins. */
+export const GAS_BLOCK_SHARE = 1 / 4;
+export const GROCERY_BLOCK_SHARE = 1 / 6;
+export const GROCERY_W = 150;
+export const GROCERY_D = 48;
+export const GROCERY_RISE = 36;
+/** Roof over the pumps: at the road edge, not solid. */
+export const GAS_ROOF_W = 64;
+export const GAS_ROOF_D = 40;
+export const GAS_ROOF_RISE = 30;
+/** One pump, how far its near edge is from the road edge, and the passage between the two. */
+export const GAS_PUMP_W = 6;
+export const GAS_PUMP_D = 10;
+export const GAS_PUMP_BACK = 2;
+export const GAS_PUMP_PASSAGE = 28;
+export const GAS_PUMP_RISE = 14;
+/** Shop behind the roof, and how far its near edge is behind the roof's far edge. */
+export const GAS_SHOP_W = 40;
+export const GAS_SHOP_D = 26;
+export const GAS_SHOP_RISE = 24;
+export const GAS_SHOP_BACK = 2;
+/** Smallest gap between two solid parts, other than 0. */
+export const MIN_PART_GAP = 28;
+/** Parts and districts or blocks that the layout cache keeps before it is emptied. */
+export const BUILDING_CACHE_LIMIT = 512;

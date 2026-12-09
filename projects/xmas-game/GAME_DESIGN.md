@@ -52,16 +52,16 @@ Items stack. Effects and tiers below are first drafts; numbers come later in bal
 | Item | Tier | Effect | Notes |
 | --- | --- | --- | --- |
 | Mocha (Christmas coffee-shop cup) | Common | Move speed | Draw a generic red holiday cup, no logo |
-| Mate (glass tea cup with tea bag) | Rare | Move speed | |
-| Homegrown sprouts in a sprouting jar | Common | Max health / defense | |
-| Merci chocolates (gift box) | Common | Damage | Draw a generic chocolate gift box, no logo. The name stays: she likes the brand. |
-| Dominican potato-carrot salad | Common | Snowball fire rate | |
-| Weights | Common | Snowball knockback | |
-| Matcha latte | Rare | +1 dash charge | |
+| Mate (glass tea cup with tea bag) | Rare | Move speed | A clear glass mug with a handle, yellow-green tea, and the string and tag of the tea bag over the rim |
+| Homegrown sprouts in a sprouting jar | Common | Max health / defense | The jar leans upside down at an angle on a small stand to drain, with a mesh lid |
+| Merci chocolates (gift box) | Common | Damage | A closed, flat gift box. The picture on the box shows chocolate sticks, fanned out. No logo and no letters. The name stays: she likes the brand. |
+| Dominican potato-carrot salad | Common | Snowball fire rate | A bowl of creamy white salad with cubes of potato and of orange carrot |
+| Weights | Common | Snowball knockback | One dumbbell of dark metal |
+| Matcha latte | Rare | +1 dash charge | Iced, in a tall clear glass: layers of green matcha and white milk, ice cubes, and a straw |
 | Kaiserschmarrn | Legendary | Damage | Draw it as at a Christmas market: in an open, disposable paper tray like the one of a currywurst |
-| Moro de guandules in a caldero | Legendary | Snowball fire rate | |
-| Dominican tostones bag | Rare | Snowballs pierce 1 more enemy | |
-| Christmas PJs | Rare | Slow health regeneration | |
+| Moro de guandules in a caldero | Legendary | Snowball fire rate | An open silver caldero with two handles, full of yellow rice with pigeon peas and 2 olives |
+| Dominican tostones bag | Rare | Snowballs pierce 1 more enemy | A sealed snack bag, like a bag of chips, with a picture of tostones on it. No logo and no letters. |
+| Christmas PJs | Rare | Slow health regeneration | A top and pants, laid out, in red with white snowflakes |
 | Heart necklace | Legendary | Revive once with full health | The necklace Emily gave her |
 | Ricky & Blue (two curled-up orange cats) | Legendary | Explosive-knockback curl; stacks make the blast bigger | Not in the chest pool: see Shrimp curl. The two cats look almost the same. |
 
@@ -93,23 +93,36 @@ Gentle, so the cabin cutscene at the end of lap 1 is within reach. Spawn rate an
 
 ## Biomes
 
-Four stages loop in this order, from calm to hectic. Each one is drawn from scratch to get the vibe across. Don't trace or rebuild real map data, street layouts, or landmarks beyond what the vibe needs.
+Four stages loop in this order, from calm to hectic. Each one is drawn from scratch to get the vibe across. Don't trace or rebuild real map data or street layouts. The landmarks of Dresden are the exception: three of them stand on the map, drawn from scratch so that she knows them at once.
 
 1. **Winter forest**
 2. **Frozen lake**
-3. **Dresden old town:** a snowy baroque old town.
-4. **New Jersey suburb:** a run-down suburb known for traffic accidents. The hectic finale she escapes before the cabin.
+3. **Dresden old town:** a snowy baroque old town with the Frauenkirche, the crown gate of the Zwinger, and the Semperoper.
+4. **New Jersey suburb:** a run-down suburb known for traffic accidents: roads, single-family homes, gas stations, and grocery stores. The hectic finale she escapes before the cabin.
 
 ## Terrain and weather
 
 The field changes as she moves, so no biome is an empty plane. These numbers are starting points to tune in playtesting.
 
-### Layout
+### Levels
 
-- Each biome has one fixed layout. Every run and every lap uses it.
-- Obstacles are permanent in the game's data. The game draws and simulates only the ones near the screen.
-- What breaks stays gone for the rest of that stage. The full layout is back on the next run, and when a later lap returns to the biome.
-- The ground where she starts a stage is clear.
+Each biome is one level that is designed by hand, with intent. Nothing in a level is placed at random in a run. Emily reviews a picture of each map before it is built.
+
+- A level is about 1200 by 1200 units. She crosses it in 20 seconds.
+- A level wraps around. She leaves on one side and comes back in on the other, so there is no border and no wall at the edge.
+- She arrives at a designed spot on open ground.
+- She survives 3 minutes, as before. Then the portal opens at a designed spot of the level, and the arrow leads her there.
+- Every run and every lap uses the same level.
+- What breaks stays gone for the rest of that stage. The full level is back on the next run, and when a later lap returns to the biome.
+
+What each level contains:
+
+| Level | Contents |
+| --- | --- |
+| Winter forest | A clearing where she starts, with dense Christmas trees round it and paths that lead out. A frozen stream with a bridge. A thicket with narrow paths. A log cabin with a woodpile. |
+| Frozen lake | An island in the middle with a few trees. A pier with a boat frozen into the ice. Ice-fishing huts. |
+| Dresden old town | The Frauenkirche on a square with a Christmas market. The Zwinger with its crown gate. The Semperoper. Narrow old-town lanes between them. The Elbe with a bridge. |
+| New Jersey suburb | A big crossing with traffic lights. Roads with single-family homes. A cul-de-sac. A gas station. A strip mall with a grocery store and a parking lot. A playground or small park. |
 
 ### Obstacles
 
@@ -128,6 +141,19 @@ The field changes as she moves, so no biome is an empty plane. These numbers are
 - A snowball that pierces breaks through a branch and flies on. Nothing pushes or moves an obstacle.
 - Chests, portals, and healing treats never land inside or behind something solid.
 - Things lower on the screen are drawn in front. A tree turns half see-through while she or a snowman stands behind it. Only the base of a tree blocks movement.
+
+### Buildings and roads
+
+Only in Dresden and in the suburb. The sizes and distances are starting points to tune in playtesting.
+
+- A building is solid. Its base is a rectangle that blocks her (also during a dash), snowmen, snowballs, and what an elf throws. The building rises above its base and turns half see-through while she or a snowman stands behind it.
+- Buildings stand far apart. She can always walk round one, and no group of buildings closes her in.
+- A snowman that meets a wall slides along it to the corner that is nearer to her. There is still no pathfinding.
+- **Dresden:** the Frauenkirche, the Semperoper, and the Zwinger each stand once in the level. The Zwinger is a walled yard that she can enter: through its crown gate, and through one opening in each other wall. Inside the yard she is not safe, because snowmen come through the same openings.
+- **The suburb:** homes stand along the roads, with back yards behind them. A home is a two-story colonial or a one-story ranch, and both look run-down. No sign shows a brand, a letter, or an address.
+- **A gas station:** the shop and the pumps are solid. She walks under the roof over the pumps, and the roof turns see-through while she is under it.
+- **Roads:** the reckless cars drive on the roads. A road has no obstacles, so it is the fastest way and the most dangerous one. A yard is slower and safer from cars.
+- Trees, lampposts, mailboxes, and the other obstacles do not stand inside a building or on a road. Chests, portals, and treats never land inside a building.
 
 ### Ice
 
@@ -153,10 +179,12 @@ After the final round, a cutscene shows the two of them (her and Emily) escaping
 
 Emily's sprite, for the cutscene: long brunette hair in curling-iron curls, hazel eyes, a long neck, a slim build, fair skin, a delicate doll-like face, a long fitted red dress, and a white choker. Afterwards a "Keep going?" prompt continues the run into harder laps for score.
 
+The cutscene may use joint sprites that show the two of them in one drawing, for moments where they touch: holding hands, a hug, or cuddling under the blanket.
+
 ## Scoring and progression
 
 - **Stages:** survive about 3 minutes and a portal opens to the next stage. Four Christmas biomes repeat in a loop forever, and each lap is harder. There are no bosses.
-- **Map:** each stage is an infinite field that scrolls in every direction, with obstacles on it. See "Terrain and weather".
+- **Map:** each stage is one designed level of about 1200 by 1200 units, about 6 screens wide. It wraps around: she leaves on one side and comes back in on the other. See "Levels" in "Terrain and weather".
 - **Chests:** a chest appears every 20–30 seconds, one or two screens away from her. An arrow at the screen edge points to it. A chest looks like a wrapped Christmas present: a box in wrapping paper with a ribbon and a bow.
 - **Loot:** each chest gives one random item. A repeat of an item she already has, legendaries included, simply stacks. Items come in common, rare, and legendary tiers. The most meaningful relationship items are legendary.
 - **Portals:** each stage's portal also drops one guaranteed legendary item.
@@ -263,4 +291,15 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | "Xmas Game" is a working title. Emily decides the name at the end. | Emily's call |
 | 2026-12-09 | The Kaiserschmarrn comes in an open paper tray, not on a plate | Emily's call: she could not tell what the plate was |
 | 2026-12-09 | The two cats of Ricky & Blue stay as drawn | Emily's call: they look almost the same |
+| 2026-12-09 | The look of nine items, in the notes of the item table | Emily's answers in an interview before they were drawn |
+| 2026-12-09 | The Kaiserschmarrn stays as drawn in its paper tray | Emily's call |
+| 2026-12-09 | Dresden gets three landmarks: the Frauenkirche, the crown gate of the Zwinger, and the Semperoper. This changes the rule against landmarks. | Emily's call |
+| 2026-12-09 | The suburb gets roads, two kinds of single-family homes (colonial and ranch, run-down), gas stations, and grocery stores | Emily's call |
+| 2026-12-09 | Buildings are solid. The yard of the Zwinger can be entered, and she walks under the roof of a gas station, which turns see-through. | Emily's call |
+| 2026-12-09 | The reckless cars drive on the roads | Emily's call |
+| 2026-12-09 | The yard of the Zwinger has an opening in every wall | Project manager's choice: with one gate, the yard would be a room that no snowman reaches. For Emily to confirm by play |
+| 2026-12-09 | Concept change: no infinite maps. Each biome is one designed level of about 1200 by 1200 units that wraps around. The portal opens at a designed spot after the 3 minutes. | Emily's call |
+| 2026-12-09 | The contents of the four levels, in "Levels" | Emily's answers in an interview |
+| 2026-12-09 | Claude designs each level, and Emily approves a picture of its map before it is built | Emily's call |
+| 2026-12-09 | The cutscene may use joint sprites of the two of them: holding hands, a hug, cuddling under the blanket | Emily's call |
 | 2026-12-09 | The necklace sprite stays one open heart of gold. The real necklace is two-tone, and Emily stopped a redraw after its photo. | Emily's call |
