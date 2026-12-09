@@ -684,6 +684,36 @@ export function dashPlayer(state: GameState, dx: number, dy: number, ahead = 0):
 }
 
 /**
+ * A leap of a wolf, along (dx, dy), in short steps, with the checks of her dash. A branch breaks
+ * and the leap goes on. A tall or a low solid, a solid part, water, and a hole in the ice end it.
+ * Returns true if one ended it.
+ */
+export function leapEnemy(state: GameState, e: Snowman, dx: number, dy: number): boolean {
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-9) return false;
+  const n = Math.max(1, Math.ceil(len / 3));
+  let stopped = false;
+  for (let i = 0; i < n && !stopped; i++) {
+    const nx = e.x + dx / n;
+    const ny = e.y + dy / n;
+    const list = scan(state, nx, ny, e.radius + MAX_BASE);
+    for (let k = 0; k < list.length; k++) {
+      const o = list[k]!;
+      const reach = o.radius + e.radius;
+      if ((o.x - nx) ** 2 + (o.y - ny) ** 2 >= reach * reach) continue;
+      if (o.kind === 'branch') breakObstacle(state, o);
+      else stopped = true;
+    }
+    if (!stopped && inWall(state, nx, ny, e.radius)) stopped = true;
+    if (!stopped) {
+      e.x = nx;
+      e.y = ny;
+    }
+  }
+  return stopped;
+}
+
+/**
  * Her slide on ice by (dx, dy), in short steps. A branch breaks and the slide goes on. A
  * tall or low solid, a solid part, or water stops it before she touches it. A patch of snow
  * stops it where she reaches it. Returns true if the slide has ended.

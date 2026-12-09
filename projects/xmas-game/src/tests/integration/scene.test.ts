@@ -35,12 +35,12 @@ for (const [name, screen] of [
 }
 
 const scenes: Record<Biome, { shot: Shot['kind']; kinds: EnemyKind[]; zones: Zone['kind'][]; cars: boolean[] }> = {
-  forest: { shot: 'ornament', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['hail', 'hail'], cars: [] },
-  lake: { shot: 'clipboard', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['clock', 'hail', 'hail'], cars: [] },
-  dresden: { shot: 'letter', kinds: ['snowman', 'gingerbread', 'elf', 'form'], zones: [], cars: [] },
+  forest: { shot: 'ornament', kinds: ['snowman', 'gingerbread', 'elf', 'wolf'], zones: ['hail', 'hail'], cars: [] },
+  lake: { shot: 'clipboard', kinds: ['snowman', 'gingerbread', 'elf', 'wolf'], zones: ['clock', 'hail', 'hail'], cars: [] },
+  dresden: { shot: 'letter', kinds: ['snowman', 'gingerbread', 'elf', 'wolf', 'form'], zones: [], cars: [] },
   suburb: {
     shot: 'battery',
-    kinds: ['snowman', 'gingerbread', 'elf'],
+    kinds: ['snowman', 'gingerbread', 'elf', 'wolf'],
     zones: ['cloud', ...Array<Zone['kind']>(tuning.NAIL_COUNT).fill('nail'), 'puddle'],
     cars: [true, false],
   },
@@ -77,7 +77,7 @@ for (const [name, screen] of [
       }
       if (biome === 'lake') expect(h.debug.snowPatches()).toBeGreaterThan(0);
       expect([...new Set(h.state.enemies.map((e) => e.kind))].sort()).toEqual([...want.kinds].sort());
-      expect(s.enemies).toBe(3 + (biome === 'dresden' ? tuning.FORM_COUNT : 0));
+      expect(s.enemies).toBe(4 + (biome === 'dresden' ? tuning.FORM_COUNT : 0));
       expect(h.state.shots.map((x) => x.kind)).toEqual([want.shot, want.shot]);
       expect(h.state.zones.map((z) => z.kind).sort()).toEqual(want.zones);
       expect(h.state.cars.map((c) => c.warn > 0)).toEqual(want.cars);

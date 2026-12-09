@@ -53,6 +53,14 @@ A sprite has no size of its own: the reader picks the size of a pixel. An item (
 
 `node process/tools/make-icons.mjs` writes the icons of the app and the favicon from the present sprite. Run it again when that sprite changes.
 
+## Sounds are data
+
+A sound is a spec of a few numbers in `src/audio/sounds.ts`. `synth.ts` renders it with no browser import, so the game, the tests, and `process/tools/render-sound.mjs` use the same code.
+
+- `audio.ts` is the one player. It renders every sound once at the first touch and plays the buffers.
+- The game logic only reports events. `soundOf` in `events.ts` is a `switch` over every event type, so the type check fails when a new event has no sound.
+- A hidden page suspends the sound. A pause does not, because the menus click.
+
 ## A level is a tile that repeats
 
 Each biome has one designed level of 1200 by 1200 units, written as data in `src/game/levels/` (`level.ts` is the format, `forest.ts` is the example). The rules of a level are unit tests in `src/tests/game/levels.test.ts`.

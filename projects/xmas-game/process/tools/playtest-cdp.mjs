@@ -124,6 +124,19 @@ try {
   out.fps = await ev('window.__xmasGame.fps()');
   out.frame = await ev('window.__xmasGame.frame()');
   out.snowmen = (await state()).enemies;
+  // 4b. The same crowd on a processor slowed 4 times, on the lake with broken ice in view.
+  // The limit of 12 ms of work per frame on average is a record, not a failure.
+  await ev(`window.__xmasGame.visit('lake', 1000, 620)`);
+  await ev(`window.__xmasGame.showcase('ice')`);
+  await sleep(10500);
+  await send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await ev('window.__xmasGame.stress(150)');
+  await sleep(3500);
+  const slowFps = await ev('window.__xmasGame.fps()');
+  const slowFrame = await ev('window.__xmasGame.frame()');
+  await send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  out.throttled = { rate: 4, biome: (await state()).biome, fps: slowFps, frame: slowFrame };
+  out.throttledOk = slowFrame.avgMs < 12;
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(`${outDir}/landscape.png`, Buffer.from(shot.data, 'base64'));
 

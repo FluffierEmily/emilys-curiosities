@@ -219,6 +219,33 @@ export const BIOME_MIX = {
   suburb: { gingerbread: 0.3, elf: 0.3 },
 } as const;
 
+/** Wolf speed, units per second, at every time of the run. */
+export const WOLF_SPEED = 70;
+/** A wolf stops this far from her, in units, and gets ready. */
+export const WOLF_STAND_DISTANCE = 40;
+/** Seconds that a wolf stands and gets ready before the leap. */
+export const WOLF_READY_TIME = 1;
+/** The aim is fixed this many seconds before the leap. */
+export const WOLF_AIM_LEAD = 0.3;
+/** Length of a leap, in units. */
+export const WOLF_LEAP_DISTANCE = 80;
+/** Seconds that a leap takes. */
+export const WOLF_LEAP_TIME = 0.25;
+/** Seconds that a wolf rests after a leap. */
+export const WOLF_REST_TIME = 1.2;
+/** Damage of a leap that touches her, before lap scaling. */
+export const WOLF_DAMAGE = 12;
+/** Wolf health, as a share of the snowman health. */
+export const WOLF_HEALTH = 1.5;
+/** Chance that a new enemy is a wolf, in every biome. It comes out of the snowman share. */
+export const WOLF_SHARE = 0.04;
+/** No wolf spawns before this many seconds of the run. */
+export const WOLF_FIRST_TIME = 45;
+/** Most wolves alive at the same time; the next one spawns as a snowman. */
+export const WOLF_MAX = 4;
+/** Most wolves that get ready or leap at the same time; a third waits where it stopped. */
+export const WOLF_BUSY_MAX = 2;
+
 /** An elf throws only while it is this close to her, in units. */
 export const ELF_THROW_RANGE = 120;
 

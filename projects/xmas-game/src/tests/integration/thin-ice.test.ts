@@ -125,6 +125,7 @@ test('a change at the corner of the tile is reported as a few small boxes, not a
   state.protectionTimer = 0;
   // Thin ice round her, wherever the level has none, on both sides of both edges.
   for (let y = -16; y <= 16; y++) for (let x = -16; x <= 16; x++) state.ice!.codes[icePixelAt(x, y)] = ICE_THIN_MIN;
+  const before = Uint8Array.from(state.ice!.codes);
   step(state, idleInput(), DT);
   const ice = state.ice!;
   expect(ice.changedCount).toBeGreaterThan(1);
@@ -138,6 +139,20 @@ test('a change at the corner of the tile is reported as a few small boxes, not a
   }
   expect(area).toBeGreaterThan(0);
   expect(area).toBeLessThan(3000);
+  // Each pixel that changed lies in one of the boxes. A `mark` that leaves one out fails here.
+  let changedPixels = 0;
+  for (let p = 0; p < ice.codes.length; p++) {
+    if (ice.codes[p] === before[p]) continue;
+    changedPixels++;
+    const px = p % ICE_SIDE;
+    const py = Math.floor(p / ICE_SIDE);
+    let inBox = false;
+    for (let i = 0; i < ice.changedCount; i++) {
+      if (px >= ice.changed[i * 4]! && px <= ice.changed[i * 4 + 2]! && py >= ice.changed[i * 4 + 1]! && py <= ice.changed[i * 4 + 3]!) inBox = true;
+    }
+    expect(inBox, `pixel ${px},${py} is in no box`).toBe(true);
+  }
+  expect(changedPixels).toBeGreaterThan(0);
 });
 
 test('thick ice under her does not change in 10 seconds', () => {

@@ -29,7 +29,7 @@ export interface HarnessOptions {
    */
   level?: boolean;
   /** The engine's reports and hints. Each callback does nothing by default. */
-  callbacks?: Partial<Pick<EngineOptions, 'onOver' | 'onPause' | 'onLapOne' | 'onItem' | 'onProgress' | 'hints'>>;
+  callbacks?: Partial<Pick<EngineOptions, 'onOver' | 'onPause' | 'onLapOne' | 'onItem' | 'onProgress' | 'hints' | 'audio'>>;
 }
 
 export interface Harness {

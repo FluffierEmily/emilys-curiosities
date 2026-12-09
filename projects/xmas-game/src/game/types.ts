@@ -147,7 +147,24 @@ export type Biome = 'forest' | 'lake' | 'dresden' | 'suburb';
  * The kinds of enemy. A gingerbread runs, an elf stands off and throws, and a
  * form is one sheet of a claim-form swarm.
  */
-export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form';
+export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form' | 'wolf';
+
+/** The states of a wolf: it runs, gets ready, leaps, and rests. */
+export type WolfState = 'run' | 'ready' | 'leap' | 'rest';
+
+/** What a wolf does and what its drawing needs. Other kinds leave `wolf` unset. */
+export interface WolfPhase {
+  state: WolfState;
+  /** Seconds in the state; 0 while it runs. */
+  time: number;
+  /** The fixed direction of the leap, a unit vector. Valid when `aimed` is true. */
+  dirX: number;
+  dirY: number;
+  /** True from 0.3 seconds before the leap, when the direction is fixed. */
+  aimed: boolean;
+  /** True once this leap has hurt her. */
+  hit: boolean;
+}
 
 /** Any enemy. The name is from the time when the snowman was the only kind. */
 export interface Snowman extends Body {
@@ -162,6 +179,8 @@ export interface Snowman extends Body {
   facingY: number;
   /** Seconds left of the hit flash. */
   hitTimer: number;
+  /** The state of a wolf. Unset on every other kind. */
+  wolf?: WolfPhase;
 }
 
 export interface Snowball extends Body {
@@ -390,7 +409,17 @@ export type GameEvent =
   | { type: 'carWarned'; id: number }
   | { type: 'tramComing'; x: number; y: number }
   | { type: 'pumpBlast'; x: number; y: number; radius: number }
-  | { type: 'obstacleBroken'; id: string; kind: ObstacleKind; x: number; y: number };
+  | { type: 'obstacleBroken'; id: string; kind: ObstacleKind; x: number; y: number }
+  | { type: 'threw' }
+  | { type: 'enemyDefeated'; kind: EnemyKind }
+  | { type: 'hurt'; amount: number }
+  | { type: 'dashed' }
+  | { type: 'curlStarted' }
+  | { type: 'curlReleased' }
+  | { type: 'gustStarted' }
+  | { type: 'iceGivingWay' }
+  | { type: 'leapReady' }
+  | { type: 'leaped' };
 
 export interface GameState {
   phase: Phase;

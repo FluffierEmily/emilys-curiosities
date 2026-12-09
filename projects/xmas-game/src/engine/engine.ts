@@ -9,6 +9,8 @@ import {
   TilingSprite,
   type GraphicsContext,
 } from 'pixi.js';
+import { audio, type Audio } from '../audio/audio.ts';
+import { soundOf } from '../audio/events.ts';
 import {
   createGame,
   giveItem,
@@ -40,6 +42,7 @@ import {
   type Zone,
 } from '../game';
 import { SHOT_KINDS } from '../game/stages';
+import { newWolf } from '../game/wolf';
 import {
   crackThreshold,
   ICE_BROKEN,
@@ -48,6 +51,7 @@ import {
   ICE_SIDE,
   ICE_THIN_MAX,
   ICE_THIN_MIN,
+  mark as markIce,
   startBreak,
   updateIce,
 } from '../game/thin-ice';
@@ -242,6 +246,8 @@ export interface EngineOptions {
   inspect?: (state: GameState) => void;
   /** Factor of the game clock: 2 runs the whole game twice as fast. 1 by default. */
   speed?: number;
+  /** The sound player. The game's own by default; a test passes its own. */
+  audio?: Pick<Audio, 'play' | 'suspend' | 'resume'>;
 }
 
 export interface Engine {
@@ -259,6 +265,7 @@ export interface Engine {
 /** Starts a run drawn into a new canvas inside `host`. */
 export async function startEngine(host: HTMLElement, options: EngineOptions): Promise<Engine | null> {
   const { signal, onOver } = options;
+  const sounds = options.audio ?? audio;
   const speed = options.speed ?? 1;
   const app = new Application();
   // The view follows the screen; `layout` sets the real size before the first frame.
@@ -547,6 +554,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const pips = new Graphics();
   const curlButton = new Graphics();
   const timer = new Graphics();
+  // `?fps=1`: the frame rate and the longest frame of the last second, left of the timer.
+  const fpsTag = new Graphics();
   // Two bars in a ring, drawn once; `layout` places it.
   const pauseButton = new Graphics();
   pauseButton.circle(0, 0, PAUSE_RADIUS).fill({ color: COLORS.outline, alpha: 0.2 });
@@ -574,6 +583,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     pips,
     curlButton,
     timer,
+    fpsTag,
     pauseButton,
     itemRow,
     banner,
@@ -584,7 +594,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, timer, pauseButton, itemRow, banner].map(
+  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, timer, fpsTag, pauseButton, itemRow, banner].map(
     (g) => g.context,
   );
 
@@ -679,6 +689,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     if (reported) return;
     reported = true;
     loop.stop();
+    sounds.play('over');
     onOver(result());
   }
 
@@ -687,6 +698,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    * health reached zero. A run that is still playing holds until the menu resumes it.
    */
   function onVisibility(): void {
+    // Only a hidden page silences the sound: the menus of a pause still play their clicks.
+    if (document.hidden) sounds.suspend();
+    else sounds.resume();
     if (!document.hidden || reported) return;
     const playing = state.phase === 'playing';
     if (playing) setPaused(true);
@@ -694,6 +708,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     if (playing) options.onPause?.();
   }
 
+  const showFps = new URLSearchParams(window.location.search).get('fps') === '1';
+  let fpsSince = 0;
+  let fpsLast = 0;
+  let fpsFrames = 0;
+  let fpsLongest = 0;
+  let fpsWidth = 0;
+  let drawing = false;
   let dirty = true;
   let shownHealth = '';
   let shownTime = '';
@@ -758,7 +779,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   function draw(alpha: number, steps: number, now: number): void {
     // A host that had no size at the first layout gets its fit at the first frame it has one,
     // so mouse aim and the curl button work without waiting for a resize.
-    if (fitted === '') layout();
+    if (fitted === '') {
+      // `layout` redraws at its end; inside a frame that would render twice.
+      drawing = true;
+      layout();
+      drawing = false;
+    }
+    if (showFps) tickFps(now);
     lastAlpha = alpha;
     // Per-step work (counts, facing, tint, HUD) runs only when the state changed.
     const refresh = dirty || steps > 0;
@@ -854,6 +881,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         g.scale.x = e.facingX < 0 ? -1 : 1;
         g.zIndex = e.y;
         g.tint = e.hitTimer > 0 ? COLORS.hit : 0xffffff;
+        // A wolf that gets ready crouches and flashes, faster toward the leap; one that rests looks spent.
+        const w = e.wolf;
+        const ready = w?.state === 'ready';
+        g.scale.y = ready ? 0.7 : 1;
+        g.alpha = w?.state === 'rest' ? 0.55 : 1;
+        if (w && ready && e.hitTimer <= 0 && Math.floor(w.time * (6 + 14 * w.time) * 2) % 2 === 0) g.tint = COLORS.warn;
       }
     });
     state.snowballs.forEach((b, i) => {
@@ -936,6 +969,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     for (let i = first.length - 1; i >= 0; i--) queueBanner(first[i], true);
     for (const e of lastEvents) {
+      const sound = soundOf(e);
+      if (sound) sounds.play(sound);
       if (e.type === 'itemFound') {
         queueBanner(itemBanner(e.item, BANNER_SECONDS), false);
         options.onItem?.(e.item);
@@ -1231,7 +1266,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   function drawMarks(): void {
     clockFlashes = clockFlashes.filter((f) => state.time - f.at < CLOCK_FLASH);
     const ticking = state.zones.some((z) => z.kind === 'clock' && z.warn > 0);
-    const on = ticking || clockFlashes.length > 0 || state.cars.some((c) => c.warn > 0);
+    const on =
+      ticking || clockFlashes.length > 0 || state.cars.some((c) => c.warn > 0) || state.enemies.some((e) => e.wolf?.aimed && e.wolf.state === 'ready');
     if (!on && !marksShown) return;
     marksShown = on;
     marks.clear();
@@ -1282,6 +1318,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const back1 = [Math.round(x - ux * a - uy * a), Math.round(y - uy * a + ux * a)];
       const back2 = [Math.round(x - ux * a + uy * a), Math.round(y - uy * a - ux * a)];
       marks.poly([...tip, ...back1, ...back2]).fill(COLORS.warn).stroke({ width: 1, color: COLORS.outline });
+    }
+    // The line of a wolf's leap, from the wolf for the length of the leap, until the leap starts.
+    for (const e of state.enemies) {
+      const w = e.wolf;
+      if (!w || !w.aimed || w.state !== 'ready') continue;
+      const x = Math.round(e.x);
+      const y = Math.round(e.y);
+      marks.moveTo(x, y);
+      marks.lineTo(Math.round(e.x + w.dirX * tuning.WOLF_LEAP_DISTANCE), Math.round(e.y + w.dirY * tuning.WOLF_LEAP_DISTANCE));
+      marks.stroke({ width: CAR_WARN_WIDTH, color: COLORS.warn, alpha: 0.6, join: 'round', cap: 'round' });
     }
     for (const f of clockFlashes) {
       const t = (state.time - f.at) / CLOCK_FLASH;
@@ -1430,6 +1476,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     else enemy('snowman', -60, -30, tuning.SNOWMAN_RADIUS);
     enemy('gingerbread', 55, 35, tuning.SNOWMAN_RADIUS);
     enemy('elf', -20, 60, tuning.SNOWMAN_RADIUS);
+    // One wolf in the last 0.3 seconds of getting ready, with the line of its leap through her.
+    enemy('wolf', 40, 0, tuning.SNOWMAN_RADIUS);
+    const wolf = state.enemies[state.enemies.length - 1]!;
+    wolf.wolf = { ...newWolf(), state: 'ready', time: tuning.WOLF_READY_TIME - tuning.WOLF_AIM_LEAD / 2, dirX: -1, dirY: 0, aimed: true };
     // Two shots of the biome's kind, flying from the elf at her.
     for (const share of [0.7, 0.4]) {
       const d = Math.hypot(20, 60);
@@ -1566,6 +1616,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
             const wx = mod(x, ICE_SIDE);
             const wy = mod(y, ICE_SIDE);
             set(wy * ICE_SIDE + wx, 1 - (d / r) ** 2);
+            markIce(ice, wx, wy);
           }
         }
       };
@@ -1587,11 +1638,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       disc(px + 45, py - 45, 13, (index) => {
         codes[index] = ICE_BROKEN;
       });
-      ice.changed[0] = Math.max(0, px - 120);
-      ice.changed[1] = Math.max(0, py - 120);
-      ice.changed[2] = Math.min(ICE_SIDE - 1, px + 120);
-      ice.changed[3] = Math.min(ICE_SIDE - 1, py + 120);
-      ice.changedCount = 1;
       syncIce();
     } else if (kind === 'tram' && state.biome === 'dresden') {
       if (state.trams.length === 0) startTrams(state);
@@ -1878,6 +1924,24 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       pauseX - PAUSE_RADIUS - PAUSE_GAP - timerWidth,
       safe.top + HUD_MARGIN + 3 - (GLYPH_HEIGHT * FONT_SCALE) / 2,
     );
+    fpsTag.position.set(timer.x - fpsWidth - 8, timer.y);
+  }
+
+  /** Counts the frame, and once a second redraws the readout: frames per second and the longest frame, ms. */
+  function tickFps(now: number): void {
+    if (fpsLast > 0) fpsLongest = Math.max(fpsLongest, now - fpsLast);
+    fpsLast = now;
+    fpsFrames++;
+    if (fpsSince === 0) fpsSince = now;
+    if (now - fpsSince < 1000) return;
+    const { pixels, width } = textPixels(`${Math.round((fpsFrames * 1000) / (now - fpsSince))} ${Math.round(fpsLongest)}MS`);
+    fpsTag.clear();
+    for (const [x, y] of pixels) fpsTag.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
+    fpsTag.fill(COLORS.red);
+    fpsWidth = width * FONT_SCALE;
+    fpsSince = now;
+    fpsFrames = 0;
+    fpsLongest = 0;
   }
 
   function fps(): number {
@@ -1984,7 +2048,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     shownPips = '';
     shownCurl = '';
     dirty = true;
-    draw(lastAlpha, 0, performance.now());
+    if (!drawing) draw(lastAlpha, 0, performance.now());
   }
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(layout);
   observer?.observe(host);
@@ -2058,6 +2122,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       destroyed = true;
       loop.stop();
       document.removeEventListener('visibilitychange', onVisibility);
+      sounds.resume();
       removeDebug?.();
       observer?.disconnect();
       window.removeEventListener('resize', layout);

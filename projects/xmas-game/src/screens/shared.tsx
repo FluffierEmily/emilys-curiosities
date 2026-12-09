@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { audio } from '../audio/audio';
+import { toggleMute, useGameStore } from '../store';
 
 /** A red button for the main action, or a quieter one for the others. Always an icon with a label. */
 export function IconButton({
@@ -23,7 +25,10 @@ export function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      onClick={onClick}
+      onClick={() => {
+        onClick();
+        audio.play('click');
+      }}
       className={`flex shrink-0 items-center justify-center rounded-md text-white focus-visible:outline-2 focus-visible:outline-offset-2 ${look}`}
     >
       {icon}
@@ -126,4 +131,20 @@ export function CabinIcon() {
       <path d="M6.5 10.5V19h11v-8.5" />
     </Svg>
   );
+}
+
+export function SoundIcon({ muted }: { muted: boolean }) {
+  return (
+    <Svg>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}
+    </Svg>
+  );
+}
+
+/** The click plays after the toggle, so it is silent when the press turns the sound off. */
+export function MuteButton() {
+  const { save } = useGameStore();
+  const label = save.muted ? 'Unmute' : 'Mute';
+  return <IconButton label={label} onClick={toggleMute} icon={<SoundIcon muted={save.muted} />} quiet />;
 }

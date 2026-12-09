@@ -193,7 +193,7 @@ export interface XmasGameDebug {
    * car along the nearest bend of a road.
    */
   showcase(kind: XmasGameShowcase): void;
-  /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
+  /** Adds `n` snowmen around her, inside the view, and 10 zones, 20 shots, and 30 claim forms. Returns how many snowmen were added. */
   stress(n: number): number;
   /** Does what the pause button does: asks for the pause menu. */
   pause(): void;
@@ -271,7 +271,7 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
   };
 }
 
-/** Adds `n` snowmen copied from an existing one's shape, 25 to 75 units from her. */
+/** Adds `n` snowmen copied from an existing one's shape, 25 to 75 units from her, and with them 10 zones, 20 shots, and 30 claim forms. */
 export function stress(state: GameState, n: number): number {
   const count = Math.max(0, Math.min(1000, Math.floor(n) || 0));
   const template = state.enemies[0];
@@ -293,6 +293,46 @@ export function stress(state: GameState, n: number): number {
       hitTimer: 0,
       throwTimer: 0,
       kind: 'snowman',
+    });
+  }
+  // A crowded scene: also 10 zones, 20 shots, and 30 claim forms near her.
+  const near = (): { x: number; y: number; angle: number } => {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 25 + Math.random() * 50;
+    return { x: player.x + Math.cos(angle) * dist, y: player.y + Math.sin(angle) * dist, angle };
+  };
+  for (let i = 0; i < 10 && count > 0; i++) {
+    const { x, y } = near();
+    state.zones.push({ id: state.nextId++, kind: 'puddle', x, y, radius: tuning.PUDDLE_RADIUS, warn: 0, life: tuning.PUDDLE_LIFE });
+  }
+  for (let i = 0; i < 20 && count > 0; i++) {
+    const { x, y, angle } = near();
+    state.shots.push({
+      id: state.nextId++,
+      kind: 'ornament',
+      x,
+      y,
+      radius: tuning.SHOT_RADIUS,
+      vx: -Math.cos(angle) * tuning.SHOT_SPEED,
+      vy: -Math.sin(angle) * tuning.SHOT_SPEED,
+      damage: 0,
+      life: tuning.SHOT_LIFETIME,
+    });
+  }
+  for (let i = 0; i < 30 && count > 0; i++) {
+    const { x, y, angle } = near();
+    state.enemies.push({
+      id: state.nextId++,
+      kind: 'form',
+      x,
+      y,
+      radius: tuning.FORM_RADIUS,
+      health: tuning.FORM_HEALTH,
+      maxHealth: tuning.FORM_HEALTH,
+      facingX: -Math.cos(angle),
+      facingY: -Math.sin(angle),
+      hitTimer: 0,
+      throwTimer: 0,
     });
   }
   return count;

@@ -77,3 +77,11 @@ test('withBest keeps the longer run, and withItem returns the same object for an
   const withA = withItem(save, A);
   expect(withItem(withA, A)).toBe(withA);
 });
+
+test('a write with muted false over a stored true stores false', () => {
+  useStorage();
+  writeSave({ ...emptySave(), muted: true });
+  expect(loadSave().muted).toBe(true);
+  writeSave({ ...emptySave(), muted: false });
+  expect(loadSave().muted).toBe(false);
+});

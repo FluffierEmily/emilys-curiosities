@@ -5,6 +5,10 @@ import type { GameState, Snowman } from './types';
 const GRID_BUCKETS = 1024;
 const gridHead = new Int32Array(GRID_BUCKETS);
 let gridNext = new Int32Array(256);
+// Buffers that every step reuses: emptied with `length = 0`, never replaced.
+const pairsBuf: number[] = [];
+const seen: number[] = [];
+const closeToPlayer: Snowman[] = [];
 
 function bucket(cx: number, cy: number): number {
   return (
@@ -14,7 +18,7 @@ function bucket(cx: number, cy: number): number {
 
 /**
  * Finds the snowman pairs closer than the pair distance, as a flat list of
- * indices. A hashed grid finds each pair once.
+ * indices. A hashed grid finds each pair once. The list is a buffer: it is valid until the next call.
  */
 export function closePairs(enemies: Snowman[]): number[] {
   const near = T.SNOWMAN_RADIUS * 2 + T.SEPARATION_PAIR_MARGIN;
@@ -30,8 +34,8 @@ export function closePairs(enemies: Snowman[]): number[] {
     gridNext[i] = gridHead[k]!;
     gridHead[k] = i;
   }
-  const pairs: number[] = [];
-  const seen: number[] = [];
+  const pairs = pairsBuf;
+  pairs.length = 0;
   for (let i = 0; i < enemies.length; i++) {
     const a = enemies[i]!;
     const cx = Math.floor(a.x / cell);
@@ -61,11 +65,15 @@ export function separate(state: GameState): void {
   const { player, enemies } = state;
   const pairs = closePairs(enemies);
 
-  const closeToPlayer = enemies.filter(
-    (e) =>
+  closeToPlayer.length = 0;
+  for (const e of enemies) {
+    if (
       (e.x - player.x) ** 2 + (e.y - player.y) ** 2 <
-      (player.radius + e.radius + T.SEPARATION_PAIR_MARGIN * 2) ** 2,
-  );
+      (player.radius + e.radius + T.SEPARATION_PAIR_MARGIN * 2) ** 2
+    ) {
+      closeToPlayer.push(e);
+    }
+  }
 
   for (let pass = 0; pass < T.SEPARATION_PASSES; pass++) {
     let moved = false;

@@ -80,14 +80,18 @@ export function openChests(state: GameState): void {
   // A timer at zero at the limit is a timer that waits.
   const waiting =
     state.chestTimer === 0 && state.chests.length >= T.CHEST_LIMIT;
-  state.chests = state.chests.filter((c) => {
+  const chests = state.chests;
+  let kept = 0;
+  for (let i = 0; i < chests.length; i++) {
+    const c = chests[i]!;
     const reach = player.radius + c.radius;
     if ((c.x - player.x) ** 2 + (c.y - player.y) ** 2 > reach * reach) {
-      return true;
+      chests[kept++] = c;
+      continue;
     }
     giveItem(state, rollItem(state));
-    return false;
-  });
+  }
+  chests.length = kept;
   // A chest opened at the limit starts a new timer.
   if (waiting && state.chests.length < T.CHEST_LIMIT) {
     state.chestTimer = drawChestTimer(state);
@@ -124,11 +128,17 @@ export function maybeDropTreat(
  */
 export function updateTreats(state: GameState, dt: number): void {
   const { player } = state;
-  state.treats = state.treats.filter((t) => {
+  const treats = state.treats;
+  let kept = 0;
+  for (let i = 0; i < treats.length; i++) {
+    const t = treats[i]!;
     t.life -= dt;
-    if (t.life <= 0) return false;
+    if (t.life <= 0) continue;
     // Each treat reads her health again: a treat taken before this one may have filled it.
-    if (player.health >= player.maxHealth) return true;
+    if (player.health >= player.maxHealth) {
+      treats[kept++] = t;
+      continue;
+    }
     const reach = player.radius + t.radius;
     let dx = player.x - t.x;
     let dy = player.y - t.y;
@@ -141,8 +151,11 @@ export function updateTreats(state: GameState, dt: number): void {
       dy = player.y - t.y;
       d = Math.hypot(dx, dy);
     }
-    if (d > reach) return true;
+    if (d > reach) {
+      treats[kept++] = t;
+      continue;
+    }
     heal(state, t.heal);
-    return false;
-  });
+  }
+  treats.length = kept;
 }

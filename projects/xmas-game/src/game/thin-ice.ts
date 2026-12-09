@@ -85,7 +85,7 @@ function gapOf(lo1: number, hi1: number, lo2: number, hi2: number): number {
  * pixels, else it opens a box, and when the 8 boxes are full the two nearest merge first.
  * It allocates nothing.
  */
-function mark(ice: IceLayer, px: number, py: number): void {
+export function mark(ice: IceLayer, px: number, py: number): void {
   const c = ice.changed;
   const n = ice.changedCount;
   for (let i = 0; i < n; i++) {
@@ -171,6 +171,7 @@ function drain(state: GameState, ice: IceLayer, dt: number): void {
   const x1 = Math.floor(p.x + r);
   const y0 = Math.floor(p.y - r);
   const y1 = Math.floor(p.y + r);
+  const under = icePixelAt(p.x, p.y);
   const rate = (T.ICE_DRAIN * dt * DAMAGE_CODES) / T.ICE_HEALTH;
   for (let y = y0; y <= y1; y++) {
     const dy = y + 0.5 - p.y;
@@ -187,6 +188,7 @@ function drain(state: GameState, ice: IceLayer, dt: number): void {
       const damage = ice.damage[index]! + rate * drainWeight(d2);
       if (damage >= DAMAGE_CODES) {
         startBreak(ice, index);
+        if (index === under) state.events.push({ type: 'iceGivingWay' });
         ice.codes[index] = ICE_FALLING_MIN;
         mark(ice, px, py);
       } else {

@@ -1,6 +1,6 @@
 import { formatTime } from '../engine/math';
 import { openAlbum, startRun, useGameStore } from '../store';
-import { AlbumIcon, IconButton, PlayIcon, TrophyIcon } from './shared';
+import { AlbumIcon, IconButton, MuteButton, PlayIcon, TrophyIcon } from './shared';
 
 export function TitleScreen() {
   const { save } = useGameStore();
@@ -21,6 +21,7 @@ export function TitleScreen() {
       <div className="flex items-center gap-4">
         <IconButton label="Play" onClick={startRun} icon={<PlayIcon />} />
         <IconButton label="Album" onClick={openAlbum} icon={<AlbumIcon />} quiet />
+        <MuteButton />
       </div>
     </main>
   );

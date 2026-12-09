@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { quitRun, resumeRun } from '../store';
-import { IconButton, PlayIcon, StopIcon } from './shared';
+import { IconButton, MuteButton, PlayIcon, StopIcon } from './shared';
 
 function isTouch(): boolean {
   try {
@@ -29,6 +29,7 @@ export function PauseMenu() {
           <p>{touch ? 'Hold the spiral button to curl' : 'Shift to curl'}</p>
         </div>
         <IconButton label="End run" onClick={quitRun} icon={<StopIcon />} quiet showLabel />
+        <MuteButton />
       </div>
     </div>
   );

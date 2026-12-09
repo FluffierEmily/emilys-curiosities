@@ -1,8 +1,8 @@
 # Status
 
-- **Loop version in use.** [v14](loops/loop-v14.md). The first half of L iteration 1 ran under v13. Its build has not started, so the build runs under v14.
-- **Current milestone.** M5 Sound and tuning is next. L Levels closed after 3 iterations.
-- **Current iteration.** None. L closed: each stage plays on its designed level, with walls, thin ice per pixel, cars on curved roads, the tram, and pumps that explode. Emily plays it next. The sprites of the buildings wait in the art track.
+- **Loop version in use.** [v15](loops/loop-v15.md), from M5 iteration 2.
+- **Current milestone.** M5 Sound and tuning. L Levels closed after 3 iterations.
+- **Current iteration.** M5 iteration 2: [the plan](plans/M5-i2.md) closes R123 to R131. Emily plays the levels of L beside it, and her findings join the plan as tasks. The sprites of the buildings wait in the art track.
 
 ## History
 
@@ -31,6 +31,7 @@ Add one row when an iteration ends.
 | L | 1 | v13, then v14 | Not passed: Code 6 | R103 | [Plan](plans/L-i1.md) | [Review](reviews/L-i1.md) | [Feedback](feedback/L-i1.md) |
 | L | 2 | v14 | Not passed: Code 7 | R116 | [Plan](plans/L-i2.md) | [Review](reviews/L-i2.md) | [Feedback](feedback/L-i3.md) |
 | L | 3 | v14 | Passed: Code 8 | None | [Plan](plans/L-i3.md) | [Review](reviews/L-i3.md) | [Feedback](feedback/L-i3.md) |
+| M5 | 1 | v14 | Passed by the rule of v14: Code 7, Sound 7. Not closed: R123 makes a phone silent | None critical. Major: R123 | [Plan](plans/M5-i1.md) | [Review](reviews/M5-i1.md) | [Feedback](feedback/M5-i1.md) |
 
 ## Limit alerts
 

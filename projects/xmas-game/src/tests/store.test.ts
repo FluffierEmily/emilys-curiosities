@@ -9,6 +9,7 @@ import {
   resetStore,
   startRun,
   subscribe,
+  toggleMute,
 } from '../store';
 
 beforeEach(() => {
@@ -74,4 +75,16 @@ test('a run that was better in the storage than before counts as a new best', ()
   // The same time as the stored progress: the page was hidden after her health reached zero.
   endRun({ time: 50, defeated: 3, lap: 1 });
   expect(getState().newBest).toBe(true);
+});
+
+test('toggleMute is in the storage at once, and a new visit starts muted', () => {
+  startRun();
+  toggleMute();
+  expect(getState().save.muted).toBe(true);
+  expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).muted).toBe(true);
+  expect(getState().screen).toBe('playing');
+  resetStore();
+  expect(getState().save.muted).toBe(true);
+  toggleMute();
+  expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).muted).toBe(false);
 });

@@ -214,21 +214,32 @@ export function updateAttacks(
   const hailBiome = state.biome === 'forest' || state.biome === 'lake';
   const hunting = state.stageTime >= T.HAIL_HUNT_START;
   if (state.portal) {
-    state.zones = state.zones.filter((z) => z.kind !== 'hail');
+    const zs = state.zones;
+    let kz = 0;
+    for (let i = 0; i < zs.length; i++) {
+      if (zs[i]!.kind !== 'hail') zs[kz++] = zs[i]!;
+    }
+    zs.length = kz;
   }
 
   // Zones: a clock bursts once, a cloud drains, a nail hurts once.
   // Clouds that overlap drain once, not once each.
   let inCloud = false;
   let hailOnHer = 0;
-  state.zones = state.zones.filter((z) => {
+  const zones = state.zones;
+  let keptZones = 0;
+  for (let zi = 0; zi < zones.length; zi++) {
+    const z = zones[zi]!;
+    let stays = true;
+    zone: {
     if (z.kind === 'hail') {
       let left = dt;
       if (z.warn > 0) {
         const used = Math.min(z.warn, left);
         z.warn -= used;
         left -= used;
-        if (z.warn > 0) return true;
+        if (z.warn > 0) break zone;
+        state.events.push({ type: 'gustStarted' });
         breakBranchesIn(state, z.x, z.y, z.radius);
       }
       const active = Math.min(left, z.life);
@@ -244,11 +255,12 @@ export function updateAttacks(
           }
         }
       }
-      return z.life > 0;
+      stays = z.life > 0;
+      break zone;
     }
     if (z.kind === 'clock') {
       z.warn -= dt;
-      if (z.warn > 0) return true;
+      if (z.warn > 0) break zone;
       if (overlaps(z.x, z.y, z.radius, player.x, player.y, player.radius)) {
         hurtPlayer(state, T.CLOCK_DAMAGE * lap, dashing);
       }
@@ -263,21 +275,27 @@ export function updateAttacks(
         y: z.y,
         radius: z.radius,
       });
-      return false;
+      stays = false;
+      break zone;
     }
     z.life -= dt;
-    if (z.life <= 0) return false;
+    if (z.life <= 0) {
+      stays = false;
+      break zone;
+    }
     if (z.kind === 'cloud') {
       if (overlaps(z.x, z.y, z.radius, player.x, player.y, 0)) {
         inCloud = true;
       }
     } else if (z.kind === 'nail') {
       if (overlaps(z.x, z.y, z.radius, player.x, player.y, player.radius)) {
-        return !hurtPlayer(state, T.NAIL_DAMAGE * lap, dashing);
+        stays = !hurtPlayer(state, T.NAIL_DAMAGE * lap, dashing);
       }
     }
-    return true;
-  });
+    }
+    if (stays) zones[keptZones++] = z;
+  }
+  zones.length = keptZones;
   const unsafe = 1 - safeShare;
   if (inCloud) hurtPlayer(state, T.CLOUD_DPS * lap * dt * unsafe, safeShare >= 1);
   if (hailOnHer > 0) hurtPlayer(state, T.HAIL_DPS * hailOnHer * unsafe, safeShare >= 1);
@@ -301,12 +319,18 @@ export function updateAttacks(
 export function formContacts(state: GameState, dashing: boolean): void {
   const { player } = state;
   const lap = lapScale(state);
-  state.enemies = state.enemies.filter((e) => {
-    if (e.kind !== 'form') return true;
-    if (!overlaps(e.x, e.y, e.radius, player.x, player.y, player.radius + 0.001)) {
-      return true;
+  const enemies = state.enemies;
+  let kept = 0;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i]!;
+    if (
+      e.kind === 'form' &&
+      overlaps(e.x, e.y, e.radius, player.x, player.y, player.radius + 0.001)
+    ) {
+      hurtPlayer(state, T.FORM_DAMAGE * lap, dashing);
+      continue;
     }
-    hurtPlayer(state, T.FORM_DAMAGE * lap, dashing);
-    return false;
-  });
+    enemies[kept++] = e;
+  }
+  enemies.length = kept;
 }

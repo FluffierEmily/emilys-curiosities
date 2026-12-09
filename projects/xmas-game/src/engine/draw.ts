@@ -268,12 +268,28 @@ export function formContext(): GraphicsContext {
     .fill(COLORS.red);
 }
 
+/** A placeholder wolf facing right: a low, long grey body with a head and a tail. */
+export function wolfContext(): GraphicsContext {
+  return new GraphicsContext()
+    .ellipse(0, 4, 8, 1.5)
+    .fill({ color: COLORS.outline, alpha: 0.15 })
+    .rect(-8, -2, 14, 6)
+    .fill(COLORS.metal)
+    .stroke({ width: 1, color: COLORS.outline })
+    .rect(5, -4, 5, 5)
+    .fill(COLORS.metal)
+    .stroke({ width: 1, color: COLORS.outline })
+    .rect(8, -3, 1, 1)
+    .fill(COLORS.hair);
+}
+
 /** One drawing for each enemy kind. */
 export const ENEMY_DRAWINGS: Record<EnemyKind, () => GraphicsContext> = {
   snowman: snowmanContext,
   gingerbread: gingerbreadContext,
   elf: elfContext,
   form: formContext,
+  wolf: wolfContext,
 };
 
 /** One drawing for each kind of shot, about 5 units across. */

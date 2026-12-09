@@ -2,7 +2,8 @@
 // a run starts, holds still, or ends, and she finds something for the album.
 import { useSyncExternalStore } from 'react';
 import type { ItemId } from './game/types';
-import { loadSave, withBest, withCabin, withItem, withNoteSeen, writeSave, type SaveData } from './save';
+import { audio } from './audio/audio';
+import { loadSave, withBest, withCabin, withItem, withMuted, withNoteSeen, writeSave, type SaveData } from './save';
 
 export type Screen = 'note' | 'title' | 'playing' | 'over' | 'album';
 
@@ -42,6 +43,7 @@ export interface GameStoreState {
 
 function initial(): GameStoreState {
   const save = loadSave();
+  audio.setMuted(save.muted);
   return {
     screen: save.noteSeen ? 'title' : 'note',
     overlay: null,
@@ -150,6 +152,13 @@ export function reportProgress(result: RunResult): void {
   if (state.screen !== 'playing') return;
   const save = stored(withBest(state.save, result));
   if (save !== state.save) set({ ...state, save });
+}
+
+/** Turns the sound off or on, and stores the choice at once. */
+export function toggleMute(): void {
+  const save = stored(withMuted(state.save, !state.save.muted));
+  audio.setMuted(save.muted);
+  set({ ...state, save });
 }
 
 export function openAlbum(): void {

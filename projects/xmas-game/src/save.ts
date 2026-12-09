@@ -21,12 +21,14 @@ export interface SaveData {
   best: BestRun | null;
   /** True once she has reached the cabin. */
   cabin: boolean;
+  /** True when she has turned the sound off. */
+  muted: boolean;
 }
 
 export const SAVE_KEY = 'xmas-game:save';
 
 export function emptySave(): SaveData {
-  return { noteSeen: false, items: [], best: null, cabin: false };
+  return { noteSeen: false, items: [], best: null, cabin: false, muted: false };
 }
 
 function parseBest(value: unknown): BestRun | null {
@@ -56,14 +58,15 @@ export function parseSave(raw: string | null): SaveData {
       if (ITEM_IDS.includes(id as ItemId) && !items.includes(id as ItemId)) items.push(id as ItemId);
     }
   }
-  return { noteSeen: d.noteSeen === true, items, best: parseBest(d.best), cabin: d.cabin === true };
+  return { noteSeen: d.noteSeen === true, items, best: parseBest(d.best), cabin: d.cabin === true, muted: d.muted === true };
 }
 
-/** Both saves in one: every item of either, the longer best run, and each flag that either has. */
+/** Both saves in one: every item of either, the longer best run, and each flag that either has,
+ * except `muted`: the choice of `a` wins, so a second tab can't turn the sound back on. */
 export function mergeSaves(a: SaveData, b: SaveData): SaveData {
   const items = [...a.items, ...b.items.filter((id) => !a.items.includes(id))];
   const best = a.best === null ? b.best : b.best === null || a.best.time >= b.best.time ? a.best : b.best;
-  return { noteSeen: a.noteSeen || b.noteSeen, items, best, cabin: a.cabin || b.cabin };
+  return { noteSeen: a.noteSeen || b.noteSeen, items, best, cabin: a.cabin || b.cabin, muted: a.muted };
 }
 
 function storage(): Storage | null {
@@ -108,6 +111,10 @@ export function withItem(save: SaveData, id: ItemId): SaveData {
 
 export function withCabin(save: SaveData): SaveData {
   return save.cabin ? save : { ...save, cabin: true };
+}
+
+export function withMuted(save: SaveData, muted: boolean): SaveData {
+  return save.muted === muted ? save : { ...save, muted };
 }
 
 /** Keeps the longer of the best run and `run`. */

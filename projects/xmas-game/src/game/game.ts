@@ -18,6 +18,7 @@ import {
 import { hitPump, startPumps, updatePumps } from './pumps';
 import { separate } from './separation';
 import { updateIce } from './thin-ice';
+import { newWolf, stepWolf, wolvesBusy } from './wolf';
 import { holdTrams, startTrams, updateCars, updateTrams } from './traffic';
 import {
   SHOT_KINDS,
@@ -196,8 +197,17 @@ function newEnemyHealth(state: GameState, kind: EnemyKind): number {
       ? T.GINGERBREAD_HEALTH
       : kind === 'elf'
         ? T.ELF_HEALTH
-        : 1;
+        : kind === 'wolf'
+          ? T.WOLF_HEALTH
+          : 1;
   return base * share * lapScale(state);
+}
+
+/** How many enemies are of one kind. */
+function countKind(state: GameState, kind: EnemyKind): number {
+  let n = 0;
+  for (const o of state.enemies) if (o.kind === kind) n++;
+  return n;
 }
 
 /** The kind of the next enemy: the mix of the biome, with at most 6 elves. */
@@ -205,10 +215,16 @@ function pickKind(state: GameState): EnemyKind {
   const mix = T.BIOME_MIX[state.biome];
   const r = random(state);
   if (r < mix.elf) {
-    const elves = state.enemies.filter((o) => o.kind === 'elf').length;
+    const elves = countKind(state, 'elf');
     return elves < T.ELF_MAX ? 'elf' : 'snowman';
   }
-  return r < mix.elf + mix.gingerbread ? 'gingerbread' : 'snowman';
+  if (r < mix.elf + mix.gingerbread) return 'gingerbread';
+  // The wolves come out of the snowman share, and only after the first seconds of a run.
+  if (r < mix.elf + mix.gingerbread + T.WOLF_SHARE && state.time >= T.WOLF_FIRST_TIME) {
+    const wolves = countKind(state, 'wolf');
+    return wolves < T.WOLF_MAX ? 'wolf' : 'snowman';
+  }
+  return 'snowman';
 }
 
 function spawnEnemy(state: GameState): void {
@@ -228,6 +244,7 @@ function spawnEnemy(state: GameState): void {
     hitTimer: 0,
     throwTimer: kind === 'elf' ? T.ELF_THROW_INTERVAL : 0,
   };
+  if (kind === 'wolf') e.wolf = newWolf();
   placeOnRing(state, e);
   state.enemies.push(e);
 }
@@ -349,6 +366,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   if (state.phase !== 'playing' || !(dt > 0)) return;
   dt = Math.min(dt, T.MAX_STEP);
   const { player, stats } = state;
+  const healthAtStart = player.health;
   state.time += dt;
   state.stageTime += dt;
 
@@ -365,12 +383,14 @@ export function step(state: GameState, input: Input, dt: number): void {
   // Curl: charge while held, push snowmen away on release.
   const wantCurl = input.curl === true && player.dashTimer <= 0;
   if (wantCurl) {
+    if (!player.curled) state.events.push({ type: 'curlStarted' });
     player.curled = true;
     player.curlCharge = Math.min(
       1,
       player.curlCharge + dt / T.CURL_CHARGE_TIME,
     );
   } else if (player.curled) {
+    state.events.push({ type: 'curlReleased' });
     releaseCurl(state);
   }
   if (player.burstTimer > 0) {
@@ -389,6 +409,7 @@ export function step(state: GameState, input: Input, dt: number): void {
       player.dashRecharge = T.DASH_RECHARGE;
     }
     player.dashCharges--;
+    state.events.push({ type: 'dashed' });
     if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
       // A dash on ice replaces her speed with a slide along her facing. It crosses a hole first, if it lands on whole ground.
       crossHoleAhead(state);
@@ -478,7 +499,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     T.SPAWN_RATE_PER_SECOND_SQUARED * clock * clock;
   state.spawnBudget += rate * dt;
   // Forms are not part of the mix, so they do not count against the cap.
-  let live = state.enemies.filter((o) => o.kind !== 'form').length;
+  let live = state.enemies.length - countKind(state, 'form');
   while (state.spawnBudget >= 1) {
     state.spawnBudget -= 1;
     if (live < enemyCap(clock)) {
@@ -558,6 +579,7 @@ export function step(state: GameState, input: Input, dt: number): void {
       state.enemies[alive++] = e;
     } else {
       state.defeated++;
+      if (e.kind !== 'form') state.events.push({ type: 'enemyDefeated', kind: e.kind });
       if (e.kind !== 'form') maybeDropTreat(state, e.x, e.y, e.maxHealth);
     }
   }
@@ -570,12 +592,17 @@ export function step(state: GameState, input: Input, dt: number): void {
     T.SNOWMAN_BASE_SPEED + T.SNOWMAN_SPEED_PER_SECOND * clock,
   );
   state.enemySpeed = speed;
+  let wolfBusy = wolvesBusy(state);
   for (const e of state.enemies) {
     const fx = e.x - player.x;
     const fy = e.y - player.y;
     if (fx * fx + fy * fy > DESPAWN_DISTANCE_SQ) {
       // An enemy that returns to the ring is a new one: it gets today's health.
       e.health = e.maxHealth = newEnemyHealth(state, e.kind);
+      if (e.wolf) {
+        if (e.wolf.state === 'ready' || e.wolf.state === 'leap') wolfBusy--;
+        e.wolf = newWolf();
+      }
       placeOnRing(state, e);
     }
     const dx = player.x - e.x;
@@ -584,6 +611,10 @@ export function step(state: GameState, input: Input, dt: number): void {
     if (d > 1e-6) {
       e.facingX = dx / d;
       e.facingY = dy / d;
+    }
+    if (e.wolf) {
+      wolfBusy = stepWolf(state, e, d, dt, wolfBusy, dodging, d <= T.OBSTACLE_SIM_RANGE);
+      continue;
     }
     // An elf stops at its distance; the others walk up to her.
     const stop =
@@ -707,9 +738,14 @@ export function step(state: GameState, input: Input, dt: number): void {
         life: T.SNOWBALL_LIFETIME,
       });
       state.fireTimer = stats.fireInterval;
+      state.events.push({ type: 'threw' });
     }
   }
 
+  // One report of her loss in the step, counted before a revive can refill her.
+  if (player.health < healthAtStart) {
+    state.events.push({ type: 'hurt', amount: healthAtStart - player.health });
+  }
 
   if (player.health <= 0) {
     if (tryRevive(state)) {

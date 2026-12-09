@@ -85,7 +85,9 @@ Each biome has a distinct look and enemy mix. Christmas baddies appear in every 
 - **Dresden, insurance disputes:** swarms of claim forms, denial letters.
 - **NJ suburb, car maintenance:** scattered nails, AC-fluid leak puddles, battery-corrosion clouds, and reckless cars sweeping across the screen.
 
-The Christmas baddies (snowmen, gingerbread, elves) are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest uses plain festive attacks.
+The Christmas baddies (snowmen, gingerbread, elves, wolves) are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest uses plain festive attacks.
+
+**The wolf** is the fast one. It runs faster than she walks, stops near her, and gets ready for 1 second. Then it leaps at her in a straight line, and she has to step or dash out of the way. Only the leap hurts. After the leap it rests for a moment. Wolves are rare: at most 4 are alive at the same time.
 
 ### Difficulty curve
 
@@ -316,3 +318,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | The forest gets many more branches and a river that winds | Emily's look at the first map |
 | 2026-12-09 | Thin ice never freezes again. A pump blast kills every enemy that it hits. The tram drives as a moving wall with no damage. | Emily's call |
 | 2026-12-09 | The ice shows its state pixel by pixel from a map layer, not in square cells | Emily's look at the first build |
+| 2026-12-09 | A fourth enemy, the wolf: fast, it stops near her, gets ready for 1 second, and leaps. At most 4 at the same time. | Emily's call |

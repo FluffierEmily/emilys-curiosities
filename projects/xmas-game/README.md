@@ -14,6 +14,8 @@ Run these from the repo root.
 | --- | --- |
 | Play locally at `http://localhost:5173/xmas-game/` | `pnpm --filter @curiosities/xmas-game dev` |
 | See the task graph of the plan in progress | The same dev server, at `http://localhost:5173/xmas-game/process/board/` |
+| Hear every sound | The same dev server, at `http://localhost:5173/xmas-game/process/sounds/` |
+| Write every sound as a WAV file and print its figures | `node projects/xmas-game/process/tools/render-sound.mjs <output folder>` |
 | Check the types | `pnpm --filter @curiosities/xmas-game typecheck` |
 | Run all tests, in about 7 seconds | `pnpm --filter @curiosities/xmas-game test` |
 | Run one test file | `pnpm --filter @curiosities/xmas-game exec vitest run src/tests/game/terrain.test.ts` |
@@ -25,6 +27,8 @@ Run typecheck, the tests, and lint before each commit. No formatter is set up, s
 ## Play faster or slower
 
 Add `?speed=4` to the game address. The value goes from 0.25 to 8, and it also works on a deployed build. A red tag next to the timer shows the factor.
+
+Add `?fps=1` to the game address to see the frame rate and the longest frame of the last second. It works on every build.
 
 ## Look at the game from the browser console
 
