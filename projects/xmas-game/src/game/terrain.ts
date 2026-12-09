@@ -188,6 +188,7 @@ const partScratch: Part[] = [];
 function scanParts(state: GameState, x: number, y: number, range: number): Part[] {
   partScratch.length = 0;
   const d = derivedOf(state.biome);
+  const gone = state.goneParts;
   const i0 = Math.floor((x - range) / BUCKET);
   const i1 = Math.floor((x + range) / BUCKET);
   const j0 = Math.floor((y - range) / BUCKET);
@@ -202,6 +203,7 @@ function scanParts(state: GameState, x: number, y: number, range: number): Part[
       const cell = d.parts[bj * BUCKETS + bi]!;
       for (let k = 0; k < cell.length; k++) {
         const p = cell[k]!;
+        if (gone.size > 0 && gone.has(p.id)) continue;
         // A part that runs through an edge is in a bucket of the other side: try each copy.
         for (let sy = -1; sy <= 1; sy++) {
           const wy = p.y + oy + sy * SIZE;
@@ -282,7 +284,114 @@ function solidPartAt(state: GameState, x: number, y: number, radius: number): Pa
  * ice. A body that `crossHoles` flies over broken ice.
  */
 export function inWall(state: GameState, x: number, y: number, radius: number, crossHoles = false): boolean {
-  return waterAt(derivedOf(state.biome), x, y, crossHoles ? null : state.ice) || solidPartAt(state, x, y, radius) !== null;
+  return (
+    waterAt(derivedOf(state.biome), x, y, crossHoles ? null : state.ice) ||
+    solidPartAt(state, x, y, radius) !== null ||
+    tramAt(state, x, y, radius)
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The tram: a turned rectangle that blocks, and carries a body aside.
+// ---------------------------------------------------------------------------
+
+const TRAM_HALF_L = T.TRAM_LENGTH / 2;
+const TRAM_HALF_W = T.TRAM_WIDTH / 2;
+
+/** True when a round body at the point touches an active tram. */
+function tramAt(state: GameState, x: number, y: number, radius: number): boolean {
+  const trams = state.trams;
+  for (let i = 0; i < trams.length; i++) {
+    const t = trams[i]!;
+    if (!t.active) continue;
+    const rx = x - t.x;
+    const ry = y - t.y;
+    if (Math.abs(rx * t.dx + ry * t.dy) < TRAM_HALF_L + radius && Math.abs(ry * t.dx - rx * t.dy) < TRAM_HALF_W + radius) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The first place along the segment, 0 to 1, where a thing of `radius` meets an active tram, or 2. */
+function tramT(state: GameState, ax: number, ay: number, bx: number, by: number, radius: number): number {
+  let best = 2;
+  const trams = state.trams;
+  for (let i = 0; i < trams.length; i++) {
+    const t = trams[i]!;
+    if (!t.active) continue;
+    // The segment in the frame of the tram: u along its long side, v across it.
+    const rax = ax - t.x;
+    const ray = ay - t.y;
+    const au = rax * t.dx + ray * t.dy;
+    const av = ray * t.dx - rax * t.dy;
+    const bu = (bx - t.x) * t.dx + (by - t.y) * t.dy;
+    const bv = (by - t.y) * t.dx - (bx - t.x) * t.dy;
+    let t0 = 0;
+    let t1 = 1;
+    for (let axis = 0; axis < 2 && t0 <= t1; axis++) {
+      const a = axis === 0 ? au : av;
+      const v = (axis === 0 ? bu : bv) - a;
+      const reach = (axis === 0 ? TRAM_HALF_L : TRAM_HALF_W) + radius;
+      if (Math.abs(v) < 1e-12) {
+        if (a < -reach || a > reach) t0 = 2;
+      } else {
+        const ta = (-reach - a) / v;
+        const tb = (reach - a) / v;
+        t0 = Math.max(t0, Math.min(ta, tb));
+        t1 = Math.min(t1, Math.max(ta, tb));
+      }
+    }
+    if (t0 <= t1 && t0 < best) best = t0;
+  }
+  return best;
+}
+
+/** True when a round body at the point stands in a solid part, an obstacle that is not a branch, or water. */
+function blockedAt(state: GameState, x: number, y: number, radius: number): boolean {
+  if (waterAt(derivedOf(state.biome), x, y, state.ice) || solidPartAt(state, x, y, radius) !== null) return true;
+  const list = scan(state, x, y, radius + MAX_BASE);
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i]!;
+    const reach = o.radius + radius;
+    if (o.kind !== 'branch' && (o.x - x) ** 2 + (o.y - y) ** 2 < reach * reach) return true;
+  }
+  return false;
+}
+
+/**
+ * Carries a round body out of every active tram, across to the nearer long side. If that side
+ * is a wall, to the other side. Returns true if the body moved.
+ */
+export function pushOutOfTrams(state: GameState, body: Point, radius: number): boolean {
+  const trams = state.trams;
+  let moved = false;
+  for (let i = 0; i < trams.length; i++) {
+    const t = trams[i]!;
+    if (!t.active) continue;
+    const rx = body.x - t.x;
+    const ry = body.y - t.y;
+    const u = rx * t.dx + ry * t.dy;
+    const v = ry * t.dx - rx * t.dy;
+    if (Math.abs(u) >= TRAM_HALF_L + radius || Math.abs(v) >= TRAM_HALF_W + radius) continue;
+    const side = v >= 0 ? 1 : -1;
+    const off = TRAM_HALF_W + radius + 0.01;
+    // The normal of the long side is (-dy, dx).
+    let nx = t.x + t.dx * u - t.dy * off * side;
+    let ny = t.y + t.dy * u + t.dx * off * side;
+    if (blockedAt(state, nx, ny, radius)) {
+      const ox = t.x + t.dx * u + t.dy * off * side;
+      const oy = t.y + t.dy * u - t.dx * off * side;
+      if (!blockedAt(state, ox, oy, radius)) {
+        nx = ox;
+        ny = oy;
+      }
+    }
+    body.x = nx;
+    body.y = ny;
+    moved = true;
+  }
+  return moved;
 }
 
 /** The first place along the segment, 0 to 1, where a thing of `radius` meets the part's base, or 2. */
@@ -307,17 +416,30 @@ function segmentPartT(ax: number, ay: number, bx: number, by: number, p: Part, r
   return t0;
 }
 
-/** The first place along the segment where a thing of `radius` meets a solid part, 0 to 1, or 2. */
+/** The id of the part that the last `wallT` found first, or '' when it was a tram or nothing. */
+let wallId = '';
+
+/** The first place along the segment where a thing of `radius` meets a solid part or a tram, 0 to 1, or 2. */
 function wallT(state: GameState, ax: number, ay: number, bx: number, by: number, radius: number): number {
   const half = Math.hypot(bx - ax, by - ay) / 2 + radius;
   const list = scanParts(state, (ax + bx) / 2, (ay + by) / 2, half);
-  let best = 2;
+  let best = tramT(state, ax, ay, bx, by, radius);
+  wallId = '';
   for (let i = 0; i < list.length; i++) {
     const p = list[i]!;
     if (!p.solid) continue;
-    best = Math.min(best, segmentPartT(ax, ay, bx, by, p, radius));
+    const t = segmentPartT(ax, ay, bx, by, p, radius);
+    if (t < best) {
+      best = t;
+      wallId = p.id;
+    }
   }
   return best;
+}
+
+/** The id of the part that stopped the last snowball that `snowballHits` reported, or '' for anything else. */
+export function ballStoppedBy(): string {
+  return wallId;
 }
 
 // ---------------------------------------------------------------------------
@@ -496,6 +618,10 @@ export function pushOut(state: GameState, body: Point, radius: number, crossHole
         moved = true;
         again = true;
       }
+    }
+    if (state.trams.length > 0 && pushOutOfTrams(state, body, radius)) {
+      moved = true;
+      again = true;
     }
     if (!again) break;
   }
@@ -817,7 +943,7 @@ export function solidAt(state: GameState, x: number, y: number, radius: number):
     const reach = o.radius + radius;
     if ((o.x - x) ** 2 + (o.y - y) ** 2 <= reach * reach) return true;
   }
-  return solidPartAt(state, x, y, radius) !== null;
+  return solidPartAt(state, x, y, radius) !== null || tramAt(state, x, y, radius);
 }
 
 /** True when no tall or low solid and no solid part lies on the line. A branch does not block a throw. */

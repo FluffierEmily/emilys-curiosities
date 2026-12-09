@@ -256,8 +256,65 @@ export interface Car extends Body {
   toY: number;
   vx: number;
   vy: number;
+  /** The stretch of road that it drives, as x, y, x, y, ... Made once, when it is warned. */
+  path: number[];
+  /** Distance driven along `path`. */
+  along: number;
   /** Ids of the bodies it has hit (0 is her), so that it hits each once. */
   hitIds?: number[];
+}
+
+/** A path that repeats: points with their distances, and how far one period moves the end from the start. */
+export interface Route {
+  /** x, y, x, y, ... */
+  pts: number[];
+  /** Distance along the path to each point. */
+  cum: number[];
+  length: number;
+  /** The last point minus the first: the shift of each following period. 0 for a closed loop. */
+  dispX: number;
+  dispY: number;
+}
+
+/** The tram of a street: a moving rectangle that blocks her and the snowmen and does no damage. */
+export interface Tram {
+  id: number;
+  /** The centre. */
+  x: number;
+  y: number;
+  /** The unit direction of the long side. */
+  dx: number;
+  dy: number;
+  /** False while it waits between passes: it blocks nothing then. */
+  active: boolean;
+  route: Route;
+  /** Distance driven along `route`, from the start of the line. */
+  along: number;
+  /** The place on the line nearest her when the pass began. The pass ends 500 units beyond it. */
+  target: number;
+  /** The copy of the level that it drives in. */
+  offX: number;
+  offY: number;
+  /** Seconds until the next pass. */
+  wait: number;
+}
+
+/** A pump of a gas station. It has one state for all copies of the level. */
+export interface Pump {
+  /** The id of its part. */
+  id: string;
+  x: number;
+  y: number;
+  halfW: number;
+  halfH: number;
+  /** Snowballs that ended at it. */
+  hits: number;
+  gone: boolean;
+  /** Seconds until it goes off, or -1 when it is not lit. */
+  fuse: number;
+  /** Where its blast is drawn, at the copy of the level that lit it. */
+  blastX: number;
+  blastY: number;
 }
 
 /** Seconds until each attack of a biome comes next. Attacks of other biomes sleep. */
@@ -331,6 +388,8 @@ export type GameEvent =
   | { type: 'lapCompleted'; lap: number }
   | { type: 'clockBurst'; x: number; y: number; radius: number }
   | { type: 'carWarned'; id: number }
+  | { type: 'tramComing'; x: number; y: number }
+  | { type: 'pumpBlast'; x: number; y: number; radius: number }
   | { type: 'obstacleBroken'; id: string; kind: ObstacleKind; x: number; y: number };
 
 export interface GameState {
@@ -386,6 +445,14 @@ export interface GameState {
   zones: Zone[];
   /** Reckless cars, warned or driving. */
   cars: Car[];
+  /** The trams of the street, empty outside Dresden. */
+  trams: Tram[];
+  /** The pumps of the gas station, empty outside the suburb. */
+  pumps: Pump[];
+  /** Ids of the parts that are gone (a pump that went off). Empty most of the time. */
+  goneParts: Set<string>;
+  /** Seconds until a blast may hurt her again. */
+  pumpHurtTimer: number;
   /** Seconds until the next attack of the biome. */
   attackTimers: AttackTimers;
   /** Ids of the obstacles that broke in this stage. A new stage empties it. */

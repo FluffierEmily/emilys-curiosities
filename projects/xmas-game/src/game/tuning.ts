@@ -308,6 +308,33 @@ export const CAR_HALF_LENGTH = 300;
 /** Damage of a car to her (grows with the lap) and to each enemy it touches. */
 export const CAR_DAMAGE = 15;
 
+/** A car picks among the roads that pass within this many units of her. */
+export const CAR_ROAD_RANGE = 400;
+
+/** Length of a tram, along its line, in units. */
+export const TRAM_LENGTH = 60;
+/** Width of a tram, across its line, in units. */
+export const TRAM_WIDTH = 14;
+/** Tram speed, units per second. */
+export const TRAM_SPEED = 70;
+/** Seconds that a tram waits after a pass before it comes again. */
+export const TRAM_PAUSE = 20;
+/** A pass starts this far before the place on the line nearest her, and ends this far past it. */
+export const TRAM_RANGE = 500;
+
+/** Snowballs that set a pump off. */
+export const PUMP_HITS = 3;
+/** A blast sets off the pumps within this many units of its pump. */
+export const PUMP_CHAIN = 50;
+/** Seconds between a blast and the blast that it sets off. */
+export const PUMP_CHAIN_DELAY = 0.15;
+/** Radius of a blast. It kills every enemy that it touches. */
+export const PUMP_BLAST_RADIUS = 70;
+/** Health that a blast takes from her when she is in it. */
+export const PUMP_BLAST_DAMAGE = 20;
+/** Seconds after a blast hurts her in which no blast hurts her. */
+export const PUMP_HURT_GAP = 1;
+
 // Obstacles: the fixed layout of each biome (milestone T).
 
 /** Radius of the base of a tall solid, a low solid, and a branch. */

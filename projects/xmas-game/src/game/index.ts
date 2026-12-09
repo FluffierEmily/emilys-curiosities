@@ -16,13 +16,17 @@ export type {
   Phase,
   Player,
   Portal,
+  Pump,
   Shot,
   Snowball,
   Snowman,
   Stats,
+  Tram,
   Treat,
   Zone,
 } from './types';
+export { startPumps } from './pumps';
+export { carPath, startTrams } from './traffic';
 export { groundKindAt, levelOf, obstaclesNear, onSnow, partsNear, snowPatchesNear } from './terrain';
 export {
   ICE_CODE_BROKEN,

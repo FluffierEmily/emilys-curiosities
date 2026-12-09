@@ -15,8 +15,10 @@ import {
   updateAttacks,
   walkingShare,
 } from './attacks';
+import { hitPump, startPumps, updatePumps } from './pumps';
 import { separate } from './separation';
 import { updateIce } from './thin-ice';
+import { holdTrams, startTrams, updateCars, updateTrams } from './traffic';
 import {
   SHOT_KINDS,
   difficulty,
@@ -108,6 +110,10 @@ export function createGame(seed: number): GameState {
     shots: [],
     zones: [],
     cars: [],
+    trams: [],
+    pumps: [],
+    goneParts: new Set(),
+    pumpHurtTimer: 0,
     attackTimers: newAttackTimers(),
     broken: [],
     wear: {},
@@ -122,7 +128,14 @@ export function createGame(seed: number): GameState {
   state.clearX = arrive.x;
   state.clearY = arrive.y;
   state.chestTimer = drawChestTimer(state);
+  startStageObjects(state);
   return state;
+}
+
+/** Makes what a stage brings with it: the trams of Dresden and the pumps of the suburb. */
+function startStageObjects(state: GameState): void {
+  startTrams(state);
+  startPumps(state);
 }
 
 const DESPAWN_DISTANCE_SQ = T.DESPAWN_RADIUS ** 2;
@@ -398,6 +411,7 @@ export function step(state: GameState, input: Input, dt: number): void {
 
   // The ice: it drains under her, breaks, and she may fall in before she moves.
   updateIce(state, dt);
+  updateTrams(state, dt);
 
   // Player movement.
   let mx = Number.isFinite(input.moveX) ? input.moveX : 0;
@@ -446,7 +460,9 @@ export function step(state: GameState, input: Input, dt: number): void {
   spawnChests(state, dt);
   openChests(state);
   openPortal(state);
+  const stageBefore = state.stage;
   enterPortal(state);
+  if (state.stage !== stageBefore) startStageObjects(state);
   if (stats.regen > 0) heal(state, stats.regen * dt, false);
 
   // Spawning.
@@ -484,6 +500,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     // An obstacle on the way stops the ball before it reaches an enemy.
     if (b.life > 0 && snowballHits(state, b, fromX, fromY)) {
       b.life = 0;
+      hitPump(state, b.x, b.y);
     }
     if (b.life > 0) {
       for (const e of state.enemies) {
@@ -526,6 +543,8 @@ export function step(state: GameState, input: Input, dt: number): void {
   balls.length = keep;
 
   updateAttacks(state, dt, safeShare);
+  updateCars(state, dt, dodging);
+  updatePumps(state, dt, dodging);
 
   // Remove defeated enemies.
   let alive = 0;
@@ -586,6 +605,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   separate(state);
   // A push can land a snowman deep in a crowd, which one search may not clear.
   if (knocked) separate(state);
+  holdTrams(state);
 
   formContacts(state, safeShare >= 0.5);
 

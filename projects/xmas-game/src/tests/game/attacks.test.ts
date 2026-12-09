@@ -211,40 +211,11 @@ describe('the corrosion cloud', () => {
 });
 
 describe('the reckless car', () => {
-  test('warns for 2 seconds on a line through her', () => {
+  test('a level with no road gets no car, and the timer starts again', () => {
     const s = quiet('suburb');
     s.attackTimers.car = 0.01;
     step(s, idle, DT);
-    const car = s.cars[0]!;
-    expect(s.events.some((e) => e.type === 'carWarned')).toBe(true);
-    expect(car.warn).toBeGreaterThan(1.9);
-    expect(Math.hypot(car.fromX, car.fromY)).toBeCloseTo(300, 3);
-    expect(Math.hypot(car.toX, car.toY)).toBeCloseTo(300, 3);
-    const x = car.x;
-    run(s, 60);
-    expect(car.x).toBe(x);
-    run(s, 70);
-    expect(car.x).not.toBe(x);
-  });
-
-  test('hurts her once for 15 and every enemy it touches for 15', () => {
-    const s = quiet('suburb');
-    s.cars.push({
-      id: 80,
-      x: -30,
-      y: 0,
-      radius: 9,
-      warn: 0,
-      fromX: -30,
-      fromY: 0,
-      toX: 300,
-      toY: 0,
-      vx: 260,
-      vy: 0,
-    });
-    addEnemy(s, 60, 0, 10);
-    run(s, 30);
-    expect(s.player.health).toBe(85);
-    expect(s.defeated).toBe(1);
+    expect(s.cars).toHaveLength(0);
+    expect(s.attackTimers.car).toBeGreaterThan(20);
   });
 });

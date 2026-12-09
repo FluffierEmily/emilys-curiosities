@@ -1146,6 +1146,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
           toY: c.y + uy * tuning.CAR_HALF_LENGTH,
           vx: ux * tuning.CAR_SPEED,
           vy: uy * tuning.CAR_SPEED,
+          path: [c.x - ux * tuning.CAR_HALF_LENGTH, c.y - uy * tuning.CAR_HALF_LENGTH, c.x + ux * tuning.CAR_HALF_LENGTH, c.y + uy * tuning.CAR_HALF_LENGTH],
+          along: 0,
         });
       };
       // One car in its warning, its line across the screen, and one driving down.

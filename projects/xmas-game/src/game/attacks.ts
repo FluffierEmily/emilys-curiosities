@@ -166,39 +166,13 @@ function dropPuddle(state: GameState): void {
   );
 }
 
-/** A car on a line through the place where she stands, at a random angle. */
-function warnCar(state: GameState): void {
-  const { player } = state;
-  const angle = random(state) * Math.PI * 2;
-  const dx = Math.cos(angle);
-  const dy = Math.sin(angle);
-  const fromX = player.x - dx * T.CAR_HALF_LENGTH;
-  const fromY = player.y - dy * T.CAR_HALF_LENGTH;
-  const car = {
-    id: state.nextId++,
-    x: fromX,
-    y: fromY,
-    radius: T.CAR_RADIUS,
-    warn: T.CAR_WARN,
-    fromX,
-    fromY,
-    toX: player.x + dx * T.CAR_HALF_LENGTH,
-    toY: player.y + dy * T.CAR_HALF_LENGTH,
-    vx: dx * T.CAR_SPEED,
-    vy: dy * T.CAR_SPEED,
-    hitIds: [] as number[],
-  };
-  state.cars.push(car);
-  state.events.push({ type: 'carWarned', id: car.id });
-}
-
 /** Hurts an enemy with an attack. A fall to zero is counted by `step`. */
-function hurtEnemy(e: Snowman, amount: number): void {
+export function hurtEnemy(e: Snowman, amount: number): void {
   e.health -= amount;
   e.hitTimer = T.HIT_FLASH;
 }
 
-/** Runs the timers of the biome, the zones on the ground, and the cars. */
+/** Runs the timers of the biome and the zones on the ground. */
 export function updateAttacks(
   state: GameState,
   dt: number,
@@ -233,11 +207,6 @@ export function updateAttacks(
     if (timers.puddle <= 0) {
       dropPuddle(state);
       timers.puddle = draw(T.PUDDLE_INTERVAL_MIN, T.PUDDLE_INTERVAL_MAX);
-    }
-    timers.car -= dt;
-    if (timers.car <= 0) {
-      warnCar(state);
-      timers.car = draw(T.CAR_INTERVAL_MIN, T.CAR_INTERVAL_MAX);
     }
   }
 
@@ -326,34 +295,6 @@ export function updateAttacks(
         randomBetween(state, T.HAIL_LIFE_MIN, T.HAIL_LIFE_MAX), true);
     }
   }
-
-  // Cars wait on their line, then drive across it once.
-  state.cars = state.cars.filter((car) => {
-    if (car.warn > 0) {
-      car.warn -= dt;
-      return true;
-    }
-    car.x += car.vx * dt;
-    car.y += car.vy * dt;
-    const hit = (car.hitIds ??= []);
-    if (
-      !hit.includes(0) &&
-      overlaps(car.x, car.y, car.radius, player.x, player.y, player.radius)
-    ) {
-      hit.push(0);
-      hurtPlayer(state, T.CAR_DAMAGE * lap, dashing);
-    }
-    for (const e of state.enemies) {
-      if (
-        !hit.includes(e.id) &&
-        overlaps(car.x, car.y, car.radius, e.x, e.y, e.radius)
-      ) {
-        hit.push(e.id);
-        hurtEnemy(e, T.CAR_DAMAGE);
-      }
-    }
-    return Math.hypot(car.x - car.fromX, car.y - car.fromY) < 2 * T.CAR_HALF_LENGTH;
-  });
 }
 
 /** A form that touches her does its damage and is gone, not defeated. */
