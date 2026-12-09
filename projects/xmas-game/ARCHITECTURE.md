@@ -53,9 +53,15 @@ A sprite has no size of its own: the reader picks the size of a pixel. An item (
 
 `node process/tools/make-icons.mjs` writes the icons of the app and the favicon from the present sprite. Run it again when that sprite changes.
 
-## The terrain is a function, not data
+## A level is a tile that repeats
 
-The layout of a biome is a pure function of the biome and the cell (`terrain.ts`), with its own hash. It does not use the generator of the run, so every run gets the same layout. The state stores only what broke in the stage (`broken`, `wear`).
+Each biome has one designed level of 1200 by 1200 units, written as data in `src/game/levels/` (`level.ts` is the format, `forest.ts` is the example). The rules of a level are unit tests in `src/tests/game/levels.test.ts`.
+
+- **No position wraps.** `terrain.ts` reads the level at the position modulo 1200, so the level repeats in every direction and her, the snowmen, and the camera need no special case at an edge.
+- **One state for all copies.** A broken branch, a pump that is gone, and the ice are stored once (`broken`, `goneParts`, `ice`).
+- **The last ground area at a point decides.** A bridge is a ground area that lies on the river, later in the list. Water ground and solid parts block.
+- **Maps of cells are built once** for each level (water, snow), because a point query scans every ground area. Don't call `groundAt` in the step.
+- `node process/tools/render-level.mjs <name>` writes the map picture `process/levels/<name>.png`. With no name it writes all four. Emily approves a level from this picture.
 
 ## Names that differ from what you see
 

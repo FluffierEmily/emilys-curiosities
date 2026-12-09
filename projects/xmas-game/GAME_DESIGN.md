@@ -152,7 +152,8 @@ Only in Dresden and in the suburb. The sizes and distances are starting points t
 - **Dresden:** the Frauenkirche, the Kreuzkirche, the Semperoper, and the Zwinger each stand once in the level. The streets and plazas are cobblestone, and two streets have tram rails. The Zwinger is a walled yard as large as the market plaza, with pavilions, lawns, and four fountains. She can enter it through its crown gate and through openings in the other walls. Inside the yard she is not safe, because snowmen come through the same openings.
 - **The suburb:** homes stand along the roads, with back yards behind them. A home is a two-story colonial or a one-story ranch, and both look run-down. No sign shows a brand, a letter, or an address.
 - **A gas station:** the shop and the six pumps are solid. She walks under the roof over the pumps, and the roof turns see-through while she is under it.
-- **A pump explodes** when it is hit often enough. The blast hurts everything near it, her too, and it can set off the pump next to it. The numbers, and what counts as a hit, wait for Emily: see the plan of milestone L.
+- **A pump explodes** after three of her snowballs, when a car touches it, or when the pump next to it goes off. The blast kills every enemy that it hits and takes 20 of her health. A dash dodges it.
+- **The tram** of Dresden drives along its rails. It is a moving wall: it carries her and the snowmen aside and does no damage.
 - **Roads curve.** A road is a path, and the cars follow it.
 - **Roads:** the reckless cars drive on the roads. A road has no obstacles, so it is the fastest way and the most dangerous one. A yard is slower and safer from cars.
 - Trees, lampposts, mailboxes, and the other obstacles do not stand inside a building or on a road. Chests, portals, and treats never land inside a building.
@@ -165,8 +166,9 @@ Only in the frozen lake.
 - Snowmen walk normally.
 - A dash on ice replaces her momentum with a fast slide. The slide fades over about one second and covers about three normal dashes. She can steer it slightly. She is safe from damage only for the first 0.15 seconds. A patch of snow, a tree, or a boulder stops the slide.
 - **Thin ice** covers about 70% of the ice. Thin ice under her takes damage over time and shows it as cracks that grow. When it reaches 0, it falls apart 2 seconds later. Thick ice, snow, and the pier never break.
-- The game keeps the state of the ice in a map layer of small cells, with one color code for each state: thick, thin, each stage of the cracks, and broken. The drawing of the ice reads the same layer.
-- What happens when the ice breaks under her, whether broken ice freezes again, and whether snowmen break through wait for Emily: see the plan of milestone L.
+- The game keeps the state of the ice in a map layer with one color code for each pixel of the level: never breaks, thin with its damage, about to fall, and broken. Cracks show pixel by pixel as the damage under her grows, and a hole is round and crumbles at its edge. The drawing of the ice reads the same layer.
+- When the ice breaks under her, she loses 15 health and comes up on the nearest thick ice or snow, safe for 1 second. Broken ice is open water for the rest of the stage: it never freezes again, and it blocks her and the snowmen. Her dash crosses a hole when it lands on whole ground.
+- Snowmen do not crack the ice. A snowman on ice that breaks falls in and is gone.
 
 ### Hail
 
@@ -312,3 +314,5 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | Dresden gets cobblestone streets and plazas, tram rails, the Kreuzkirche, more market stalls, and a Zwinger as large as the market plaza | Emily's look at the first map |
 | 2026-12-09 | The roads of the suburb curve. The gas station is larger, and its pumps explode. | Emily's look at the first map |
 | 2026-12-09 | The forest gets many more branches and a river that winds | Emily's look at the first map |
+| 2026-12-09 | Thin ice never freezes again. A pump blast kills every enemy that it hits. The tram drives as a moving wall with no damage. | Emily's call |
+| 2026-12-09 | The ice shows its state pixel by pixel from a map layer, not in square cells | Emily's look at the first build |
