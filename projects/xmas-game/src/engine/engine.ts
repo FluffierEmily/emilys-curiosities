@@ -1564,6 +1564,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
           for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
             const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
             if (d >= r) continue;
+            // As in play: only thin ice cracks and breaks.
+            if (groundKindAt(state, x + 0.5, y + 0.5) !== 'thinIce') continue;
             const wx = mod(x, ICE_SIDE);
             const wy = mod(y, ICE_SIDE);
             set(wy * ICE_SIDE + wx, 1 - (d / r) ** 2);
