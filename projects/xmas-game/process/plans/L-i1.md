@@ -143,3 +143,43 @@ Graph: W1, then W2 and W4 at the same time, then W3, then Test, Review, Feedback
 | W3 | Sonnet 5.5 | The portal opens at the designed spot after 3 minutes. Cars drive on the roads of the level by their weight. The snow circles of the lake give grip. | The portal spot; a car stays on a road; grip on a snow circle. |
 
 After the build: `ARCHITECTURE.md` gets the levels in place of "The terrain is a function, not data". The sprites of the buildings follow in the art track.
+
+## Round 2 of the maps, after Emily's look
+
+Emily did not approve the maps. Her findings outrank the open points above. This round runs under loop v14.
+
+```mermaid
+flowchart TD
+    S([Start]) --> F1[F1 Format round 2, Sonnet]
+    F1 --> D5[D5 Forest, Sonnet]
+    F1 --> D6[D6 Lake, Sonnet]
+    F1 --> D7[D7 Dresden, Sonnet]
+    F1 --> D8[D8 Suburb, Sonnet]
+    D5 --> P4[P4 Check of the four pictures, project manager]
+    D6 --> P4
+    D7 --> P4
+    D8 --> P4
+    P4 --> EA([Emily approves the maps])
+```
+
+| Task | Agent | Owned files | Done check |
+| --- | --- | --- | --- |
+| F1 | `builder`, Sonnet 5.5, medium | `src/game/levels/level.ts`, `src/game/types.ts`, `process/tools/render-level.mjs`, `src/tests/game/levels.test.ts` | The level tests and the type check pass, and the four pictures render |
+| D5 to D8 | `builder`, Sonnet 5.5, medium | One level file and its picture each | The tests of that level pass |
+
+### F1: what the format gets
+
+1. **Water as ground.** A ground area of the kind `water` blocks walking, in any shape. A river is `line(width, ...points)` with many points. Bridges and stepping stones are ground areas that lie on it, later in the list: the last ground area at a point decides. The free-point check, the flood fill, and the placing of obstacles follow it. Water parts stay allowed.
+2. **Roads as paths.** A road is `{ points, width, weight }`: a path of points that cars follow. A road that leaves the level at an edge comes in at the opposite edge at the same place. A test checks it. `expandLevel` adds the road ground as a line shape.
+3. **Ground kinds:** `cobble` (cobblestone), `tram` (a line of tram rails, drawn as two thin rails), `thinIce`, `lawn`.
+4. **Part kinds:** `kreuzkirche`, `pavilion` (the pavilions of the Zwinger).
+5. **Thin ice.** `iceMap(level)` gives one code for each cell of 8 units: not ice, thick ice, thin ice. It is the start of the layer that holds the state of the ice in the game. A test for the lake: thin ice is 65% to 75% of all ice.
+6. **The limit for solids** counts parts that rise. Flat water does not count.
+7. **The picture:** the name of each landmark next to it (churches, opera, crown gate, grocery, gas station, cabin, boat), stalls with striped roofs, cobblestone as a dotted ground, thin ice in its own color, and the share of thin ice in the legend.
+
+### The four briefs of round 2
+
+- **Forest.** Many more branches: batches along every path and loose ones across the open snow, about 5 times as many as now. The stream becomes a river of water ground that winds in real curves, with the bridge and the two stone crossings kept.
+- **Lake.** Thin ice on 70% of all ice. Thick ice lies round the island, under the pier, round the huts, and under each snow drift, so that the drifts and the island are the safe places and thin ice lies between them. A few thick lanes connect the safe places.
+- **Dresden.** The Altmarkt: a cobblestone plaza with the Christmas market, 20 or more stalls in rows round the pyramid, and the Kreuzkirche at its lower right corner. The Neumarkt: its own cobblestone plaza with the Frauenkirche in its middle, larger than now so that it reads at once. The Zwinger: an area as large as the market plaza, with the crown gate, pavilions at the corners and in the middle of the sides, four fountains of water ground, and lawns. The Semperoper on the Theaterplatz next to the Zwinger. Cobblestone lanes between town houses. Tram rails along two streets that cross the old town. The Elbe curves along the top with its bridges.
+- **Suburb.** Roads with curves: the main road swings in a wide S, the residential street is a crescent, and the cul-de-sac bends. A larger gas station: a roof of about 130 by 60 over six pumps on three islands, a shop of about 80 by 36, and a forecourt. The pumps explode in the game, so open ground of 60 lies round the pump islands, and no home stands within 100 of a pump.
