@@ -2,7 +2,7 @@
 
 - **Loop version in use.** [v13](loops/loop-v13.md)
 - **Current milestone.** L Levels: fixed, designed levels replace the endless maps, after Emily's concept change. M4 Menus and album closed after 2 iterations. M5 Sound and tuning follows L.
-- **Current iteration.** L iteration 1, in planning: the four maps go to Emily for approval before anything is built.
+- **Current iteration.** L iteration 1: the four maps are drawn and checked (pictures in `levels/`). They wait for Emily's approval. Nothing is built before it.
 
 ## History
 

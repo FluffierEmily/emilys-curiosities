@@ -58,7 +58,7 @@ export interface Player extends Body {
   safeTimer: number;
 }
 
-/** The kinds of part that a building is made of. */
+/** The kinds of part that a building, or another solid of a level, is made of. */
 export type PartKind =
   | 'frauenkirche'
   | 'semperoper'
@@ -69,7 +69,46 @@ export type PartKind =
   | 'grocery'
   | 'gasShop'
   | 'gasPump'
-  | 'gasRoof';
+  | 'gasRoof'
+  /** Flat frozen water that blocks walking but not snowballs: the forest stream, the Elbe. Rise 0. */
+  | 'water'
+  /** The log cabin of the forest. */
+  | 'cabin'
+  /** A stack of split logs, against the cabin. */
+  | 'woodpile'
+  /** A fallen tree trunk that lies on the ground: low and long. */
+  | 'log'
+  /** An ice-fishing hut on the lake. */
+  | 'iceHut'
+  /** A rowing boat frozen into the ice. */
+  | 'boat'
+  /** A stall of a Christmas market. */
+  | 'stall'
+  /** A Christmas pyramid of the Dresden market. */
+  | 'pyramid'
+  /** A block of old-town houses in Dresden. */
+  | 'townHouse'
+  /** A smaller shop of the strip mall. */
+  | 'shop'
+  /** A fence of a back yard: a thin, low wall. */
+  | 'fence'
+  /** The swing set of the playground. */
+  | 'swingSet'
+  /** A park bench. */
+  | 'bench';
+
+/** The kinds of ground. Ground never blocks; it is for the drawing and for the rules of a level. */
+export type GroundKind =
+  | 'snow'
+  | 'path'
+  | 'road'
+  | 'square'
+  | 'ice'
+  | 'wood'
+  /** Stepping stones, and the stone of a bridge. */
+  | 'stone'
+  | 'grass'
+  | 'parking';
 
 /** One rectangle of a building, with its sides along the axes. */
 export interface Part {
@@ -140,6 +179,9 @@ export type Chest = Body;
  */
 export type ObstacleKind = 'tall' | 'low' | 'branch';
 
+/** What an obstacle looks like when it is not the usual thing of its kind in the biome. It acts as its kind. */
+export type ObstacleLook = 'tree' | 'trafficLight';
+
 /**
  * One obstacle of a biome's fixed layout. The layout is a pure function of the biome and
  * the place, so an obstacle is not stored in the state. Its id is the same in every run.
@@ -152,6 +194,7 @@ export interface Obstacle {
   y: number;
   /** The radius of the base. Only the base blocks. */
   radius: number;
+  look?: ObstacleLook;
 }
 
 /** A round patch of snow on the ice of the lake. She does not slide on it. */

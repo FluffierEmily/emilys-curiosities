@@ -1,5 +1,7 @@
 {
-  "current": [],
+  "current": [
+    "L-i1"
+  ],
   "tasks": {
     "M4-i1": {
       "S": "done",
@@ -46,6 +48,17 @@
       "B2": "waiting",
       "G4": "waiting",
       "E": "waiting"
+    },
+    "L-i1": {
+      "S": "done",
+      "D1": "done",
+      "D2": "done",
+      "D3": "done",
+      "D4": "done",
+      "P3": "done",
+      "EA": "running",
+      "B3": "waiting",
+      "E": "waiting"
     }
   },
   "left": {
@@ -57,9 +70,7 @@
       "The other sprites in the engine, as they are drawn"
     ],
     "L": [
-      "The level format and a picture of each of the four maps, for Emily's approval",
-      "Walls that block and guide, and the wrap-around",
-      "The drawing of buildings, roads, and water",
+      "The build of the levels, planned after Emily approves the maps",
       "The sprites of the buildings, in the art track"
     ]
   }

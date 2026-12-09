@@ -1,0 +1,132 @@
+# Plan: L iteration 1
+
+- **Loop version.** v13
+- **Milestone.** L Levels
+- **Scope.** Fixed, designed levels in place of the endless maps. This plan has two halves. The first half designs the four maps as data and renders a picture of each. Emily approves the pictures. The second half builds what the maps need, and it gets its tasks after her approval.
+
+The rules are in "Levels" and "Buildings and roads" in [GAME_DESIGN.md](../../GAME_DESIGN.md). Emily settled them in two interviews.
+
+## Task graph
+
+```mermaid
+flowchart TD
+    S([Start]) --> D1[D1 Level format, map picture, forest, Opus]
+    D1 --> D2[D2 Map of the lake, Opus]
+    D1 --> D3[D3 Map of Dresden, Opus]
+    D1 --> D4[D4 Map of the suburb, Opus]
+    D2 --> P3[P3 Check of the four maps, project manager]
+    D3 --> P3
+    D4 --> P3
+    P3 --> EA[EA Emily approves the maps]
+    EA --> B3[B3 Build tasks, planned after the approval]
+    B3 --> E([Test])
+```
+
+## Tasks
+
+| Id | Role | Model | Owned files | Done check |
+| --- | --- | --- | --- | --- |
+| D1 | Level design | Opus 5.5 | `src/game/levels/level.ts`, `src/game/levels/forest.ts`, `src/game/levels/index.ts`, `src/game/types.ts`, `process/tools/render-level.mjs`, `process/levels/forest.png`, `src/tests/game/levels.test.ts` | The level rules below pass as unit tests for the forest. The script writes `process/levels/forest.png`. |
+| D2 | Level design | Opus 5.5 | `src/game/levels/lake.ts`, `process/levels/lake.png` | The same tests pass for the lake, and its picture exists. |
+| D3 | Level design | Opus 5.5 | `src/game/levels/dresden.ts`, `process/levels/dresden.png` | The same for Dresden. |
+| D4 | Level design | Opus 5.5 | `src/game/levels/suburb.ts`, `process/levels/suburb.png` | The same for the suburb. |
+| P3 | Project manager | Fable 5.2 | `src/game/levels/index.ts`, this plan | The project manager looks at the four pictures against the briefs below and fixes what is off. |
+| EA | Emily | | | Emily approves each map, or says what to change. |
+| B3 | To be planned | | | The walls that block and guide, the wrap-around, the portal at its spot, the drawing, and the tests. Planned after EA, in this file. |
+
+D2, D3, and D4 run at the same time. Each owns one level file and one picture. `levels.test.ts` runs its rules on every level in the index, and the project manager adds the three levels to the index in P3.
+
+## The level format, for D1
+
+A level is data with no import from the engine. The coordinates run from 0 to 1200 on both axes, and y grows downward as on the screen. The level wraps: 1200 is 0 again.
+
+A level holds:
+
+- **Its biome, the spot where she arrives, and the spot of the portal.**
+- **Parts:** the rectangles of `Part` in `src/game/types.ts`: a centre, half sizes, a rise, and whether it is solid. A part with a rise of 0 is flat: it blocks walking and nothing else, so a snowball flies over water. New part kinds join the list as the levels need them.
+- **Obstacles:** the three kinds that exist (tall, low, and what breaks), each at a fixed spot. A level may also name a region, a kind, a count, and a seed. The region is filled once, when the level is loaded, by the level's own generator, so the result is the same in every run.
+- **Ground areas:** rectangles or circles of a ground kind, for the drawing and for the rules: road, path, square, ice, snow, wood, grass, parking lot. Ground does not block.
+- **Roads for the cars:** the centre lines on which a reckless car may drive.
+
+The level is expanded once into flat lists. No step of the game creates an array from it.
+
+## Rules of every level, as unit tests
+
+1. Everything lies inside 0 to 1200. No solid part and no obstacle is nearer than 14 units to an edge of the level, except a part that runs through the edge and meets itself on the other side, such as a river or a road.
+2. No two solid parts overlap. A gap between two solid parts is 0 or at least 28 units, which is twice her width.
+3. No obstacle stands inside a solid part, within 4 units of one, or on a road.
+4. Nothing solid and no obstacle within 70 units of the spot where she arrives.
+5. The spot of the portal is on free ground, at least 400 units from the spot where she arrives, by the shortest way round the wrap.
+6. From the spot where she arrives, she can reach the spot of the portal and at least 80% of the free ground. The test floods a grid of 12-unit cells through gaps of at least 28 units.
+7. Solid parts cover at most 25% of the level.
+
+## What a designer keeps in mind
+
+- Snowmen have no pathfinding. A snowman that meets a wall slides along it to the corner nearer to her. So no pocket that is closed on three sides and deeper than 60 units, and every yard has openings on at least three sides.
+- She must never be closed in. Every place has at least two ways out, each at least 40 units wide, except a lane that is meant to be narrow, which is at least 28 wide and at most 120 long.
+- Water that blocks needs at least three crossings in the level, because the level wraps and a river with one bridge is a trap.
+- A screen shows about 180 by 390 units. Each screen-sized piece of the level should hold one thing to look at and at least one open route.
+- The four levels rise from calm to hectic: the forest is the most open, the suburb the most crowded with solids and roads.
+- Sizes of the buildings come from `tuning.ts`, from `FRAUENKIRCHE_` to `GAS_`. New kinds get their sizes in the level file's own notes for now.
+
+## The four briefs
+
+### Winter forest: the calm start
+
+- She arrives in a round clearing of about 110 units radius in the middle. Dense Christmas trees stand round it, with four paths out, each about 50 wide.
+- A frozen stream of about 24 units width runs from the left edge to the right edge in the upper third, with bends. It blocks. It has a wooden bridge on the path that leads up from the clearing, and two rows of stepping stones, one toward each side.
+- A thicket in the lower right: a dense part of about 350 by 350 where only narrow paths are free.
+- A log cabin with a woodpile stands above the stream, in a small clearing of its own. The portal opens next to the cabin.
+- Branches lie in batches along the paths. Boulders mark the bends of the stream.
+
+### Frozen lake: she slides
+
+- The whole level is ice, except what is listed here.
+- An island of snow of about 260 by 200 in the middle, with a few trees and boulders. She arrives on its lower shore.
+- A wooden pier of about 30 by 200 reaches onto the ice from the island. A rowing boat is frozen into the ice next to its end, as a solid.
+- Five or six ice-fishing huts stand on the ice in a loose group, each a small solid of about 26 by 22, with a fishing hole next to it. The portal opens among the huts.
+- Patches of snow of 30 to 45 units radius give grip on about a fifth of the ice, placed as stepping stones between the island, the pier, and the huts.
+- A few boulders and trees stand on the ice as before. No shore: the lake wraps.
+
+### Dresden old town: lanes and landmarks
+
+- She arrives on the lower half of a large square. The Frauenkirche stands at the upper side of the square. A Christmas market fills the middle of the square: three rows of stalls with lanes of at least 40 between the rows, and a Christmas pyramid.
+- The Zwinger stands toward the left: the walled yard with the crown gate and an opening in each other wall, and a fountain in the middle of the yard. The portal opens in the yard.
+- The Semperoper stands on its own square, above the Zwinger.
+- Blocks of town houses fill the space between, with lanes of 40 to 60 between the blocks. A few lanes are narrow, at 28 to 32.
+- The frozen Elbe runs along the top edge as a band of about 100. It blocks. Three stone bridges cross it. Because the level wraps, a bridge leads to the lower edge of the old town.
+- Lampposts stand along the lanes and round the squares. Market crates stand in batches near the stalls.
+
+### New Jersey suburb: the hectic finale
+
+- A main road of about 56 units width runs from the left edge to the right edge through the middle. A side street of about 40 runs from the top edge to the bottom edge. They cross in the middle of the level, with traffic lights at the four corners. The reckless cars drive on both, and more often on the main road.
+- A gas station stands at one corner of the crossing: the shop, the roof over two pumps, and room to walk under the roof.
+- A strip mall fills the upper right: the grocery store and two smaller shops in a row, with one large parking lot between the shops and the main road, and parked cars in the lot.
+- A cul-de-sac in the lower left: a dead-end street of about 40 that leaves the side street and ends in a turning circle, with five homes round the circle and back yards behind them. The portal opens in the turning circle.
+- A small park in the lower right with a playground: a swing set, benches, and a few trees. She arrives in the park.
+- Homes line the upper left: colonials and ranches along a residential street, with mailboxes at the curb and trash bags in batches.
+- Every road ends at an edge at the same place as on the other side.
+
+## Risks and the test of each
+
+| Risk | Test or check |
+| --- | --- |
+| A map looks good and plays badly: pockets, traps, one crossing | Rules 2, 6, and 7 as tests, and the project manager's check of the pictures against "What a designer keeps in mind". |
+| Three designers give three styles of map | D1 writes the format, the picture script, and the first map. The others read the forest map first. |
+| Emily asks for changes after the build | The build starts only after her approval of the pictures. |
+| The deadline of 20 December | The roadmap cuts M5 first. The project manager tells Emily how many days the build takes when the maps go to her. |
+
+## Test
+
+For the first half: the three gates. No smoke test: the game does not load the levels yet.
+
+## Review
+
+The first half has no reviewer: Emily's approval of the maps is its review. The second half gets a code reviewer and an experience reviewer.
+
+## Result of the first half
+
+- The four maps are drawn. Each passes the seven rules. Solids: forest 3%, lake under 1%, Dresden 24%, suburb 6%. She reaches 99% to 100% of the open ground.
+- P3 added `look` to obstacles (`tree`, `trafficLight`): an obstacle that is not the usual thing of its kind in the biome. The suburb uses it for the trees of the park and the traffic lights.
+- Open points for the build: no part kind for a round fishing hole or bridge railings. A turned home is a box with width and depth swapped, so its sprite needs a side view. Sizes of shop, fence, swing set, and bench are set in `suburb.ts`, not in `tuning.ts`.
+- Open points of design, for Emily's look: Dresden has wide lanes (60 to 90) because the Elbe uses a third of the solid limit. The suburb is light at 6%. The lower left of the lake is empty ice for long slides.

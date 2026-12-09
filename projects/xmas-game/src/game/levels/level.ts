@@ -1,0 +1,469 @@
+import { BRANCH_RADIUS, LOW_RADIUS, TALL_RADIUS } from '../tuning.ts';
+import type { Biome, GroundKind, Obstacle, ObstacleKind, ObstacleLook, Part, PartKind, RoadLine, SnowPatch } from '../types.ts';
+
+// ---------------------------------------------------------------------------
+// A level: one fixed map of a biome, designed by hand. It is data with no import
+// from the engine. The coordinates run from 0 to 1200 on both axes, y grows
+// downward as on the screen, and the level wraps: 1200 is 0 again.
+//
+// A designer writes a `Level` (see `forest.ts` as the example). `expandLevel`
+// turns it once into flat lists, and fills its obstacle regions with the
+// level's own seeded generator, so the result is the same in every run.
+// ---------------------------------------------------------------------------
+
+/** Side of a level, in units. */
+export const LEVEL_SIZE = 1200;
+/** Fewest units between a solid part or an obstacle and an edge, unless the part runs through the edge. */
+export const EDGE_MARGIN = 14;
+/** A gap between two solid parts is 0 or at least this: twice her width. */
+export const MIN_GAP = 28;
+/** Fewest units between an obstacle and a solid part. */
+export const OBSTACLE_PART_GAP = 4;
+/** Nothing solid and no obstacle this near the spot where she arrives. */
+export const ARRIVAL_CLEAR = 70;
+/** Fewest units from the spot where she arrives to the portal, by the shortest way round the wrap. */
+export const PORTAL_MIN_DISTANCE = 400;
+/** The portal needs this much free ground round its spot. */
+export const PORTAL_CLEAR = 14;
+/** Side of a cell of the reach test. */
+export const FLOOD_CELL = 12;
+/**
+ * A cell of the reach test is open when its centre is this far from everything solid. A gap
+ * of 28 always holds a cell centre this far from both sides (14 minus half a cell, 6).
+ */
+export const FLOOD_CLEARANCE = 8;
+/** Share of the open cells that she must reach from her arrival. */
+export const REACH_SHARE = 0.8;
+/** Most share of the level that solid parts may cover. */
+export const MAX_SOLID_SHARE = 0.25;
+
+/** The radius of the base of each obstacle kind. */
+export const OBSTACLE_RADIUS: Record<ObstacleKind, number> = {
+  tall: TALL_RADIUS,
+  low: LOW_RADIUS,
+  branch: BRANCH_RADIUS,
+};
+
+/** A point of the level. */
+export interface Spot {
+  x: number;
+  y: number;
+}
+
+/**
+ * An area of the level. A rectangle by its sides; a circle, or a ring when `inner` is above 0;
+ * a line of `width` through its points, which is how a winding path is written.
+ * A shape does not run through an edge: write a second shape on the other side.
+ */
+export type Shape =
+  | { type: 'rect'; left: number; top: number; right: number; bottom: number }
+  | { type: 'circle'; x: number; y: number; r: number; inner: number }
+  | { type: 'line'; width: number; points: [number, number][] };
+
+/** A rectangle by its left, top, right, and bottom side. */
+export function rect(left: number, top: number, right: number, bottom: number): Shape {
+  return { type: 'rect', left, top, right, bottom };
+}
+
+/** A circle, or a ring between `inner` and `r`. */
+export function circle(x: number, y: number, r: number, inner = 0): Shape {
+  return { type: 'circle', x, y, r, inner };
+}
+
+/** A band of `width` through the points, in order. */
+export function line(width: number, ...points: [number, number][]): Shape {
+  return { type: 'line', width, points };
+}
+
+/** A part as a designer writes it. The id is given when the level is expanded. */
+export type PartSpec = Omit<Part, 'id'>;
+
+/** A part by its centre and its full width and depth. `solid` is false only for a roof she walks under. */
+export function part(kind: PartKind, x: number, y: number, w: number, h: number, rise: number, solid = true): PartSpec {
+  return { kind, x, y, halfW: w / 2, halfH: h / 2, rise, solid };
+}
+
+/** A part by its left, top, right, and bottom side. */
+export function box(
+  kind: PartKind,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+  rise: number,
+  solid = true,
+): PartSpec {
+  return part(kind, (left + right) / 2, (top + bottom) / 2, right - left, bottom - top, rise, solid);
+}
+
+/** An obstacle at a fixed spot. */
+export interface ObstacleSpec {
+  kind: ObstacleKind;
+  x: number;
+  y: number;
+  /** Set when it is not the usual thing of its kind in the biome: a tree in the suburb's park. */
+  look?: ObstacleLook;
+}
+
+/**
+ * A region that the level's generator fills with `count` obstacles of `kind` when the level is
+ * expanded. Each lies inside `shape`, at least `gap` units from the edge of every other obstacle
+ * (at most 40), outside every ground area of a kind in `avoid`, and outside every shape of `exclude`.
+ * It also keeps clear of solid parts, roads, the edges, the arrival, and the portal.
+ * A small circle of radius 14 with 3 to 5 branches is a batch.
+ */
+export interface ObstacleRegion {
+  kind: ObstacleKind;
+  look?: ObstacleLook;
+  shape: Shape;
+  count: number;
+  seed: number;
+  gap?: number;
+  avoid?: GroundKind[];
+  exclude?: Shape[];
+}
+
+/** An area of a ground kind. Ground never blocks. A circle of snow is also a patch of grip on the ice. */
+export interface GroundArea {
+  kind: GroundKind;
+  shape: Shape;
+}
+
+/**
+ * A road on which the reckless cars drive: a straight centre line along `axis` = `at`, from
+ * `from` to `to` along the other axis. A road that runs through an edge goes from 0 to 1200.
+ * `weight` is how often the cars pick it, relative to the other roads. Its ground is added.
+ */
+export interface LevelRoad extends RoadLine {
+  from: number;
+  to: number;
+  width: number;
+  weight: number;
+}
+
+/** One level, as a designer writes it. */
+export interface Level {
+  biome: Biome;
+  /** The ground everywhere that no ground area covers. */
+  base: GroundKind;
+  /** The spot where she arrives. */
+  arrive: Spot;
+  /** The spot where the portal opens. */
+  portal: Spot;
+  /** Drawn in order: a later area lies on an earlier one. */
+  ground: GroundArea[];
+  parts: PartSpec[];
+  obstacles: ObstacleSpec[];
+  regions: ObstacleRegion[];
+  roads: LevelRoad[];
+}
+
+/** A region that the generator could not fill to its count. */
+export interface Shortfall {
+  region: number;
+  asked: number;
+  placed: number;
+}
+
+/** A level expanded once into flat lists. Nothing in it changes during a run. */
+export interface ExpandedLevel {
+  biome: Biome;
+  base: GroundKind;
+  arrive: Spot;
+  portal: Spot;
+  /** The designer's ground areas, then the ground of the roads. */
+  ground: GroundArea[];
+  parts: Part[];
+  obstacles: Obstacle[];
+  snowPatches: SnowPatch[];
+  roads: LevelRoad[];
+  /** Regions that hold fewer obstacles than asked. Empty in a finished level. */
+  shortfalls: Shortfall[];
+}
+
+// ---------------------------------------------------------------------------
+// Distances round the wrap.
+// ---------------------------------------------------------------------------
+
+/** The shortest signed way from `a` to `b` along one axis, round the wrap: -600 to 600. */
+export function wrapDelta(a: number, b: number): number {
+  const d = (((b - a) % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE;
+  return d >= LEVEL_SIZE / 2 ? d - LEVEL_SIZE : d;
+}
+
+/** The shortest distance between two points, round the wrap. */
+export function wrapDistance(ax: number, ay: number, bx: number, by: number): number {
+  return Math.hypot(wrapDelta(ax, bx), wrapDelta(ay, by));
+}
+
+/** Units from a point to the edge of a part's base, round the wrap. 0 inside. */
+export function partDistance(p: Part | PartSpec, x: number, y: number): number {
+  const dx = Math.max(Math.abs(wrapDelta(p.x, x)) - p.halfW, 0);
+  const dy = Math.max(Math.abs(wrapDelta(p.y, y)) - p.halfH, 0);
+  return Math.hypot(dx, dy);
+}
+
+/** Units between the bases of two parts, round the wrap. 0 when they touch or overlap. */
+export function partGap(a: Part | PartSpec, b: Part | PartSpec): number {
+  const dx = Math.max(Math.abs(wrapDelta(a.x, b.x)) - a.halfW - b.halfW, 0);
+  const dy = Math.max(Math.abs(wrapDelta(a.y, b.y)) - a.halfH - b.halfH, 0);
+  return Math.hypot(dx, dy);
+}
+
+/** The area that two parts share, round the wrap. Above 0 when they overlap. */
+export function partOverlap(a: Part | PartSpec, b: Part | PartSpec): number {
+  const ox = a.halfW + b.halfW - Math.abs(wrapDelta(a.x, b.x));
+  const oy = a.halfH + b.halfH - Math.abs(wrapDelta(a.y, b.y));
+  return ox > 0 && oy > 0 ? ox * oy : 0;
+}
+
+/** Units from a point to the nearest point of a segment, with the point taken round the wrap near the segment. */
+function segmentDistance(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
+  const px = ax + wrapDelta(ax, x);
+  const py = ay + wrapDelta(ay, y);
+  const vx = bx - ax;
+  const vy = by - ay;
+  const len = vx * vx + vy * vy;
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len));
+  return Math.hypot(px - ax - t * vx, py - ay - t * vy);
+}
+
+/** Units from a point to a shape, round the wrap. 0 inside. */
+export function shapeDistance(s: Shape, x: number, y: number): number {
+  if (s.type === 'rect') {
+    const dx = Math.max(Math.abs(wrapDelta((s.left + s.right) / 2, x)) - (s.right - s.left) / 2, 0);
+    const dy = Math.max(Math.abs(wrapDelta((s.top + s.bottom) / 2, y)) - (s.bottom - s.top) / 2, 0);
+    return Math.hypot(dx, dy);
+  }
+  if (s.type === 'circle') {
+    const d = wrapDistance(s.x, s.y, x, y);
+    if (d > s.r) return d - s.r;
+    if (d < s.inner) return s.inner - d;
+    return 0;
+  }
+  let best = Infinity;
+  const pts = s.points;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i]!;
+    const [bx, by] = pts[Math.min(i + 1, pts.length - 1)]!;
+    best = Math.min(best, segmentDistance(x, y, ax, ay, bx, by));
+  }
+  return Math.max(best - s.width / 2, 0);
+}
+
+/** The box round a shape: left, top, right, bottom. */
+export function shapeBounds(s: Shape): [number, number, number, number] {
+  if (s.type === 'rect') return [s.left, s.top, s.right, s.bottom];
+  if (s.type === 'circle') return [s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r];
+  const h = s.width / 2;
+  const xs = s.points.map((p) => p[0]);
+  const ys = s.points.map((p) => p[1]);
+  return [Math.min(...xs) - h, Math.min(...ys) - h, Math.max(...xs) + h, Math.max(...ys) + h];
+}
+
+/** Units from a point to the edge of a road's ground. 0 on the road. */
+export function roadDistance(r: LevelRoad, x: number, y: number): number {
+  const across = r.axis === 'x' ? wrapDelta(r.at, x) : wrapDelta(r.at, y);
+  const along = r.axis === 'x' ? y : x;
+  const beyond = along < r.from ? r.from - along : along > r.to ? along - r.to : 0;
+  return Math.max(Math.hypot(Math.abs(across), beyond) - r.width / 2, 0);
+}
+
+/** Units from a point to the edge of the nearest solid part or obstacle, round the wrap. */
+export function clearance(level: ExpandedLevel, x: number, y: number): number {
+  let best = Infinity;
+  for (const p of level.parts) if (p.solid) best = Math.min(best, partDistance(p, x, y));
+  for (const o of level.obstacles) best = Math.min(best, wrapDistance(o.x, o.y, x, y) - o.radius);
+  return best;
+}
+
+/** True when a body of `radius` at the point touches no solid part and no obstacle. */
+export function isFree(level: ExpandedLevel, x: number, y: number, radius = 0): boolean {
+  return clearance(level, x, y) >= radius;
+}
+
+// ---------------------------------------------------------------------------
+// Expansion.
+// ---------------------------------------------------------------------------
+
+/** A seeded generator of numbers in [0, 1): mulberry32. */
+function generator(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Side of a bucket of the obstacle index. Larger than two radii and the largest gap. */
+const BUCKET = 60;
+const BUCKETS = LEVEL_SIZE / BUCKET;
+
+/** Obstacles sorted into buckets of 60 by 60, for quick tests of what is near. */
+export class ObstacleIndex {
+  private readonly buckets: Obstacle[][] = Array.from({ length: BUCKETS * BUCKETS }, () => []);
+
+  constructor(obstacles: Obstacle[] = []) {
+    for (const o of obstacles) this.add(o);
+  }
+
+  add(o: Obstacle): void {
+    this.buckets[this.key(o.x, o.y)]!.push(o);
+  }
+
+  private key(x: number, y: number): number {
+    const i = Math.floor((((x % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE) / BUCKET);
+    const j = Math.floor((((y % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE) / BUCKET);
+    return j * BUCKETS + i;
+  }
+
+  /** Units from the point to the edge of the nearest obstacle, when it is under 40; otherwise 40 or more. */
+  nearest(x: number, y: number): number {
+    let best = Infinity;
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        for (const o of this.buckets[this.key(x + di * BUCKET, y + dj * BUCKET)]!) {
+          best = Math.min(best, wrapDistance(o.x, o.y, x, y) - o.radius);
+        }
+      }
+    }
+    return best;
+  }
+}
+
+/** True when an obstacle of `radius` at the point may stand there by the rules of every level. */
+function placeable(level: Level, parts: PartSpec[], x: number, y: number, radius: number): boolean {
+  const lo = EDGE_MARGIN + radius;
+  if (x < lo || y < lo || x > LEVEL_SIZE - lo || y > LEVEL_SIZE - lo) return false;
+  // 2 units more than the rules ask, so that a rounding never breaks them.
+  for (const p of parts) if (p.solid && partDistance(p, x, y) < radius + OBSTACLE_PART_GAP + 2) return false;
+  for (const r of level.roads) if (roadDistance(r, x, y) < radius + 2) return false;
+  if (wrapDistance(level.arrive.x, level.arrive.y, x, y) < ARRIVAL_CLEAR + radius + 2) return false;
+  if (wrapDistance(level.portal.x, level.portal.y, x, y) < PORTAL_CLEAR + radius + 6) return false;
+  return true;
+}
+
+const cache = new WeakMap<Level, ExpandedLevel>();
+
+/** Expands a level into flat lists, once: a second call returns the same lists. */
+export function expandLevel(level: Level): ExpandedLevel {
+  const hit = cache.get(level);
+  if (hit) return hit;
+  const parts: Part[] = level.parts.map((p, i) => ({ ...p, id: `${level.biome}-part-${i}` }));
+  const obstacles: Obstacle[] = level.obstacles.map((o, i) => ({
+    id: `${level.biome}-ob-${i}`,
+    kind: o.kind,
+    x: o.x,
+    y: o.y,
+    radius: OBSTACLE_RADIUS[o.kind],
+    ...(o.look && { look: o.look }),
+  }));
+  const index = new ObstacleIndex(obstacles);
+  const shortfalls: Shortfall[] = [];
+  level.regions.forEach((region, ri) => {
+    const rand = generator(region.seed);
+    const radius = OBSTACLE_RADIUS[region.kind];
+    const gap = region.gap ?? 4;
+    const avoid = level.ground.filter((g) => region.avoid?.includes(g.kind));
+    const [left, top, right, bottom] = shapeBounds(region.shape);
+    let placed = 0;
+    for (let tries = 0; placed < region.count && tries < region.count * 80; tries++) {
+      const x = left + rand() * (right - left);
+      const y = top + rand() * (bottom - top);
+      if (shapeDistance(region.shape, x, y) > 0) continue;
+      if (!placeable(level, level.parts, x, y, radius)) continue;
+      if (index.nearest(x, y) < radius + gap) continue;
+      if (avoid.some((g) => shapeDistance(g.shape, x, y) < radius + 2)) continue;
+      if (region.exclude?.some((s) => shapeDistance(s, x, y) < radius + 2)) continue;
+      const o: Obstacle = { id: `${level.biome}-ob-${obstacles.length}`, kind: region.kind, x, y, radius, ...(region.look && { look: region.look }) };
+      obstacles.push(o);
+      index.add(o);
+      placed++;
+    }
+    if (placed < region.count) shortfalls.push({ region: ri, asked: region.count, placed });
+  });
+  const roadGround: GroundArea[] = level.roads.map((r) => {
+    const h = r.width / 2;
+    const shape = r.axis === 'x' ? rect(r.at - h, r.from, r.at + h, r.to) : rect(r.from, r.at - h, r.to, r.at + h);
+    return { kind: 'road', shape };
+  });
+  const snowPatches: SnowPatch[] = [];
+  for (const g of level.ground) {
+    if (g.kind === 'snow' && g.shape.type === 'circle' && g.shape.inner === 0) {
+      snowPatches.push({ x: g.shape.x, y: g.shape.y, radius: g.shape.r });
+    }
+  }
+  const expanded: ExpandedLevel = {
+    biome: level.biome,
+    base: level.base,
+    arrive: { ...level.arrive },
+    portal: { ...level.portal },
+    ground: [...level.ground, ...roadGround],
+    parts,
+    obstacles,
+    snowPatches,
+    roads: level.roads.map((r) => ({ ...r })),
+    shortfalls,
+  };
+  cache.set(level, expanded);
+  return expanded;
+}
+
+/** The result of the reach test: a grid of 12-unit cells, row by row. */
+export interface Reach {
+  cols: number;
+  /** 1 where the cell centre is at least `FLOOD_CLEARANCE` from everything solid. */
+  open: Uint8Array;
+  /** 1 where she reaches the cell from her arrival, through open cells, round the wrap. */
+  reached: Uint8Array;
+}
+
+/** Floods the grid of open cells from the spot where she arrives. */
+export function floodReach(level: ExpandedLevel): Reach {
+  const cols = LEVEL_SIZE / FLOOD_CELL;
+  const open = new Uint8Array(cols * cols);
+  const reached = new Uint8Array(cols * cols);
+  const index = new ObstacleIndex(level.obstacles);
+  const solids = level.parts.filter((p) => p.solid);
+  for (let j = 0; j < cols; j++) {
+    for (let i = 0; i < cols; i++) {
+      const x = (i + 0.5) * FLOOD_CELL;
+      const y = (j + 0.5) * FLOOD_CELL;
+      if (index.nearest(x, y) < FLOOD_CLEARANCE) continue;
+      if (solids.some((p) => partDistance(p, x, y) < FLOOD_CLEARANCE)) continue;
+      open[j * cols + i] = 1;
+    }
+  }
+  const start = cellOf(level.arrive.x, level.arrive.y);
+  if (!open[start]) return { cols, open, reached };
+  const queue = [start];
+  reached[start] = 1;
+  while (queue.length > 0) {
+    const c = queue.pop()!;
+    const i = c % cols;
+    const j = (c - i) / cols;
+    const next = [
+      j * cols + ((i + 1) % cols),
+      j * cols + ((i + cols - 1) % cols),
+      ((j + 1) % cols) * cols + i,
+      ((j + cols - 1) % cols) * cols + i,
+    ];
+    for (const n of next) {
+      if (open[n] && !reached[n]) {
+        reached[n] = 1;
+        queue.push(n);
+      }
+    }
+  }
+  return { cols, open, reached };
+}
+
+/** The index of the reach cell that holds a point. */
+export function cellOf(x: number, y: number): number {
+  const cols = LEVEL_SIZE / FLOOD_CELL;
+  const i = Math.floor((((x % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE) / FLOOD_CELL);
+  const j = Math.floor((((y % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE) / FLOOD_CELL);
+  return j * cols + i;
+}
