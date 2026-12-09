@@ -27,6 +27,9 @@ import {
 import {
   clearThrow,
   dashPlayer,
+  freeSpot,
+  inWall,
+  levelOf,
   onSnow,
   pushEnemy,
   snowballHits,
@@ -110,6 +113,12 @@ export function createGame(seed: number): GameState {
     clearX: 0,
     clearY: 0,
   };
+  // She starts on the arrival spot of the forest level.
+  const arrive = levelOf(state).arrive;
+  state.player.x = arrive.x;
+  state.player.y = arrive.y;
+  state.clearX = arrive.x;
+  state.clearY = arrive.y;
   state.chestTimer = drawChestTimer(state);
   return state;
 }
@@ -145,6 +154,12 @@ function placeOnRing(state: GameState, e: Snowman): void {
       (o) => o !== e && (o.x - x) ** 2 + (o.y - y) ** 2 < gap,
     );
     if (!taken) break;
+  }
+  // A point in a wall or in water moves to the nearest free spot.
+  if (inWall(state, x, y, e.radius)) {
+    const spot = freeSpot(state, x, y, e.radius);
+    x = spot.x;
+    y = spot.y;
   }
   e.x = x;
   e.y = y;

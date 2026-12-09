@@ -1,6 +1,7 @@
 import { giveItem } from './items';
+import { LEVEL_SIZE } from './levels/level';
 import { random, randomBetween } from './random';
-import { freeSpot } from './terrain';
+import { levelOf } from './terrain';
 import * as T from './tuning';
 import type {
   AttackTimers,
@@ -62,25 +63,17 @@ export function lapScale(state: GameState): number {
   return 1 + T.LAP_SCALING * (state.lap - 1);
 }
 
-/** Opens the portal when the stage time is up, 200 to 300 units from her. */
+/** Opens the portal when the stage time is up, at the designed spot of the level, at its copy nearest her. */
 export function openPortal(state: GameState): void {
   if (state.portal || state.stageTime < T.STAGE_DURATION) return;
-  const angle = random(state) * Math.PI * 2;
-  const distance = randomBetween(
-    state,
-    T.PORTAL_DISTANCE_MIN,
-    T.PORTAL_DISTANCE_MAX,
-  );
-  const spot = freeSpot(
-    state,
-    state.player.x + Math.cos(angle) * distance,
-    state.player.y + Math.sin(angle) * distance,
-    T.PORTAL_RADIUS,
-  );
+  const spot = levelOf(state).portal;
+  const size = LEVEL_SIZE;
+  const x = spot.x + Math.round((state.player.x - spot.x) / size) * size;
+  const y = spot.y + Math.round((state.player.y - spot.y) / size) * size;
   state.portal = {
     id: state.nextId++,
-    x: spot.x,
-    y: spot.y,
+    x,
+    y,
     radius: T.PORTAL_RADIUS,
   };
   state.events.push({
@@ -111,11 +104,15 @@ export function enterPortal(state: GameState): void {
   state.player.slideTimer = 0;
   startAttackTimers(state);
   state.portal = null;
-  // The layout is whole again, and the obstacles near where she stands are absent.
+  // The layout is whole again.
   state.broken.length = 0;
   state.wear = {};
-  state.clearX = state.player.x;
-  state.clearY = state.player.y;
+  // She arrives at the spot of the new level.
+  const arrive = levelOf(state).arrive;
+  state.player.x = arrive.x;
+  state.player.y = arrive.y;
+  state.clearX = arrive.x;
+  state.clearY = arrive.y;
   state.enemies.length = 0;
   state.snowballs.length = 0;
   state.shots.length = 0;

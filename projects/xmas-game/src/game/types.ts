@@ -140,13 +140,6 @@ export interface Part {
   solid: boolean;
 }
 
-/** The centre line of a road: the road runs along `axis`'s other axis, on the line `axis` = `at`. */
-export interface RoadLine {
-  /** 'x': a road that runs down, on the line x = at. 'y': a road that runs across, on y = at. */
-  axis: 'x' | 'y';
-  at: number;
-}
-
 /** The four stages of a lap, in order. */
 export type Biome = 'forest' | 'lake' | 'dresden' | 'suburb';
 
@@ -397,7 +390,7 @@ export interface GameState {
   broken: string[];
   /** What each damaged branch has taken in this stage, by obstacle id. */
   wear: Record<string, BranchWear>;
-  /** Where she started this stage. Obstacles near it are absent for the stage. */
+  /** Where she started this stage. The terrain no longer reads it; the drawing keys its cache on it. */
   clearX: number;
   clearY: number;
 }

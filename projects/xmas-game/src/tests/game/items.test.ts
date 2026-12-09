@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { vi } from 'vitest';
 import {
   ITEMS,
   ITEM_IDS,
@@ -11,6 +12,8 @@ import {
   tuning,
 } from '../../game';
 import type { GameState, ItemId } from '../../game';
+
+vi.mock('../../game/levels', () => import('../open-levels'));
 
 const idle = idleInput();
 const DT = 1 / 60;

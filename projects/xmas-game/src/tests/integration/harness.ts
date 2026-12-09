@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import type { XmasGameDebug } from '../../engine/debug';
 import { startEngine, type Engine, type EngineOptions } from '../../engine/engine';
-import { giveItem, tuning, type Chest, type GameState, type ItemId, type Snowman, type Treat } from '../../game';
+import { giveItem, levelOf, tuning, type Chest, type GameState, type ItemId, type Snowman, type Treat } from '../../game';
 import { resetPixi } from '../engine/pixi-stub';
 
 /** One step in ms; each frame of `advance` runs one step. */
@@ -23,6 +23,11 @@ export interface HarnessOptions {
   screen?: { width: number; height: number };
   /** Clears snowmen, snowballs, chests, and treats and stops spawning, so a test adds only what it needs. True by default. */
   isolate?: boolean;
+  /**
+   * Keeps the real level and her at its arrival spot. By default the harness puts her at (0, 0) and
+   * breaks every obstacle of the level, so that a test finds open ground at fixed positions.
+   */
+  level?: boolean;
   /** The engine's reports and hints. Each callback does nothing by default. */
   callbacks?: Partial<Pick<EngineOptions, 'onOver' | 'onPause' | 'onLapOne' | 'onItem' | 'onProgress' | 'hints'>>;
 }
@@ -176,6 +181,11 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     run.treats.length = 0;
     run.spawnBudget = -Infinity;
     run.chestTimer = Infinity;
+  }
+  if (!options.level) {
+    run.player.x = 0;
+    run.player.y = 0;
+    run.broken.push(...levelOf(run).obstacles.map((o) => o.id));
   }
   if (options.isolate ?? true) isolate();
   function advance(seconds: number): void {

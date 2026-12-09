@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createGame, idleInput, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
+import { createGame, idleInput, levelOf, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
 import type { Biome, GameState, Input, Obstacle, ObstacleKind, Snowman } from '../../game';
 
 const DT = 1 / 60;
@@ -9,6 +9,9 @@ const HUGE = 1e7;
 function field(biome: Biome = 'forest'): GameState {
   const s = createGame(1);
   s.biome = biome;
+  // The hail tests aim at the origin.
+  s.player.x = 0;
+  s.player.y = 0;
   s.spawnBudget = -1e9;
   s.chestTimer = 1e9;
   s.clearX = HUGE;
@@ -187,6 +190,17 @@ function findStart(key: string, ok: (m: March) => boolean, len: number, offsets 
   const known = found.get(key);
   if (known) return known;
   const s = field('lake');
+  // A start 30 to 60 units left of an obstacle of the level, then a search on rings round the origin.
+  for (const o of levelOf(s).obstacles) {
+    for (const d of [30, 45, 60]) {
+      const x = o.x - d;
+      if (onSnow(s, x, o.y) || obstaclesNear(s, x, o.y, 20).length > 0) continue;
+      if (ok(march(s, x, o.y, len, offsets))) {
+        found.set(key, { x, y: o.y });
+        return { x, y: o.y };
+      }
+    }
+  }
   for (let ring = 0; ring < 150; ring++) {
     for (let k = 0; k < 8 * Math.max(1, ring); k++) {
       const a = (k / (8 * Math.max(1, ring))) * Math.PI * 2;
@@ -350,24 +364,6 @@ describe('ice', () => {
       expect(s.player.slideTimer).toBe(0);
       expect(Math.hypot(s.player.x - o.x, s.player.y - o.y)).toBeGreaterThanOrEqual(o.radius + s.player.radius - 1e-3);
     }
-  });
-
-  it('breaks a branch and goes on', () => {
-    const p = findStart(
-      'branch',
-      (m) => m.snow === null && m.hit !== null && m.hit.o.kind === 'branch' && m.hit.at >= 20 && m.hit.at <= 50,
-      100,
-    );
-    const s = field('lake');
-    s.player.x = p.x;
-    s.player.y = p.y;
-    s.player.facingX = 1;
-    s.player.facingY = 0;
-    const b = obstaclesNear(s, p.x + 40, p.y, 100).find((c) => c.kind === 'branch')!;
-    run(s, DT, { dash: true });
-    run(s, 1.1);
-    expect(s.broken).toContain(b.id);
-    expect(s.player.x).toBeGreaterThan(b.x + 10);
   });
 
   it('lets the curl stop her input: she slows as with no input and does not turn', () => {

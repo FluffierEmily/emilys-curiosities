@@ -231,10 +231,12 @@ function segmentDistance(x: number, y: number, ax: number, ay: number, bx: numbe
       const px = x + ox;
       const py = y + oy;
       const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len));
-      best = Math.min(best, Math.hypot(px - ax - t * vx, py - ay - t * vy));
+      const dx = px - ax - t * vx;
+      const dy = py - ay - t * vy;
+      best = Math.min(best, dx * dx + dy * dy);
     }
   }
-  return best;
+  return Math.sqrt(best);
 }
 
 /** Units from a point to a shape, round the wrap. 0 inside. */
@@ -381,6 +383,7 @@ export function expandLevel(level: Level): ExpandedLevel {
   const allGround = [...level.ground, ...roadGround];
   const index = new ObstacleIndex(obstacles);
   const shortfalls: Shortfall[] = [];
+  const ground = { base: level.base, ground: allGround };
   level.regions.forEach((region, ri) => {
     const rand = generator(region.seed);
     const radius = OBSTACLE_RADIUS[region.kind];
@@ -391,11 +394,12 @@ export function expandLevel(level: Level): ExpandedLevel {
     for (let tries = 0; placed < region.count && tries < region.count * 80; tries++) {
       const x = left + rand() * (right - left);
       const y = top + rand() * (bottom - top);
+      // The cheap checks first: the order does not change which tries pass.
       if (shapeDistance(region.shape, x, y) > 0) continue;
-      if (!placeable(level, { base: level.base, ground: allGround }, level.parts, x, y, radius)) continue;
       if (index.nearest(x, y) < radius + gap) continue;
-      if (avoid.some((g) => shapeDistance(g.shape, x, y) < radius + 2)) continue;
       if (region.exclude?.some((s) => shapeDistance(s, x, y) < radius + 2)) continue;
+      if (avoid.some((g) => shapeDistance(g.shape, x, y) < radius + 2)) continue;
+      if (!placeable(level, ground, level.parts, x, y, radius)) continue;
       const o: Obstacle = { id: `${level.biome}-ob-${obstacles.length}`, kind: region.kind, x, y, radius, ...(region.look && { look: region.look }) };
       obstacles.push(o);
       index.add(o);

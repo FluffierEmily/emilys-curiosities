@@ -1,6 +1,8 @@
 // @vitest-environment node
-import { createGame, idleInput, obstaclesNear, step, tuning } from '../../game';
+import { createGame, idleInput, levelOf, step, tuning } from '../../game';
+import { partDistance, wrapDistance } from '../../game/levels/level';
 import type { Obstacle } from '../../game';
+
 
 function setup(weights: number) {
   const s = createGame(1);
@@ -11,12 +13,21 @@ function setup(weights: number) {
   s.fireTimer = 1e9;
   s.items.weights = weights;
   s.stats.knockback = weights > 0 ? tuning.WEIGHTS_KNOCKBACK : 0;
-  const all = obstaclesNear(s, 0, 0, 3000);
-  const tree = all.find(
-    (c: Obstacle) =>
-      c.kind === 'tall' &&
-      !all.some((d) => d !== c && Math.hypot(d.x - c.x, d.y - c.y) < 120),
-  )!;
+  // The tall solid that stands farthest from every other obstacle and every part.
+  const level = levelOf(s);
+  let tree: Obstacle | null = null;
+  let best = -1;
+  for (const c of level.obstacles) {
+    if (c.kind !== 'tall') continue;
+    let gap = Infinity;
+    for (const d of level.obstacles) if (d !== c) gap = Math.min(gap, wrapDistance(c.x, c.y, d.x, d.y));
+    for (const p of level.parts) gap = Math.min(gap, partDistance(p, c.x, c.y));
+    if (gap > best) {
+      best = gap;
+      tree = c;
+    }
+  }
+  if (!tree) throw new Error('no tall solid');
   const reach = tree.radius + tuning.SNOWMAN_RADIUS;
   s.player.x = tree.x - 150;
   s.player.y = tree.y;

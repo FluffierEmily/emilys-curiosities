@@ -1,6 +1,6 @@
 // M3: she walks into the open portal, and the next stage starts.
 import { vi } from 'vitest';
-import { ITEM_IDS, ITEMS, tuning } from '../../game';
+import { ITEM_IDS, ITEMS, levelOf, tuning } from '../../game';
 import { startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
@@ -36,4 +36,15 @@ test('walking into the open portal starts the frozen lake on an empty field, wit
   // The banner on show finishes first; then the name of the biome jumps ahead of the item.
   h.advance(1.6);
   expect(h.debug.banner()).toMatchObject({ text: 'FROZEN LAKE', visible: true });
+});
+
+test('the portal opens at the designed spot of the level, at its copy nearest her', async () => {
+  const h = await startHarness({ level: true });
+  const p = h.state.player;
+  const spot = levelOf(h.state).portal;
+  // She stands three tiles to the right of her arrival.
+  p.x += 3 * 1200;
+  h.state.stageTime = tuning.STAGE_DURATION;
+  h.advance(0.1);
+  expect(h.state.portal).toMatchObject({ x: spot.x + 3 * 1200, y: spot.y });
 });

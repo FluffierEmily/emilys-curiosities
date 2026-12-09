@@ -175,10 +175,6 @@ export const REVIVE_PROTECTION = 1;
 
 /** Seconds of stage time until the portal opens. */
 export const STAGE_DURATION = 180;
-/** Nearest distance from her at which the portal opens, in units. */
-export const PORTAL_DISTANCE_MIN = 200;
-/** Farthest distance from her at which the portal opens, in units. */
-export const PORTAL_DISTANCE_MAX = 300;
 /** Portal collision radius. */
 export const PORTAL_RADIUS = 10;
 /** Seconds without damage after she arrives in a new stage. */
@@ -314,58 +310,12 @@ export const CAR_DAMAGE = 15;
 
 // Obstacles: the fixed layout of each biome (milestone T).
 
-/** Side of one layout cell, in units. */
-export const CELL_SIZE = 160;
-/** Share of the cells that hold one solid. */
-export const SOLID_CHANCE = 0.75;
-/** Fewest units between the centre of a solid and the edge of its cell. */
-export const SOLID_EDGE = 20;
-/** Share of tall solids among the solids, by biome. */
-export const TALL_SHARE = {
-  forest: 0.65,
-  lake: 0.25,
-  dresden: 0.5,
-  suburb: 0.5,
-};
-/** Share of the cells that hold scattered branches, by biome. */
-export const SCATTER_CHANCE = {
-  forest: 0.3,
-  lake: 0.3,
-  dresden: 0.45,
-  suburb: 0.45,
-};
-/** Fewest scattered branches in a cell, and the most by biome. */
-export const SCATTER_MIN = 2;
-export const SCATTER_MAX = {
-  forest: 3,
-  lake: 4,
-  dresden: 4,
-  suburb: 4,
-};
-/** Share of the cells that hold a concentrated batch of branches, by biome. */
-export const BATCH_CHANCE = {
-  forest: 0.12,
-  lake: 0.1,
-  dresden: 0.2,
-  suburb: 0.2,
-};
-/** Fewest and most branches in a batch. */
-export const BATCH_MIN = 5;
-export const BATCH_MAX = 8;
-/** Radius of the circle that a batch is packed inside, in units. */
-export const BATCH_RADIUS = 14;
 /** Radius of the base of a tall solid, a low solid, and a branch. */
 export const TALL_RADIUS = 6;
 export const LOW_RADIUS = 9;
 export const BRANCH_RADIUS = 4;
-/** Obstacles this near the place where she starts a stage are absent for the stage. */
-export const CLEAR_START_RADIUS = 70;
 /** Enemies farther than this from her walk through obstacles. */
 export const OBSTACLE_SIM_RANGE = 320;
-/** Round patches of snow in each cell of the lake, and their radius range. */
-export const SNOW_PATCHES_PER_CELL = 2;
-export const SNOW_RADIUS_MIN = 30;
-export const SNOW_RADIUS_MAX = 45;
 /** Snowballs that can't pierce, which break a branch on the last. */
 export const BRANCH_SNOWBALL_HITS = 3;
 /** Seconds of touch by enemies, in all, that break a branch. */
@@ -417,69 +367,16 @@ export const SLIDE_SAFE_TIME = 0.15;
 /** Longest stretch, in units, that a slide moves without a test against the obstacles and the snow. */
 export const SLIDE_STEP = 2;
 
-// Buildings and roads (Dresden and the suburb). Sizes are the full width and depth of a base.
-/** Side of a Dresden district, in units. The home district is centred on her arrival. */
-export const DISTRICT_SIZE = 640;
-/** Units from the lower edge of a landmark's base up to the centre of its district. */
-export const LANDMARK_BACK = 90;
-export const FRAUENKIRCHE_W = 96;
-export const FRAUENKIRCHE_D = 44;
-export const FRAUENKIRCHE_RISE = 110;
+// Sizes of the buildings that the levels use. Full width and depth of a base, and the rise of the drawing.
 export const SEMPEROPER_W = 120;
 export const SEMPEROPER_D = 40;
 export const SEMPEROPER_RISE = 70;
-/** Inside size of the Zwinger yard. */
-export const ZWINGER_YARD_W = 170;
-export const ZWINGER_YARD_D = 120;
-/** Thickness of a Zwinger wall, and how far its drawing rises. */
-export const ZWINGER_WALL_THICK = 12;
-export const ZWINGER_WALL_RISE = 34;
-/** Width of the opening in the middle of the upper, left, and right wall. */
-export const ZWINGER_OPENING = 36;
-/** Width of one part of the crown gate, the passage between the two, and the gate's rise. */
-export const ZWINGER_GATE_W = 20;
-export const ZWINGER_GATE_PASSAGE = 28;
-export const ZWINGER_GATE_RISE = 78;
-
-/** Distance between the centre lines of two roads, in both directions: the side of a suburb block. */
-export const BLOCK_SIZE = 360;
-/** Width of a road. */
-export const ROAD_WIDTH = 40;
-/** Width of a lot, and how many lots stand on the upper and on the lower side of a block. */
-export const LOT_WIDTH = 100;
-export const LOTS_PER_SIDE = 3;
-/** Units from the road edge to the near edge of a home or of the grocery store. */
-export const HOME_SETBACK = 22;
 export const COLONIAL_W = 48;
 export const COLONIAL_D = 30;
 export const COLONIAL_RISE = 40;
 export const RANCH_W = 68;
 export const RANCH_D = 26;
 export const RANCH_RISE = 22;
-/** Share of the homes that are a colonial, by the hash of the lot. */
-export const COLONIAL_SHARE = 0.5;
-/** Share of blocks with a gas station, and with a grocery store. The grocery store wins. */
-export const GAS_BLOCK_SHARE = 1 / 4;
-export const GROCERY_BLOCK_SHARE = 1 / 6;
 export const GROCERY_W = 150;
 export const GROCERY_D = 48;
 export const GROCERY_RISE = 36;
-/** Roof over the pumps: at the road edge, not solid. */
-export const GAS_ROOF_W = 64;
-export const GAS_ROOF_D = 40;
-export const GAS_ROOF_RISE = 30;
-/** One pump, how far its near edge is from the road edge, and the passage between the two. */
-export const GAS_PUMP_W = 6;
-export const GAS_PUMP_D = 10;
-export const GAS_PUMP_BACK = 2;
-export const GAS_PUMP_PASSAGE = 28;
-export const GAS_PUMP_RISE = 14;
-/** Shop behind the roof, and how far its near edge is behind the roof's far edge. */
-export const GAS_SHOP_W = 40;
-export const GAS_SHOP_D = 26;
-export const GAS_SHOP_RISE = 24;
-export const GAS_SHOP_BACK = 2;
-/** Smallest gap between two solid parts, other than 0. */
-export const MIN_PART_GAP = 28;
-/** Parts and districts or blocks that the layout cache keeps before it is emptied. */
-export const BUILDING_CACHE_LIMIT = 512;

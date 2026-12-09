@@ -1,28 +1,37 @@
-// Milestone T: obstacles stop her walk, and a dash breaks a branch and goes on.
+// The obstacles of the level stop her walk, and a dash breaks a branch and goes on.
 import { vi } from 'vitest';
-import { obstaclesNear, tuning, type GameState, type Obstacle, type ObstacleKind } from '../../game';
+import { levelOf, tuning, type GameState, type Obstacle, type ObstacleKind } from '../../game';
+import { partDistance, wrapDistance } from '../../game/levels/level';
 import { startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
 
 /**
- * The first obstacle of `kind` in the fixed layout with nothing else near the stretch of
- * ground from `before` units left of its base to `after` units right of it.
+ * The obstacle of `kind` in the level that stands farthest from every other obstacle and every part,
+ * with room for the stretch from `before` units left of its base to `after` units right of it.
  */
 function lonely(state: GameState, kind: ObstacleKind, before: number, after: number): Obstacle {
-  const found = obstaclesNear(state, 0, 0, 1600).find((o) => {
-    if (o.kind !== kind) return false;
-    const mid = (after - before) / 2;
-    const half = (after + before) / 2 + 2 * tuning.LOW_RADIUS;
-    return obstaclesNear(state, o.x + mid, o.y, half).length === 1;
-  });
-  if (!found) throw new Error(`no lonely ${kind} in the layout`);
-  return found;
+  const level = levelOf(state);
+  const room = Math.max(before, after) + 2 * tuning.LOW_RADIUS;
+  let best: Obstacle | null = null;
+  let bestGap = room;
+  for (const o of level.obstacles) {
+    if (o.kind !== kind) continue;
+    let gap = Infinity;
+    for (const d of level.obstacles) if (d !== o) gap = Math.min(gap, wrapDistance(o.x, o.y, d.x, d.y));
+    for (const p of level.parts) gap = Math.min(gap, partDistance(p, o.x, o.y));
+    if (gap > bestGap) {
+      bestGap = gap;
+      best = o;
+    }
+  }
+  if (!best) throw new Error(`no lonely ${kind} in the level`);
+  return best;
 }
 
 test('a tall solid stops her walk at its base', async () => {
-  const h = await startHarness();
+  const h = await startHarness({ level: true });
   const p = h.state.player;
   const o = lonely(h.state, 'tall', 40, 0);
   p.x = o.x - 30;
@@ -36,7 +45,7 @@ test('a tall solid stops her walk at its base', async () => {
 });
 
 test('a dash into a branch breaks it and goes on', async () => {
-  const h = await startHarness();
+  const h = await startHarness({ level: true });
   const p = h.state.player;
   const b = lonely(h.state, 'branch', 20, tuning.DASH_DISTANCE);
   const startX = b.x - 12;

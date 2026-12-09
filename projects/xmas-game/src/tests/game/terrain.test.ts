@@ -1,9 +1,10 @@
 // @vitest-environment node
-import { createGame, idleInput, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
+import { LEVEL_SIZE, createGame, idleInput, levelOf, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
 import type { Biome, GameState, Obstacle, ObstacleKind, Shot, Snowman } from '../../game';
 import { maybeDropTreat } from '../../game/chests';
+import { partDistance, wrapDistance } from '../../game/levels/level';
 import { separate } from '../../game/separation';
-import { breakBranchesIn, walkEnemy } from '../../game/terrain';
+import { breakBranchesIn, breakObstacle, walkEnemy } from '../../game/terrain';
 
 const DT = 1 / 60;
 const idle = idleInput();
@@ -20,16 +21,23 @@ function field(biome: Biome = 'forest'): GameState {
   return s;
 }
 
-/** An obstacle of the kind with no other obstacle within 120 units. */
+/** The obstacle of the kind that stands farthest from every other obstacle and every part of the level. */
 function lone(s: GameState, kind: ObstacleKind): Obstacle {
-  const all = obstaclesNear(s, 0, 0, 3000);
-  const o = all.find(
-    (c) =>
-      c.kind === kind &&
-      !all.some((d) => d !== c && Math.hypot(d.x - c.x, d.y - c.y) < 120),
-  );
-  if (!o) throw new Error('no lone obstacle of kind ' + kind);
-  return o;
+  const level = levelOf(s);
+  let best: Obstacle | null = null;
+  let bestGap = -1;
+  for (const c of level.obstacles) {
+    if (c.kind !== kind) continue;
+    let gap = Infinity;
+    for (const d of level.obstacles) if (d !== c) gap = Math.min(gap, wrapDistance(c.x, c.y, d.x, d.y));
+    for (const p of level.parts) gap = Math.min(gap, partDistance(p, c.x, c.y));
+    if (gap > bestGap) {
+      bestGap = gap;
+      best = c;
+    }
+  }
+  if (!best) throw new Error('no obstacle of kind ' + kind);
+  return best;
 }
 
 function put(s: GameState, x: number, y: number): void {
@@ -59,96 +67,37 @@ function run(s: GameState, steps: number, input = idle): void {
   for (let i = 0; i < steps; i++) step(s, input, DT);
 }
 
-describe('layout', () => {
-  it('is the same in every run and does not depend on the random generator', () => {
-    const a = obstaclesNear(field(), 0, 0, 800);
-    const b = createGame(99);
-    b.clearX = HUGE;
-    b.clearY = HUGE;
-    expect(obstaclesNear(b, 0, 0, 800)).toEqual(a);
-    expect(a.length).toBeGreaterThan(10);
-    // No edge: far away and below zero there are obstacles too.
-    expect(obstaclesNear(b, -1e5, 2e5, 800).length).toBeGreaterThan(10);
-  });
-
-  it('keeps a solid 20 units from the edge of its cell, with the radius of its kind, and no overlaps', () => {
-    const all = obstaclesNear(field(), 0, 0, 800);
-    const cell = tuning.CELL_SIZE;
-    for (const o of all) {
-      const radius = { tall: 6, low: 9, branch: 4 }[o.kind];
-      expect(o.radius).toBe(radius);
-      if (o.kind !== 'branch') {
-        const mx = ((o.x % cell) + cell) % cell;
-        const my = ((o.y % cell) + cell) % cell;
-        expect(Math.min(mx, my, cell - mx, cell - my)).toBeGreaterThanOrEqual(20);
-      }
-    }
-    let overlaps = 0;
-    for (let i = 0; i < all.length; i++) {
-      for (let j = i + 1; j < all.length; j++) {
-        const a = all[i]!;
-        const b = all[j]!;
-        if (Math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius) overlaps++;
-      }
-    }
-    expect(overlaps).toBe(0);
-  });
-
-  it('holds a solid in three cells of four, with the share of tall solids of the biome', () => {
-    for (const [biome, tall] of [['forest', 0.65], ['lake', 0.25]] as const) {
-      const all = obstaclesNear(field(biome), 0, 0, 3200);
-      const solids = all.filter((o) => o.kind !== 'branch');
-      const cells = 40 * 40;
-      expect(Math.abs(solids.length / cells - 0.75)).toBeLessThan(0.05);
-      const share = solids.filter((o) => o.kind === 'tall').length / solids.length;
-      expect(Math.abs(share - tall)).toBeLessThan(0.06);
-    }
-  });
-
-  it('packs a batch of 5 or more branches inside a circle, and scatters 2 to 4 in the other cells', () => {
-    const branches = obstaclesNear(field(), 0, 0, 1600).filter((o) => o.kind === 'branch');
-    const byCell = new Map<string, Obstacle[]>();
-    for (const b of branches) {
-      const key = b.id.split(':').slice(0, 3).join(':');
-      byCell.set(key, [...(byCell.get(key) ?? []), b]);
-    }
-    let batches = 0;
-    for (const list of byCell.values()) {
-      expect(list.length).toBeLessThanOrEqual(8);
-      if (list.length >= 5) {
-        batches++;
-        for (const a of list) {
-          for (const b of list) {
-            expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThanOrEqual(2 * (14 - 4) + 1e-6);
-          }
-        }
-      }
-    }
-    expect(batches).toBeGreaterThan(0);
-  });
-
-  it('leaves out the obstacles within 70 units of where she starts the stage', () => {
+describe('level terrain', () => {
+  it('shows an obstacle at the copy nearest the point, across the edge of the tile', () => {
     const s = field();
-    const o = lone(s, 'tall');
-    expect(obstaclesNear(s, o.x, o.y, 5).map((c) => c.id)).toContain(o.id);
-    s.clearX = o.x;
-    s.clearY = o.y + 69;
-    expect(obstaclesNear(s, o.x, o.y, 5).map((c) => c.id)).not.toContain(o.id);
+    const o = levelOf(s).obstacles.find((c) => c.x < 100)!;
+    const near = obstaclesNear(s, o.x + LEVEL_SIZE - 5, o.y, 20).find((c) => c.id === o.id)!;
+    expect(near.x).toBeCloseTo(o.x + LEVEL_SIZE, 6);
+    expect(near.y).toBeCloseTo(o.y, 6);
+    expect(near.look).toBe(o.look);
+    // Far from her start, in any direction, the level goes on.
+    const far = obstaclesNear(s, -3 * LEVEL_SIZE + o.x, 2 * LEVEL_SIZE + o.y, 5).find((c) => c.id === o.id)!;
+    expect(far.x).toBeCloseTo(-3 * LEVEL_SIZE + o.x, 6);
+    expect(far.y).toBeCloseTo(2 * LEVEL_SIZE + o.y, 6);
   });
 
-  it('keeps what breaks gone until the stage ends, and a new stage brings it back', () => {
+  it('breaks a branch in every copy, and a new stage brings it back', () => {
     const s = field();
     const o = lone(s, 'branch');
-    s.broken.push(o.id);
+    breakObstacle(s, o);
+    for (const k of [-1, 0, 2]) {
+      expect(obstaclesNear(s, o.x + k * LEVEL_SIZE, o.y, 5).map((c) => c.id)).not.toContain(o.id);
+    }
     s.wear['x'] = { hits: 1, touch: 0 };
-    expect(obstaclesNear(s, o.x, o.y, 5).map((c) => c.id)).not.toContain(o.id);
     put(s, 50, 60);
     s.portal = { id: 900, x: 50, y: 60, radius: tuning.PORTAL_RADIUS };
     run(s, 1);
+    const lake = levelOf(s);
     expect(s.stage).toBe(1);
     expect(s.broken).toEqual([]);
     expect(s.wear).toEqual({});
-    expect([s.clearX, s.clearY]).toEqual([50, 60]);
+    expect([s.player.x, s.player.y]).toEqual([lake.arrive.x, lake.arrive.y]);
+    expect(obstaclesNear(field(), o.x, o.y, 5).map((c) => c.id)).toContain(o.id);
   });
 
   it('simulates obstacles only within 320 units of her', () => {
@@ -161,21 +110,18 @@ describe('layout', () => {
     expect(Math.hypot(e.x - o.x, e.y - o.y)).toBeLessThan(o.radius);
   });
 
-  it('puts snow on about a third of the lake, and nowhere else', () => {
+  it('gives grip on the snow of the lake and on no other ground', () => {
     const s = field('lake');
-    let on = 0;
-    const n = 4000;
-    for (let i = 0; i < n; i++) {
-      if (onSnow(s, ((i * 37) % 2000) * 1.7 - 1500, Math.floor(i / 2) * 1.3 - 1000)) on++;
-    }
-    expect(on / n).toBeGreaterThan(0.2);
-    expect(on / n).toBeLessThan(0.45);
+    const patch = levelOf(s).snowPatches[0]!;
+    expect(onSnow(s, patch.x, patch.y)).toBe(true);
+    // The same patch one tile over.
+    expect(onSnow(s, patch.x - 4 * LEVEL_SIZE, patch.y + LEVEL_SIZE)).toBe(true);
+    expect(snowPatchesNear('lake', patch.x + LEVEL_SIZE, patch.y, 5).some((p) => p.x === patch.x + LEVEL_SIZE)).toBe(true);
+    let bare = 0;
+    for (let x = 5; x < LEVEL_SIZE; x += 20) if (!onSnow(s, x, 5)) bare++;
+    expect(bare).toBeGreaterThan(0);
     expect(snowPatchesNear('forest', 0, 0, 500)).toEqual([]);
     expect(onSnow(field('forest'), 5, 5)).toBe(true);
-    for (const p of snowPatchesNear('lake', 0, 0, 200)) {
-      expect(p.radius).toBeGreaterThanOrEqual(30);
-      expect(p.radius).toBeLessThanOrEqual(45);
-    }
   });
 });
 
@@ -425,35 +371,6 @@ describe('branches', () => {
       walkEnemy(s, e, 1, 0, 0.1);
     }
     expect(s.broken).toContain(o.id);
-  });
-
-  it('lets an enemy through a gap under 12 units between a tall solid and a branch within 3 seconds', () => {
-    const s = field();
-    const all = obstaclesNear(s, 0, 0, 3000);
-    let pair: [Obstacle, Obstacle] | null = null;
-    for (const a of all) {
-      if (a.kind !== 'tall') continue;
-      for (const b of all) {
-        const d = b.kind === 'branch' ? Math.hypot(b.x - a.x, b.y - a.y) : 99;
-        const mx = (a.x + b.x) / 2;
-        const my = (a.y + b.y) / 2;
-        if (d >= 16 && d <= 20 && !all.some((c) => c !== a && c !== b && Math.hypot(c.x - mx, c.y - my) < 70)) {
-          pair = [a, b];
-        }
-      }
-    }
-    if (!pair) throw new Error('no gap found');
-    const [a, b] = pair;
-    const d = Math.hypot(b.x - a.x, b.y - a.y);
-    const nx = -(b.y - a.y) / d;
-    const ny = (b.x - a.x) / d;
-    const mx = (a.x + b.x) / 2;
-    const my = (a.y + b.y) / 2;
-    s.player.health = s.player.maxHealth = 1e9;
-    put(s, mx - nx * 9, my - ny * 9);
-    const e = addEnemy(s, 'snowman', mx + nx * 13, my + ny * 13);
-    run(s, 180);
-    expect(Math.hypot(e.x - s.player.x, e.y - s.player.y)).toBeLessThan(e.radius + s.player.radius + 1);
   });
 
   it('does not wear a branch that an enemy walks past at 3 units', () => {

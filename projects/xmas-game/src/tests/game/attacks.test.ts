@@ -1,6 +1,9 @@
 // @vitest-environment node
+import { vi } from 'vitest';
 import { createGame, idleInput, step, tuning } from '../../game';
 import type { Biome, GameState, Snowman } from '../../game';
+
+vi.mock('../../game/levels', () => import('../open-levels'));
 
 const idle = idleInput();
 const DT = 1 / 60;

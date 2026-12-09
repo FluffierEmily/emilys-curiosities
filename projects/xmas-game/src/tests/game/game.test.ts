@@ -1,10 +1,13 @@
 // @vitest-environment node
+import { vi } from 'vitest';
 import { maybeDropTreat } from '../../game/chests';
 import { random } from '../../game/random';
 import { closePairs } from '../../game/separation';
 import { createGame, idleInput, step, tuning } from '../../game';
 import type { GameState } from '../../game';
 import { fleeNearest, standStill } from './players';
+
+vi.mock('../../game/levels', () => import('../open-levels'));
 
 const idle = idleInput();
 const DT = 1 / 60;

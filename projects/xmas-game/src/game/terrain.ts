@@ -1,186 +1,158 @@
+import { LEVELS } from './levels';
+import { LEVEL_SIZE, expandLevel, groundAt, shapeBounds } from './levels/level';
+import type { ExpandedLevel } from './levels/level';
 import * as T from './tuning';
-import type { Biome, GameState, Obstacle, Snowman, SnowPatch } from './types';
-
-const BIOME_INDEX: Record<Biome, number> = {
-  forest: 0,
-  lake: 1,
-  dresden: 2,
-  suburb: 3,
-};
+import type { Biome, GameState, GroundKind, Obstacle, Part, Snowman, SnowPatch } from './types';
 
 /** Largest base radius of any obstacle. */
 const MAX_BASE = Math.max(T.TALL_RADIUS, T.LOW_RADIUS, T.BRANCH_RADIUS);
 
-/** Cells that the cache keeps. At the limit it is emptied, because a layout is pure. */
-const CACHE_LIMIT = 4096;
-
 // ---------------------------------------------------------------------------
-// The layout: a pure function of the biome and the cell, with its own hash.
+// The level, and what is derived from it once: buckets of obstacles and parts, and a coarse
+// map of where water may lie. The level is a tile that repeats in every direction: a point
+// of the game reads the level at its position modulo `LEVEL_SIZE`, and a thing of the level
+// has one id, so one state, in all its copies.
 // ---------------------------------------------------------------------------
 
-/** A 32-bit integer hash of a biome and a cell. */
-function hashCell(biome: number, cx: number, cy: number, salt: number): number {
-  let h = Math.imul(cx | 0, 0x27d4eb2d) ^ Math.imul(cy | 0, 0x165667b1);
-  h ^= Math.imul((biome + 1) | 0, 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b);
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x85ebca6b);
-  h ^= h >>> 13;
-  h = Math.imul(h, 0xc2b2ae35);
-  h ^= h >>> 16;
-  return h | 0;
+const SIZE = LEVEL_SIZE;
+/** Side of a bucket, in units. */
+const BUCKET = 60;
+const BUCKETS = SIZE / BUCKET;
+/** Side of a cell of the water map, in units. */
+const WET_CELL = 12;
+const WET_COLS = SIZE / WET_CELL;
+
+interface Derived {
+  level: ExpandedLevel;
+  /** The obstacles of each bucket, by the bucket of their place in the level. */
+  obstacles: Obstacle[][];
+  /** The parts that reach into each bucket, round the wrap. */
+  parts: Part[][];
+  /** 1 where a water area may cover the cell. 0 where none does. */
+  wet: Uint8Array;
+  hasWater: boolean;
 }
 
-/** A small generator (mulberry32) that starts from a hash. It returns [0, 1). */
-function stream(seed: number): () => number {
-  let s = seed | 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), s | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+const derived: Partial<Record<Biome, Derived>> = {};
+
+/** A coordinate inside the level: 0 up to `LEVEL_SIZE`. */
+function wrap(v: number): number {
+  const m = v % SIZE;
+  const w = m < 0 ? m + SIZE : m;
+  return w >= SIZE ? 0 : w;
 }
 
-function cacheKey(biome: number, cx: number, cy: number): number {
-  return ((cx & 0xffff) * 65536 + (cy & 0xffff)) * 4 + biome;
+function bucketOf(i: number): number {
+  return ((i % BUCKETS) + BUCKETS) % BUCKETS;
 }
 
-const layoutCache = new Map<number, Obstacle[]>();
-const snowCache = new Map<number, SnowPatch[]>();
-
-function fits(list: Obstacle[], x: number, y: number, r: number): boolean {
-  for (let i = 0; i < list.length; i++) {
-    const o = list[i]!;
-    const gap = o.radius + r;
-    if ((o.x - x) ** 2 + (o.y - y) ** 2 < gap * gap) return false;
+function derive(biome: Biome): Derived {
+  const level = expandLevel(LEVELS[biome]);
+  const obstacles: Obstacle[][] = Array.from({ length: BUCKETS * BUCKETS }, () => []);
+  for (const o of level.obstacles) {
+    obstacles[bucketOf(Math.floor(wrap(o.y) / BUCKET)) * BUCKETS + bucketOf(Math.floor(wrap(o.x) / BUCKET))]!.push(o);
   }
-  return true;
-}
-
-function buildCell(biome: Biome, cx: number, cy: number): Obstacle[] {
-  const rand = stream(hashCell(BIOME_INDEX[biome], cx, cy, 1));
-  const out: Obstacle[] = [];
-  const x0 = cx * T.CELL_SIZE;
-  const y0 = cy * T.CELL_SIZE;
-  const idOf = () => `${biome}:${cx}:${cy}:${out.length}`;
-
-  if (rand() < T.SOLID_CHANCE) {
-    const tall = rand() < T.TALL_SHARE[biome];
-    const span = T.CELL_SIZE - 2 * T.SOLID_EDGE;
-    out.push({
-      id: idOf(),
-      kind: tall ? 'tall' : 'low',
-      x: x0 + T.SOLID_EDGE + rand() * span,
-      y: y0 + T.SOLID_EDGE + rand() * span,
-      radius: tall ? T.TALL_RADIUS : T.LOW_RADIUS,
-    });
-  }
-
-  // A cell holds scattered branches or a batch, not both.
-  const roll = rand();
-  const batchChance = T.BATCH_CHANCE[biome];
-  const scatterChance = T.SCATTER_CHANCE[biome];
-  const tries = 8;
-  if (roll < batchChance) {
-    const count =
-      T.BATCH_MIN + Math.floor(rand() * (T.BATCH_MAX - T.BATCH_MIN + 1));
-    // The whole circle stays inside the cell.
-    const span = T.CELL_SIZE - 2 * T.BATCH_RADIUS;
-    const mx = x0 + T.BATCH_RADIUS + rand() * span;
-    const my = y0 + T.BATCH_RADIUS + rand() * span;
-    const reach = T.BATCH_RADIUS - T.BRANCH_RADIUS;
-    for (let i = 0; i < count; i++) {
-      for (let t = 0; t < tries; t++) {
-        const angle = rand() * Math.PI * 2;
-        const dist = Math.sqrt(rand()) * reach;
-        const x = mx + Math.cos(angle) * dist;
-        const y = my + Math.sin(angle) * dist;
-        if (fits(out, x, y, T.BRANCH_RADIUS)) {
-          out.push({ id: idOf(), kind: 'branch', x, y, radius: T.BRANCH_RADIUS });
-          break;
-        }
-      }
+  const parts: Part[][] = Array.from({ length: BUCKETS * BUCKETS }, () => []);
+  for (const p of level.parts) {
+    const i0 = Math.floor((p.x - p.halfW) / BUCKET);
+    const i1 = Math.min(Math.floor((p.x + p.halfW) / BUCKET), i0 + BUCKETS - 1);
+    const j0 = Math.floor((p.y - p.halfH) / BUCKET);
+    const j1 = Math.min(Math.floor((p.y + p.halfH) / BUCKET), j0 + BUCKETS - 1);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) parts[bucketOf(j) * BUCKETS + bucketOf(i)]!.push(p);
     }
-  } else if (roll < batchChance + scatterChance) {
-    const count =
-      T.SCATTER_MIN + Math.floor(rand() * (T.SCATTER_MAX[biome] - T.SCATTER_MIN + 1));
-    const span = T.CELL_SIZE - 2 * T.BRANCH_RADIUS;
-    for (let i = 0; i < count; i++) {
-      for (let t = 0; t < tries; t++) {
-        const x = x0 + T.BRANCH_RADIUS + rand() * span;
-        const y = y0 + T.BRANCH_RADIUS + rand() * span;
-        if (fits(out, x, y, T.BRANCH_RADIUS)) {
-          out.push({ id: idOf(), kind: 'branch', x, y, radius: T.BRANCH_RADIUS });
-          break;
-        }
+  }
+  const wet = new Uint8Array(WET_COLS * WET_COLS);
+  let hasWater = false;
+  for (const g of level.ground) {
+    if (g.kind !== 'water') continue;
+    hasWater = true;
+    const [left, top, right, bottom] = shapeBounds(g.shape);
+    const i1 = Math.floor((right + 1) / WET_CELL);
+    const j1 = Math.floor((bottom + 1) / WET_CELL);
+    for (let j = Math.floor((top - 1) / WET_CELL); j <= j1; j++) {
+      for (let i = Math.floor((left - 1) / WET_CELL); i <= i1; i++) {
+        wet[(((j % WET_COLS) + WET_COLS) % WET_COLS) * WET_COLS + (((i % WET_COLS) + WET_COLS) % WET_COLS)] = 1;
       }
     }
   }
-  return out;
+  return { level, obstacles, parts, wet, hasWater };
 }
 
-function cellObstacles(biome: Biome, cx: number, cy: number): Obstacle[] {
-  const key = cacheKey(BIOME_INDEX[biome], cx, cy);
-  let cell = layoutCache.get(key);
-  if (!cell) {
-    if (layoutCache.size >= CACHE_LIMIT) layoutCache.clear();
-    cell = buildCell(biome, cx, cy);
-    layoutCache.set(key, cell);
-  }
-  return cell;
+function derivedOf(biome: Biome): Derived {
+  return (derived[biome] ??= derive(biome));
 }
 
-function cellSnow(cx: number, cy: number): SnowPatch[] {
-  const key = cacheKey(BIOME_INDEX.lake, cx, cy);
-  let cell = snowCache.get(key);
-  if (!cell) {
-    if (snowCache.size >= CACHE_LIMIT) snowCache.clear();
-    const rand = stream(hashCell(BIOME_INDEX.lake, cx, cy, 2));
-    cell = [];
-    for (let i = 0; i < T.SNOW_PATCHES_PER_CELL; i++) {
-      cell.push({
-        x: (cx + rand()) * T.CELL_SIZE,
-        y: (cy + rand()) * T.CELL_SIZE,
-        radius:
-          T.SNOW_RADIUS_MIN + rand() * (T.SNOW_RADIUS_MAX - T.SNOW_RADIUS_MIN),
-      });
-    }
-    snowCache.set(key, cell);
-  }
-  return cell;
+/** The level of the state's biome, expanded once. */
+export function levelOf(state: Pick<GameState, 'biome'>): ExpandedLevel {
+  return derivedOf(state.biome).level;
+}
+
+/** The kind of ground at a point, read at the point modulo the level. */
+export function groundKindAt(state: Pick<GameState, 'biome'>, x: number, y: number): GroundKind {
+  return groundAt(derivedOf(state.biome).level, wrap(x), wrap(y));
+}
+
+/** True when the last ground area that covers the point is water. */
+function waterAt(d: Derived, x: number, y: number): boolean {
+  if (!d.hasWater) return false;
+  const wx = wrap(x);
+  const wy = wrap(y);
+  if (d.wet[Math.floor(wy / WET_CELL) * WET_COLS + Math.floor(wx / WET_CELL)] === 0) return false;
+  return groundAt(d.level, wx, wy) === 'water';
 }
 
 // ---------------------------------------------------------------------------
-// The three functions that the drawings use.
+// Obstacles near a point, each at the copy nearest the point.
 // ---------------------------------------------------------------------------
 
+/** Copies of obstacles at another tile, reused by every call. */
+const obstaclePool: Obstacle[] = [];
 const scratch: Obstacle[] = [];
 
 /**
- * Fills a shared list with the obstacles near a point: the ones of the stage's biome
- * whose centre is within `range` on both axes, without the broken ones and the ones in
- * the clear start. The list is reused by the next call, so read it before calling again.
+ * Fills a shared list with the obstacles near a point: the ones of the level whose centre
+ * is within `range` on both axes, without the broken ones. The list is reused by the next
+ * call, so read it before calling again. A copy of the level's own tile is the level's own
+ * object; another copy is a pooled object (or a new one when `fresh`) with the same id.
  */
-function scan(state: GameState, x: number, y: number, range: number): Obstacle[] {
+function scan(state: GameState, x: number, y: number, range: number, fresh = false): Obstacle[] {
   scratch.length = 0;
-  const size = T.CELL_SIZE;
-  const c0x = Math.floor((x - range) / size);
-  const c1x = Math.floor((x + range) / size);
-  const c0y = Math.floor((y - range) / size);
-  const c1y = Math.floor((y + range) / size);
-  const clearSq = T.CLEAR_START_RADIUS ** 2;
+  const d = derivedOf(state.biome);
   const broken = state.broken;
-  for (let cx = c0x; cx <= c1x; cx++) {
-    for (let cy = c0y; cy <= c1y; cy++) {
-      const cell = cellObstacles(state.biome, cx, cy);
-      for (let i = 0; i < cell.length; i++) {
-        const o = cell[i]!;
-        if (Math.abs(o.x - x) > range || Math.abs(o.y - y) > range) continue;
-        if ((o.x - state.clearX) ** 2 + (o.y - state.clearY) ** 2 <= clearSq) {
-          continue;
-        }
+  const i0 = Math.floor((x - range) / BUCKET);
+  const i1 = Math.floor((x + range) / BUCKET);
+  const j0 = Math.floor((y - range) / BUCKET);
+  const j1 = Math.floor((y + range) / BUCKET);
+  let used = 0;
+  for (let j = j0; j <= j1; j++) {
+    const bj = bucketOf(j);
+    const oy = Math.floor(j / BUCKETS) * SIZE;
+    for (let i = i0; i <= i1; i++) {
+      const bi = bucketOf(i);
+      const ox = Math.floor(i / BUCKETS) * SIZE;
+      const cell = d.obstacles[bj * BUCKETS + bi]!;
+      for (let k = 0; k < cell.length; k++) {
+        const o = cell[k]!;
+        const wx = o.x + ox;
+        const wy = o.y + oy;
+        if (Math.abs(wx - x) > range || Math.abs(wy - y) > range) continue;
         if (broken.length > 0 && broken.includes(o.id)) continue;
-        scratch.push(o);
+        if (ox === 0 && oy === 0) {
+          scratch.push(o);
+        } else if (fresh) {
+          scratch.push({ ...o, x: wx, y: wy });
+        } else {
+          const slot = (obstaclePool[used] ??= { id: '', kind: 'branch', x: 0, y: 0, radius: 0 });
+          used++;
+          slot.id = o.id;
+          slot.kind = o.kind;
+          slot.x = wx;
+          slot.y = wy;
+          slot.radius = o.radius;
+          slot.look = o.look;
+          scratch.push(slot);
+        }
       }
     }
   }
@@ -188,8 +160,9 @@ function scan(state: GameState, x: number, y: number, range: number): Obstacle[]
 }
 
 /**
- * Every obstacle of the stage's biome whose centre is within `range` units of the point
- * on both axes, without the broken ones and the ones in the clear start.
+ * Every obstacle of the level whose centre is within `range` units of the point on both
+ * axes, without the broken ones. Each is at the copy of the level nearest the point. The
+ * list and the objects are new, so a caller may keep them.
  */
 export function obstaclesNear(
   state: GameState,
@@ -197,10 +170,153 @@ export function obstaclesNear(
   y: number,
   range: number,
 ): Obstacle[] {
-  return scan(state, x, y, range).slice();
+  return scan(state, x, y, range, true).slice();
 }
 
-/** The snow patches of the lake that reach into the box. Empty in every other biome. */
+// ---------------------------------------------------------------------------
+// Parts near a point.
+// ---------------------------------------------------------------------------
+
+const partPool: Part[] = [];
+const partScratch: Part[] = [];
+
+function scanParts(state: GameState, x: number, y: number, range: number): Part[] {
+  partScratch.length = 0;
+  const d = derivedOf(state.biome);
+  const i0 = Math.floor((x - range) / BUCKET);
+  const i1 = Math.floor((x + range) / BUCKET);
+  const j0 = Math.floor((y - range) / BUCKET);
+  const j1 = Math.floor((y + range) / BUCKET);
+  let used = 0;
+  for (let j = j0; j <= j1; j++) {
+    const bj = bucketOf(j);
+    const oy = Math.floor(j / BUCKETS) * SIZE;
+    for (let i = i0; i <= i1; i++) {
+      const bi = bucketOf(i);
+      const ox = Math.floor(i / BUCKETS) * SIZE;
+      const cell = d.parts[bj * BUCKETS + bi]!;
+      for (let k = 0; k < cell.length; k++) {
+        const p = cell[k]!;
+        // A part that runs through an edge is in a bucket of the other side: try each copy.
+        for (let sy = -1; sy <= 1; sy++) {
+          const wy = p.y + oy + sy * SIZE;
+          if (Math.abs(wy - y) > p.halfH + range) continue;
+          for (let sx = -1; sx <= 1; sx++) {
+            const wx = p.x + ox + sx * SIZE;
+            if (Math.abs(wx - x) > p.halfW + range) continue;
+            let seen = false;
+            for (let m = 0; m < partScratch.length; m++) {
+              const q = partScratch[m]!;
+              if (q.id === p.id && q.x === wx && q.y === wy) {
+                seen = true;
+                break;
+              }
+            }
+            if (seen) continue;
+            if (wx === p.x && wy === p.y) {
+              partScratch.push(p);
+            } else {
+              const slot = (partPool[used] ??= { id: '', kind: p.kind, x: 0, y: 0, halfW: 0, halfH: 0, rise: 0, solid: true });
+              used++;
+              slot.id = p.id;
+              slot.kind = p.kind;
+              slot.x = wx;
+              slot.y = wy;
+              slot.halfW = p.halfW;
+              slot.halfH = p.halfH;
+              slot.rise = p.rise;
+              slot.solid = p.solid;
+              partScratch.push(slot);
+            }
+          }
+        }
+      }
+    }
+  }
+  return partScratch;
+}
+
+/**
+ * The parts whose base is within `range` units of the point on both axes, each at the copy
+ * of the level nearest the point. The list and the objects are shared and reused by the
+ * next call to this function or to any function of the walls: read them before that, and
+ * copy what you keep.
+ */
+export function partsNear(state: GameState, x: number, y: number, range: number): Part[] {
+  return scanParts(state, x, y, range);
+}
+
+/** True when a round body at the point overlaps the base of the part. */
+function overlapsPart(p: Part, x: number, y: number, radius: number): boolean {
+  const qx = Math.max(p.x - p.halfW, Math.min(p.x + p.halfW, x));
+  const qy = Math.max(p.y - p.halfH, Math.min(p.y + p.halfH, y));
+  return (x - qx) ** 2 + (y - qy) ** 2 < radius * radius;
+}
+
+/** The solid part that a round body at the point overlaps most, or null. The object is shared. */
+function solidPartAt(state: GameState, x: number, y: number, radius: number): Part | null {
+  const list = scanParts(state, x, y, radius);
+  let hit: Part | null = null;
+  let deepest = -1;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i]!;
+    if (!p.solid || !overlapsPart(p, x, y, radius)) continue;
+    const qx = Math.max(p.x - p.halfW, Math.min(p.x + p.halfW, x));
+    const qy = Math.max(p.y - p.halfH, Math.min(p.y + p.halfH, y));
+    const depth = radius * radius - ((x - qx) ** 2 + (y - qy) ** 2);
+    if (depth > deepest) {
+      deepest = depth;
+      hit = p;
+    }
+  }
+  return hit;
+}
+
+/** True when a body of this radius at the point stands in a solid part or in water. */
+export function inWall(state: GameState, x: number, y: number, radius: number): boolean {
+  return waterAt(derivedOf(state.biome), x, y) || solidPartAt(state, x, y, radius) !== null;
+}
+
+/** The first place along the segment, 0 to 1, where a thing of `radius` meets the part's base, or 2. */
+function segmentPartT(ax: number, ay: number, bx: number, by: number, p: Part, radius: number): number {
+  let t0 = 0;
+  let t1 = 1;
+  for (let axis = 0; axis < 2; axis++) {
+    const a = axis === 0 ? ax : ay;
+    const v = (axis === 0 ? bx : by) - a;
+    const lo = (axis === 0 ? p.x - p.halfW : p.y - p.halfH) - radius;
+    const hi = (axis === 0 ? p.x + p.halfW : p.y + p.halfH) + radius;
+    if (Math.abs(v) < 1e-12) {
+      if (a < lo || a > hi) return 2;
+    } else {
+      const ta = (lo - a) / v;
+      const tb = (hi - a) / v;
+      t0 = Math.max(t0, Math.min(ta, tb));
+      t1 = Math.min(t1, Math.max(ta, tb));
+      if (t0 > t1) return 2;
+    }
+  }
+  return t0;
+}
+
+/** The first place along the segment where a thing of `radius` meets a solid part, 0 to 1, or 2. */
+function wallT(state: GameState, ax: number, ay: number, bx: number, by: number, radius: number): number {
+  const half = Math.hypot(bx - ax, by - ay) / 2 + radius;
+  const list = scanParts(state, (ax + bx) / 2, (ay + by) / 2, half);
+  let best = 2;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i]!;
+    if (!p.solid) continue;
+    best = Math.min(best, segmentPartT(ax, ay, bx, by, p, radius));
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------------------
+// Snow on the lake: the grip on the ice.
+// ---------------------------------------------------------------------------
+
+/** The snow patches of the lake that reach into the box, at the copy nearest the box. Empty in every other biome. */
 export function snowPatchesNear(
   biome: Biome,
   x: number,
@@ -209,26 +325,22 @@ export function snowPatchesNear(
 ): SnowPatch[] {
   const out: SnowPatch[] = [];
   if (biome !== 'lake') return out;
-  const size = T.CELL_SIZE;
-  const reach = range + T.SNOW_RADIUS_MAX;
-  for (let cx = Math.floor((x - reach) / size); cx <= Math.floor((x + reach) / size); cx++) {
-    for (let cy = Math.floor((y - reach) / size); cy <= Math.floor((y + reach) / size); cy++) {
-      for (const p of cellSnow(cx, cy)) {
-        if (Math.abs(p.x - x) <= range + p.radius && Math.abs(p.y - y) <= range + p.radius) {
-          out.push(p);
-        }
+  for (const p of derivedOf(biome).level.snowPatches) {
+    const reach = range + p.radius;
+    for (let a = Math.ceil((x - reach - p.x) / SIZE); a <= Math.floor((x + reach - p.x) / SIZE); a++) {
+      for (let b = Math.ceil((y - reach - p.y) / SIZE); b <= Math.floor((y + reach - p.y) / SIZE); b++) {
+        out.push(a === 0 && b === 0 ? p : { x: p.x + a * SIZE, y: p.y + b * SIZE, radius: p.radius });
       }
     }
   }
   return out;
 }
 
-/** True when the biome is not the lake, or when the point lies on a patch of snow. */
+/** True when the biome is not the lake, or when the ground at the point is not ice. */
 export function onSnow(state: GameState, x: number, y: number): boolean {
   if (state.biome !== 'lake') return true;
-  return snowPatchesNear(state.biome, x, y, 0).some(
-    (p) => (p.x - x) ** 2 + (p.y - y) ** 2 <= p.radius ** 2,
-  );
+  const kind = groundKindAt(state, x, y);
+  return kind !== 'ice' && kind !== 'thinIce';
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +378,7 @@ export function breakBranchesIn(state: GameState, x: number, y: number, radius: 
 }
 
 // ---------------------------------------------------------------------------
-// Bodies that meet obstacles.
+// Bodies that meet obstacles, solid parts, and water.
 // ---------------------------------------------------------------------------
 
 interface Point {
@@ -274,16 +386,83 @@ interface Point {
   y: number;
 }
 
+/** Pushes a round body out of a part's base along the normal. Returns true if it moved. */
+function pushOutOfPart(p: Part, body: Point, radius: number): boolean {
+  const left = p.x - p.halfW;
+  const right = p.x + p.halfW;
+  const top = p.y - p.halfH;
+  const bottom = p.y + p.halfH;
+  const qx = Math.max(left, Math.min(right, body.x));
+  const qy = Math.max(top, Math.min(bottom, body.y));
+  const dx = body.x - qx;
+  const dy = body.y - qy;
+  const sq = dx * dx + dy * dy;
+  if (sq >= (radius - 1e-4) ** 2 && sq > 0) return false;
+  if (sq > 1e-12) {
+    const d = Math.sqrt(sq);
+    body.x = qx + (dx / d) * radius;
+    body.y = qy + (dy / d) * radius;
+    return true;
+  }
+  // The centre is inside the base: leave by the nearest side.
+  const toLeft = body.x - left;
+  const toRight = right - body.x;
+  const toTop = body.y - top;
+  const toBottom = bottom - body.y;
+  const least = Math.min(toLeft, toRight, toTop, toBottom);
+  if (least === toLeft) body.x = left - radius;
+  else if (least === toRight) body.x = right + radius;
+  else if (least === toTop) body.y = top - radius;
+  else body.y = bottom + radius;
+  return true;
+}
+
+/** A body in water goes to the nearest dry place on a ring round it. Returns true if it moved. */
+function leaveWater(state: GameState, body: Point, radius: number): boolean {
+  const d = derivedOf(state.biome);
+  if (!waterAt(d, body.x, body.y)) return false;
+  for (let ring = 1; ring <= 20; ring++) {
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const x = body.x + Math.cos(a) * ring * 2;
+      const y = body.y + Math.sin(a) * ring * 2;
+      if (!waterAt(d, x, y) && solidPartAt(state, x, y, radius) === null) {
+        body.x = x;
+        body.y = y;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** A body that moved from (ox, oy) into water keeps the part of its move that leaves it on dry ground. */
+function holdOutOfWater(state: GameState, body: Point, ox: number, oy: number): void {
+  const d = derivedOf(state.biome);
+  if (!waterAt(d, body.x, body.y)) return;
+  const wide = Math.abs(body.x - ox) >= Math.abs(body.y - oy);
+  const nx = body.x;
+  const ny = body.y;
+  if (wide && !waterAt(d, nx, oy)) body.y = oy;
+  else if (!wide && !waterAt(d, ox, ny)) body.x = ox;
+  else if (!waterAt(d, ox, ny)) body.x = ox;
+  else if (!waterAt(d, nx, oy)) body.y = oy;
+  else {
+    body.x = ox;
+    body.y = oy;
+  }
+}
+
 /**
- * Pushes a round body out of every obstacle along the normal. It ends outside all of
- * them, unless the obstacles are packed so tight that no place is free. Returns true if
- * the body moved.
+ * Pushes a round body out of every obstacle and every solid part along the normal, and out of
+ * water to the nearest dry place. It ends outside all of them, unless they are packed so tight
+ * that no place is free. Returns true if the body moved.
  */
 export function pushOut(state: GameState, body: Point, radius: number): boolean {
   let moved = false;
   for (let pass = 0; pass < 4; pass++) {
-    const list = scan(state, body.x, body.y, radius + MAX_BASE);
     let again = false;
+    const list = scan(state, body.x, body.y, radius + MAX_BASE);
     for (let i = 0; i < list.length; i++) {
       const o = list[i]!;
       const dx = body.x - o.x;
@@ -301,22 +480,34 @@ export function pushOut(state: GameState, body: Point, radius: number): boolean 
       moved = true;
       again = true;
     }
+    const parts = scanParts(state, body.x, body.y, radius);
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i]!;
+      if (p.solid && pushOutOfPart(p, body, radius)) {
+        moved = true;
+        again = true;
+      }
+    }
     if (!again) break;
   }
+  if (leaveWater(state, body, radius)) moved = true;
   return moved;
 }
 
-/** Her walk: she moves, then slides out of whatever she walked into. */
+/** Her walk: she moves, then slides out of whatever she walked into. Water holds her at its edge. */
 export function walkPlayer(state: GameState, dx: number, dy: number): void {
   const p = state.player;
+  const ox = p.x;
+  const oy = p.y;
   p.x += dx;
   p.y += dy;
+  holdOutOfWater(state, p, ox, oy);
   pushOut(state, p, p.radius);
 }
 
 /**
  * Her dash. She travels along (dx, dy) in short steps. A branch breaks and the dash goes
- * on. A tall or a low solid stops her. Returns true if a solid stopped her.
+ * on. A tall or a low solid, a solid part, or water stops her. Returns true if one stopped her.
  */
 export function dashPlayer(state: GameState, dx: number, dy: number): boolean {
   const p = state.player;
@@ -335,6 +526,7 @@ export function dashPlayer(state: GameState, dx: number, dy: number): boolean {
       if (o.kind === 'branch') breakObstacle(state, o);
       else stopped = true;
     }
+    if (!stopped && inWall(state, nx, ny, p.radius)) stopped = true;
     if (!stopped) {
       p.x = nx;
       p.y = ny;
@@ -346,8 +538,8 @@ export function dashPlayer(state: GameState, dx: number, dy: number): boolean {
 
 /**
  * Her slide on ice by (dx, dy), in short steps. A branch breaks and the slide goes on. A
- * tall or low solid stops it before she touches it. A patch of snow stops it where she
- * reaches it. Returns true if the slide has ended.
+ * tall or low solid, a solid part, or water stops it before she touches it. A patch of snow
+ * stops it where she reaches it. Returns true if the slide has ended.
  */
 export function slidePlayer(state: GameState, dx: number, dy: number): boolean {
   const p = state.player;
@@ -365,6 +557,7 @@ export function slidePlayer(state: GameState, dx: number, dy: number): boolean {
       if (o.kind === 'branch') breakObstacle(state, o);
       else blocked = true;
     }
+    if (!blocked && inWall(state, nx, ny, p.radius)) blocked = true;
     if (blocked) {
       ended = true;
     } else {
@@ -380,7 +573,9 @@ export function slidePlayer(state: GameState, dx: number, dy: number): boolean {
 /**
  * An enemy's walk by (dx, dy). It slides round a base that it meets: the part of the
  * walk that goes into the base turns to the side that points toward her, or to a side
- * fixed by its id when it walks straight at the centre. A branch that it meets wears.
+ * fixed by its id when it walks straight at the centre. At a solid part it slides along
+ * the wall toward the corner of that wall that is nearer to her. Water holds it at the
+ * edge. A branch that it meets wears.
  */
 export function walkEnemy(
   state: GameState,
@@ -389,8 +584,19 @@ export function walkEnemy(
   dy: number,
   dt: number,
 ): void {
-  const nx = e.x + dx;
-  const ny = e.y + dy;
+  const ox = e.x;
+  const oy = e.y;
+  const nx = ox + dx;
+  const ny = oy + dy;
+  const move = Math.hypot(dx, dy);
+  const part = solidPartAt(state, nx, ny, e.radius);
+  if (part) {
+    slideAlongWall(state, e, part, nx, ny, move);
+    holdOutOfWater(state, e, ox, oy);
+    pushOut(state, e, e.radius);
+    wearTouched(state, e, scan(state, e.x, e.y, e.radius + MAX_BASE), dt);
+    return;
+  }
   const list = scan(state, nx, ny, e.radius + MAX_BASE);
   let hit: Obstacle | null = null;
   let deepest = 0;
@@ -406,10 +612,10 @@ export function walkEnemy(
   if (!hit) {
     e.x = nx;
     e.y = ny;
+    holdOutOfWater(state, e, ox, oy);
     wearTouched(state, e, list, dt);
     return;
   }
-  const move = Math.hypot(dx, dy);
   let rx = nx - hit.x;
   let ry = ny - hit.y;
   let rd = Math.hypot(rx, ry);
@@ -428,9 +634,53 @@ export function walkEnemy(
   ty *= side;
   e.x += tx * move;
   e.y += ty * move;
+  holdOutOfWater(state, e, ox, oy);
   pushOut(state, e, e.radius);
   // Every branch that it touches wears, not only the one that it overlaps most.
   wearTouched(state, e, scan(state, e.x, e.y, e.radius + MAX_BASE), dt);
+}
+
+/**
+ * An enemy that its walk to (nx, ny) would put into a part slides along the wall that it
+ * meets, by the length of the walk, toward the end of that wall that is nearer to her. It keeps
+ * that direction past the end, so that it never turns back at a corner.
+ */
+function slideAlongWall(
+  state: GameState,
+  e: Snowman,
+  p: Part,
+  nx: number,
+  ny: number,
+  move: number,
+): void {
+  const cx = p.x;
+  const cy = p.y;
+  const hw = p.halfW;
+  const hh = p.halfH;
+  const qx = Math.max(cx - hw, Math.min(cx + hw, nx));
+  const qy = Math.max(cy - hh, Math.min(cy + hh, ny));
+  let ex = nx - qx;
+  let ey = ny - qy;
+  if (ex === 0 && ey === 0) {
+    ex = (nx - cx) / hw;
+    ey = (ny - cy) / hh;
+  }
+  const player = state.player;
+  if (Math.abs(ex) >= Math.abs(ey)) {
+    // A wall that runs up and down: slide along y toward the nearer of its two ends.
+    const wallX = cx + (ex >= 0 ? hw : -hw);
+    const up = (player.x - wallX) ** 2 + (player.y - (cy - hh)) ** 2;
+    const down = (player.x - wallX) ** 2 + (player.y - (cy + hh)) ** 2;
+    const goal = up < down ? cy - hh : up > down ? cy + hh : e.id % 2 === 0 ? cy - hh : cy + hh;
+    e.y += (goal >= cy ? 1 : -1) * move;
+  } else {
+    // A wall that runs across: slide along x.
+    const wallY = cy + (ey >= 0 ? hh : -hh);
+    const left = (player.x - (cx - hw)) ** 2 + (player.y - wallY) ** 2;
+    const right = (player.x - (cx + hw)) ** 2 + (player.y - wallY) ** 2;
+    const goal = left < right ? cx - hw : left > right ? cx + hw : e.id % 2 === 0 ? cx - hw : cx + hw;
+    e.x += (goal >= cx ? 1 : -1) * move;
+  }
 }
 
 /** An enemy beside a branch touches it, and a touch wears it. */
@@ -446,9 +696,9 @@ function wearTouched(state: GameState, e: Snowman, list: readonly Obstacle[], dt
 }
 
 /**
- * Moves an enemy by (dx, dy) in short steps, and stops it at the first obstacle. A
- * strong push breaks a tall solid or a branch that it runs into, and the enemy takes
- * `damage`. Returns nothing: the caller reads the enemy.
+ * Moves an enemy by (dx, dy) in short steps, and stops it at the first obstacle, solid part,
+ * or water. A strong push breaks a tall solid or a branch that it runs into, and the enemy
+ * takes `damage`; a wall or water only stops it. Returns nothing: the caller reads the enemy.
  */
 export function pushEnemy(
   state: GameState,
@@ -481,6 +731,7 @@ export function pushEnemy(
       }
       return;
     }
+    if (inWall(state, nx, ny, e.radius)) return;
     e.x = nx;
     e.y = ny;
   }
@@ -506,9 +757,9 @@ function segmentReach(
 }
 
 /**
- * A snowball flew from (px, py) to its place now. Returns true if an obstacle stopped
- * it. A branch wears: a ball that can't pierce stops at it, and the third such hit
- * breaks it; a ball that can pierce breaks it and flies on.
+ * A snowball flew from (px, py) to its place now. Returns true if an obstacle or a solid
+ * part stopped it. Water does not. A branch wears: a ball that can't pierce stops at it, and
+ * the third such hit breaks it; a ball that can pierce breaks it and flies on.
  */
 export function snowballHits(
   state: GameState,
@@ -517,6 +768,7 @@ export function snowballHits(
   py: number,
 ): boolean {
   const half = Math.hypot(b.x - px, b.y - py) / 2 + b.radius + MAX_BASE;
+  const wall = wallT(state, px, py, b.x, b.y, b.radius);
   for (let guard = 0; guard < 8; guard++) {
     const list = scan(state, (px + b.x) / 2, (py + b.y) / 2, half);
     let best: Obstacle | null = null;
@@ -530,6 +782,7 @@ export function snowballHits(
         best = o;
       }
     }
+    if (wall <= 1 && wall <= bestT) return true;
     if (!best) return false;
     if (best.kind !== 'branch') return true;
     if (b.pierce > 0) {
@@ -542,7 +795,7 @@ export function snowballHits(
   return false;
 }
 
-/** True when a tall or low solid covers the point, for a thrown thing of this radius. */
+/** True when a tall or low solid, or a solid part, covers the point, for a thrown thing of this radius. */
 export function solidAt(state: GameState, x: number, y: number, radius: number): boolean {
   const list = scan(state, x, y, radius + MAX_BASE);
   for (let i = 0; i < list.length; i++) {
@@ -551,10 +804,10 @@ export function solidAt(state: GameState, x: number, y: number, radius: number):
     const reach = o.radius + radius;
     if ((o.x - x) ** 2 + (o.y - y) ** 2 <= reach * reach) return true;
   }
-  return false;
+  return solidPartAt(state, x, y, radius) !== null;
 }
 
-/** True when no tall or low solid lies on the line. A branch does not block a throw. */
+/** True when no tall or low solid and no solid part lies on the line. A branch does not block a throw. */
 export function clearThrow(
   state: GameState,
   ax: number,
@@ -571,14 +824,18 @@ export function clearThrow(
     const reach = o.radius + radius;
     if (segmentReach(ax, ay, bx, by, o.x, o.y).sq <= reach * reach) return false;
   }
-  return true;
+  return wallT(state, ax, ay, bx, by, radius) > 1;
 }
 
 // ---------------------------------------------------------------------------
-// Where a chest, a portal, or a treat may stand.
+// Where a chest, a treat, or an enemy at its spawn may stand.
 // ---------------------------------------------------------------------------
 
-/** True when a round thing at the place keeps its gap from every obstacle and from the drawing of a tall solid. */
+/**
+ * True when a round thing at the place keeps its gap from every obstacle, from the drawing of
+ * a tall solid, and from every part (the roof of a gas station too), and has no water at its
+ * centre or at its sides.
+ */
 export function spotFree(state: GameState, x: number, y: number, radius: number): boolean {
   const gap = radius + T.OBSTACLE_GAP;
   const list = scan(state, x, y, gap + MAX_BASE + T.TALL_DRAW_HEIGHT);
@@ -594,7 +851,18 @@ export function spotFree(state: GameState, x: number, y: number, radius: number)
       if ((cx - x) ** 2 + (cy - y) ** 2 < gap * gap) return false;
     }
   }
-  return true;
+  const parts = scanParts(state, x, y, gap);
+  for (let i = 0; i < parts.length; i++) {
+    if (overlapsPart(parts[i]!, x, y, gap)) return false;
+  }
+  const d = derivedOf(state.biome);
+  return !(
+    waterAt(d, x, y) ||
+    waterAt(d, x + gap, y) ||
+    waterAt(d, x - gap, y) ||
+    waterAt(d, x, y + gap) ||
+    waterAt(d, x, y - gap)
+  );
 }
 
 /**
@@ -603,7 +871,7 @@ export function spotFree(state: GameState, x: number, y: number, radius: number)
  */
 export function freeSpot(state: GameState, x: number, y: number, radius: number): Point {
   if (spotFree(state, x, y, radius)) return { x, y };
-  for (let ring = 1; ring <= 12; ring++) {
+  for (let ring = 1; ring <= 30; ring++) {
     const d = ring * 6;
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;

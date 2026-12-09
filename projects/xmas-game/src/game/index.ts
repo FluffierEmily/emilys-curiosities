@@ -22,8 +22,9 @@ export type {
   Treat,
   Zone,
 } from './types';
-export { obstaclesNear, onSnow, snowPatchesNear } from './terrain';
+export { groundKindAt, levelOf, obstaclesNear, onSnow, partsNear, snowPatchesNear } from './terrain';
+export { LEVEL_SIZE } from './levels/level';
+export type { ExpandedLevel, GroundArea, Level, LevelRoad, Shape, Spot } from './levels/level';
 export type { BranchWear, Obstacle, ObstacleKind, SnowPatch } from './types';
-export { nearestRoad, partsNear, roadAt } from './buildings';
-export type { Part, PartKind, RoadLine } from './types';
+export type { GroundKind, Part, PartKind } from './types';
 export * as tuning from './tuning';
