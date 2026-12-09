@@ -1,3 +1,4 @@
+import { ITEM_IDS } from '../game/items';
 import { SAVE_KEY } from '../save';
 import {
   endRun,
@@ -75,6 +76,17 @@ test('a run that was better in the storage than before counts as a new best', ()
   // The same time as the stored progress: the page was hidden after her health reached zero.
   endRun({ time: 50, defeated: 3, lap: 1 });
   expect(getState().newBest).toBe(true);
+});
+
+test('a found item from a store that is not muted keeps a muted that another tab stored', () => {
+  startRun();
+  const stored = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}');
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ ...stored, muted: true }));
+  foundItem(ITEM_IDS[0]);
+  expect(getState().save.muted).toBe(true);
+  expect(JSON.parse(localStorage.getItem(SAVE_KEY)!)).toMatchObject({ muted: true, items: [ITEM_IDS[0]] });
+  toggleMute();
+  expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).muted).toBe(false);
 });
 
 test('toggleMute is in the storage at once, and a new visit starts muted', () => {

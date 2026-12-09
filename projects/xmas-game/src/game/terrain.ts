@@ -656,29 +656,11 @@ export function dashPlayer(state: GameState, dx: number, dy: number, ahead = 0):
   const p = state.player;
   const len = Math.hypot(dx, dy);
   if (len < 1e-9) return false;
-  const n = Math.max(1, Math.ceil(len / 3));
   const cross =
     state.ice !== null &&
     ahead > 0 &&
     landsFree(state, p.x + (dx / len) * ahead, p.y + (dy / len) * ahead, p.radius);
-  let stopped = false;
-  for (let i = 0; i < n && !stopped; i++) {
-    const nx = p.x + dx / n;
-    const ny = p.y + dy / n;
-    const list = scan(state, nx, ny, p.radius + MAX_BASE);
-    for (let k = 0; k < list.length; k++) {
-      const o = list[k]!;
-      const reach = o.radius + p.radius;
-      if ((o.x - nx) ** 2 + (o.y - ny) ** 2 >= reach * reach) continue;
-      if (o.kind === 'branch') breakObstacle(state, o);
-      else stopped = true;
-    }
-    if (!stopped && inWall(state, nx, ny, p.radius, cross)) stopped = true;
-    if (!stopped) {
-      p.x = nx;
-      p.y = ny;
-    }
-  }
+  const stopped = travel(state, p, dx, dy, cross);
   pushOut(state, p, p.radius, cross);
   return stopped;
 }
@@ -689,25 +671,34 @@ export function dashPlayer(state: GameState, dx: number, dy: number, ahead = 0):
  * Returns true if one ended it.
  */
 export function leapEnemy(state: GameState, e: Snowman, dx: number, dy: number): boolean {
+  return travel(state, e, dx, dy, false);
+}
+
+/**
+ * The steps of a dash or a leap: a round body moves along (dx, dy) in steps of at most 3 units.
+ * A branch breaks and the move goes on. Any other obstacle, a wall, or water ends it before the
+ * body enters; broken ice counts as water unless `cross`. Returns true if one ended it.
+ */
+function travel(state: GameState, body: Point & { radius: number }, dx: number, dy: number, cross: boolean): boolean {
   const len = Math.hypot(dx, dy);
   if (len < 1e-9) return false;
   const n = Math.max(1, Math.ceil(len / 3));
   let stopped = false;
   for (let i = 0; i < n && !stopped; i++) {
-    const nx = e.x + dx / n;
-    const ny = e.y + dy / n;
-    const list = scan(state, nx, ny, e.radius + MAX_BASE);
+    const nx = body.x + dx / n;
+    const ny = body.y + dy / n;
+    const list = scan(state, nx, ny, body.radius + MAX_BASE);
     for (let k = 0; k < list.length; k++) {
       const o = list[k]!;
-      const reach = o.radius + e.radius;
+      const reach = o.radius + body.radius;
       if ((o.x - nx) ** 2 + (o.y - ny) ** 2 >= reach * reach) continue;
       if (o.kind === 'branch') breakObstacle(state, o);
       else stopped = true;
     }
-    if (!stopped && inWall(state, nx, ny, e.radius)) stopped = true;
+    if (!stopped && inWall(state, nx, ny, body.radius, cross)) stopped = true;
     if (!stopped) {
-      e.x = nx;
-      e.y = ny;
+      body.x = nx;
+      body.y = ny;
     }
   }
   return stopped;

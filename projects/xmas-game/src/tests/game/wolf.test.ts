@@ -1,13 +1,22 @@
 // @vitest-environment node
 import { vi } from 'vitest';
-import { createGame, idleInput, step, tuning } from '../../game';
+import { createGame, idleInput, levelOf, step, tuning } from '../../game';
 import type { GameState, Snowman } from '../../game';
 import { random } from '../../game/random';
-import { newWolf } from '../../game/wolf';
+import { leapEnemy } from '../../game/terrain';
+import { ICE_BROKEN, icePixelAt } from '../../game';
+import { newWolf, stepWolf } from '../../game/wolf';
+import { LEVELS } from '../open-levels';
 
 vi.mock('../../game/levels', () => import('../open-levels'));
 
 const DT = 1 / 60;
+
+// A boulder and a branch on the open lake, far from where the other tests stand.
+LEVELS.lake.obstacles.push(
+  { kind: 'tall', x: 300, y: 100 },
+  { kind: 'branch', x: 300, y: 200 },
+);
 
 function quiet(): GameState {
   const s = createGame(1);
@@ -91,5 +100,62 @@ describe('the wolf', () => {
     for (let i = 0; i < 4; i++) step(s, idleInput(), DT);
     expect(s.protectionTimer).toBe(0);
     expect(s.player.health).toBe(start);
+  });
+});
+
+describe('the end of the leap of the wolf', () => {
+  function onLake(): GameState {
+    const s = quiet();
+    s.biome = 'lake';
+    step(s, idleInput(), DT);
+    s.enemies.length = 0;
+    s.player.x = -500;
+    s.player.y = -500;
+    return s;
+  }
+
+  it('stops before a boulder', () => {
+    const s = onLake();
+    const w = addWolf(s, 200, 100);
+    const stopped = leapEnemy(s, w, 150, 0);
+    expect(stopped).toBe(true);
+    expect(w.x).toBeGreaterThan(200);
+    const boulder = levelOf(s).obstacles.find((o) => o.kind === 'tall')!;
+    expect(w.x).toBeLessThanOrEqual(boulder.x - boulder.radius - w.radius + 1e-6);
+    // The last whole step ends less than one step (3 units) short of the boulder.
+    expect(w.x).toBeGreaterThan(boulder.x - boulder.radius - w.radius - 3);
+  });
+
+  it('stops at the edge of a hole in the ice', () => {
+    const s = onLake();
+    for (let y = 396; y < 404; y++) for (let x = 400; x < 420; x++) s.ice!.codes[icePixelAt(x, y)] = ICE_BROKEN;
+    const w = addWolf(s, 350, 400);
+    const stopped = leapEnemy(s, w, 150, 0);
+    expect(stopped).toBe(true);
+    expect(w.x).toBeGreaterThan(350);
+    expect(w.x).toBeLessThan(400);
+  });
+
+  it('breaks a branch on the way and goes on', () => {
+    const s = onLake();
+    const w = addWolf(s, 250, 200);
+    const stopped = leapEnemy(s, w, 100, 0);
+    expect(stopped).toBe(false);
+    expect(w.x).toBeCloseTo(350, 6);
+    expect(s.broken).toContain(levelOf(s).obstacles.find((o) => o.kind === 'branch')!.id);
+  });
+
+  it('a leap that meets her while she dashes takes no health', () => {
+    const s = onLake();
+    s.player.x = 0;
+    s.player.y = 0;
+    const w = addWolf(s, -10, 0);
+    w.wolf!.state = 'leap';
+    w.wolf!.dirX = 1;
+    w.wolf!.dirY = 0;
+    const start = s.player.health;
+    stepWolf(s, w, 10, DT, 1, true, true);
+    expect(s.player.health).toBe(start);
+    expect(w.wolf!.hit).toBe(true);
   });
 });

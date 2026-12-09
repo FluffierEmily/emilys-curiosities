@@ -1939,6 +1939,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     for (const [x, y] of pixels) fpsTag.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
     fpsTag.fill(COLORS.red);
     fpsWidth = width * FONT_SCALE;
+    fpsTag.position.set(timer.x - fpsWidth - 8, timer.y);
     fpsSince = now;
     fpsFrames = 0;
     fpsLongest = 0;

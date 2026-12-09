@@ -1,7 +1,5 @@
 {
-  "current": [
-    "M5-i2"
-  ],
+  "current": [],
   "tasks": {
     "M4-i1": {
       "S": "done",
@@ -99,7 +97,11 @@
     },
     "M5-i2": {
       "S": "done",
-      "Q1": "running"
+      "Q1": "done",
+      "Z1": "done",
+      "Z2": "done",
+      "Z3": "done",
+      "E": "done"
     }
   },
   "left": {

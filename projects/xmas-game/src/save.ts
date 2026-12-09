@@ -62,11 +62,11 @@ export function parseSave(raw: string | null): SaveData {
 }
 
 /** Both saves in one: every item of either, the longer best run, and each flag that either has,
- * except `muted`: the choice of `a` wins, so a second tab can't turn the sound back on. */
+ * except `muted`: the choice of `b` (the storage) wins, so a second tab can't turn the sound back on. */
 export function mergeSaves(a: SaveData, b: SaveData): SaveData {
   const items = [...a.items, ...b.items.filter((id) => !a.items.includes(id))];
   const best = a.best === null ? b.best : b.best === null || a.best.time >= b.best.time ? a.best : b.best;
-  return { noteSeen: a.noteSeen || b.noteSeen, items, best, cabin: a.cabin || b.cabin, muted: a.muted };
+  return { noteSeen: a.noteSeen || b.noteSeen, items, best, cabin: a.cabin || b.cabin, muted: b.muted };
 }
 
 function storage(): Storage | null {
@@ -87,10 +87,12 @@ export function loadSave(): SaveData {
 
 /**
  * Stores `save`, joined with what the storage holds now, so that a second tab of the game
- * never takes progress away. Returns what it stored, or the joined save when storing failed.
+ * never takes progress away. The stored `muted` stays, unless `ownMuted` is true: only the mute
+ * button writes it. Returns what it stored, or the joined save when storing failed.
  */
-export function writeSave(save: SaveData): SaveData {
+export function writeSave(save: SaveData, ownMuted = false): SaveData {
   const merged = mergeSaves(save, loadSave());
+  if (ownMuted) merged.muted = save.muted;
   try {
     storage()?.setItem(SAVE_KEY, JSON.stringify({ version: 1, ...merged }));
   } catch {

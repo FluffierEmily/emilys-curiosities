@@ -19,8 +19,19 @@ export interface SourceLike extends NodeLike {
   playbackRate: { value: number };
   start(when?: number): void;
 }
+export interface CompressorLike extends NodeLike {
+  threshold: { value: number };
+  knee: { value: number };
+  ratio: { value: number };
+  attack: { value: number };
+  release: { value: number };
+}
 export interface ContextLike {
   destination: unknown;
+  /** 'running', 'suspended', 'interrupted', or 'closed'. A stand-in without it counts as running. */
+  state?: string;
+  /** Absent in an old browser: the game volume then connects to the output directly. */
+  createDynamicsCompressor?(): CompressorLike;
   createBuffer(channels: number, length: number, sampleRate: number): BufferLike;
   createBufferSource(): SourceLike;
   createGain(): GainLike;
@@ -55,10 +66,25 @@ export function createAudio(makeContext: MakeContext = browserContext) {
     if (!ctx) return;
     quiet(muted || paused ? ctx.suspend() : ctx.resume());
   };
+  const running = () => ctx !== null && (ctx.state === undefined || ctx.state === 'running');
+  /** Tries to wake a context that does not run. A gesture or a later play may let it. */
+  const wake = () => {
+    if (ctx && !muted && !paused && !running()) {
+      try {
+        quiet(ctx.resume());
+      } catch {
+        // A browser that refuses to resume stays silent.
+      }
+    }
+  };
 
   return {
     play(id: SoundId): void {
       if (!ctx || !master || muted || paused) return;
+      if (!running()) {
+        wake();
+        return;
+      }
       const buffer = buffers.get(id);
       if (!buffer) return;
       const def = SOUNDS[id];
@@ -86,8 +112,13 @@ export function createAudio(makeContext: MakeContext = browserContext) {
       muted = value;
       sync();
     },
-    /** Call at a touch or a key. Creates the context once and renders every sound. */
-    unlock(): void {
+    /**
+     * Call inside the handler of a touch or a key. Creates the context once and renders every
+     * sound, and tries `resume()` at each call while the context does not run. Returns true when
+     * the context runs, so that the caller can stop listening.
+     */
+    unlock(): boolean {
+      let fresh = false;
       if (!ctx && !tried) {
         tried = true;
         try {
@@ -95,7 +126,19 @@ export function createAudio(makeContext: MakeContext = browserContext) {
           if (ctx) {
             master = ctx.createGain();
             master.gain.value = MASTER_VOLUME;
-            master.connect(ctx.destination);
+            if (ctx.createDynamicsCompressor) {
+              // A limiter: the sum of many sounds does not clip at the output.
+              const limiter = ctx.createDynamicsCompressor();
+              limiter.threshold.value = -6;
+              limiter.knee.value = 0;
+              limiter.ratio.value = 20;
+              limiter.attack.value = 0.003;
+              limiter.release.value = 0.1;
+              master.connect(limiter);
+              limiter.connect(ctx.destination);
+            } else {
+              master.connect(ctx.destination);
+            }
             for (const id of SOUND_IDS) {
               const samples = renderSound(SOUNDS[id].spec, SAMPLE_RATE);
               const buffer = ctx.createBuffer(1, samples.length, SAMPLE_RATE);
@@ -108,8 +151,12 @@ export function createAudio(makeContext: MakeContext = browserContext) {
           master = null;
           buffers.clear();
         }
+        fresh = ctx !== null;
       }
-      sync();
+      if (muted || paused) sync();
+      else if (fresh) sync();
+      else wake();
+      return running() && !muted && !paused;
     },
     suspend(): void {
       paused = true;

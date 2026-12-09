@@ -77,6 +77,25 @@ describe('player', () => {
     expect(started).toHaveLength(9);
   });
 
+  it('a context that stays suspended after the first gesture runs after the second, and then plays', () => {
+    const s = standIn();
+    let resumes = 0;
+    const ctx = {
+      ...s.ctx,
+      state: 'suspended',
+      resume: vi.fn(() => {
+        resumes++;
+        if (resumes >= 2) ctx.state = 'running';
+        return resumes === 1 ? Promise.reject(new Error('no gesture')) : Promise.resolve();
+      }),
+    };
+    const player = createAudio(() => ctx);
+    expect(player.unlock()).toBe(false);
+    expect(player.unlock()).toBe(true);
+    player.play('dash');
+    expect(s.started).toHaveLength(1);
+  });
+
   it('muting suspends the context and starts nothing', () => {
     const { player, ctx, started } = unlocked();
     ctx.resume.mockClear();

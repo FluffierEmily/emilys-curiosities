@@ -68,7 +68,7 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
     { volume: 0.3, gap: 0.06, spread: 0.06 },
   ),
   hurt: def(
-    { wave: 'saw', start: 110, end: 70, attack: 0.005, hold: 0.12, decay: 0.15 },
+    { wave: 'saw', start: 170, end: 100, attack: 0.005, hold: 0.12, decay: 0.15 },
     { gap: 0.35, keep: true },
   ),
   dash: def({ wave: 'noise', start: 1500, end: 12000, attack: 0.01, hold: 0.05, decay: 0.1 }),
@@ -86,11 +86,11 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
   }, { volume: 0.5 }),
   itemCommon: def(
     { wave: 'square', start: 0, end: 0, steps: [523, 784], attack: 0.003, hold: 0.05, decay: 0.05, duty: 0.25 },
-    { keep: true },
+    { volume: 0.6, keep: true },
   ),
   itemRare: def(
     { wave: 'square', start: 0, end: 0, steps: [523, 659, 988], attack: 0.003, hold: 0.06, decay: 0.06, duty: 0.25 },
-    { keep: true },
+    { volume: 0.6, keep: true },
   ),
   itemLegendary: def(
     {
@@ -103,9 +103,9 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
       decay: 0.1,
       duty: 0.25,
     },
-    { keep: true },
+    { volume: 0.6, keep: true },
   ),
-  treat: def({ wave: 'square', start: 700, end: 1400, attack: 0.002, hold: 0.04, decay: 0.08, duty: 0.25 }, { volume: 0.7 }),
+  treat: def({ wave: 'square', start: 700, end: 1400, attack: 0.002, hold: 0.04, decay: 0.08, duty: 0.25 }, { volume: 0.4, gap: 0.08 }),
   revive: def(
     {
       wave: 'triangle',
@@ -162,7 +162,7 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
     decay: 0.03,
     repeat: 7,
     gap: 0.03,
-  }, WARN),
+  }, { ...WARN, volume: 1 }),
   ring: def({
     wave: 'square',
     start: 0,
@@ -172,7 +172,7 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
     hold: 0.05,
     decay: 0.02,
     duty: 0.25,
-  }),
+  }, { volume: 0.5 }),
   horn: def(
     { wave: 'square', start: 330, end: 330, attack: 0.01, hold: 0.3, decay: 0.08, second: 1.26 },
     WARN,
@@ -185,10 +185,10 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
     attack: 0.002,
     hold: 0.02,
     decay: 0.2,
-  }, WARN),
+  }, { ...WARN, volume: 1 }),
   boom: def({ wave: 'noise', start: 500, end: 60, attack: 0.005, hold: 0.15, decay: 0.32 }),
-  leapReady: def({ wave: 'saw', start: 150, end: 450, attack: 0.05, hold: 0.4, decay: 0.05 }, WARN),
-  leap: def({ wave: 'noise', start: 3000, end: 9000, attack: 0.003, hold: 0.04, decay: 0.07 }),
+  leapReady: def({ wave: 'saw', start: 260, end: 700, attack: 0.05, hold: 0.4, decay: 0.05 }, WARN),
+  leap: def({ wave: 'noise', start: 8000, end: 1500, attack: 0.003, hold: 0.04, decay: 0.07 }),
   click: def({ wave: 'square', start: 1800, end: 1800, attack: 0.001, hold: 0.005, decay: 0.012 }, { volume: 0.4 }),
 };
 

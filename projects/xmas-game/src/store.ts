@@ -67,8 +67,8 @@ function set(next: GameStoreState): void {
 }
 
 /** Stores `next` when it differs from the save in the state, and returns what to keep. */
-function stored(next: SaveData): SaveData {
-  return next === state.save ? next : writeSave(next);
+function stored(next: SaveData, ownMuted = false): SaveData {
+  return next === state.save ? next : writeSave(next, ownMuted);
 }
 
 export function getState(): GameStoreState {
@@ -156,7 +156,7 @@ export function reportProgress(result: RunResult): void {
 
 /** Turns the sound off or on, and stores the choice at once. */
 export function toggleMute(): void {
-  const save = stored(withMuted(state.save, !state.save.muted));
+  const save = stored(withMuted(state.save, !state.save.muted), true);
   audio.setMuted(save.muted);
   set({ ...state, save });
 }

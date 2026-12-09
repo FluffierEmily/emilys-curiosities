@@ -1,8 +1,8 @@
 # Status
 
 - **Loop version in use.** [v15](loops/loop-v15.md), from M5 iteration 2.
-- **Current milestone.** M5 Sound and tuning. L Levels closed after 3 iterations.
-- **Current iteration.** M5 iteration 2: [the plan](plans/M5-i2.md) closes R123 to R131. Emily plays the levels of L beside it, and her findings join the plan as tasks. The sprites of the buildings wait in the art track.
+- **Current milestone.** M6 Release is next. M5 Sound and tuning closed after 2 iterations.
+- **Current iteration.** None. M5 closed: 29 sound effects, the mute button, the wolf, and a frame-rate readout with `?fps=1`. Emily listens on the sound board, plays, and checks the sound on her phone. The sprites of the buildings and of the wolf wait in the art track.
 
 ## History
 
@@ -32,6 +32,7 @@ Add one row when an iteration ends.
 | L | 2 | v14 | Not passed: Code 7 | R116 | [Plan](plans/L-i2.md) | [Review](reviews/L-i2.md) | [Feedback](feedback/L-i3.md) |
 | L | 3 | v14 | Passed: Code 8 | None | [Plan](plans/L-i3.md) | [Review](reviews/L-i3.md) | [Feedback](feedback/L-i3.md) |
 | M5 | 1 | v14 | Passed by the rule of v14: Code 7, Sound 7. Not closed: R123 makes a phone silent | None critical. Major: R123 | [Plan](plans/M5-i1.md) | [Review](reviews/M5-i1.md) | [Feedback](feedback/M5-i1.md) |
+| M5 | 2 | v15 | Passed: Code 8, Sound 8. M5 closed. | None | [Plan](plans/M5-i2.md) | [Review](reviews/M5-i2.md) | [Feedback](feedback/M5-i2.md) |
 
 ## Limit alerts
 

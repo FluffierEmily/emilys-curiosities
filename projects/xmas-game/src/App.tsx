@@ -15,13 +15,17 @@ export default function App() {
 
   // The player needs a first touch or key before it can play.
   useEffect(() => {
-    const unlock = () => audio.unlock();
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+    // Only these events may start sound on a touch screen. Each one tries again until the
+    // context runs.
+    const events = ['touchend', 'pointerup', 'click', 'keydown'] as const;
+    const remove = () => {
+      for (const name of events) window.removeEventListener(name, unlock, true);
     };
+    function unlock() {
+      if (audio.unlock()) remove();
+    }
+    for (const name of events) window.addEventListener(name, unlock, true);
+    return remove;
   }, []);
 
   switch (screen) {
