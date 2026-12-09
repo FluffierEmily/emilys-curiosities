@@ -130,3 +130,16 @@ The first half has no reviewer: Emily's approval of the maps is its review. The 
 - P3 added `look` to obstacles (`tree`, `trafficLight`): an obstacle that is not the usual thing of its kind in the biome. The suburb uses it for the trees of the park and the traffic lights.
 - Open points for the build: no part kind for a round fishing hole or bridge railings. A turned home is a box with width and depth swapped, so its sprite needs a side view. Sizes of shop, fence, swing set, and bench are set in `suburb.ts`, not in `tuning.ts`.
 - Open points of design, for Emily's look: Dresden has wide lanes (60 to 90) because the Elbe uses a third of the solid limit. The suburb is light at 6%. The lower left of the lake is empty ice for long slides.
+
+## Build tasks, a draft until Emily approves the maps
+
+Graph: W1, then W2 and W4 at the same time, then W3, then Test, Review, Feedback.
+
+| Task | Model | What | Tests |
+| --- | --- | --- | --- |
+| W1 | Opus 5.5 | The world reads the expanded level in place of the endless terrain. Positions of her, enemies, shots, and pickups wrap at 1200. Distances and the camera use the short way round. `buildings.ts` goes. | Wrap of a position and of a distance; the ground kind at a point; a run starts at the arrival spot. |
+| W2 | Sonnet 5.5 | Walls: solid parts block her and her dash. A snowman slides along a wall to the corner nearer her. Snowballs and shots end at a solid. Spawns, chests, and treats land on free ground only. | One test for each mechanic on a level of two parts, built in the test. |
+| W4 | Opus 5.5 | Drawing: ground areas, parts with their rise, a part that hides her goes see-through, the gas roof, and everything drawn across the seam of the wrap. | Staged scenes in the smoke test, one for each level. |
+| W3 | Sonnet 5.5 | The portal opens at the designed spot after 3 minutes. Cars drive on the roads of the level by their weight. The snow circles of the lake give grip. | The portal spot; a car stays on a road; grip on a snow circle. |
+
+After the build: `ARCHITECTURE.md` gets the levels in place of "The terrain is a function, not data". The sprites of the buildings follow in the art track.
