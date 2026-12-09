@@ -281,9 +281,36 @@ export function roadDistance(r: LevelRoad, x: number, y: number): number {
 export function groundAt(level: { base: GroundKind; ground: GroundArea[] }, x: number, y: number): GroundKind {
   for (let i = level.ground.length - 1; i >= 0; i--) {
     const g = level.ground[i]!;
-    if (shapeDistance(g.shape, x, y) === 0) return g.kind;
+    if (inShape(g.shape, x, y)) return g.kind;
   }
   return level.base;
+}
+
+const boundsOf = new WeakMap<Shape, [number, number, number, number]>();
+
+/** Whether a value, or its copy one level to either side, lies in a range. */
+function inRange(v: number, lo: number, hi: number): boolean {
+  return (v >= lo && v <= hi) || (v + LEVEL_SIZE >= lo && v + LEVEL_SIZE <= hi) || (v - LEVEL_SIZE >= lo && v - LEVEL_SIZE <= hi);
+}
+
+/**
+ * Whether a point lies in a shape, round the wrap. It gives what `shapeDistance(...) === 0` gives,
+ * and it is fast: the maps of a level ask it for every cell, and most shapes are far from a point.
+ */
+export function inShape(s: Shape, x: number, y: number): boolean {
+  let b = boundsOf.get(s);
+  if (!b) boundsOf.set(s, (b = shapeBounds(s)));
+  if (!inRange(x, b[0], b[2]) || !inRange(y, b[1], b[3])) return false;
+  if (s.type !== 'line') return shapeDistance(s, x, y) === 0;
+  const h = s.width / 2;
+  const pts = s.points;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i]!;
+    const [bx, by] = pts[Math.min(i + 1, pts.length - 1)]!;
+    if (!inRange(x, Math.min(ax, bx) - h, Math.max(ax, bx) + h) || !inRange(y, Math.min(ay, by) - h, Math.max(ay, by) + h)) continue;
+    if (segmentDistance(x, y, ax, ay, bx, by) <= h) return true;
+  }
+  return false;
 }
 
 /** Units from a point to the edge of the nearest solid part or obstacle, round the wrap. */

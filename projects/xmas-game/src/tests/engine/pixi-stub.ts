@@ -51,6 +51,15 @@ export class Graphics extends Container {
   poly() {
     return this;
   }
+  ellipse() {
+    return this;
+  }
+  moveTo() {
+    return this;
+  }
+  lineTo() {
+    return this;
+  }
   fill() {
     return this;
   }
@@ -69,7 +78,11 @@ export class Rectangle {
 }
 
 export class Texture {
-  source = { scaleMode: 'linear' };
+  static EMPTY = new Texture();
+  source: { scaleMode: string } = { scaleMode: 'linear' };
+  constructor(options?: { source?: { scaleMode: string } }) {
+    if (options?.source) this.source = options.source;
+  }
   destroyed = false;
   destroy() {
     this.destroyed = true;
@@ -81,10 +94,30 @@ export class TilingSprite extends Container {
   width: number;
   height: number;
   tilePosition = { x: 0, y: 0 };
+  tileScale = {
+    x: 1,
+    y: 1,
+    set: (x: number, y = x) => {
+      this.tileScale.x = x;
+      this.tileScale.y = y;
+    },
+  };
   constructor(options: { width?: number; height?: number } = {}) {
     super();
     this.width = options.width ?? 0;
     this.height = options.height ?? 0;
+  }
+}
+
+/** A texture source over a buffer of texels; `updates` counts the uploads asked for. */
+export class BufferImageSource {
+  scaleMode: string;
+  updates = 0;
+  constructor(options: { scaleMode?: string }) {
+    this.scaleMode = options.scaleMode ?? 'linear';
+  }
+  update() {
+    this.updates++;
   }
 }
 

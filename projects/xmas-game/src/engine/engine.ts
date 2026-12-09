@@ -1,9 +1,26 @@
 // Runs one game: owns the game state, the Pixi scene, and input, and drives them with the loop.
-import { Application, Container, Graphics, Rectangle, TilingSprite, type GraphicsContext, type Texture } from 'pixi.js';
+import {
+  Application,
+  BufferImageSource,
+  Container,
+  Graphics,
+  Rectangle,
+  Texture,
+  TilingSprite,
+  type GraphicsContext,
+} from 'pixi.js';
 import {
   createGame,
   giveItem,
   groundKindAt,
+  ICE_CODE_BROKEN,
+  ICE_CODE_CRACK_1,
+  ICE_CODE_CRACK_2,
+  ICE_CODE_CRACK_3,
+  ICE_CODE_FALLING,
+  ICE_CODE_THIN,
+  ICE_COLS,
+  iceCellAt,
   idleInput,
   ITEM_IDS,
   ITEMS,
@@ -13,12 +30,15 @@ import {
   partsNear,
   retire,
   snowPatchesNear,
+  startPumps,
+  startTrams,
   step,
   tuning,
   type Biome,
   type EnemyKind,
   type GameEvent,
   type GameState,
+  type IceLayer,
   type Input,
   type ItemId,
   type Obstacle,
@@ -28,9 +48,16 @@ import {
   type Zone,
 } from '../game';
 import { SHOT_KINDS } from '../game/stages';
+import { updateIce } from '../game/thin-ice';
 import type { RunResult } from '../store';
 import { STEP } from './clock';
-import { installDebug, type XmasGameArrow, type XmasGameFrameTimes, type XmasGamePortalArrow } from './debug';
+import {
+  installDebug,
+  type XmasGameArrow,
+  type XmasGameFrameTimes,
+  type XmasGamePortalArrow,
+  type XmasGameShowcase,
+} from './debug';
 import {
   arrowContext,
   BIOME_NAMES,
@@ -44,6 +71,10 @@ import {
   groundTileContext,
   hailGustContext,
   hailShadowContext,
+  ICE_CRACK_SIDE,
+  ICE_LAYER_COLORS,
+  ICE_TEXELS,
+  iceCrackPattern,
   ITEM_ICONS,
   LOOK_DRAWINGS,
   OBSTACLE_DRAWINGS,
@@ -54,6 +85,7 @@ import {
   playerContext,
   PORTAL_BANNER,
   portalContext,
+  scorchContext,
   SHOT_DRAWINGS,
   snowballContext,
   STICK,
@@ -61,6 +93,7 @@ import {
   stickBaseContext,
   stickRingContext,
   stickKnobContext,
+  tramContext,
   treatContext,
 } from './draw';
 import { GLYPH_HEIGHT, textPixels } from './font';
@@ -133,6 +166,18 @@ const CAR_WARN_WIDTH = 4;
 const CAR_ARROW = 5;
 /** Seconds that the puff of a broken obstacle shows. */
 const PUFF_SECONDS = 0.3;
+/** Seconds that the splash of a fall through the ice, or of a snowman that sinks, shows. */
+const SPLASH_SECONDS = 0.5;
+/** Seconds that the flash of a pump's blast grows and fades. */
+const BLAST_SECONDS = 0.4;
+/** Blasts that can flash at once: a chain of all six pumps, and some to spare. */
+const BLAST_POOL = 8;
+/** The tram's drawing turns in steps of this angle. */
+const TRAM_TURN_STEP = Math.PI / 8;
+/** Half blinks a second of ice about to fall apart: 4 blinks a second. */
+const ICE_BLINK = 8;
+/** Texels along one side of the ice layer's texture. */
+const ICE_SIDE = ICE_COLS * ICE_TEXELS;
 /** The obstacles and snow patches in view are looked up again when she crosses a block of this side. */
 const TERRAIN_BLOCK = 32;
 /** Extra reach of that lookup past the view's half size: the block, and the height of a tall drawing. */
@@ -258,6 +303,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     stickBase: stickBaseContext(),
     stickRing: stickRingContext(),
     stickKnob: stickKnobContext(),
+    tram: tramContext(tuning.TRAM_LENGTH, tuning.TRAM_WIDTH),
+    scorch: scorchContext(),
   };
   const enemyContexts = build(ENEMY_DRAWINGS);
   const shotContexts = build(SHOT_DRAWINGS);
@@ -296,6 +343,139 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     groundBiome = biome;
   }
   setGround(state.biome);
+
+  // The thin ice of the lake: one texture over the tile, `ICE_TEXELS` texels to a cell, that
+  // repeats and scrolls with the ground. Codes 0 to 2 are clear (the ground shows the ice), the
+  // cracks follow a pattern of lines, and broken ice is dark water with a light rim. A second
+  // texture, one texel to a cell, blinks over the cells about to fall apart. Only the rows of the
+  // cells that changed are uploaded, and nothing in a frame with no change.
+  const iceSprite = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
+  iceSprite.tileScale.set(LEVEL_SIZE / ICE_SIDE);
+  iceSprite.visible = false;
+  const iceFlash = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
+  iceFlash.tileScale.set(LEVEL_SIZE / ICE_COLS);
+  iceFlash.visible = false;
+  const crackPattern = iceCrackPattern();
+  /** The layer that the textures show, or null. */
+  let iceShown: IceLayer | null = null;
+  let iceTexels: Uint8Array | null = null;
+  let flashTexels: Uint8Array | null = null;
+  let iceSource: BufferImageSource | null = null;
+  let flashSource: BufferImageSource | null = null;
+  let iceTexture: Texture | null = null;
+  let flashTexture: Texture | null = null;
+  /** The rows of cells written since the last upload; `iceRowMax` is -1 when none waits. */
+  let iceRowMin = 0;
+  let iceRowMax = -1;
+  const STAIN = [0, 0, 35, 70, 100];
+
+  function texel(buf: Uint8Array, at: number, color: number, a: number): void {
+    buf[at] = (color >> 16) & 255;
+    buf[at + 1] = (color >> 8) & 255;
+    buf[at + 2] = color & 255;
+    buf[at + 3] = a;
+  }
+
+  /** Writes the texels of the cell in column `i`, row `j` from its code (and its neighbours', for the rim of a hole). */
+  function paintIceCell(codes: Uint8Array, i: number, j: number): void {
+    const code = codes[j * ICE_COLS + i];
+    const broken = code === ICE_CODE_BROKEN;
+    const stage = code >= ICE_CODE_CRACK_1 && code <= ICE_CODE_FALLING ? code - ICE_CODE_CRACK_1 + 1 : 0;
+    const crackStage = Math.min(3, stage);
+    const openL = broken && iceCodeOf(codes, i - 1, j) !== ICE_CODE_BROKEN;
+    const openR = broken && iceCodeOf(codes, i + 1, j) !== ICE_CODE_BROKEN;
+    const openU = broken && iceCodeOf(codes, i, j - 1) !== ICE_CODE_BROKEN;
+    const openD = broken && iceCodeOf(codes, i, j + 1) !== ICE_CODE_BROKEN;
+    const buf = iceTexels!;
+    const n = ICE_CRACK_SIDE;
+    for (let ty = 0; ty < ICE_TEXELS; ty++) {
+      const gy = j * ICE_TEXELS + ty;
+      for (let tx = 0; tx < ICE_TEXELS; tx++) {
+        const gx = i * ICE_TEXELS + tx;
+        const o = (gy * ICE_SIDE + gx) * 4;
+        if (broken) {
+          const rim =
+            (tx === 0 && openL) || (tx === ICE_TEXELS - 1 && openR) || (ty === 0 && openU) || (ty === ICE_TEXELS - 1 && openD);
+          texel(buf, o, rim ? ICE_LAYER_COLORS.rim : ICE_LAYER_COLORS.water, 255);
+        } else if (stage > 0) {
+          const line = crackPattern[(gy % n) * n + (gx % n)];
+          const above = crackPattern[((gy + n - 1) % n) * n + (gx % n)];
+          if (line > 0 && line <= crackStage) texel(buf, o, ICE_LAYER_COLORS.crack, 235);
+          else if (above > 0 && above <= crackStage) texel(buf, o, ICE_LAYER_COLORS.edge, 170);
+          else texel(buf, o, ICE_LAYER_COLORS.stain, STAIN[stage]);
+        } else texel(buf, o, 0, 0);
+      }
+    }
+    texel(flashTexels!, (j * ICE_COLS + i) * 4, ICE_LAYER_COLORS.flash, code === ICE_CODE_FALLING ? 140 : 0);
+  }
+
+  /** Shows the layer of a new stage, or hides it, and frees the textures of the one before. */
+  function setIce(ice: IceLayer | null): void {
+    iceShown = ice;
+    iceRowMax = -1;
+    const oldIce = iceTexture;
+    const oldFlash = flashTexture;
+    iceTexture = flashTexture = null;
+    iceSource = flashSource = null;
+    iceSprite.texture = iceFlash.texture = Texture.EMPTY;
+    iceSprite.visible = iceFlash.visible = false;
+    oldIce?.destroy(true);
+    oldFlash?.destroy(true);
+    if (ice === null) return;
+    iceTexels ??= new Uint8Array(ICE_SIDE * ICE_SIDE * 4);
+    flashTexels ??= new Uint8Array(ICE_COLS * ICE_COLS * 4);
+    for (let j = 0; j < ICE_COLS; j++) for (let i = 0; i < ICE_COLS; i++) paintIceCell(ice.codes, i, j);
+    iceSource = new BufferImageSource({ resource: iceTexels, width: ICE_SIDE, height: ICE_SIDE, scaleMode: 'nearest' });
+    flashSource = new BufferImageSource({ resource: flashTexels, width: ICE_COLS, height: ICE_COLS, scaleMode: 'nearest' });
+    iceTexture = new Texture({ source: iceSource });
+    flashTexture = new Texture({ source: flashSource });
+    iceSprite.texture = iceTexture;
+    iceFlash.texture = flashTexture;
+    iceSprite.visible = true;
+  }
+
+  /** Writes the cells that the last step changed, and their neighbours, into the texels. Runs after each step. */
+  function syncIce(): void {
+    const ice = state.ice;
+    if (ice !== iceShown) {
+      setIce(ice);
+      return;
+    }
+    if (ice === null) return;
+    const changed = ice.changed;
+    for (let k = 0; k < changed.length; k++) {
+      const cell = changed[k];
+      const i = cell % ICE_COLS;
+      const j = (cell - i) / ICE_COLS;
+      const l = mod(i - 1, ICE_COLS);
+      const r = mod(i + 1, ICE_COLS);
+      const u = mod(j - 1, ICE_COLS);
+      const d = mod(j + 1, ICE_COLS);
+      paintIceCell(ice.codes, i, j);
+      paintIceCell(ice.codes, l, j);
+      paintIceCell(ice.codes, r, j);
+      paintIceCell(ice.codes, i, u);
+      paintIceCell(ice.codes, i, d);
+      const lo = Math.min(u, j, d);
+      const hi = Math.max(u, j, d);
+      if (iceRowMax < 0) {
+        iceRowMin = lo;
+        iceRowMax = hi;
+      } else {
+        iceRowMin = Math.min(iceRowMin, lo);
+        iceRowMax = Math.max(iceRowMax, hi);
+      }
+    }
+  }
+
+  /** Uploads the rows of cells written since the last upload, once in a frame. */
+  function uploadIce(): void {
+    if (iceRowMax < 0 || !iceSource || !flashSource) return;
+    iceSource.update(iceRowMin * ICE_TEXELS * ICE_SIDE, (iceRowMax + 1) * ICE_TEXELS * ICE_SIDE);
+    flashSource.update(iceRowMin * ICE_COLS, (iceRowMax + 1) * ICE_COLS);
+    iceRowMax = -1;
+  }
+
   const world = new Container();
   const bodies = new Container({ sortableChildren: true });
   const balls = new Container();
@@ -315,7 +495,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // Roofs that she walks under lie over the bodies.
   const roofs = new Container();
   const puffs = new Graphics();
-  world.addChild(patches, trail, burst, portals, zones, marks, treats, bodies, roofs, puffs, balls, shots, shield);
+  // The scorch marks of pumps that went off lie on the ground; the flashes of blasts and the
+  // lights of hit pumps over the roofs.
+  const scorches = new Container();
+  const flashes = new Graphics();
+  world.addChild(patches, iceSprite, iceFlash, scorches, trail, burst, portals, zones, marks, treats, bodies, roofs, flashes, puffs, balls, shots, shield);
   const player = new Graphics(contexts.player);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -326,6 +510,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const zonePool: Graphics[] = [];
   const shotPool: Graphics[] = [];
   const carPool: Graphics[] = [];
+  const tramPool: Graphics[] = [];
+  const scorchPool: Graphics[] = [];
   const obstaclePool: Graphics[] = [];
   const patchPool: Graphics[] = [];
   // The parts in view, in three groups: flat ones lie on the ground, standing ones are sorted
@@ -387,7 +573,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, marks, shield, puffs, health, pips, curlButton, timer, pauseButton, itemRow, banner].map(
+  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, timer, pauseButton, itemRow, banner].map(
     (g) => g.context,
   );
 
@@ -439,6 +625,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (i === steps - 1) snapshot();
       lastInput = i === 0 ? held : { ...held, dash: false };
       step(state, lastInput, STEP);
+      syncIce();
       const lapOne = finishedLapOne();
       takeEvents();
       if (lapOne) {
@@ -513,7 +700,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** Clocks that burst, with the game time of the burst, while their flash shows. */
   let clockFlashes: { x: number; y: number; radius: number; at: number }[] = [];
   /** Obstacles that broke, with the game time of the break, while their puff shows. */
-  let puffList: { x: number; y: number; at: number }[] = [];
+  // `splash` is 0 for a puff, 1 for her fall through the ice, and 2 for a snowman that sinks.
+  let puffList: { x: number; y: number; at: number; splash: number }[] = [];
+  /** The flashes of blasts, pooled: a slot is free once its flash is over. */
+  const blasts = Array.from({ length: BLAST_POOL }, () => ({ x: 0, y: 0, radius: 0, at: -Infinity }));
+  let flashesShown = false;
   let puffsShown = false;
   /** The obstacles and snow patches drawn now, and the key of the lookup that found them. */
   let terrainKey = '';
@@ -572,6 +763,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     changed = place(world, halfW - cx, halfH - cy) || changed;
     ground.tilePosition.x = -mod(cx - halfW, LEVEL_SIZE);
     ground.tilePosition.y = -mod(cy - halfH, LEVEL_SIZE);
+    // The ice lies in the world over the snow patches, held still on the screen like the ground.
+    iceSprite.position.set(cx - halfW, cy - halfH);
+    iceFlash.position.set(cx - halfW, cy - halfH);
+    iceSprite.tilePosition.x = iceFlash.tilePosition.x = ground.tilePosition.x;
+    iceSprite.tilePosition.y = iceFlash.tilePosition.y = ground.tilePosition.y;
     place(player, cx, cy);
     place(burst, cx, cy);
 
@@ -592,6 +788,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawBurst();
       drawShield();
       if (groundBiome !== state.biome) setGround(state.biome);
+      if (state.ice !== iceShown) setIce(state.ice);
+      uploadIce();
+      iceFlash.visible =
+        iceShown !== null && iceShown.breaking > 0 && Math.floor(state.time * ICE_BLINK) % 2 === 0;
       fillKinds(enemyPool, bodies, state.enemies, (e) => pick(enemyContexts, e.kind));
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
@@ -622,6 +822,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         g.zIndex = c.y;
       });
       drawMarks();
+      drawTrams();
+      drawPumps();
       fillPool(ballPool, balls, contexts.snowball, state.snowballs.length);
       fillPool(chestPool, bodies, contexts.chest, state.chests.length);
       fillPool(treatPool, treats, contexts.treat, state.treats.length);
@@ -733,7 +935,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         if (!found) queueBanner(itemBanner(e.item, BANNER_SECONDS), false);
       } else if (e.type === 'clockBurst') clockFlashes.push({ x: e.x, y: e.y, radius: e.radius, at: state.time });
       else if (e.type === 'revived') revivedAt = state.time;
-      else if (e.type === 'obstacleBroken') puffList.push({ x: e.x, y: e.y, at: state.time });
+      else if (e.type === 'obstacleBroken') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 0 });
+      else if (e.type === 'fellThroughIce') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 1 });
+      else if (e.type === 'enemySank') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 2 });
+      else if (e.type === 'pumpBlast') addBlast(e.x, e.y, e.radius, state.time);
       else if (e.type === 'blast') blastOn = true;
     }
   }
@@ -750,7 +955,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const by = Math.floor(cy / TERRAIN_BLOCK);
     const range = Math.max(halfW, halfH) + TERRAIN_MARGIN;
     const broken = state.broken;
-    const key = `${state.biome},${bx},${by},${range},${state.clearX},${state.clearY},${broken.length},${broken[broken.length - 1]}`;
+    const key = `${state.biome},${bx},${by},${range},${state.clearX},${state.clearY},${broken.length},${broken[broken.length - 1]},${state.goneParts.size}`;
     if (key !== terrainKey) {
       terrainKey = key;
       const mx = (bx + 0.5) * TERRAIN_BLOCK;
@@ -831,12 +1036,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /** A few bits of a broken obstacle that fly apart and fade for `PUFF_SECONDS`. */
   function drawPuffs(): void {
-    puffList = puffList.filter((f) => state.time - f.at < PUFF_SECONDS);
+    puffList = puffList.filter((f) => state.time - f.at < (f.splash > 0 ? SPLASH_SECONDS : PUFF_SECONDS));
     const on = puffList.length > 0;
     if (!on && !puffsShown) return;
     puffsShown = on;
     puffs.clear();
     for (const f of puffList) {
+      if (f.splash > 0) {
+        drawSplash(f.x, f.y, Math.max(0, state.time - f.at) / SPLASH_SECONDS, f.splash === 1 ? 1 : 0.5);
+        continue;
+      }
       const t = Math.max(0, state.time - f.at) / PUFF_SECONDS;
       const d = 2 + 6 * t;
       for (let k = 0; k < 6; k++) {
@@ -845,6 +1054,114 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         const y = Math.round(f.y - 4 + Math.sin(a) * d * 0.7);
         if (k % 2 === 0) puffs.rect(x - 1, y - 1, 2, 2).fill({ color: COLORS.white, alpha: 1 - t });
         else puffs.rect(x, y, 1, 1).fill({ color: COLORS.outline, alpha: 0.8 * (1 - t) });
+      }
+    }
+  }
+
+  /** Drops of water that fly out from a hole in the ice and fade, `t` of the way through; `size` 1 for her, 0.5 for a snowman. */
+  function drawSplash(fx: number, fy: number, t: number, size: number): void {
+    const d = (3 + 12 * t) * size;
+    const x0 = Math.round(fx);
+    const y0 = Math.round(fy);
+    puffs.ellipse(x0, y0, Math.max(1, Math.round(d)), Math.max(1, Math.round(d * 0.6))).stroke({
+      width: 1,
+      color: COLORS.white,
+      alpha: 0.9 * (1 - t),
+    });
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + 0.2;
+      const x = Math.round(fx + Math.cos(a) * d * 1.2);
+      // The drops rise and fall back as they fly out.
+      const y = Math.round(fy + Math.sin(a) * d * 0.7 - 10 * size * t * (1 - t) * 4);
+      if (k % 2 === 0) puffs.rect(x - 1, y - 1, 2, 2).fill({ color: COLORS.white, alpha: 1 - t });
+      else puffs.rect(x, y, 1, 2).fill({ color: COLORS.dash, alpha: 1 - t });
+    }
+  }
+
+  /** Puts the flash of a blast in the pool slot whose flash is oldest. */
+  function addBlast(x: number, y: number, radius: number, at: number): void {
+    let slot = blasts[0];
+    for (const b of blasts) if (b.at < slot.at) slot = b;
+    slot.x = x;
+    slot.y = y;
+    slot.radius = radius;
+    slot.at = at;
+  }
+
+  /**
+   * The trams that drive, as long boxes turned along their rails and sorted with the bodies. A
+   * tram turns half see-through while she stands behind it.
+   */
+  function drawTrams(): void {
+    const trams = state.trams;
+    fillPool(tramPool, bodies, contexts.tram, trams.length);
+    const p = state.player;
+    for (let i = 0; i < trams.length; i++) {
+      const t = trams[i];
+      const g = tramPool[i];
+      g.visible = t.active;
+      if (!t.active) continue;
+      place(g, t.x, t.y);
+      // Turned in steps of 1/16 of a turn, so that the pixel box stays crisp along a line that is close to straight.
+      g.rotation = Math.round(Math.atan2(t.dy, t.dx) / TRAM_TURN_STEP) * TRAM_TURN_STEP;
+      // Half the box round the turned tram.
+      const ex = (Math.abs(t.dx) * tuning.TRAM_LENGTH + Math.abs(t.dy) * tuning.TRAM_WIDTH) / 2;
+      const ey = (Math.abs(t.dy) * tuning.TRAM_LENGTH + Math.abs(t.dx) * tuning.TRAM_WIDTH) / 2;
+      g.zIndex = t.y + ey;
+      const behind = p.y < t.y + ey && p.y > t.y - ey - 2 * p.radius && Math.abs(p.x - t.x) < ex + p.radius;
+      g.alpha = behind ? PART_SEE_THROUGH_ALPHA : 1;
+    }
+  }
+
+  /**
+   * A scorch mark where each pump went off, a red light on each pump that was hit (it blinks
+   * faster with each hit), and the flash of each blast: rings from white to orange that grow to
+   * the radius and fade over `BLAST_SECONDS`.
+   */
+  function drawPumps(): void {
+    const p = state.player;
+    let gone = 0;
+    let lit = false;
+    for (const pump of state.pumps) {
+      if (pump.gone) gone++;
+      else if (pump.hits > 0) lit = true;
+    }
+    fillPool(scorchPool, scorches, contexts.scorch, gone);
+    let k = 0;
+    for (const pump of state.pumps) {
+      if (pump.gone) place(scorchPool[k++], nearestCopy(pump.x, p.x), nearestCopy(pump.y, p.y));
+    }
+    for (const b of blasts) if (state.time - b.at < BLAST_SECONDS) lit = true;
+    if (!lit && !flashesShown) return;
+    flashesShown = lit;
+    flashes.clear();
+    if (!lit) return;
+    for (const b of blasts) {
+      const t = (state.time - b.at) / BLAST_SECONDS;
+      if (t < 0 || t >= 1) continue;
+      const grow = 1 - (1 - t) * (1 - t);
+      const r = Math.max(2, Math.round(b.radius * (0.3 + 0.7 * grow)));
+      const x = Math.round(b.x);
+      const y = Math.round(b.y);
+      const fade = 1 - t;
+      flashes.circle(x, y, r).fill({ color: COLORS.blast, alpha: 0.35 * fade });
+      flashes.circle(x, y, Math.round(r * 0.7)).fill({ color: COLORS.gold, alpha: 0.45 * fade });
+      flashes.circle(x, y, Math.round(r * 0.4)).fill({ color: COLORS.white, alpha: 0.8 * fade });
+      flashes.circle(x, y, r).stroke({ width: 3, color: COLORS.blast, alpha: fade });
+      flashes.circle(x, y, Math.round(r * 0.7)).stroke({ width: 2, color: COLORS.white, alpha: fade });
+    }
+    // The light sits on top of the pump's front, on the copy of the part in view.
+    const shown = standingParts.shown;
+    for (const pump of state.pumps) {
+      if (pump.gone || pump.hits <= 0) continue;
+      if (Math.floor(state.time * 4 * pump.hits) % 2 !== 0) continue;
+      for (let i = 0; i < shown.length; i++) {
+        const part = shown[i];
+        if (part.id !== pump.id) continue;
+        const x = Math.round(part.x);
+        const y = Math.round(part.y - part.halfH - part.rise + 2);
+        flashes.rect(x - 2, y - 2, 4, 4).fill({ color: COLORS.warn, alpha: 0.35 });
+        flashes.rect(x - 1, y - 1, 2, 2).fill(COLORS.warn);
       }
     }
   }
@@ -929,16 +1246,29 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const bottom = -world.y + viewH - safe.bottom - inset;
     for (const c of state.cars) {
       if (c.warn <= 0) continue;
-      const line = [c.fromX, c.fromY, c.toX, c.toY].map(Math.round);
-      marks.poly(line, false).stroke({ width: CAR_WARN_WIDTH, color: COLORS.warn, alpha: 0.6 });
-      // An arrow where the car comes onto the screen, pointing the way it drives.
-      const t = enterAt(c.fromX, c.fromY, c.toX, c.toY, left, top, right, bottom);
+      // The line follows the road that the car will drive, through its bends.
+      const path = c.path;
+      if (path.length < 4) continue;
+      marks.moveTo(Math.round(path[0]), Math.round(path[1]));
+      for (let k = 2; k + 1 < path.length; k += 2) marks.lineTo(Math.round(path[k]), Math.round(path[k + 1]));
+      marks.stroke({ width: CAR_WARN_WIDTH, color: COLORS.warn, alpha: 0.6, join: 'round', cap: 'round' });
+      // An arrow where the car first comes onto the screen, pointing the way it drives there.
+      let k = 0;
+      let t: number | null = null;
+      for (; k + 3 < path.length; k += 2) {
+        t = enterAt(path[k], path[k + 1], path[k + 2], path[k + 3], left, top, right, bottom);
+        if (t !== null) break;
+      }
       if (t === null) continue;
-      const len = Math.hypot(c.toX - c.fromX, c.toY - c.fromY) || 1;
-      const ux = (c.toX - c.fromX) / len;
-      const uy = (c.toY - c.fromY) / len;
-      const x = c.fromX + (c.toX - c.fromX) * t;
-      const y = c.fromY + (c.toY - c.fromY) * t;
+      const x0 = path[k];
+      const y0 = path[k + 1];
+      const sx = path[k + 2] - x0;
+      const sy = path[k + 3] - y0;
+      const len = Math.hypot(sx, sy) || 1;
+      const ux = sx / len;
+      const uy = sy / len;
+      const x = x0 + sx * t;
+      const y = y0 + sy * t;
       const a = CAR_ARROW;
       const tip = [Math.round(x + ux * a), Math.round(y + uy * a)];
       const back1 = [Math.round(x - ux * a - uy * a), Math.round(y - uy * a + ux * a)];
@@ -1059,7 +1389,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       // One branch broken away, its puff caught half way.
       if (spot.branch) {
         state.broken.push(spot.branch.id);
-        puffList.push({ x: spot.branch.x, y: spot.branch.y, at: state.time - PUFF_SECONDS / 3 });
+        puffList.push({ x: spot.branch.x, y: spot.branch.y, at: state.time - PUFF_SECONDS / 3, splash: 0 });
       }
     }
     state.spawnBudget = -Infinity;
@@ -1197,6 +1527,145 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.protectionTimer = SCENE_SECONDS;
     puffList = [];
     heldUntil = performance.now() + SCENE_SECONDS * 1000;
+    snapshot();
+    dirty = true;
+  }
+
+  /**
+   * Dev only: after `visit`, stages one drawing near her for a screenshot. `ice`: a row of blocks
+   * of cells, one for each code from thin to broken, below her. `tram`: a tram on the nearest
+   * rails, with her just behind it. `blast`: the nearest pump gone in mid-flash, the next with two
+   * hits, and a car that warns along the stretch of road nearest her.
+   */
+  function showcase(kind: XmasGameShowcase): void {
+    const p = state.player;
+    if (kind === 'ice' && state.biome === 'lake') {
+      if (state.ice === null) updateIce(state, 0);
+      const ice = state.ice;
+      if (ice === null) return;
+      syncIce();
+      const cell = LEVEL_SIZE / ICE_COLS;
+      // The nearest place where the blocks lie on open thin ice, clear of snow and huts.
+      const open = (x: number, y: number) => {
+        for (let dy = 0; dy < 88; dy += cell) {
+          for (let dx = -56; dx < 72; dx += cell) {
+            if (ice.codes[iceCellAt(x + dx, y + dy)] !== ICE_CODE_THIN || groundKindAt(state, x + dx, y + dy) !== 'thinIce') return false;
+          }
+        }
+        return snowPatchesNear(state.biome, x + 8, y + 44, 110).length === 0 && partsNear(state, x + 8, y + 44, 80).length === 0;
+      };
+      search: for (let ring = 0; ring <= 30; ring++) {
+        for (let gx = -ring; gx <= ring; gx++) {
+          for (let gy = -ring; gy <= ring; gy++) {
+            if (Math.max(Math.abs(gx), Math.abs(gy)) !== ring || !open(p.x + gx * 16, p.y + gy * 16)) continue;
+            p.x += gx * 16;
+            p.y += gy * 16;
+            break search;
+          }
+        }
+      }
+      const codes = [ICE_CODE_THIN, ICE_CODE_CRACK_1, ICE_CODE_CRACK_2, ICE_CODE_CRACK_3, ICE_CODE_FALLING, ICE_CODE_BROKEN];
+      codes.forEach((code, k) => {
+        const bx = p.x - 52 + (k % 3) * 40;
+        const by = p.y + 16 + Math.floor(k / 3) * 40;
+        for (let dy = 0; dy < 4 * cell; dy += cell) {
+          for (let dx = 0; dx < 4 * cell; dx += cell) {
+            const at = iceCellAt(bx + dx, by + dy);
+            ice.codes[at] = code;
+            ice.changed.push(at);
+            if (code === ICE_CODE_FALLING) {
+              ice.health[at] = 0;
+              ice.breakCells[ice.breaking] = at;
+              ice.breakTimers[ice.breaking] = tuning.ICE_BREAK_SECONDS;
+              ice.breaking++;
+            }
+          }
+        }
+      });
+      syncIce();
+    } else if (kind === 'tram' && state.biome === 'dresden') {
+      if (state.trams.length === 0) startTrams(state);
+      let best = Infinity;
+      for (const t of state.trams) {
+        const { pts, cum } = t.route;
+        for (let k = 0; k + 3 < pts.length; k += 2) {
+          const ox = nearestCopy(pts[k], p.x) - pts[k];
+          const oy = nearestCopy(pts[k + 1], p.y) - pts[k + 1];
+          const ax = pts[k] + ox;
+          const ay = pts[k + 1] + oy;
+          const sx = pts[k + 2] - pts[k];
+          const sy = pts[k + 3] - pts[k + 1];
+          const len = Math.hypot(sx, sy) || 1;
+          const u = Math.max(0, Math.min(len, ((p.x - ax) * sx + (p.y - ay) * sy) / len));
+          const x = ax + (sx / len) * u;
+          const y = ay + (sy / len) * u;
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d >= best) continue;
+          best = d;
+          for (const other of state.trams) other.active = false;
+          Object.assign(t, { x, y, dx: sx / len, dy: sy / len, active: true, offX: ox, offY: oy });
+          t.along = t.target = cum[k / 2] + u;
+        }
+      }
+      // She stands just in front of it, on the side down the screen.
+      const t = state.trams.find((q) => q.active);
+      if (t) {
+        const side = t.dx >= 0 ? 1 : -1;
+        p.x = t.x - t.dy * side * (tuning.TRAM_WIDTH / 2 + p.radius + 2);
+        p.y = t.y + t.dx * side * (tuning.TRAM_WIDTH / 2 + p.radius + 2);
+      }
+    } else if (kind === 'blast' && state.biome === 'suburb') {
+      if (state.pumps.length === 0) startPumps(state);
+      const byDistance = [...state.pumps].sort(
+        (a, b) =>
+          Math.hypot(nearestCopy(a.x, p.x) - p.x, nearestCopy(a.y, p.y) - p.y) -
+          Math.hypot(nearestCopy(b.x, p.x) - p.x, nearestCopy(b.y, p.y) - p.y),
+      );
+      const [first, second] = byDistance;
+      if (first) {
+        first.gone = true;
+        state.goneParts.add(first.id);
+        addBlast(nearestCopy(first.x, p.x), nearestCopy(first.y, p.y), tuning.PUMP_BLAST_RADIUS, state.time - BLAST_SECONDS * 0.35);
+      }
+      if (second) second.hits = 2;
+      // The stretch of road nearest a point above her, 6 points each way, at the copy nearest her.
+      const qy = p.y - 110;
+      let best = Infinity;
+      let road: [number, number][] = [];
+      let at = 0;
+      for (const r of levelOf(state).roads) {
+        r.points.forEach(([x, y], k) => {
+          const d = Math.hypot(nearestCopy(x, p.x) - p.x, nearestCopy(y, qy) - qy);
+          if (d < best) {
+            best = d;
+            road = r.points;
+            at = k;
+          }
+        });
+      }
+      const stretch = road.slice(Math.max(0, at - 6), at + 7);
+      if (stretch.length >= 2) {
+        const ox = nearestCopy(road[at][0], p.x) - road[at][0];
+        const oy = nearestCopy(road[at][1], qy) - road[at][1];
+        const path = stretch.flatMap(([x, y]) => [x + ox, y + oy]);
+        const n = path.length;
+        state.cars.push({
+          id: state.nextId++,
+          x: path[0],
+          y: path[1],
+          radius: tuning.CAR_RADIUS,
+          warn: tuning.CAR_WARN,
+          fromX: path[0],
+          fromY: path[1],
+          toX: path[n - 2],
+          toY: path[n - 1],
+          vx: 0,
+          vy: 0,
+          path,
+          along: 0,
+        });
+      }
+    }
     snapshot();
     dirty = true;
   }
@@ -1554,6 +2023,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         snowPatches: () => shownPatches.length,
         scene,
         visit,
+        showcase,
         speed: () => speed,
         events: () => [...lastEvents],
         itemRow: () => ({ x: itemRow.x, y: itemRow.y }),
@@ -1591,6 +2061,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of sized.values()) c.destroy();
       for (const c of partContexts.values()) c.destroy();
       groundTexture?.destroy(true);
+      iceTexture?.destroy(true);
+      flashTexture?.destroy(true);
       for (const c of ownedContexts) c.destroy();
     },
   };
@@ -1629,6 +2101,16 @@ function enterAt(
     else t1 = Math.min(t1, r);
   }
   return t0 <= t1 ? t0 : null;
+}
+
+/** The code of the cell in column `i`, row `j` of the ice layer, which wraps at its edges. */
+function iceCodeOf(codes: Uint8Array, i: number, j: number): number {
+  return codes[mod(j, ICE_COLS) * ICE_COLS + mod(i, ICE_COLS)];
+}
+
+/** The copy of a coordinate of the level tile nearest `near`. */
+function nearestCopy(v: number, near: number): number {
+  return v + Math.round((near - v) / LEVEL_SIZE) * LEVEL_SIZE;
 }
 
 /** Moves `c` to the rounded position. Returns whether it moved. */

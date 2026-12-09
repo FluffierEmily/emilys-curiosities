@@ -169,6 +169,25 @@ try {
     }
   }
 
+  // 6c. The drawings of the level's dangers, staged near her: every code of the thin ice side by
+  // side on the lake, a tram beside her in Dresden, and a pump's blast in mid-flash with a car
+  // that warns along a bend of the road in the suburb.
+  if (await ev(`typeof window.__xmasGame.showcase === 'function'`)) {
+    await metrics(390, 844);
+    await sleep(600);
+    for (const [kind, biome, x, y] of [
+      ['ice', 'lake', 620, 520],
+      ['tram', 'dresden', 300, 880],
+      ['blast', 'suburb', 412, 640],
+    ]) {
+      await ev(`window.__xmasGame.visit('${biome}', ${x}, ${y})`);
+      await ev(`window.__xmasGame.showcase('${kind}')`);
+      await sleep(500);
+      const picture = await send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(`${outDir}/showcase-${kind}.png`, Buffer.from(picture.data, 'base64'));
+    }
+  }
+
   // 7. The speed factor of the address: at 4, the game clock runs about 4 times as fast.
   await metrics(390, 844);
   await send('Page.navigate', { url: `${URL_GAME}?speed=4` });

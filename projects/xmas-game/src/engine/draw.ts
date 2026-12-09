@@ -850,3 +850,100 @@ export function stickKnobContext(): GraphicsContext {
     .fill({ color: COLORS.white, alpha: 0.85 })
     .stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
 }
+
+/** Texels of the ice layer along one cell of 8 units: one texel is 2 units. */
+export const ICE_TEXELS = 4;
+/** Side of the crack pattern, texels. It repeats across the cells, so a crack runs on into the next cell. */
+export const ICE_CRACK_SIDE = 16;
+/**
+ * The crack lines of each stage, as segments (x0, y0, x1, y1) in texels on a pattern that wraps
+ * at its edges. A stage keeps the lines before it and adds more and longer ones.
+ */
+const ICE_CRACK_LINES: number[][][] = [
+  [
+    [1, 4, 5, 7],
+    [5, 7, 9, 6],
+  ],
+  [
+    [9, 6, 13, 10],
+    [13, 10, 17, 11],
+    [5, 7, 4, 12],
+  ],
+  [
+    [4, 12, 1, 15],
+    [4, 12, 8, 14],
+    [8, 14, 11, 19],
+    [13, 10, 15, 5],
+    [9, 6, 10, 1],
+    [1, 4, -2, 2],
+  ],
+];
+
+/**
+ * The crack pattern: for each texel of a `ICE_CRACK_SIDE` square, the first stage of cracks
+ * (1 to 3) that draws a line there, or 0 where no stage does.
+ */
+export function iceCrackPattern(): Uint8Array {
+  const n = ICE_CRACK_SIDE;
+  const out = new Uint8Array(n * n);
+  ICE_CRACK_LINES.forEach((lines, k) => {
+    for (const [x0, y0, x1, y1] of lines) {
+      const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let s = 0; s <= steps; s++) {
+        const x = (((Math.round(x0 + ((x1 - x0) * s) / steps)) % n) + n) % n;
+        const y = (((Math.round(y0 + ((y1 - y0) * s) / steps)) % n) + n) % n;
+        if (out[y * n + x] === 0) out[y * n + x] = k + 1;
+      }
+    }
+  });
+  return out;
+}
+
+/** The colors of the ice layer: crack lines, the light edge under a line, the stain of a weak cell, and open water. */
+export const ICE_LAYER_COLORS = {
+  crack: 0x23384d,
+  edge: 0xf4fbff,
+  stain: 0x4d6b85,
+  water: 0x1b3550,
+  rim: 0xdcecf6,
+  flash: 0xffffff,
+} as const;
+
+/**
+ * The tram of Dresden seen from above, facing right, `length` by `width`: a yellow body with
+ * darker cabs at both ends, a dark band of windows along each long side, and a dark roof line
+ * down the middle. A plain box until its sprite comes.
+ */
+export function tramContext(length: number, width: number): GraphicsContext {
+  const hl = Math.round(length / 2);
+  const hw = Math.round(width / 2);
+  const c = new GraphicsContext();
+  c.rect(-hl + 1, -hw + 2, length, width).fill({ color: COLORS.shadow, alpha: 0.25 });
+  c.rect(-hl, -hw, 2 * hl, 2 * hw).fill(TRAM_YELLOW).stroke({ width: 1, color: COLORS.outline });
+  // The cabs at both ends.
+  c.rect(-hl + 1, -hw + 1, 4, 2 * hw - 2).rect(hl - 5, -hw + 1, 4, 2 * hw - 2).fill(TRAM_DARK_YELLOW);
+  // Windows along both sides, with a post between each pair.
+  for (let x = -hl + 6; x + 4 <= hl - 6; x += 5) c.rect(x, -hw + 2, 4, 2).rect(x, hw - 4, 4, 2);
+  c.fill(TRAM_GLASS);
+  // The roof line, and the front window of the cab that leads.
+  c.rect(-hl + 6, -1, 2 * hl - 12, 2).fill(COLORS.outline);
+  c.rect(hl - 2, -hw + 3, 1, 2 * hw - 6).fill(TRAM_GLASS);
+  return c;
+}
+const TRAM_YELLOW = 0xf2c418;
+const TRAM_DARK_YELLOW = 0xc99a12;
+const TRAM_GLASS = 0x2b3440;
+
+/** A blackened spot where a pump went off. */
+export function scorchContext(): GraphicsContext {
+  return new GraphicsContext()
+    .ellipse(0, 0, 13, 8)
+    .fill({ color: COLORS.hair, alpha: 0.35 })
+    .ellipse(0, 0, 8, 5)
+    .fill({ color: COLORS.hair, alpha: 0.5 })
+    .rect(-11, -2, 2, 1)
+    .rect(9, 1, 2, 1)
+    .rect(-3, 5, 1, 2)
+    .rect(4, -6, 1, 1)
+    .fill({ color: COLORS.hair, alpha: 0.5 });
+}

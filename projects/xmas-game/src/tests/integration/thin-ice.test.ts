@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The thin ice of the lake: a layer of color codes that drains under her, breaks, and is water.
 // These tests drive the game logic (`step`) on a run of the harness's seed, with no engine and no drawing.
 import {

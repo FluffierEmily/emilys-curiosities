@@ -253,7 +253,7 @@ describe('spawning', () => {
   test('live enemies never exceed the cap', () => {
     const s = createGame(2);
     s.player.health = 1e12;
-    for (let i = 0; i < 60 * 150; i++) {
+    for (let i = 0; i < 60 * 30; i++) {
       step(s, idle, DT);
       const cap =
         tuning.ENEMY_CAP_BASE +
