@@ -200,3 +200,52 @@ Each has a default that the build uses when she does not answer.
 3. Snowmen on thin ice. Default: they do not crack it, and a snowman on ice that breaks falls in and is gone.
 4. What sets off a pump. Default: three of her snowballs, a car, or the blast of the pump next to it. The blast has a radius of 70, removes weak enemies, and takes 20 of her health.
 5. The tram. Default: rails only. A tram that drives as a hazard would be a new attack of the biome.
+
+## The build, after Emily's approval
+
+Emily approved the four maps of round 2. Her answers: thin ice never freezes again. A pump blast kills every enemy that it hits. The tram drives, as a moving object that blocks and does no damage. The other defaults stand. This section replaces the draft of the build tasks above.
+
+**The level repeats.** The game keeps positions as they are, with no wrap of a coordinate. The terrain reads the level at the position modulo 1200, so the level is a tile that repeats in every direction. Her, the snowmen, the camera, and every distance stay as they are. A thing of the level (an obstacle, a part, a cell of ice, the portal) has one state for all its copies.
+
+```mermaid
+flowchart TD
+    S([Start]) --> W1[W1 World from the level, Sonnet]
+    W1 --> W2[W2 Thin ice, Sonnet]
+    W1 --> W4[W4 Draw ground and buildings, Sonnet]
+    W2 --> W3[W3 Cars, tram, and pumps, Sonnet]
+    W3 --> W5[W5 Draw ice, tram, and blasts, Opus]
+    W4 --> W5
+    W5 --> E([Test])
+```
+
+| Task | Agent | Owned files | Done check |
+| --- | --- | --- | --- |
+| W1 | `builder`, Sonnet 5.5, medium | `src/game/terrain.ts`, `game.ts`, `stages.ts`, `ice.ts`, `chests.ts`, `types.ts`, `tuning.ts`, `buildings.ts` and its test (removed), `src/tests/game/terrain.test.ts`, `src/tests/integration/terrain.test.ts`, `portal.test.ts`, new `walls.test.ts` | The tests of the terrain, the walls, and the portal pass |
+| W2 | `builder`, Sonnet 5.5, medium | New `src/game/thin-ice.ts`, `ice.ts`, `game.ts`, `types.ts`, `tuning.ts`, new `src/tests/integration/thin-ice.test.ts` | The thin ice tests pass |
+| W4 | `builder`, Sonnet 5.5, medium | `src/engine/engine.ts`, `draw.ts`, `debug.ts`, `process/tools/playtest-cdp.mjs` | The type check passes, and a staged scene of each level renders in the smoke test |
+| W3 | `builder`, Sonnet 5.5, medium | `src/game/attacks.ts`, new `src/game/traffic.ts`, new `src/game/pumps.ts`, `game.ts`, `types.ts`, `tuning.ts`, new integration tests `car.test.ts`, `tram.test.ts`, `pump.test.ts` | The three tests pass |
+| W5 | `builder`, Opus 5.5, medium | `src/engine/engine.ts`, `draw.ts`, `debug.ts` | The type check passes, and the staged scenes show the ice layer, the tram, and a blast |
+
+### Rules and numbers
+
+| Rule | Number | What she should feel |
+| --- | --- | --- |
+| A wall blocks her, her dash, snowmen, snowballs, and shots | Solid parts and water ground | A building is cover and a corner is a way to shake a crowd off |
+| A snowman at a wall slides to the corner nearer her | No pathfinding | Snowmen come round a house, not through it |
+| The portal opens at the designed spot, at its copy nearest her | After 3 minutes, as today | She knows where to go on her second visit |
+| Thin ice drains while a cell is under her | 100 health, 60 a second, cells of 8 units | Standing still on thin ice is a risk after 1.7 seconds. Sliding across is safe the first times |
+| Damage to ice stays | No healing, no freezing again | The lake wears out where she goes often |
+| Ice at 0 falls apart | 2 seconds later, with the last stage of cracks shown | She sees it coming and gets off |
+| Ice breaks under her | 15 of her health, then she stands on the nearest thick ice or snow, safe for 1 second | A scare, not the end of the run |
+| Broken ice | Open water for the rest of the stage. It blocks her walk and the snowmen. Her dash crosses it when it lands on whole ground | A hole is a wall that she made |
+| A snowman on ice that breaks | Gone, with no drop | She can lure a crowd onto cracked ice |
+| Cars | On the roads of the level, chosen by weight, along the path | The roads are fast and dangerous |
+| The tram | One on each line of Dresden, 70 units a second, 60 by 14, pushes her and snowmen aside, no damage, 20 seconds between passes | A wall that moves through the fight |
+| A pump goes off | After 3 of her snowballs, a car, or the blast of a pump within 50 | She can set a trap |
+| A blast | Radius 70. It kills every enemy in it and takes 20 of her health. The pump is gone | The strongest thing on the map, and she must not stand in it |
+
+Most damage a second to a player who stands still: the ice takes 15 once and then moves her to thick ice, so under 5 a second. The six pumps can go off in one chain, which would be 120 at once. The limit: blasts hurt her at most once in 1 second, so one chain takes 20.
+
+Risk: she breaks the ice all round a stepping stone and can't leave. The dash crosses a hole of up to 36 units, and thick ice never breaks. The thin ice test covers the dash across a hole.
+
+For Emily's play: the drain of the ice, the 15 and the 20 of her health, and the speed of the tram.

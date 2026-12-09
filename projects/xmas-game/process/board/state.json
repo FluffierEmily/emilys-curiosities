@@ -62,8 +62,12 @@
       "D7": "done",
       "D8": "done",
       "P4": "done",
-      "EA": "running",
-      "B3": "waiting",
+      "EA": "done",
+      "W1": "running",
+      "W2": "waiting",
+      "W4": "waiting",
+      "W3": "waiting",
+      "W5": "waiting",
       "E": "waiting"
     }
   },
