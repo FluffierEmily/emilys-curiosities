@@ -263,3 +263,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | "Xmas Game" is a working title. Emily decides the name at the end. | Emily's call |
 | 2026-12-09 | The Kaiserschmarrn comes in an open paper tray, not on a plate | Emily's call: she could not tell what the plate was |
 | 2026-12-09 | The two cats of Ricky & Blue stay as drawn | Emily's call: they look almost the same |
+| 2026-12-09 | The necklace sprite stays one open heart of gold. The real necklace is two-tone, and Emily stopped a redraw after its photo. | Emily's call |

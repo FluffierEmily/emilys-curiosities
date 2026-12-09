@@ -130,4 +130,4 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | Six questions about the items and the sprites in the game, in "Questions for Emily" | [Review A iteration 2](reviews/A-i2.md) | Note | Emily |
 | The HUD and the banner still draw the placeholder icons of the items | [Review A iteration 2](reviews/A-i2.md) | Note | A |
 | The Kaiserschmarrn in its paper tray has a grade of 6 after 3 redraws on Opus 5.5: the pieces look a little like bread rolls. It goes to Emily as it is. The trial of Opus 5.5 for a plain item did not reach the grade of Fable 5.2: the other items stay on Fable 5.2. | Emily's correction after [Review A iteration 2](reviews/A-i2.md) | Note | Emily |
-| The necklace: Emily has not said whether it is one metal or two, or how the weave runs. It stays as drawn until she does. | [Review A iteration 2](reviews/A-i2.md) | Note | Emily |
+| The necklace: the real one is two-tone. Emily stopped the redraw: the sprite stays one open heart of gold. | [Review A iteration 2](reviews/A-i2.md) | Note | Closed |
