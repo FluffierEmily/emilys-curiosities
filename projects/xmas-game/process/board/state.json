@@ -1,6 +1,6 @@
 {
   "current": [
-    "L-i2"
+    "L-i3"
   ],
   "tasks": {
     "M4-i1": {
@@ -72,7 +72,16 @@
     },
     "L-i2": {
       "S": "done",
-      "X1": "running",
+      "X1": "done",
+      "W6": "done",
+      "W7": "done",
+      "W8": "done",
+      "W9": "done",
+      "E": "done"
+    },
+    "L-i3": {
+      "S": "done",
+      "Y1": "running",
       "E": "waiting"
     }
   },
