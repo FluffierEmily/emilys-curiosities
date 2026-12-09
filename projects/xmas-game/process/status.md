@@ -2,7 +2,7 @@
 
 - **Loop version in use.** [v14](loops/loop-v14.md). The first half of L iteration 1 ran under v13. Its build has not started, so the build runs under v14.
 - **Current milestone.** L Levels: fixed, designed levels replace the endless maps, after Emily's concept change. M4 Menus and album closed after 2 iterations. M5 Sound and tuning follows L.
-- **Current iteration.** L iteration 1: Emily did not approve the first maps. Round 2 redrew the four maps from her findings (pictures in `levels/`). They wait for her approval. Nothing is built before it.
+- **Current iteration.** L iteration 2: fixes of the review of iteration 1. Emily approved the maps of round 2, and iteration 1 built the levels, thin ice, cars on roads, the tram, and the pumps. Its review did not pass (Code 6).
 
 ## History
 
