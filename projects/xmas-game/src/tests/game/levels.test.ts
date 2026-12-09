@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { LEVELS } from '../../game/levels/index.ts';
 import {
+  blob,
+  blobPoints,
   ARRIVAL_CLEAR,
   EDGE_MARGIN,
   LEVEL_SIZE,
@@ -19,12 +21,15 @@ import {
   floodReach,
   groundAt,
   iceMap,
+  inShape,
   isFree,
   partDistance,
   partGap,
   partOverlap,
   rect,
   roadDistance,
+  shapeBounds,
+  shapeDistance,
   thinIceShare,
   wrapDelta,
   wrapDistance,
@@ -189,6 +194,26 @@ describe('ground of a level', () => {
     expect(map[7]).toBe(ICE_THIN);
     expect(map[10 * 150 + 20]).toBe(ICE_NONE);
     expect(thinIceShare(e2)).toBeCloseTo(0.5);
+  });
+});
+
+describe('a blob', () => {
+  it('has points inside and outside, and its bounds hold every point of it', () => {
+    for (const [stretch, turn] of [[1, 0], [2, 0.7], [1.6, 2.4]] as const) {
+      const b = blob(300, 400, 40, 5, stretch, turn);
+      expect(inShape(b, 300, 400)).toBe(true);
+      expect(inShape(b, 300 + 40 * stretch * 1.5 + 20, 400)).toBe(false);
+      expect(shapeDistance(b, 300 + 40 * stretch * 1.5 + 20, 400)).toBeGreaterThan(0);
+      const [l, t, r, d] = shapeBounds(b);
+      if (b.type !== 'blob') throw new Error('not a blob');
+      const pts = blobPoints(b, 360);
+      for (let i = 0; i < pts.length; i += 2) {
+        expect(pts[i]!).toBeGreaterThanOrEqual(l);
+        expect(pts[i]!).toBeLessThanOrEqual(r);
+        expect(pts[i + 1]!).toBeGreaterThanOrEqual(t);
+        expect(pts[i + 1]!).toBeLessThanOrEqual(d);
+      }
+    }
   });
 });
 

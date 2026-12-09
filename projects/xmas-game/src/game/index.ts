@@ -42,7 +42,7 @@ export {
   iceCodeAt,
   icePixelAt,
 } from './thin-ice';
-export { LEVEL_SIZE, shapeBounds } from './levels/level';
+export { LEVEL_SIZE, blobPoints, inShape, shapeBounds } from './levels/level';
 export type { ExpandedLevel, GroundArea, Level, LevelRoad, Shape, Spot } from './levels/level';
 export type { BranchWear, Obstacle, ObstacleKind, SnowPatch } from './types';
 export type { GroundKind, Part, PartKind } from './types';

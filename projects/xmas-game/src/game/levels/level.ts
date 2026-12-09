@@ -58,7 +58,29 @@ export interface Spot {
 export type Shape =
   | { type: 'rect'; left: number; top: number; right: number; bottom: number }
   | { type: 'circle'; x: number; y: number; r: number; inner: number }
-  | { type: 'line'; width: number; points: [number, number][] };
+  | { type: 'line'; width: number; points: [number, number][] }
+  | Blob;
+
+/**
+ * A closed lump round a centre: its radius follows smooth seeded waves of the angle, within a
+ * quarter of `r`. `stretch` lengthens it along one axis, and `turn` (radians) turns that axis.
+ * `waves` holds amplitude and phase for each of four waves, made from `seed`.
+ */
+export interface Blob {
+  type: 'blob';
+  x: number;
+  y: number;
+  r: number;
+  seed: number;
+  stretch: number;
+  turn: number;
+  waves: number[];
+  /** The most the radius reaches, in unstretched units. */
+  reach: number;
+}
+
+/** Share of `r` that the four waves of a blob add up to at most. */
+const BLOB_WAVE_TOTAL = 0.24;
 
 /** A rectangle by its left, top, right, and bottom side. */
 export function rect(left: number, top: number, right: number, bottom: number): Shape {
@@ -68,6 +90,41 @@ export function rect(left: number, top: number, right: number, bottom: number): 
 /** A circle, or a ring between `inner` and `r`. */
 export function circle(x: number, y: number, r: number, inner = 0): Shape {
   return { type: 'circle', x, y, r, inner };
+}
+
+/** A lump, long drift, or bean of snow: see `Blob`. `stretch` 1 is round, 2 is twice as long as wide. */
+export function blob(x: number, y: number, r: number, seed: number, stretch = 1, turn = 0): Shape {
+  const rand = generator(seed * 7919 + 13);
+  const weight = [0.4, 0.3, 0.2, 0.1];
+  const waves: number[] = [];
+  let total = 0;
+  for (let k = 0; k < 4; k++) {
+    const amp = weight[k]! * BLOB_WAVE_TOTAL * (0.6 + 0.4 * rand());
+    waves.push(amp, rand() * Math.PI * 2);
+    total += amp;
+  }
+  return { type: 'blob', x, y, r, seed, stretch, turn, waves, reach: r * (1 + total) };
+}
+
+/** The radius of a blob at an angle of its own frame, before the stretch. */
+export function blobRadius(s: Blob, angle: number): number {
+  const w = s.waves;
+  return s.r * (1 + w[0]! * Math.cos(angle + w[1]!) + w[2]! * Math.cos(2 * angle + w[3]!) + w[4]! * Math.cos(3 * angle + w[5]!) + w[6]! * Math.cos(4 * angle + w[7]!));
+}
+
+/** The outline of a blob as a flat list of x, y: `steps` points, round it. */
+export function blobPoints(s: Blob, steps = 48): number[] {
+  const out: number[] = [];
+  const c = Math.cos(s.turn);
+  const sn = Math.sin(s.turn);
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const rad = blobRadius(s, a);
+    const u = rad * Math.cos(a) * s.stretch;
+    const v = rad * Math.sin(a);
+    out.push(s.x + u * c - v * sn, s.y + u * sn + v * c);
+  }
+  return out;
 }
 
 /** A band of `width` through the points, in order. */
@@ -252,6 +309,16 @@ export function shapeDistance(s: Shape, x: number, y: number): number {
     if (d < s.inner) return s.inner - d;
     return 0;
   }
+  if (s.type === 'blob') {
+    const dx = wrapDelta(s.x, x);
+    const dy = wrapDelta(s.y, y);
+    const c = Math.cos(s.turn);
+    const sn = Math.sin(s.turn);
+    const u = (dx * c + dy * sn) / s.stretch;
+    const v = -dx * sn + dy * c;
+    const e = Math.hypot(u, v) - blobRadius(s, Math.atan2(v, u));
+    return e > 0 ? e * Math.min(1, s.stretch) : 0;
+  }
   let best = Infinity;
   const pts = s.points;
   for (let i = 0; i < pts.length; i++) {
@@ -266,6 +333,13 @@ export function shapeDistance(s: Shape, x: number, y: number): number {
 export function shapeBounds(s: Shape): [number, number, number, number] {
   if (s.type === 'rect') return [s.left, s.top, s.right, s.bottom];
   if (s.type === 'circle') return [s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r];
+  if (s.type === 'blob') {
+    const c = Math.cos(s.turn);
+    const sn = Math.sin(s.turn);
+    const hx = s.reach * Math.hypot(s.stretch * c, sn);
+    const hy = s.reach * Math.hypot(s.stretch * sn, c);
+    return [s.x - hx, s.y - hy, s.x + hx, s.y + hy];
+  }
   const h = s.width / 2;
   const xs = s.points.map((p) => p[0]);
   const ys = s.points.map((p) => p[1]);
@@ -436,9 +510,9 @@ export function expandLevel(level: Level): ExpandedLevel {
   });
   const snowPatches: SnowPatch[] = [];
   for (const g of level.ground) {
-    if (g.kind === 'snow' && g.shape.type === 'circle' && g.shape.inner === 0) {
-      snowPatches.push({ x: g.shape.x, y: g.shape.y, radius: g.shape.r });
-    }
+    if (g.kind !== 'snow') continue;
+    if (g.shape.type === 'circle' && g.shape.inner === 0) snowPatches.push({ x: g.shape.x, y: g.shape.y, radius: g.shape.r });
+    else if (g.shape.type === 'blob') snowPatches.push({ x: g.shape.x, y: g.shape.y, radius: g.shape.r });
   }
   const expanded: ExpandedLevel = {
     biome: level.biome,

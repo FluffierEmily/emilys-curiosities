@@ -178,6 +178,22 @@ function fillShape(c, shape, kind) {
   }
 }
 
+/** Blue edge of snow on the ice, as in the game. */
+const SNOW_EDGE = 0x88adce;
+
+/** The snow of a lake as one union: every shape grown by 1 in the edge color, then every shape in snow on top, so one edge runs round the union. */
+function snowUnion(c, shapes) {
+  for (const shape of shapes) {
+    const [l, t, r, b] = L.shapeBounds(shape);
+    for (let y = Math.max(0, Math.floor(t) - 1); y < Math.min(SIZE, Math.ceil(b) + 1); y++) {
+      for (let x = Math.max(0, Math.floor(l) - 1); x < Math.min(SIZE, Math.ceil(r) + 1); x++) {
+        if (L.shapeDistance(shape, x + 0.5, y + 0.5) <= 1) paint(c, x, y, SNOW_EDGE);
+      }
+    }
+  }
+  for (const shape of shapes) fillShape(c, shape, 'snow');
+}
+
 /** A part: its rise as a light block above its base, then its base in the dark tone. A roof is half see-through. */
 function drawPart(c, p) {
   const [dark, light] = PARTS[p.kind] ?? [0x444444, 0x999999];
@@ -373,8 +389,12 @@ function render(level) {
   const c = canvas(SIZE, height, GROUND[e.base]);
 
   // Ground, in order. Tram ground is two thin rails along the line, not a band.
+  let snowDone = false;
   for (const g of e.ground) {
-    if (g.kind === 'tram') {
+    if (g.kind === 'snow' && e.base === 'thinIce') {
+      if (!snowDone) snowUnion(c, e.ground.filter((a) => a.kind === 'snow').map((a) => a.shape));
+      snowDone = true;
+    } else if (g.kind === 'tram') {
       if (g.shape.type !== 'line') continue;
       const off = Math.min(g.shape.width / 2, 4);
       walk(g.shape.points, 1, (x, y, nx, ny) => {

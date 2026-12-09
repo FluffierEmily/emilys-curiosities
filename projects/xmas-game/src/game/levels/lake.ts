@@ -1,4 +1,4 @@
-import { circle, line, part, rect } from './level.ts';
+import { blob, circle, line, part, rect } from './level.ts';
 import type { GroundArea, Level, ObstacleSpec, PartSpec, Shape } from './level.ts';
 
 // ---------------------------------------------------------------------------
@@ -24,14 +24,14 @@ const ARRIVE = { x: 600, y: 690 };
 const PORTAL = { x: 960, y: 300 };
 
 // ---- The island ----------------------------------------------------------------
-/** The island: about 265 by 225, an organic outline of overlapping rounds of snow. */
+/** The island: about 265 by 225, an organic outline of overlapping lumps of snow. */
 const ISLAND: Shape[] = [
-  circle(600, 625, 90),
-  circle(530, 605, 65),
-  circle(670, 640, 62),
-  circle(615, 560, 58),
-  circle(570, 675, 50),
-  circle(650, 585, 50),
+  blob(600, 625, 90, 101, 1.1, 0.3),
+  blob(530, 605, 65, 102, 1.1, 2.1),
+  blob(670, 640, 62, 103, 1.15, 0.9),
+  blob(615, 560, 58, 104, 1.0, 1.4),
+  blob(570, 675, 52, 105, 1.2, 0.2),
+  blob(650, 585, 50, 106, 1.2, 2.7),
 ];
 
 // ---- The pier and the boat -----------------------------------------------------
@@ -123,7 +123,7 @@ const PATCHES_LINKS: [number, number, number][] = [
   [330, 840, 42],
 ];
 
-const PATCHES = [
+const PATCHES: [number, number, number][] = [
   ...PATCHES_CAMP,
   ...PATCHES_PIER,
   ...PATCHES_NORTHEAST,
@@ -134,14 +134,62 @@ const PATCHES = [
   ...PATCHES_LINKS,
 ];
 
-/** A drift: the patch, and a smaller round of snow blown against one side of it, so no two look alike. */
-function drift([x, y, r]: [number, number, number], k: number): Shape[] {
-  const angle = k * 2.4;
-  const small = Math.max(30, Math.round(r * 0.7));
-  return [
-    circle(x, y, r),
-    circle(Math.round(x + r * 0.75 * Math.cos(angle)), Math.round(y + r * 0.75 * Math.sin(angle)), small),
-  ];
+/** One lump of a drift: its offset from the patch in units of the radius, its radius in the same units, its stretch, and its turn from the drift's own direction. */
+type Lump = [dx: number, dy: number, size: number, stretch: number, turn: number];
+
+/**
+ * The look of a drift, by the number of the patch: long wind-blown drifts, lumpy rounds, a
+ * bean, a small one, a chain of three, near-rounds. Each has a lump at the centre of the patch.
+ * The lumps overlap, so the drawing gives one edge round all of them.
+ */
+const DRIFT_LOOKS: Lump[][] = [
+  // A long wind-blown drift.
+  [[0, 0, 0.9, 1.9, 0]],
+  // A lumpy round: a big lump with a small one against it.
+  [
+    [0, 0, 0.95, 1.1, 0],
+    [0.85, 0, 0.6, 1.2, 1],
+  ],
+  // A bean: a long middle and two ends that bend away.
+  [
+    [0, 0, 0.7, 1.5, 0],
+    [0.85, 0.25, 0.5, 1.3, 0.8],
+    [-0.8, 0.3, 0.48, 1.2, -0.7],
+  ],
+  // A small one.
+  [[0, 0, 0.72, 1.15, 0]],
+  // A chain of three lumps of different sizes in a row.
+  [
+    [-1, 0, 0.55, 1.1, 0],
+    [0, 0, 0.7, 1.2, 0],
+    [1, 0.1, 0.5, 1.3, 0],
+  ],
+  // A near-round.
+  [[0, 0, 1.15, 1.05, 0]],
+  // A wide long drift with a small lump on one side.
+  [
+    [0, 0, 1, 1.6, 0],
+    [0.4, 0.95, 0.45, 1.2, 0.5],
+  ],
+  // A lumpy round, single.
+  [[0, 0, 1.2, 1, 0]],
+];
+
+/** The lumps of the drift of patch number `k`, grown by `grow` units on every side. */
+function driftShapes([x, y, r]: [number, number, number], k: number, grow = 0): Shape[] {
+  const angle = k * 0.9;
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return DRIFT_LOOKS[k % DRIFT_LOOKS.length]!.map(([dx, dy, size, stretch, turn], i) => {
+    const px = Math.round(x + r * (dx * c - dy * s));
+    const py = Math.round(y + r * (dx * s + dy * c));
+    return blob(px, py, Math.round(r * size) + grow, k * 11 + i, stretch, angle + turn);
+  });
+}
+
+/** The snow of the drift of patch number `k`. */
+function drift(p: [number, number, number], k: number): Shape[] {
+  return driftShapes(p, k);
 }
 
 // ---- Thick ice: the safe ground. Everything else is thin ice (the base). ---------
@@ -213,7 +261,7 @@ const ground: GroundArea[] = [
     rect(555, 300, 675, 540),
     circle(950, 295, 190),
     ...LANES,
-    ...PATCHES.map(([x, y, r]) => circle(x, y, r + 16)),
+    ...PATCHES.flatMap((p, k) => driftShapes(p, k, 12)),
     ...STONES.map(([x, y, r]) => circle(x, y, r)),
   ].map((shape): GroundArea => ({ kind: 'ice', shape })),
   ...PATCHES.flatMap((p, k) => drift(p, k)).map((shape): GroundArea => ({ kind: 'snow', shape })),

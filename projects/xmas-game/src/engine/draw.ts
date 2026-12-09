@@ -4,6 +4,8 @@ import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
 import {
   LEVEL_SIZE,
+  blobPoints,
+  inShape,
   shapeBounds,
   tuning,
   type Biome,
@@ -359,26 +361,6 @@ export function hailGustContext(radius: number, frame = 0): GraphicsContext {
   return c;
 }
 
-/**
- * A patch of snow on the ice of the lake: near-white snow with specks, on a dark blue rim
- * where it meets the ice, so grip and slide are apart at a glance.
- */
-export function snowPatchContext(radius: number): GraphicsContext {
-  const r = Math.round(radius);
-  const c = new GraphicsContext()
-    .circle(0, 0, r + 1)
-    .fill({ color: 0x4f7fae, alpha: 0.55 })
-    .circle(0, 0, r)
-    .fill(COLORS.snow);
-  for (let k = 0; k < Math.round(r / 3); k++) {
-    const a = k * 2.39996;
-    const d = (r - 4) * Math.sqrt((k + 0.5) / Math.round(r / 3));
-    c.rect(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d), k % 2 === 0 ? 2 : 1, 1);
-  }
-  c.fill(COLORS.speck);
-  return c;
-}
-
 /** Rectangles as [x, y, w, h], filled with `color` inside a dark one-unit outline. */
 function solid(c: GraphicsContext, rects: [number, number, number, number][], color: number): GraphicsContext {
   for (const [x, y, w, h] of rects) c.rect(x - 1, y - 1, w + 2, h + 2);
@@ -659,6 +641,11 @@ const STALL_WHITE = 0xf6f2ea;
 /** Dash and gap of a road's centre line, units. */
 const DASH = 12;
 
+/** A flat list of x, y moved by (ox, oy). */
+function shifted(points: number[], ox: number, oy: number): number[] {
+  return points.map((v, i) => v + (i % 2 === 0 ? ox : oy));
+}
+
 /** Adds one ground area, shifted by (ox, oy), to the context. */
 function groundShape(c: GraphicsContext, s: Shape, kind: GroundKind, ox: number, oy: number): void {
   const color = GROUND_COLORS[kind];
@@ -667,6 +654,8 @@ function groundShape(c: GraphicsContext, s: Shape, kind: GroundKind, ox: number,
   } else if (s.type === 'circle') {
     if (s.inner > 0) c.circle(s.x + ox, s.y + oy, (s.r + s.inner) / 2).stroke({ width: s.r - s.inner, color });
     else c.circle(s.x + ox, s.y + oy, s.r).fill(color);
+  } else if (s.type === 'blob') {
+    c.poly(shifted(blobPoints(s, 64), ox, oy), true).fill(color);
   } else if (kind === 'tram') {
     // Two thin rails along the line, not a band.
     const off = Math.min(s.width / 2, 4);
@@ -708,6 +697,60 @@ function roadLine(c: GraphicsContext, points: [number, number][], ox: number, oy
   c.stroke({ width: 2, color: CENTRE_LINE_COLOR });
 }
 
+/** Calls `draw` with the shift of each copy of a shape that shows in the tile, round the wrap. */
+function eachCopy(shape: Shape, draw: (ox: number, oy: number) => void): void {
+  const [l, t, r, b] = shapeBounds(shape);
+  for (let ox = -LEVEL_SIZE; ox <= LEVEL_SIZE; ox += LEVEL_SIZE) {
+    for (let oy = -LEVEL_SIZE; oy <= LEVEL_SIZE; oy += LEVEL_SIZE) {
+      if (r + ox < 0 || l + ox > LEVEL_SIZE || b + oy < 0 || t + oy > LEVEL_SIZE) continue;
+      draw(ox, oy);
+    }
+  }
+}
+
+/** The blue edge of snow on the ice: the old rim of a patch (dark blue at 55%), as one solid color. */
+const SNOW_EDGE = 0x88adce;
+
+/** Adds the outline of a snow shape: its path, for a stroke of 2 that is 1 unit wide outside the fill. */
+function snowPath(c: GraphicsContext, s: Shape, ox: number, oy: number): void {
+  if (s.type === 'blob') c.poly(shifted(blobPoints(s, 64), ox, oy), true);
+  else if (s.type === 'circle') c.circle(s.x + ox, s.y + oy, s.r);
+  else if (s.type === 'rect') c.rect(s.left + ox, s.top + oy, s.right - s.left, s.bottom - s.top);
+}
+
+/**
+ * All the snow of a lake as one union: first the path of every shape stroked 2 wide in the edge
+ * color (1 unit shows outside), then every shape filled with snow on top. The fill of one shape covers the edge of its
+ * neighbour where they overlap, so one edge is left, 1 unit wide, round the whole union.
+ * Then the specks lie on the snow.
+ */
+function snowLayer(c: GraphicsContext, shapes: Shape[]): void {
+  for (const s of shapes) eachCopy(s, (ox, oy) => snowPath(c, s, ox, oy));
+  c.stroke({ width: 2, color: SNOW_EDGE, join: 'round' });
+  for (const s of shapes) eachCopy(s, (ox, oy) => snowPath(c, s, ox, oy));
+  c.fill(COLORS.snow);
+  const specks: [number, number, number][] = [];
+  for (const s of shapes) {
+    if (s.type !== 'blob') continue;
+    const n = Math.round(s.r / 3);
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.39996;
+      const d = s.r * 0.6 * Math.sqrt((k + 0.5) / n);
+      const x = Math.round(s.x + Math.cos(a) * d);
+      const y = Math.round(s.y + Math.sin(a) * d);
+      if (inShape(s, x, y)) specks.push([x, y, k % 2 === 0 ? 2 : 1]);
+    }
+  }
+  for (const [x, y, w] of specks) {
+    for (let ox = -LEVEL_SIZE; ox <= LEVEL_SIZE; ox += LEVEL_SIZE) {
+      for (let oy = -LEVEL_SIZE; oy <= LEVEL_SIZE; oy += LEVEL_SIZE) {
+        if (x + ox >= -2 && x + ox <= LEVEL_SIZE + 2 && y + oy >= -2 && y + oy <= LEVEL_SIZE + 2) c.rect(x + ox, y + oy, w, 1);
+      }
+    }
+  }
+  c.fill(COLORS.speck);
+}
+
 /**
  * The whole tile of a level, `LEVEL_SIZE` square, drawn once: the base ground, each ground area
  * in order, and the dashed centre line of each road. A shape that reaches over an edge is drawn
@@ -716,14 +759,17 @@ function roadLine(c: GraphicsContext, points: [number, number][], ox: number, oy
 export function groundTileContext(level: ExpandedLevel): GraphicsContext {
   const c = new GraphicsContext();
   c.rect(0, 0, LEVEL_SIZE, LEVEL_SIZE).fill(GROUND_COLORS[level.base]);
+  // On the lake the snow is one union: all its areas are drawn together, once, where the first
+  // of them lies in the order, with one edge round the union.
+  const snowUnion = level.base === 'thinIce';
+  let snowDrawn = false;
   for (const g of level.ground) {
-    const [l, t, r, b] = shapeBounds(g.shape);
-    for (let ox = -LEVEL_SIZE; ox <= LEVEL_SIZE; ox += LEVEL_SIZE) {
-      for (let oy = -LEVEL_SIZE; oy <= LEVEL_SIZE; oy += LEVEL_SIZE) {
-        if (r + ox < 0 || l + ox > LEVEL_SIZE || b + oy < 0 || t + oy > LEVEL_SIZE) continue;
-        groundShape(c, g.shape, g.kind, ox, oy);
-      }
+    if (snowUnion && g.kind === 'snow') {
+      if (!snowDrawn) snowLayer(c, level.ground.filter((a) => a.kind === 'snow').map((a) => a.shape));
+      snowDrawn = true;
+      continue;
     }
+    eachCopy(g.shape, (ox, oy) => groundShape(c, g.shape, g.kind, ox, oy));
   }
   for (const road of level.roads) {
     for (let ox = -LEVEL_SIZE; ox <= LEVEL_SIZE; ox += LEVEL_SIZE) {

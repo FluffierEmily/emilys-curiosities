@@ -77,7 +77,6 @@ import {
   LOOK_DRAWINGS,
   OBSTACLE_DRAWINGS,
   partContext,
-  snowPatchContext,
   lapTag,
   pick,
   playerContext,
@@ -506,7 +505,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const marks = new Graphics();
   // The revive flash and her protection ring sit over the bodies.
   const shield = new Graphics();
-  // The snow patches of the lake lie under everything; the puffs of broken obstacles over the bodies.
+  // Flat parts (rise 0) lie under everything; the puffs of broken obstacles over the bodies.
   const patches = new Container();
   // Roofs that she walks under lie over the bodies.
   const roofs = new Container();
@@ -529,7 +528,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const tramPool: Graphics[] = [];
   const scorchPool: Graphics[] = [];
   const obstaclePool: Graphics[] = [];
-  const patchPool: Graphics[] = [];
   // The parts in view, in three groups: flat ones lie on the ground, standing ones are sorted
   // with the bodies, roofs are over them. `parts` holds copies that the group owns (the lookup's
   // list is shared); `shown` is the first `count` of them.
@@ -722,7 +720,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const blasts = Array.from({ length: BLAST_POOL }, () => ({ x: 0, y: 0, radius: 0, at: -Infinity }));
   let flashesShown = false;
   let puffsShown = false;
-  /** The obstacles and snow patches drawn now, and the key of the lookup that found them. */
+  /** The obstacles drawn now, the snow patches near (counted by the debug view; the snow is in the ground tile), and the key of the lookup that found them. */
   let terrainKey = '';
   let shownObstacles: Obstacle[] = [];
   let shownPatches: SnowPatch[] = [];
@@ -959,7 +957,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /**
-   * The obstacles and the snow patches around the view. The lookup runs again only when she
+   * The obstacles around the view, and the snow patches that the debug view counts. The lookup runs again only when she
    * crosses a block of `TERRAIN_BLOCK`, or the biome, the clear start, or the broken list
    * changes; a broken obstacle is gone at once. Each frame only sets the see-through of the
    * tall solids in view.
@@ -984,8 +982,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         obstaclePool[i].zIndex = o.y;
         obstaclePool[i].alpha = 1;
       });
-      fillKinds(patchPool, patches, shownPatches, (s) => sizedContext('snow', s.radius, snowPatchContext));
-      shownPatches.forEach((s, i) => place(patchPool[i], s.x, s.y));
       groupParts(partsNear(state, mx, my, range + PART_RISE_MAX));
     }
     const seen = standingParts.shown;
