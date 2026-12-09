@@ -479,12 +479,10 @@ export interface IceLayer {
   breakList: Int32Array;
   breaking: number;
   /**
-   * The box of the pixels whose code changed in the last step, in level coordinates 0 to 1199,
-   * both ends in. Empty when right < left. A change on both sides of an edge of the tile gives
-   * a box that spans the tile. The next step resets it.
+   * The boxes of the pixels whose code changed in the last step: `changedCount` boxes (at most 8)
+   * of 4 numbers each (left, top, right, bottom), in level coordinates 0 to 1199, both ends in.
+   * No box crosses an edge of the tile. The next step resets them.
    */
-  changedLeft: number;
-  changedTop: number;
-  changedRight: number;
-  changedBottom: number;
+  changed: Int16Array;
+  changedCount: number;
 }

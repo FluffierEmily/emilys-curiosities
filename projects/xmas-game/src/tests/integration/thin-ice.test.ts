@@ -115,7 +115,29 @@ test('thin ice under her cracks through the damage codes, counts down, and break
   expect(farThen).toBeLessThanOrEqual(ICE_THIN_MIN);
   // The box of the last changed pixels is a small one.
   const ice = state.ice!;
-  expect(ice.changedRight - ice.changedLeft).toBeLessThan(40);
+  expect(ice.changedCount).toBeGreaterThan(0);
+  expect(ice.changed[2]! - ice.changed[0]!).toBeLessThan(40);
+});
+
+test('a change at the corner of the tile is reported as a few small boxes, not as the whole tile', () => {
+  const state = onLake();
+  stand(state, { x: 2, y: 2 });
+  state.protectionTimer = 0;
+  // Thin ice round her, wherever the level has none, on both sides of both edges.
+  for (let y = -16; y <= 16; y++) for (let x = -16; x <= 16; x++) state.ice!.codes[icePixelAt(x, y)] = ICE_THIN_MIN;
+  step(state, idleInput(), DT);
+  const ice = state.ice!;
+  expect(ice.changedCount).toBeGreaterThan(1);
+  expect(ice.changedCount).toBeLessThanOrEqual(8);
+  let area = 0;
+  for (let i = 0; i < ice.changedCount; i++) {
+    const [l, t, r, b] = [ice.changed[i * 4]!, ice.changed[i * 4 + 1]!, ice.changed[i * 4 + 2]!, ice.changed[i * 4 + 3]!];
+    expect(r).toBeGreaterThanOrEqual(l);
+    expect(b).toBeGreaterThanOrEqual(t);
+    area += (r - l + 1) * (b - t + 1);
+  }
+  expect(area).toBeGreaterThan(0);
+  expect(area).toBeLessThan(3000);
 });
 
 test('thick ice under her does not change in 10 seconds', () => {
@@ -123,7 +145,7 @@ test('thick ice under her does not change in 10 seconds', () => {
   const at = findSpot(state, 'ice');
   stand(state, at);
   run(state, 10, {}, () => {
-    expect(state.ice!.changedRight).toBeLessThan(state.ice!.changedLeft);
+    expect(state.ice!.changedCount).toBe(0);
   });
   expect(iceCodeAt(state, at.x, at.y)).toBe(ICE_SOLID);
   expect(state.ice!.breaking).toBe(0);
@@ -217,7 +239,7 @@ test('a snowman on a pixel that breaks is gone with no drop, and a snowman walki
   state.enemies.push(e);
   // It walks toward her for 1 second: no pixel changes.
   run(state, 1, {}, () => {
-    expect(ice.changedRight).toBeLessThan(ice.changedLeft);
+    expect(ice.changedCount).toBe(0);
   });
   expect(state.enemies.length).toBe(1);
   expect(ice.breaking).toBe(0);

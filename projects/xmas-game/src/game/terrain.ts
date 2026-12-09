@@ -1,5 +1,5 @@
 import { LEVELS } from './levels';
-import { ICE_CELL, LEVEL_SIZE, expandLevel, groundAt, iceMap, shapeBounds } from './levels/level';
+import { LEVEL_SIZE, expandLevel, groundAt, shapeBounds } from './levels/level';
 import type { ExpandedLevel } from './levels/level';
 import { ICE_BROKEN, icePixelAt } from './thin-ice';
 import * as T from './tuning';
@@ -32,8 +32,6 @@ interface Derived {
   /** 1 where a water area may cover the cell. 0 where none does. */
   wet: Uint8Array;
   hasWater: boolean;
-  /** On the lake, the ice map of the level (0 where there is no ice), one code for each ice cell. Null elsewhere. */
-  iceCells: Uint8Array | null;
 }
 
 const derived: Partial<Record<Biome, Derived>> = {};
@@ -79,7 +77,7 @@ function derive(biome: Biome): Derived {
       }
     }
   }
-  return { level, obstacles, parts, wet, hasWater, iceCells: biome === 'lake' ? iceMap(level) : null };
+  return { level, obstacles, parts, wet, hasWater };
 }
 
 function derivedOf(biome: Biome): Derived {
@@ -470,8 +468,10 @@ export function snowPatchesNear(
 
 /** True when the biome is not the lake, or when the ground at the point is not ice. */
 export function onSnow(state: GameState, x: number, y: number): boolean {
-  const cells = derivedOf(state.biome).iceCells;
-  return cells === null || cells[Math.floor(wrap(y) / ICE_CELL) * (LEVEL_SIZE / ICE_CELL) + Math.floor(wrap(x) / ICE_CELL)] === 0;
+  if (state.biome !== 'lake') return true;
+  // The ground at the centre of the pixel, as the ice layer reads it, so that both agree at a snow edge.
+  const kind = groundKindAt(state, Math.floor(wrap(x)) + 0.5, Math.floor(wrap(y)) + 0.5);
+  return kind !== 'ice' && kind !== 'thinIce';
 }
 
 // ---------------------------------------------------------------------------
@@ -931,13 +931,16 @@ export function snowballHits(
     }
     if (wall <= 1 && wall <= bestT) return true;
     if (!best) return false;
-    // An obstacle came first: the ball did not reach the wall.
-    wallId = '';
-    if (best.kind !== 'branch') return true;
+    if (best.kind !== 'branch') {
+      // An obstacle came first: the ball did not reach the wall.
+      wallId = '';
+      return true;
+    }
     if (b.pierce > 0) {
       breakObstacle(state, best);
       continue;
     }
+    wallId = '';
     wearBranch(state, best, 1, 0);
     return true;
   }

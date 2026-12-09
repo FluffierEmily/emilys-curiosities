@@ -12,7 +12,10 @@ function spot(state: GameState, snow: boolean): { x: number; y: number } {
   for (const patch of around) {
     for (let dx = -60; dx <= 60; dx += 10) {
       const x = patch.x + dx;
-      if (onSnow(state, x, patch.y) === snow && onSnow(state, x + 80, patch.y) === snow) return { x, y: patch.y };
+      // The same ground along the whole stretch: `onSnow` reads the exact pixel, so an edge can be a pixel wide.
+      let same = true;
+      for (let d = 0; d <= 80 && same; d += 4) same = onSnow(state, x + d, patch.y) === snow;
+      if (same) return { x, y: patch.y };
     }
   }
   throw new Error('no such spot in the lake');

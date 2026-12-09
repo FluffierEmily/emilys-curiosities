@@ -48,6 +48,7 @@ import {
   ICE_SIDE,
   ICE_THIN_MAX,
   ICE_THIN_MIN,
+  startBreak,
   updateIce,
 } from '../game/thin-ice';
 import type { RunResult } from '../store';
@@ -354,9 +355,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let blinkSource: BufferImageSource | null = null;
   let iceTexture: Texture | null = null;
   let blinkTexture: Texture | null = null;
-  /** The rows written since the last upload; `iceRowMax` is -1 when none waits. */
-  let iceRowMin = 0;
-  let iceRowMax = -1;
+  /** The rows written since the last upload: 1 for a row to upload. `iceRowsDirty` is false when none waits. */
+  const iceRows = new Uint8Array(LEVEL_SIZE);
+  let iceRowsDirty = false;
 
   /** Writes a premultiplied pixel of a color and an alpha. */
   function texel(buf: Uint8Array, at: number, color: number, a: number): void {
@@ -419,7 +420,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** Shows the layer of a new stage, or hides it, and frees the textures of the one before. */
   function setIce(ice: IceLayer | null): void {
     iceShown = ice;
-    iceRowMax = -1;
+    iceRowsDirty = false;
+    iceRows.fill(0);
     const oldBase = iceTexture;
     const oldBlink = blinkTexture;
     iceTexture = blinkTexture = null;
@@ -452,43 +454,38 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     iceSprite.visible = true;
   }
 
-  /** Writes the box of changes of the last step, and 1 pixel around it, into the buffers. Runs after each step. */
+  /** Writes the boxes of changes of the last step, and 1 pixel around each (it wraps at the edges), into the buffers. Runs after each step. */
   function syncIce(): void {
     const ice = state.ice;
     if (ice !== iceShown) setIce(ice);
-    if (ice === null || ice.changedRight < ice.changedLeft || ice.changedBottom < ice.changedTop) return;
-    let x0 = ice.changedLeft - 1;
-    let x1 = ice.changedRight + 1;
-    let y0 = ice.changedTop - 1;
-    let y1 = ice.changedBottom + 1;
-    // A box that spans the tile, or that has a border over an edge, is written whole in its rows.
-    if (x1 - x0 >= LEVEL_SIZE) {
-      x0 = 0;
-      x1 = LEVEL_SIZE - 1;
-    }
-    const wraps = y0 < 0 || y1 >= LEVEL_SIZE;
-    if (y1 - y0 >= LEVEL_SIZE) {
-      y0 = 0;
-      y1 = LEVEL_SIZE - 1;
-    }
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) paintIce(ice.codes, x, y);
-    const lo = wraps ? 0 : y0;
-    const hi = wraps ? LEVEL_SIZE - 1 : y1;
-    if (iceRowMax < 0) {
-      iceRowMin = lo;
-      iceRowMax = hi;
-    } else {
-      iceRowMin = Math.min(iceRowMin, lo);
-      iceRowMax = Math.max(iceRowMax, hi);
+    if (ice === null) return;
+    const c = ice.changed;
+    for (let i = 0; i < ice.changedCount; i++) {
+      const x0 = c[i * 4]! - 1;
+      const y0 = c[i * 4 + 1]! - 1;
+      const x1 = c[i * 4 + 2]! + 1;
+      const y1 = c[i * 4 + 3]! + 1;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) paintIce(ice.codes, x, y);
+        iceRows[mod(y, LEVEL_SIZE)] = 1;
+      }
+      iceRowsDirty = true;
     }
   }
 
-  /** Uploads the rows written since the last upload, once in a frame, and nothing when none changed. */
+  /** Uploads the rows written since the last upload, one run of rows at a time, once in a frame, and nothing when none changed. */
   function uploadIce(): void {
-    if (iceRowMax < 0 || !iceSource || !blinkSource) return;
-    iceSource.update(iceRowMin * LEVEL_SIZE, (iceRowMax + 1) * LEVEL_SIZE);
-    blinkSource.update(iceRowMin * LEVEL_SIZE, (iceRowMax + 1) * LEVEL_SIZE);
-    iceRowMax = -1;
+    if (!iceRowsDirty || !iceSource || !blinkSource) return;
+    for (let y = 0; y < LEVEL_SIZE; y++) {
+      if (iceRows[y] === 0) continue;
+      let end = y;
+      while (end + 1 < LEVEL_SIZE && iceRows[end + 1] === 1) end++;
+      iceSource.update(y * LEVEL_SIZE, (end + 1) * LEVEL_SIZE);
+      blinkSource.update(y * LEVEL_SIZE, (end + 1) * LEVEL_SIZE);
+      iceRows.fill(0, y, end + 1);
+      y = end;
+    }
+    iceRowsDirty = false;
   }
 
   const world = new Container();
@@ -783,7 +780,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     iceSprite.tilePosition.x = iceBlink.tilePosition.x = ground.tilePosition.x;
     iceSprite.tilePosition.y = iceBlink.tilePosition.y = ground.tilePosition.y;
     // Pixels that count down blink 4 times a second, by the visibility of their own texture.
-    iceBlink.visible = iceShown !== null && Math.floor(state.time * 8) % 2 === 0;
+    iceBlink.visible = iceShown !== null && iceShown.breaking > 0 && Math.floor(state.time * 8) % 2 === 0;
     place(player, cx, cy);
     place(burst, cx, cy);
 
@@ -1583,15 +1580,18 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         });
       });
       disc(px - 45, py - 45, 16, (index) => {
+        // The pixels join the list that counts down, so that they stop blinking when they break.
+        if (codes[index]! < ICE_FALLING_MIN || codes[index]! > ICE_FALLING_MAX) startBreak(ice, index);
         codes[index] = ICE_FALLING_MIN + ((index * 7) % (ICE_FALLING_MAX - ICE_FALLING_MIN));
       });
       disc(px + 45, py - 45, 13, (index) => {
         codes[index] = ICE_BROKEN;
       });
-      ice.changedLeft = Math.max(0, px - 120);
-      ice.changedTop = Math.max(0, py - 120);
-      ice.changedRight = Math.min(ICE_SIDE - 1, px + 120);
-      ice.changedBottom = Math.min(ICE_SIDE - 1, py + 120);
+      ice.changed[0] = Math.max(0, px - 120);
+      ice.changed[1] = Math.max(0, py - 120);
+      ice.changed[2] = Math.min(ICE_SIDE - 1, px + 120);
+      ice.changed[3] = Math.min(ICE_SIDE - 1, py + 120);
+      ice.changedCount = 1;
       syncIce();
     } else if (kind === 'tram' && state.biome === 'dresden') {
       if (state.trams.length === 0) startTrams(state);
@@ -2113,8 +2113,6 @@ function enterAt(
   }
   return t0 <= t1 ? t0 : null;
 }
-
-/** The code of the cell in column `i`, row `j` of the ice layer, which wraps at its edges. */
 
 /** The copy of a coordinate of the level tile nearest `near`. */
 function nearestCopy(v: number, near: number): number {

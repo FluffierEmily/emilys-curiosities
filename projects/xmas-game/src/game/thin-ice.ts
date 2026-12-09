@@ -7,7 +7,7 @@ import type { GameState, IceLayer } from './types';
 // ---------------------------------------------------------------------------
 // The thin ice of the frozen lake, as a layer of one byte for each unit of the level, 1200 by
 // 1200 (the level repeats, so a pixel has one state in all its copies). The drawing reads the
-// codes in the box `changed`, and the crack pattern says which pixels show a crack.
+// codes in the boxes `changed`, and the crack pattern says which pixels show a crack.
 // ---------------------------------------------------------------------------
 
 /** Not looked at yet. The first touch reads the ground of the level at the pixel's centre. */
@@ -65,19 +65,70 @@ function makeLayer(): IceLayer {
     damage: new Float32Array(PIXELS),
     breakList: new Int32Array(1024),
     breaking: 0,
-    changedLeft: ICE_SIDE,
-    changedTop: ICE_SIDE,
-    changedRight: -1,
-    changedBottom: -1,
+    changed: new Int16Array(MAX_BOXES * 4),
+    changedCount: 0,
   };
 }
 
-/** Notes the pixel in the changed box. */
+/** The most boxes of changes in a step. */
+export const MAX_BOXES = 8;
+/** A change within this many pixels of a box joins it. */
+const JOIN_GAP = 16;
+
+/** The gap between two ranges, 0 when they touch or overlap. */
+function gapOf(lo1: number, hi1: number, lo2: number, hi2: number): number {
+  return Math.max(0, lo1 - hi2, lo2 - hi1);
+}
+
+/**
+ * Notes the pixel (in wrapped coordinates) in the boxes of changes: it joins a box within 16
+ * pixels, else it opens a box, and when the 8 boxes are full the two nearest merge first.
+ * It allocates nothing.
+ */
 function mark(ice: IceLayer, px: number, py: number): void {
-  if (px < ice.changedLeft) ice.changedLeft = px;
-  if (px > ice.changedRight) ice.changedRight = px;
-  if (py < ice.changedTop) ice.changedTop = py;
-  if (py > ice.changedBottom) ice.changedBottom = py;
+  const c = ice.changed;
+  const n = ice.changedCount;
+  for (let i = 0; i < n; i++) {
+    const k = i * 4;
+    if (px >= c[k]! - JOIN_GAP && px <= c[k + 2]! + JOIN_GAP && py >= c[k + 1]! - JOIN_GAP && py <= c[k + 3]! + JOIN_GAP) {
+      if (px < c[k]!) c[k] = px;
+      if (px > c[k + 2]!) c[k + 2] = px;
+      if (py < c[k + 1]!) c[k + 1] = py;
+      if (py > c[k + 3]!) c[k + 3] = py;
+      return;
+    }
+  }
+  let at = n;
+  if (n === MAX_BOXES) {
+    // Full: the two nearest boxes become one, and the new box takes the free slot.
+    let bi = 0;
+    let bj = 1;
+    let best = Infinity;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const a = i * 4;
+        const b = j * 4;
+        const d = Math.max(gapOf(c[a]!, c[a + 2]!, c[b]!, c[b + 2]!), gapOf(c[a + 1]!, c[a + 3]!, c[b + 1]!, c[b + 3]!));
+        if (d < best) {
+          best = d;
+          bi = i;
+          bj = j;
+        }
+      }
+    }
+    const a = bi * 4;
+    const b = bj * 4;
+    c[a] = Math.min(c[a]!, c[b]!);
+    c[a + 1] = Math.min(c[a + 1]!, c[b + 1]!);
+    c[a + 2] = Math.max(c[a + 2]!, c[b + 2]!);
+    c[a + 3] = Math.max(c[a + 3]!, c[b + 3]!);
+    at = bj;
+  } else {
+    ice.changedCount = n + 1;
+  }
+  const k = at * 4;
+  c[k] = c[k + 2] = px;
+  c[k + 1] = c[k + 3] = py;
 }
 
 /**
@@ -95,7 +146,7 @@ function resolve(state: GameState, ice: IceLayer, index: number, px: number, py:
 }
 
 /** Puts a pixel at 0 health on the list of the ones that count down. */
-function startBreak(ice: IceLayer, index: number): void {
+export function startBreak(ice: IceLayer, index: number): void {
   if (ice.breaking === ice.breakList.length) {
     const bigger = new Int32Array(ice.breakList.length * 2);
     bigger.set(ice.breakList);
@@ -228,10 +279,7 @@ export function updateIce(state: GameState, dt: number): void {
     return;
   }
   const ice = (state.ice ??= makeLayer());
-  ice.changedLeft = ICE_SIDE;
-  ice.changedTop = ICE_SIDE;
-  ice.changedRight = -1;
-  ice.changedBottom = -1;
+  ice.changedCount = 0;
   const p = state.player;
   if (state.protectionTimer <= 0) drain(state, ice, dt);
   countDown(ice, dt);

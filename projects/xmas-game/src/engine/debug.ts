@@ -188,7 +188,7 @@ export interface XmasGameDebug {
   visit(biome: Biome, x: number, y: number): void;
   /**
    * After `visit`, stages one drawing near her for a screenshot: `ice` sets cells of every ice
-   * code in a row near her and marks them changed; `tram` puts a tram on the nearest rails beside
+   * code in a row near her and reports them changed; `tram` puts a tram on the nearest rails beside
    * her; `blast` sets off the nearest pump in mid-flash, gives the next one two hits, and warns a
    * car along the nearest bend of a road.
    */
