@@ -173,11 +173,6 @@ function warnCar(state: GameState): void {
   state.events.push({ type: 'carWarned', id: car.id });
 }
 
-/** The points of the stretch of road that a car drives (x, y, x, y, ...). Made when the car is warned. */
-export function carPath(_state: GameState, car: Car): number[] {
-  return car.path;
-}
-
 /** Puts a car at its distance along its path, and turns its velocity along the road there. */
 function placeCar(car: Car): void {
   const p = car.path;
@@ -226,7 +221,7 @@ export function updateCars(state: GameState, dt: number, dashing: boolean): void
     }
     car.along += T.CAR_SPEED * dt;
     placeCar(car);
-    const hit = (car.hitIds ??= []);
+    const hit = car.hitIds;
     if (!hit.includes(0) && overlaps(car.x, car.y, car.radius, player.x, player.y, player.radius)) {
       hit.push(0);
       hurtPlayer(state, T.CAR_DAMAGE * lap, dashing);

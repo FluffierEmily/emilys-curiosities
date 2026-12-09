@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { textPixels } from '../../engine/font';
 import { formatTime, interpolate, keysToVector, knobOffset, mod, stickVector } from '../../engine/math';
 

@@ -23,7 +23,7 @@ import {
 } from '../../game';
 import { hurtPlayer } from '../../game/attacks';
 import { ICE_CELL, iceMap } from '../../game/levels/level';
-import { onSnow, spotFree } from '../../game/terrain';
+import { spotFree } from '../../game/terrain';
 
 const DT = 1 / 60;
 /** The seed of the harness's runs. */
@@ -168,14 +168,14 @@ test('broken ice blocks her walk, and a dash across a hole of 3 cells lands on t
   expect(state.player.x).toBeLessThan((row % ICE_COLS) * ICE_CELL + 2 * ICE_CELL);
   expect(state.player.health).toBe(state.player.maxHealth);
 
-  // Dash: from snow, over three broken cells, onto whole ground.
+  // Dash: from thick ice (a slide), over three broken cells, onto whole ground.
   const map = lakeMap(state);
   let start = -1;
   for (let j = 2; j < ICE_COLS - 2 && start < 0; j++) {
     for (let i = 2; i < ICE_COLS - 8 && start < 0; i++) {
       const c = j * ICE_COLS + i;
-      let free = map[c] === 0 && onSnow(state, centre(c).x, centre(c).y);
-      for (let k = 0; k <= 4 && free; k++) free = spotFree(state, centre(c + k).x, centre(c + k).y, state.player.radius);
+      let free = map[c] === 1;
+      for (let k = 0; k <= 8 && free; k++) free = map[c + k] === 1 && spotFree(state, centre(c + k).x, centre(c + k).y, state.player.radius);
       if (free) start = c;
     }
   }
@@ -190,7 +190,8 @@ test('broken ice blocks her walk, and a dash across a hole of 3 cells lands on t
   const from = centre(start);
   run(state, DT, { dash: true });
   run(state, 0.5);
-  expect(state.player.x).toBeCloseTo(from.x + tuning.DASH_DISTANCE, 1);
+  expect(state.player.x).toBeGreaterThanOrEqual(from.x + tuning.DASH_DISTANCE - 0.5);
+  expect(iceCodeAt(state, state.player.x, state.player.y)).not.toBe(ICE_CODE_BROKEN);
   expect(state.player.health).toBe(state.player.maxHealth);
 
   // A hole that the dash would end in: it stops before the hole.

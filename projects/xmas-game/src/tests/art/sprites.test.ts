@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { ITEM_SPRITES } from '../../art/item-icons';
 import { ITEM_ART } from '../../art/items/index';
 import { spriteProblems } from '../../art/sprite';

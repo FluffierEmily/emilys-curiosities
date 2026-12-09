@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { tuning } from '../../game';
 import { fitView, NO_INSETS, safeInsets, type ViewFit } from '../../engine/view';
 

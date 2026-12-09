@@ -26,7 +26,7 @@ export type {
   Zone,
 } from './types';
 export { startPumps } from './pumps';
-export { carPath, startTrams } from './traffic';
+export { startTrams } from './traffic';
 export { groundKindAt, levelOf, obstaclesNear, onSnow, partsNear, snowPatchesNear } from './terrain';
 export {
   ICE_CODE_BROKEN,
@@ -41,7 +41,7 @@ export {
   iceCellAt,
   iceCodeAt,
 } from './thin-ice';
-export { LEVEL_SIZE } from './levels/level';
+export { LEVEL_SIZE, shapeBounds } from './levels/level';
 export type { ExpandedLevel, GroundArea, Level, LevelRoad, Shape, Spot } from './levels/level';
 export type { BranchWear, Obstacle, ObstacleKind, SnowPatch } from './types';
 export type { GroundKind, Part, PartKind } from './types';

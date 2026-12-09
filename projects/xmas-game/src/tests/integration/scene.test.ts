@@ -34,19 +34,23 @@ for (const [name, screen] of [
   });
 }
 
-test('the staged scene of each biome builds in portrait and in landscape, from a clean field each time', async () => {
-  const scenes: Record<Biome, { shot: Shot['kind']; kinds: EnemyKind[]; zones: Zone['kind'][]; cars: boolean[] }> = {
-    forest: { shot: 'ornament', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['hail', 'hail'], cars: [] },
-    lake: { shot: 'clipboard', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['clock', 'hail', 'hail'], cars: [] },
-    dresden: { shot: 'letter', kinds: ['snowman', 'gingerbread', 'elf', 'form'], zones: [], cars: [] },
-    suburb: {
-      shot: 'battery',
-      kinds: ['snowman', 'gingerbread', 'elf'],
-      zones: ['cloud', ...Array<Zone['kind']>(tuning.NAIL_COUNT).fill('nail'), 'puddle'],
-      cars: [true, false],
-    },
-  };
-  for (const screen of [PORTRAIT, LANDSCAPE]) {
+const scenes: Record<Biome, { shot: Shot['kind']; kinds: EnemyKind[]; zones: Zone['kind'][]; cars: boolean[] }> = {
+  forest: { shot: 'ornament', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['hail', 'hail'], cars: [] },
+  lake: { shot: 'clipboard', kinds: ['snowman', 'gingerbread', 'elf'], zones: ['clock', 'hail', 'hail'], cars: [] },
+  dresden: { shot: 'letter', kinds: ['snowman', 'gingerbread', 'elf', 'form'], zones: [], cars: [] },
+  suburb: {
+    shot: 'battery',
+    kinds: ['snowman', 'gingerbread', 'elf'],
+    zones: ['cloud', ...Array<Zone['kind']>(tuning.NAIL_COUNT).fill('nail'), 'puddle'],
+    cars: [true, false],
+  },
+};
+
+for (const [name, screen] of [
+  ['portrait', PORTRAIT],
+  ['landscape', LANDSCAPE],
+] as const) {
+  test(`the staged scene of each biome builds in ${name}, from a clean field each time`, async () => {
     const h = await startHarness({ screen, isolate: false });
     // The item counts and dash charges of the first call, to compare with the later calls.
     let first: { items: Record<string, number>; dash: number; maxDash: number } | undefined;
@@ -91,5 +95,5 @@ test('the staged scene of each biome builds in portrait and in landscape, from a
     h.advance(5);
     expect(h.state.shots[0]).toMatchObject({ x: shot.x, y: shot.y });
     expect(h.state.cars).toHaveLength(2);
-  }
-});
+  });
+}

@@ -1,5 +1,5 @@
 import { LEVELS } from './levels';
-import { LEVEL_SIZE, expandLevel, groundAt, shapeBounds } from './levels/level';
+import { LEVEL_SIZE, expandLevel, groundAt, iceMap, shapeBounds } from './levels/level';
 import type { ExpandedLevel } from './levels/level';
 import { ICE_CODE_BROKEN, iceCellAt } from './thin-ice';
 import * as T from './tuning';
@@ -32,6 +32,8 @@ interface Derived {
   /** 1 where a water area may cover the cell. 0 where none does. */
   wet: Uint8Array;
   hasWater: boolean;
+  /** On the lake, the ice map of the level (0 where there is no ice), one code for each ice cell. Null elsewhere. */
+  iceCells: Uint8Array | null;
 }
 
 const derived: Partial<Record<Biome, Derived>> = {};
@@ -77,7 +79,7 @@ function derive(biome: Biome): Derived {
       }
     }
   }
-  return { level, obstacles, parts, wet, hasWater };
+  return { level, obstacles, parts, wet, hasWater, iceCells: biome === 'lake' ? iceMap(level) : null };
 }
 
 function derivedOf(biome: Biome): Derived {
@@ -382,10 +384,10 @@ export function pushOutOfTrams(state: GameState, body: Point, radius: number): b
     if (blockedAt(state, nx, ny, radius)) {
       const ox = t.x + t.dx * u + t.dy * off * side;
       const oy = t.y + t.dy * u - t.dx * off * side;
-      if (!blockedAt(state, ox, oy, radius)) {
-        nx = ox;
-        ny = oy;
-      }
+      // Both sides are walls: the body stays where it is.
+      if (blockedAt(state, ox, oy, radius)) continue;
+      nx = ox;
+      ny = oy;
     }
     body.x = nx;
     body.y = ny;
@@ -468,9 +470,8 @@ export function snowPatchesNear(
 
 /** True when the biome is not the lake, or when the ground at the point is not ice. */
 export function onSnow(state: GameState, x: number, y: number): boolean {
-  if (state.biome !== 'lake') return true;
-  const kind = groundKindAt(state, x, y);
-  return kind !== 'ice' && kind !== 'thinIce';
+  const cells = derivedOf(state.biome).iceCells;
+  return cells === null || cells[iceCellAt(x, y)] === 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -640,6 +641,11 @@ export function walkPlayer(state: GameState, dx: number, dy: number): void {
   pushOut(state, p, p.radius);
 }
 
+/** True when a body at the point stands on whole ground, with no wall, solid, or tram. */
+export function landsFree(state: GameState, x: number, y: number, radius: number): boolean {
+  return !inWall(state, x, y, radius) && !solidAt(state, x, y, radius);
+}
+
 /**
  * Her dash. She travels along (dx, dy) in short steps. A branch breaks and the dash goes
  * on. A tall or a low solid, a solid part, or water stops her. Broken ice stops her too, unless
@@ -652,7 +658,9 @@ export function dashPlayer(state: GameState, dx: number, dy: number, ahead = 0):
   if (len < 1e-9) return false;
   const n = Math.max(1, Math.ceil(len / 3));
   const cross =
-    state.ice !== null && ahead > 0 && !inWall(state, p.x + (dx / len) * ahead, p.y + (dy / len) * ahead, p.radius);
+    state.ice !== null &&
+    ahead > 0 &&
+    landsFree(state, p.x + (dx / len) * ahead, p.y + (dy / len) * ahead, p.radius);
   let stopped = false;
   for (let i = 0; i < n && !stopped; i++) {
     const nx = p.x + dx / n;
@@ -923,6 +931,8 @@ export function snowballHits(
     }
     if (wall <= 1 && wall <= bestT) return true;
     if (!best) return false;
+    // An obstacle came first: the ball did not reach the wall.
+    wallId = '';
     if (best.kind !== 'branch') return true;
     if (b.pierce > 0) {
       breakObstacle(state, best);

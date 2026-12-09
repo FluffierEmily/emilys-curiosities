@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { advanceClock, MAX_CATCH_UP, STEP } from '../../engine/clock';
 
 const MS = STEP * 1000;

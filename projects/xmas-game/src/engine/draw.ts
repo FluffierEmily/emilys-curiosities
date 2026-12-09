@@ -4,6 +4,7 @@ import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
 import {
   LEVEL_SIZE,
+  shapeBounds,
   tuning,
   type Biome,
   type EnemyKind,
@@ -658,16 +659,6 @@ const STALL_WHITE = 0xf6f2ea;
 /** Dash and gap of a road's centre line, units. */
 const DASH = 12;
 
-/** The box round a shape: left, top, right, bottom. */
-function shapeBox(s: Shape): [number, number, number, number] {
-  if (s.type === 'rect') return [s.left, s.top, s.right, s.bottom];
-  if (s.type === 'circle') return [s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r];
-  const h = s.width / 2;
-  const xs = s.points.map((p) => p[0]);
-  const ys = s.points.map((p) => p[1]);
-  return [Math.min(...xs) - h, Math.min(...ys) - h, Math.max(...xs) + h, Math.max(...ys) + h];
-}
-
 /** Adds one ground area, shifted by (ox, oy), to the context. */
 function groundShape(c: GraphicsContext, s: Shape, kind: GroundKind, ox: number, oy: number): void {
   const color = GROUND_COLORS[kind];
@@ -726,7 +717,7 @@ export function groundTileContext(level: ExpandedLevel): GraphicsContext {
   const c = new GraphicsContext();
   c.rect(0, 0, LEVEL_SIZE, LEVEL_SIZE).fill(GROUND_COLORS[level.base]);
   for (const g of level.ground) {
-    const [l, t, r, b] = shapeBox(g.shape);
+    const [l, t, r, b] = shapeBounds(g.shape);
     for (let ox = -LEVEL_SIZE; ox <= LEVEL_SIZE; ox += LEVEL_SIZE) {
       for (let oy = -LEVEL_SIZE; oy <= LEVEL_SIZE; oy += LEVEL_SIZE) {
         if (r + ox < 0 || l + ox > LEVEL_SIZE || b + oy < 0 || t + oy > LEVEL_SIZE) continue;

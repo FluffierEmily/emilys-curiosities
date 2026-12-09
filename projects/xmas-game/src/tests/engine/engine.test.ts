@@ -249,7 +249,7 @@ test('a new stage shows its biome and lap, then the legendary item once, with it
   state.portal = body(400, 10);
   state.shots.push({ ...body(20, 2), kind: 'battery', vx: 0, vy: 0, damage: 0, life: 99 });
   state.zones.push({ ...body(-40, 28), kind: 'clock', warn: 99, life: 99 });
-  state.cars.push({ ...body(60, 9), warn: 99, fromX: 0, fromY: 0, toX: 1, toY: 1, vx: 0, vy: 0, path: [0, 0, 1, 1], along: 0 });
+  state.cars.push({ ...body(60, 9), warn: 99, fromX: 0, fromY: 0, toX: 1, toY: 1, vx: 0, vy: 0, path: [0, 0, 1, 1], along: 0, hitIds: [] });
   // Giving the item already sent `itemFound`: its banner must not show twice.
   state.events.push(
     { type: 'itemFound', item: 'moro' },

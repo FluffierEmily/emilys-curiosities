@@ -158,6 +158,10 @@ function fallIn(state: GameState, ice: IceLayer): void {
       }
     }
   }
+  // No free spot near: the arrival spot of the level, at the copy nearest her.
+  const arrive = levelOf(state).arrive;
+  p.x = arrive.x + Math.round((ox - arrive.x) / LEVEL_SIZE) * LEVEL_SIZE;
+  p.y = arrive.y + Math.round((oy - arrive.y) / LEVEL_SIZE) * LEVEL_SIZE;
 }
 
 /**

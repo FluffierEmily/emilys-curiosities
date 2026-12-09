@@ -5,7 +5,7 @@ import {
   spawnChests,
   updateTreats,
 } from './chests';
-import { iceWalk, slideStep } from './ice';
+import { crossHoleAhead, iceWalk, slideStep } from './ice';
 import { baseStats, dropRickyBlue, emptyItems, heal, tryRevive } from './items';
 import { random } from './random';
 import {
@@ -390,7 +390,8 @@ export function step(state: GameState, input: Input, dt: number): void {
     }
     player.dashCharges--;
     if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
-      // A dash on ice replaces her speed with a slide along her facing.
+      // A dash on ice replaces her speed with a slide along her facing. It crosses a hole first, if it lands on whole ground.
+      crossHoleAhead(state);
       player.vx = player.facingX * T.SLIDE_SPEED;
       player.vy = player.facingY * T.SLIDE_SPEED;
       player.slideTimer = T.SLIDE_TIME;
@@ -462,7 +463,11 @@ export function step(state: GameState, input: Input, dt: number): void {
   openPortal(state);
   const stageBefore = state.stage;
   enterPortal(state);
-  if (state.stage !== stageBefore) startStageObjects(state);
+  if (state.stage !== stageBefore) {
+    // The ice layer belongs to the stage that ended.
+    state.ice = null;
+    startStageObjects(state);
+  }
   if (stats.regen > 0) heal(state, stats.regen * dt, false);
 
   // Spawning.

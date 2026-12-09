@@ -1,4 +1,5 @@
-import { walkPlayer, slidePlayer } from './terrain';
+import { dashPlayer, landsFree, walkPlayer, slidePlayer } from './terrain';
+import { ICE_CODE_BROKEN, iceCodeAt } from './thin-ice';
 import * as T from './tuning';
 import type { GameState } from './types';
 
@@ -42,6 +43,24 @@ export function iceWalk(
     p.vx = (p.x - bx) / dt;
     p.vy = (p.y - by) / dt;
   }
+}
+
+/**
+ * A dash that starts on ice is a slide. When broken ice lies within the dash distance ahead
+ * of her, and the point at that distance is whole ground and free, she first crosses the
+ * hole as a dash does, and the slide goes on from there. Returns true if she crossed.
+ */
+export function crossHoleAhead(state: GameState): boolean {
+  const p = state.player;
+  if (state.ice === null) return false;
+  const dist = T.DASH_DISTANCE;
+  let hole = false;
+  for (let d = 3; d <= dist && !hole; d += 3) {
+    hole = iceCodeAt(state, p.x + p.facingX * d, p.y + p.facingY * d) === ICE_CODE_BROKEN;
+  }
+  if (!hole || !landsFree(state, p.x + p.facingX * dist, p.y + p.facingY * dist, p.radius)) return false;
+  dashPlayer(state, p.facingX * dist, p.facingY * dist, dist);
+  return true;
 }
 
 /**

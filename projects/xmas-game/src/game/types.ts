@@ -261,7 +261,7 @@ export interface Car extends Body {
   /** Distance driven along `path`. */
   along: number;
   /** Ids of the bodies it has hit (0 is her), so that it hits each once. */
-  hitIds?: number[];
+  hitIds: number[];
 }
 
 /** A path that repeats: points with their distances, and how far one period moves the end from the start. */
