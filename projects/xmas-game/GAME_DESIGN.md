@@ -93,11 +93,11 @@ Gentle, so the cabin cutscene at the end of lap 1 is within reach. Spawn rate an
 
 ## Biomes
 
-Four stages loop in this order, from calm to hectic. Each one is drawn from scratch to get the vibe across. Don't trace or rebuild real map data or street layouts. The landmarks of Dresden are the exception: three of them stand on the map, drawn from scratch so that she knows them at once.
+Four stages loop in this order, from calm to hectic. Each one is drawn from scratch to get the vibe across. Don't trace or rebuild real map data or street layouts. The landmarks of Dresden are the exception: four of them stand on the map, drawn from scratch so that she knows them at once.
 
 1. **Winter forest**
 2. **Frozen lake**
-3. **Dresden old town:** a snowy baroque old town with the Frauenkirche, the crown gate of the Zwinger, and the Semperoper.
+3. **Dresden old town:** a snowy baroque old town with the Frauenkirche, the Kreuzkirche, the crown gate of the Zwinger, and the Semperoper.
 4. **New Jersey suburb:** a run-down suburb known for traffic accidents: roads, single-family homes, gas stations, and grocery stores. The hectic finale she escapes before the cabin.
 
 ## Terrain and weather
@@ -119,10 +119,10 @@ What each level contains:
 
 | Level | Contents |
 | --- | --- |
-| Winter forest | A clearing where she starts, with dense Christmas trees round it and paths that lead out. A frozen stream with a bridge. A thicket with narrow paths. A log cabin with a woodpile. |
-| Frozen lake | An island in the middle with a few trees. A pier with a boat frozen into the ice. Ice-fishing huts. |
-| Dresden old town | The Frauenkirche on a square with a Christmas market. The Zwinger with its crown gate. The Semperoper. Narrow old-town lanes between them. The Elbe with a bridge. |
-| New Jersey suburb | A big crossing with traffic lights. Roads with single-family homes. A cul-de-sac. A gas station. A strip mall with a grocery store and a parking lot. A playground or small park. |
+| Winter forest | A clearing where she starts, with dense Christmas trees round it and paths that lead out. A frozen river that winds, with a bridge and two stone crossings. Branches everywhere. A thicket with narrow paths. A log cabin with a woodpile. |
+| Frozen lake | An island in the middle with a few trees. A pier with a boat frozen into the ice. Ice-fishing huts. Thin ice on about 70% of the ice, with thick ice round the safe places and in a few lanes between them. |
+| Dresden old town | Cobblestone streets and plazas. The Altmarkt with the Christmas market and the Kreuzkirche. The Neumarkt with the Frauenkirche. The Zwinger with its crown gate, as large as the market plaza. The Semperoper. Two streets with tram rails. The Elbe with bridges. |
+| New Jersey suburb | A big crossing with traffic lights. Curved roads with single-family homes. A cul-de-sac. A large gas station with six pumps that explode. A strip mall with a grocery store and a parking lot. A playground or small park. |
 
 ### Obstacles
 
@@ -149,9 +149,11 @@ Only in Dresden and in the suburb. The sizes and distances are starting points t
 - A building is solid. Its base is a rectangle that blocks her (also during a dash), snowmen, snowballs, and what an elf throws. The building rises above its base and turns half see-through while she or a snowman stands behind it.
 - Buildings stand far apart. She can always walk round one, and no group of buildings closes her in.
 - A snowman that meets a wall slides along it to the corner that is nearer to her. There is still no pathfinding.
-- **Dresden:** the Frauenkirche, the Semperoper, and the Zwinger each stand once in the level. The Zwinger is a walled yard that she can enter: through its crown gate, and through one opening in each other wall. Inside the yard she is not safe, because snowmen come through the same openings.
+- **Dresden:** the Frauenkirche, the Kreuzkirche, the Semperoper, and the Zwinger each stand once in the level. The streets and plazas are cobblestone, and two streets have tram rails. The Zwinger is a walled yard as large as the market plaza, with pavilions, lawns, and four fountains. She can enter it through its crown gate and through openings in the other walls. Inside the yard she is not safe, because snowmen come through the same openings.
 - **The suburb:** homes stand along the roads, with back yards behind them. A home is a two-story colonial or a one-story ranch, and both look run-down. No sign shows a brand, a letter, or an address.
-- **A gas station:** the shop and the pumps are solid. She walks under the roof over the pumps, and the roof turns see-through while she is under it.
+- **A gas station:** the shop and the six pumps are solid. She walks under the roof over the pumps, and the roof turns see-through while she is under it.
+- **A pump explodes** when it is hit often enough. The blast hurts everything near it, her too, and it can set off the pump next to it. The numbers, and what counts as a hit, wait for Emily: see the plan of milestone L.
+- **Roads curve.** A road is a path, and the cars follow it.
 - **Roads:** the reckless cars drive on the roads. A road has no obstacles, so it is the fastest way and the most dangerous one. A yard is slower and safer from cars.
 - Trees, lampposts, mailboxes, and the other obstacles do not stand inside a building or on a road. Chests, portals, and treats never land inside a building.
 
@@ -162,6 +164,9 @@ Only in the frozen lake.
 - The whole lake is ice, and she slides: she speeds up and slows down gradually. Patches of snow on about a third of the ground give grip.
 - Snowmen walk normally.
 - A dash on ice replaces her momentum with a fast slide. The slide fades over about one second and covers about three normal dashes. She can steer it slightly. She is safe from damage only for the first 0.15 seconds. A patch of snow, a tree, or a boulder stops the slide.
+- **Thin ice** covers about 70% of the ice. Thin ice under her takes damage over time and shows it as cracks that grow. When it reaches 0, it falls apart 2 seconds later. Thick ice, snow, and the pier never break.
+- The game keeps the state of the ice in a map layer of small cells, with one color code for each state: thick, thin, each stage of the cracks, and broken. The drawing of the ice reads the same layer.
+- What happens when the ice breaks under her, whether broken ice freezes again, and whether snowmen break through wait for Emily: see the plan of milestone L.
 
 ### Hail
 
@@ -303,3 +308,7 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | Claude designs each level, and Emily approves a picture of its map before it is built | Emily's call |
 | 2026-12-09 | The cutscene may use joint sprites of the two of them: holding hands, a hug, cuddling under the blanket | Emily's call |
 | 2026-12-09 | The necklace sprite stays one open heart of gold. The real necklace is two-tone, and Emily stopped a redraw after its photo. | Emily's call |
+| 2026-12-09 | The lake gets thin ice on 70% of its ice. It cracks under her and falls apart 2 seconds after it reaches 0. A color-coded map layer holds the state of the ice. | Emily found the lake barren |
+| 2026-12-09 | Dresden gets cobblestone streets and plazas, tram rails, the Kreuzkirche, more market stalls, and a Zwinger as large as the market plaza | Emily's look at the first map |
+| 2026-12-09 | The roads of the suburb curve. The gas station is larger, and its pumps explode. | Emily's look at the first map |
+| 2026-12-09 | The forest gets many more branches and a river that winds | Emily's look at the first map |

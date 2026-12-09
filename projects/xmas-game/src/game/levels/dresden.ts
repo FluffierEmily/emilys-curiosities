@@ -1,87 +1,65 @@
-import {
-  FRAUENKIRCHE_D,
-  FRAUENKIRCHE_RISE,
-  FRAUENKIRCHE_W,
-  SEMPEROPER_D,
-  SEMPEROPER_RISE,
-  SEMPEROPER_W,
-  ZWINGER_GATE_PASSAGE,
-  ZWINGER_GATE_RISE,
-  ZWINGER_GATE_W,
-  ZWINGER_OPENING,
-  ZWINGER_WALL_RISE,
-  ZWINGER_WALL_THICK,
-  ZWINGER_YARD_D,
-  ZWINGER_YARD_W,
-} from '../tuning.ts';
-import { box, circle, part, rect } from './level.ts';
+import { SEMPEROPER_D, SEMPEROPER_RISE, SEMPEROPER_W } from '../tuning.ts';
+import { box, circle, line, part, rect } from './level.ts';
 import type { GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec } from './level.ts';
 
 // ---------------------------------------------------------------------------
-// The Dresden old town: lanes and landmarks. Level 3 of 4, denser than the
-// forest and the lake, but never closed in.
+// The Dresden old town. Level 3 of 4: cobblestone lanes, two tram streets, and
+// the landmarks that she knows, placed by feel and not by the real street plan.
 //
-// The frozen Elbe runs along the top edge, with a terrace along its bank and
-// three stone bridges. Through the wrap, the bridges lead to the embankment at
-// the lower edge. She arrives on the lower half of the large square, with the
-// Frauenkirche at its upper side and the Christmas market in its middle. The
-// Semperoper stands on its own square in the upper left, looking down the axis
-// to the Zwinger: in through the opening of its upper wall, past the fountain,
-// out through the crown gate, and down a lane to the embankment. The portal
-// opens in the yard of the Zwinger. Blocks of town houses fill the space
-// between, crooked and of different sizes, with lanes that end on a landmark.
+// Plan, on a grid of 200 (x across, y down; the level wraps):
 //
-// Sizes of the new kinds, for now: a stall is 24 by 14 with a rise of 16, the
-// pyramid 16 by 16 with a rise of 40, a block of town houses has a rise of 46,
-// and the Elbe is 90 wide and flat. The landmarks take their sizes from tuning.
+//   y    0   200  400  600  800  1000 1200
+//   0    ~~~~ the Elbe, y 25 to 95, bridges at x 270, 540 (tram), 940 ~~~~
+//  100   terrace street along the river
+//  130   Theaterplatz        | tram | houses | NEUMARKT, the Frauenkirche at (940,265)
+//        (Semperoper 270,240)|  V   |        | (plaza x 800 to 1100, y 125 to 405)
+//  400   street
+//  418   ZWINGER, yard 400 by 400 (x 70 to 470, y 430 to 830),
+//        crown gate in the top wall, | tram | ALTMARKT x 600 to 1000, y 460 to 860:
+//        portal on the path (270,770)|  V   | four rows of stalls, pyramid (800,616),
+//                                    |      | arrival (800,815) on its lower edge,
+//                                    |      | Kreuzkirche at its lower right corner
+//  870   tram street H, from the left edge to the right edge, y about 900 to 945
+//  990   south houses, two narrow lanes
+// 1112   the far bank of the Elbe: open embankment with snow (the lower edge)
+//
+// Sizes of the new kinds: a stall is 24 by 14 with a rise of 16, the pyramid 16
+// by 16 with a rise of 40, a town house has a rise of 46, a pavilion is 50 by 36
+// with a rise of 56. The Frauenkirche here is 110 by 100 with a rise of 130, the
+// Kreuzkirche a nave of 60 by 110 (rise 60) and a tower of 36 by 36 (rise 120).
 // ---------------------------------------------------------------------------
 
-/** The spot where she arrives, on the lower half of the large square. */
-const ARRIVE = { x: 770, y: 690 };
-/** The portal opens in the yard of the Zwinger, beside the fountain, away from the walls. */
-const PORTAL = { x: 285, y: 608 };
+/** The spot where she arrives: the lower edge of the Altmarkt. */
+const ARRIVE = { x: 800, y: 815 };
+/** The portal: on the long path of the Zwinger yard, below the crossing. */
+const PORTAL = { x: 270, y: 770 };
 
 const STALL = { w: 24, h: 14, rise: 16 };
 const PYRAMID = { w: 16, h: 16, rise: 40 };
 const HOUSE_RISE = 46;
 
-// ---- The frozen Elbe -----------------------------------------------------------
-// A band of flat water along the top edge, split into four parts by three stone
-// bridges. The two outer parts meet each other through the left and right edge.
+// ---- The Elbe ---------------------------------------------------------------------
+// Flat water, a gentle curve, 70 wide, at y 60 on both edges. Three stone bridges.
+const ELBE = line(70, [0, 60], [250, 52], [500, 66], [750, 56], [1000, 66], [1200, 60]);
+const BRIDGES = [
+  rect(240, 8, 300, 112),
+  rect(500, 8, 580, 112), // the tram bridge
+  rect(910, 8, 970, 112),
+];
 
-const ELBE = { top: 20, bottom: 110 };
-/** The three bridges: the centre and the width of each. */
-const BRIDGE_W = 48;
-/** To the Semperoper, to the Frauenkirche, and to the houses of the right side. */
-const BRIDGES = [230, 724, 1060];
+// ---- The tram streets (56 and more wide, rails along the middle) -------------------
+const TRAM_H = line(10, [0, 900], [250, 910], [500, 935], [800, 945], [1000, 930], [1200, 900]);
+const TRAM_V = line(10, [540, 0], [542, 300], [534, 600], [545, 900], [540, 1200]);
 
-function elbe(): PartSpec[] {
-  const out: PartSpec[] = [];
-  let from = 0;
-  for (const x of BRIDGES) {
-    out.push(box('water', from, ELBE.top, x - BRIDGE_W / 2, ELBE.bottom, 0));
-    from = x + BRIDGE_W / 2;
-  }
-  out.push(box('water', from, ELBE.top, 1200, ELBE.bottom, 0));
-  return out;
-}
-
-/** The terrace along the river, open from edge to edge. */
-const TERRACE = rect(0, ELBE.bottom, 1200, 190);
-/** The embankment at the lower edge: the far bank of the Elbe, open from edge to edge. */
-const EMBANKMENT = rect(0, 1100, 1200, 1200);
-const EMBANKMENT_TOP = rect(0, 0, 1200, ELBE.top);
-
-// ---- The large square with the Frauenkirche and the Christmas market -----------
-const SQUARE = rect(575, 262, 975, 805);
-const FRAUENKIRCHE = { x: 770, y: 322 };
-/** The pyramid stands in the middle row, in the middle of the market. */
-const PYRAMID_AT = { x: 770, y: 500 };
-/** Three rows of stalls, 56 apart: lanes of 56 between the rows. Each entry is the left side of a run of touching stalls. */
+// ---- The Altmarkt with the Striezelmarkt ------------------------------------------
+const ALTMARKT = rect(600, 460, 1000, 860);
+const PYRAMID_AT = { x: 800, y: 616 };
+/** Four rows of stalls. Runs of two stalls with cross lanes of 36 between them (one at x 800), so that no row is a wall. */
 const MARKET_ROWS: { y: number; runs: [left: number, stalls: number][] }[] = [
-  { y: 430, runs: [[662, 2], [746, 2], [830, 2]] },
-  { y: 500, runs: [[674, 2], [818, 2]] },
-  { y: 570, runs: [[650, 1], [706, 2], [786, 2], [866, 1]] },
+  { y: 500, runs: [[650, 2], [734, 2], [818, 2], [902, 2]] },
+  { y: 566, runs: [[650, 2], [734, 2], [818, 2], [902, 2]] },
+  { y: 666, runs: [[650, 2], [734, 2], [818, 2], [902, 2]] },
+  { y: 732, runs: [[650, 2], [734, 2], [818, 2]] },
 ];
 
 function market(): PartSpec[] {
@@ -97,145 +75,145 @@ function market(): PartSpec[] {
   return out;
 }
 
-// ---- The Semperoper on its own square --------------------------------------------
-const OPERA_SQUARE = rect(110, 190, 360, 450);
-const SEMPEROPER = { x: 230, y: 300 };
+/** The Kreuzkirche at the lower right corner of the Altmarkt: the tower on top of the nave. */
+function kreuzkirche(): PartSpec[] {
+  return [box('kreuzkirche', 940, 740, 1000, 850, 60), box('kreuzkirche', 952, 704, 988, 740, 120)];
+}
 
-// ---- The Zwinger -----------------------------------------------------------------
-// A walled yard, on the axis of the Semperoper. The crown gate is in the lower
-// wall; each other wall has one opening in its middle.
-const ZWINGER = { x: 230, y: 640 };
-const YARD_L = ZWINGER.x - ZWINGER_YARD_W / 2;
-const YARD_R = ZWINGER.x + ZWINGER_YARD_W / 2;
-const YARD_T = ZWINGER.y - ZWINGER_YARD_D / 2;
-const YARD_B = ZWINGER.y + ZWINGER_YARD_D / 2;
+// ---- The Neumarkt with the Frauenkirche -------------------------------------------
+const NEUMARKT = rect(800, 125, 1100, 405);
+const FRAUENKIRCHE = { x: 940, y: 265, w: 110, h: 100, rise: 130 };
+
+// ---- The Theaterplatz with the Semperoper ----------------------------------------
+const THEATERPLATZ = rect(100, 130, 440, 405);
+const SEMPEROPER = { x: 270, y: 240 };
+
+// ---- The Zwinger -------------------------------------------------------------------
+// A yard of 400 by 400, x 70 to 470 and y 430 to 830. The crown gate is in the top
+// wall, toward the Theaterplatz. The walls on the other three sides have openings
+// of 40. A pavilion stands in each corner and in the middle of the left and the right wall.
+const Z = { l: 70, r: 470, t: 430, b: 830, cx: 270, cy: 630 };
+const WALL = 12;
+const WALL_RISE = 34;
+const PAVILION_RISE = 56;
 
 function zwinger(): PartSpec[] {
-  const t = ZWINGER_WALL_THICK;
-  const rise = ZWINGER_WALL_RISE;
-  const o = ZWINGER_OPENING / 2;
-  const { x, y } = ZWINGER;
-  const [l, r, top, bottom] = [YARD_L, YARD_R, YARD_T, YARD_B];
-  const g = ZWINGER_GATE_PASSAGE / 2;
-  const gw = ZWINGER_GATE_W;
+  const w = (l: number, t: number, r: number, b: number) => box('zwingerWall', l, t, r, b, WALL_RISE);
+  const pav = (l: number, t: number, r: number, b: number) => box('pavilion', l, t, r, b, PAVILION_RISE);
+  const gate = (l: number, r: number) => box('zwingerGate', l, Z.t - WALL, r, Z.t, 78);
   return [
-    // The upper wall, with its opening toward the Semperoper. It holds the corners.
-    box('zwingerWall', l - t, top - t, x - o, top, rise),
-    box('zwingerWall', x + o, top - t, r + t, top, rise),
-    // The left and the right wall, each with an opening in its middle.
-    box('zwingerWall', l - t, top, l, y - o, rise),
-    box('zwingerWall', l - t, y + o, l, bottom, rise),
-    box('zwingerWall', r, top, r + t, y - o, rise),
-    box('zwingerWall', r, y + o, r + t, bottom, rise),
-    // The lower wall, with the crown gate in its middle: two towers and the passage between them.
-    box('zwingerWall', l - t, bottom, x - g - gw, bottom + t, rise),
-    box('zwingerGate', x - g - gw, bottom, x - g, bottom + t, ZWINGER_GATE_RISE),
-    box('zwingerGate', x + g, bottom, x + g + gw, bottom + t, ZWINGER_GATE_RISE),
-    box('zwingerWall', x + g + gw, bottom, r + t, bottom + t, rise),
+    // The top wall with the crown gate: two towers of 20 by 12 and a passage of 28.
+    w(Z.l - WALL, Z.t - WALL, 236, Z.t),
+    gate(236, 256),
+    gate(284, 304),
+    w(304, Z.t - WALL, Z.r + WALL, Z.t),
+    // The left and the right wall, two openings each (y 520 to 560 and 700 to 740).
+    w(Z.l - WALL, Z.t, Z.l, 520),
+    w(Z.l - WALL, 560, Z.l, 700),
+    w(Z.l - WALL, 740, Z.l, Z.b),
+    w(Z.r, Z.t, Z.r + WALL, 520),
+    w(Z.r, 560, Z.r + WALL, 700),
+    w(Z.r, 740, Z.r + WALL, Z.b),
+    // The bottom wall, two openings (x 150 to 190 and 350 to 390).
+    w(Z.l - WALL, Z.b, 150, Z.b + WALL),
+    w(190, Z.b, 350, Z.b + WALL),
+    w(390, Z.b, Z.r + WALL, Z.b + WALL),
+    // Pavilions: the four corners and the middle of the side walls.
+    pav(Z.l, Z.t, Z.l + 50, Z.t + 36),
+    pav(Z.r - 50, Z.t, Z.r, Z.t + 36),
+    pav(Z.l, Z.b - 36, Z.l + 50, Z.b),
+    pav(Z.r - 50, Z.b - 36, Z.r, Z.b),
+    pav(Z.l, 605, Z.l + 36, 655),
+    pav(Z.r - 36, 605, Z.r, 655),
   ];
 }
 
-// ---- Blocks of town houses -------------------------------------------------------
-// Each block is one to three rectangles that touch: crooked, of different sizes.
-// The lanes between them are 40 to 80 wide; two are narrow, at 30, and short.
-
+// ---- Blocks of town houses ---------------------------------------------------------
+// Crooked, of different sizes. Lanes between blocks are 36 to 56 wide; three are narrow.
 type Block = [left: number, top: number, right: number, bottom: number][];
 
 const BLOCKS: Block[] = [
-  // Left of the Semperoper, beside the wrap.
-  [[30, 200, 90, 330]],
-  // Left of the crown gate, and the two blocks that frame the lane south from the gate.
-  [[35, 760, 95, 880]],
-  [[145, 800, 205, 930]],
-  [[255, 800, 345, 870], [270, 870, 330, 925]],
-  [[40, 1010, 160, 1080]],
-  [[250, 985, 330, 1050]],
-  // Between the Semperoper and the Frauenkirche: the lane at y 280 to 340 looks at the church.
-  [[390, 205, 465, 280], [465, 215, 535, 270]],
-  [[405, 345, 540, 425], [390, 425, 555, 475]],
-  // The narrow lane under the block above: 30 wide, 105 long.
-  [[425, 505, 530, 600]],
-  // The lane at y 600 to 680 runs from the market to the right opening of the Zwinger.
-  [[410, 680, 510, 800], [510, 700, 555, 780]],
-  [[420, 870, 550, 950]],
-  [[440, 1020, 530, 1080]],
-  // Between the terrace and the Frauenkirche, on both sides of the lane from the middle bridge.
-  [[600, 200, 700, 258]],
-  [[748, 200, 880, 255], [880, 210, 935, 250]],
-  // Below the square, on both sides of the lane that looks up at the Frauenkirche from the embankment.
-  [[620, 820, 745, 905], [640, 905, 730, 940]],
-  [[795, 820, 925, 910], [810, 910, 905, 945]],
-  [[620, 1020, 740, 1085]],
-  [[800, 1000, 900, 1090]],
-  // The right side, toward the wrap.
-  [[1090, 200, 1165, 290]],
-  [[990, 360, 1075, 450], [1005, 450, 1060, 490]],
-  // The second narrow lane, between this block and the one to its left: 30 wide, 90 long.
-  [[1105, 340, 1160, 460]],
-  [[990, 570, 1055, 670], [1055, 590, 1090, 650]],
-  [[1000, 760, 1090, 850], [1090, 775, 1140, 840]],
-  [[990, 930, 1060, 1050]],
-  [[1105, 925, 1160, 1030]],
+  // North, west of the Theaterplatz and between the tram and the Neumarkt.
+  [[24, 150, 84, 270], [24, 270, 66, 385]],
+  [[600, 135, 690, 230]],
+  [[722, 148, 778, 222]], // narrow lane of 32 between it and the block to its left
+  [[600, 270, 700, 345], [630, 345, 700, 415]],
+  [[742, 262, 786, 340]],
+  [[1125, 140, 1172, 300], [1135, 300, 1172, 385]],
+  // East of the Altmarkt.
+  [[1040, 440, 1110, 545], [1110, 465, 1172, 545]],
+  [[1050, 585, 1120, 690], [1120, 610, 1172, 690]],
+  [[1040, 730, 1110, 845]],
+  [[1140, 760, 1172, 850]], // narrow lane of 30, 85 long, between it and the block to its left
+  // South of the tram street.
+  [[30, 990, 130, 1090]],
+  [[170, 1010, 262, 1100], [262, 1030, 330, 1090]],
+  [[370, 990, 468, 1080]],
+  [[612, 1000, 700, 1100]],
+  [[730, 1020, 850, 1090], [850, 1000, 930, 1060]], // narrow lane of 30 to its left
+  [[970, 1000, 1050, 1100]],
+  [[1090, 1020, 1172, 1100]],
 ];
 
 function houses(): PartSpec[] {
   return BLOCKS.flatMap((b) => b.map(([l, t, r, btm]) => box('townHouse', l, t, r, btm, HOUSE_RISE)));
 }
 
-/** The small square on the right, where four lanes and the wrap meet. */
-const SMALL_SQUARE = circle(1140, 610, 55);
-
+// ---- Ground -------------------------------------------------------------------------
 const ground: GroundArea[] = [
-  { kind: 'path', shape: TERRACE },
-  { kind: 'snow', shape: EMBANKMENT },
-  { kind: 'snow', shape: EMBANKMENT_TOP },
-  { kind: 'path', shape: rect(0, 1135, 1200, 1165) },
-  // The bridges keep the stone of the lanes; their decks run onto the terrace.
-  ...BRIDGES.map((x): GroundArea => ({ kind: 'stone', shape: rect(x - BRIDGE_W / 2, ELBE.top, x + BRIDGE_W / 2, ELBE.bottom + 10) })),
-  { kind: 'square', shape: SQUARE },
-  { kind: 'square', shape: OPERA_SQUARE },
-  { kind: 'square', shape: SMALL_SQUARE },
-  // The yard of the Zwinger is a snowy garden with a cross of paths to its four openings.
-  { kind: 'snow', shape: rect(YARD_L, YARD_T, YARD_R, YARD_B) },
-  { kind: 'path', shape: rect(ZWINGER.x - 14, YARD_T, ZWINGER.x + 14, YARD_B) },
-  { kind: 'path', shape: rect(YARD_L, ZWINGER.y - 14, YARD_R, ZWINGER.y + 14) },
+  // The far bank at the lower edge, and the corner of the top edge: open snow.
+  { kind: 'snow', shape: rect(0, 1112, 1200, 1200) },
+  { kind: 'snow', shape: rect(0, 0, 1200, 16) },
+  { kind: 'water', shape: ELBE },
+  // The bridges lie on the water: the last area at a point decides.
+  ...BRIDGES.map((shape): GroundArea => ({ kind: 'stone', shape })),
+  { kind: 'square', shape: NEUMARKT },
+  { kind: 'square', shape: THEATERPLATZ },
+  { kind: 'square', shape: ALTMARKT },
+  // The yard of the Zwinger: a cross of paths, four lawns, four fountains.
+  { kind: 'lawn', shape: rect(122, 484, 246, 606) },
+  { kind: 'lawn', shape: rect(294, 484, 418, 606) },
+  { kind: 'lawn', shape: rect(122, 654, 246, 776) },
+  { kind: 'lawn', shape: rect(294, 654, 418, 776) },
+  { kind: 'square', shape: rect(254, Z.t, 286, Z.b) },
+  { kind: 'square', shape: rect(Z.l, 614, Z.r, 646) },
+  { kind: 'water', shape: circle(196, 556, 16) },
+  { kind: 'water', shape: circle(344, 556, 16) },
+  { kind: 'water', shape: circle(196, 704, 16) },
+  { kind: 'water', shape: circle(344, 704, 16) },
+  // The rails run over the bridge and over the far bank.
+  { kind: 'tram', shape: TRAM_H },
+  { kind: 'tram', shape: TRAM_V },
 ];
 
 const parts: PartSpec[] = [
-  ...elbe(),
-  part('frauenkirche', FRAUENKIRCHE.x, FRAUENKIRCHE.y, FRAUENKIRCHE_W, FRAUENKIRCHE_D, FRAUENKIRCHE_RISE),
+  part('frauenkirche', FRAUENKIRCHE.x, FRAUENKIRCHE.y, FRAUENKIRCHE.w, FRAUENKIRCHE.h, FRAUENKIRCHE.rise),
   ...market(),
+  ...kreuzkirche(),
   part('semperoper', SEMPEROPER.x, SEMPEROPER.y, SEMPEROPER_W, SEMPEROPER_D, SEMPEROPER_RISE),
   ...zwinger(),
   ...houses(),
 ];
 
-/** Lampposts, each on its own: along the terrace, round the squares, at the wide meetings of lanes. */
+/** Lampposts, each on its own: along the streets and round the plazas. */
 const LAMPS: [number, number][] = [
-  // The terrace, between the bridges.
-  [60, 150], [150, 150], [330, 150], [430, 150], [530, 150], [640, 150], [810, 150], [900, 150], [980, 150], [1140, 150],
-  // Round the square of the Semperoper, and two in front of its steps.
-  [135, 215], [325, 215], [135, 425], [325, 425], [195, 350], [265, 350],
-  // Round the large square.
-  [612, 300], [612, 390], [612, 640], [612, 740], [928, 300], [928, 390], [928, 640], [928, 740],
-  // The small square on the right.
-  [1150, 520], [1160, 700],
-  // Between the Semperoper and the Zwinger, and two that flank the crown gate.
-  [230, 505], [180, 752], [280, 752],
-  // The lane from the market to the Zwinger, and the meeting of lanes under the right side.
-  [470, 640], [1030, 530],
-  // The wide lanes between the lowest blocks.
-  [395, 1030], [580, 1050], [950, 1040],
+  // The terrace along the river.
+  [60, 118], [160, 118], [330, 118], [440, 118], [650, 118], [760, 118], [860, 118], [1010, 118], [1120, 118],
+  // The Neumarkt, round the Frauenkirche.
+  [830, 150], [1070, 150], [830, 380], [1070, 380], [940, 385], [845, 265], [1035, 265], [940, 160],
+  // The Theaterplatz, and the street in front of the crown gate.
+  [120, 150], [420, 150], [120, 380], [420, 380], [190, 300], [350, 300], [200, 408], [340, 408],
+  // The street west of the tram, and the one between the squares.
+  [475, 200], [475, 340], [690, 440], [900, 435],
+  // The Altmarkt.
+  [612, 616], [988, 616], [800, 475], [640, 850], [710, 850], [890, 850],
+  // The streets east of the Altmarkt, and the lanes of the south.
+  [1020, 560], [1020, 710], [1140, 710], [150, 976], [350, 976], [665, 976], [950, 976], [1070, 976],
   // The embankment.
-  [100, 1120], [300, 1120], [500, 1120], [700, 1180], [900, 1120], [1100, 1180],
+  [100, 1140], [300, 1140], [440, 1140], [640, 1140], [800, 1140], [1000, 1140], [1130, 1140],
 ];
 
-const obstacles: ObstacleSpec[] = [
-  // The fountains: in the yard of the Zwinger, and in the small square.
-  { kind: 'low', x: ZWINGER.x, y: ZWINGER.y },
-  { kind: 'low', x: 1140, y: 610 },
-  ...LAMPS.map(([x, y]): ObstacleSpec => ({ kind: 'tall', x, y })),
-];
+const obstacles: ObstacleSpec[] = LAMPS.map(([x, y]): ObstacleSpec => ({ kind: 'tall', x, y }));
 
 /** A batch of market crates: four in a circle of 14. */
 function crates(x: number, y: number, seed: number): ObstacleRegion {
@@ -243,22 +221,21 @@ function crates(x: number, y: number, seed: number): ObstacleRegion {
 }
 
 const regions: ObstacleRegion[] = [
-  // Market crates in batches at the ends of the rows of stalls.
-  crates(636, 430, 41),
-  crates(900, 432, 42),
-  crates(648, 500, 43),
-  crates(892, 500, 44),
-  crates(626, 572, 45),
-  crates(912, 566, 46),
-  // And beside the bridges, where the market is supplied.
-  crates(285, 165, 47),
-  crates(670, 170, 48),
-  crates(1110, 170, 49),
+  // At the ends of the rows of stalls.
+  crates(630, 500, 41),
+  crates(972, 500, 42),
+  crates(630, 666, 43),
+  crates(972, 666, 44),
+  crates(630, 732, 45),
+  crates(890, 732, 46),
+  // In the street north of the south houses.
+  crates(90, 968, 47),
+  crates(250, 968, 48),
 ];
 
 export const DRESDEN: Level = {
   biome: 'dresden',
-  base: 'stone',
+  base: 'cobble',
   arrive: ARRIVE,
   portal: PORTAL,
   ground,

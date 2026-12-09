@@ -1,8 +1,8 @@
-import { circle, part, rect } from './level.ts';
+import { circle, line, part, rect } from './level.ts';
 import type { GroundArea, Level, ObstacleSpec, PartSpec, Shape } from './level.ts';
 
 // ---------------------------------------------------------------------------
-// The frozen lake: she slides. Everything is ice except what is listed here.
+// The frozen lake: she slides. The base is thin ice; thick ice is the safe ground, listed here.
 //
 // An island of snow lies in the middle; she arrives on its lower shore. A pier
 // reaches north from the island onto the ice, with a rowing boat frozen in
@@ -144,7 +144,78 @@ function drift([x, y, r]: [number, number, number], k: number): Shape[] {
   ];
 }
 
+// ---- Thick ice: the safe ground. Everything else is thin ice (the base). ---------
+/** Thick lanes 50 wide, each with a bend: the long, safe way between the safe places. */
+const LANES: Shape[] = [
+  // Island, east shore, round the south-east and up into the camp: the safe way to the portal.
+  line(50, [690, 640], [830, 670], [930, 600], [1000, 520], [950, 430]),
+  // From the end of the pier north-east to the camp.
+  line(50, [600, 330], [620, 265], [740, 275], [800, 215]),
+  // Island, north-west shore, to the old tree in the north-west.
+  line(50, [530, 600], [440, 560], [400, 460], [320, 400], [295, 310]),
+  // Island, south shore, to the two skerries in the south.
+  line(50, [590, 720], [640, 800], [600, 880], [540, 940], [440, 990]),
+];
+
+/** Stepping stones on the long thin stretches: [x, y, radius]. */
+const STONES: [number, number, number][] = [
+  // Straight across from the island to the camp, the short and risky way.
+  [745, 555, 28],
+  [830, 465, 28],
+  // Top edge, and the corners that the wrap joins.
+  [100, 60, 30],
+  [290, 100, 28],
+  [520, 70, 30],
+  [780, 60, 28],
+  [1000, 80, 30],
+  [1140, 150, 30],
+  // Right edge.
+  [1150, 500, 30],
+  [1140, 780, 28],
+  [1150, 960, 30],
+  // Left edge.
+  [60, 330, 30],
+  [55, 560, 28],
+  [60, 780, 30],
+  // Bottom edge.
+  [90, 1140, 28],
+  [330, 1110, 30],
+  [560, 1110, 28],
+  [790, 1120, 30],
+  [1040, 1140, 30],
+  // The empty lower left.
+  [130, 1075, 32],
+  [140, 130, 32],
+  [200, 980, 30],
+  [140, 860, 28],
+  [330, 1040, 28],
+  [250, 1130, 28],
+  // Inside the open lanes.
+  [170, 350, 28],
+  [480, 330, 28],
+  [470, 780, 30],
+  [780, 830, 28],
+  [1060, 870, 30],
+  [980, 700, 28],
+  [1060, 640, 28],
+  [380, 880, 28],
+  [700, 960, 28],
+  [830, 1060, 28],
+  [560, 1030, 28],
+  [160, 600, 28],
+];
+
 const ground: GroundArea[] = [
+  // Thick ice first: the rim of the island, the pier and the boat, the camp, the lanes,
+  // the core under each drift, and the stepping stones. The base is thin ice.
+  ...[
+    circle(600, 625, 190),
+    rect(555, 300, 675, 540),
+    circle(950, 295, 190),
+    ...LANES,
+    ...PATCHES.map(([x, y, r]) => circle(x, y, r + 16)),
+    ...STONES.map(([x, y, r]) => circle(x, y, r)),
+  ].map((shape): GroundArea => ({ kind: 'ice', shape })),
   ...PATCHES.flatMap((p, k) => drift(p, k)).map((shape): GroundArea => ({ kind: 'snow', shape })),
   ...ISLAND.map((shape): GroundArea => ({ kind: 'snow', shape })),
   { kind: 'wood', shape: PIER },
@@ -193,11 +264,17 @@ const obstacles: ObstacleSpec[] = [
   { kind: 'low', x: 130, y: 1075 },
   { kind: 'low', x: 140, y: 130 },
   { kind: 'low', x: 1040, y: 1140 },
+  // Boulders on stepping stones, as markers.
+  { kind: 'low', x: 520, y: 70 },
+  { kind: 'low', x: 1150, y: 500 },
+  { kind: 'low', x: 330, y: 1110 },
+  { kind: 'low', x: 60, y: 780 },
+  { kind: 'low', x: 780, y: 830 },
 ];
 
 export const LAKE: Level = {
   biome: 'lake',
-  base: 'ice',
+  base: 'thinIce',
   arrive: ARRIVE,
   portal: PORTAL,
   ground,

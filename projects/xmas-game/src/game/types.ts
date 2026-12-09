@@ -61,6 +61,9 @@ export interface Player extends Body {
 /** The kinds of part that a building, or another solid of a level, is made of. */
 export type PartKind =
   | 'frauenkirche'
+  | 'kreuzkirche'
+  /** A garden pavilion. */
+  | 'pavilion'
   | 'semperoper'
   | 'zwingerGate'
   | 'zwingerWall'
@@ -108,7 +111,17 @@ export type GroundKind =
   /** Stepping stones, and the stone of a bridge. */
   | 'stone'
   | 'grass'
-  | 'parking';
+  | 'parking'
+  /** Open water: it blocks walking, as the part of the kind `water` does. */
+  | 'water'
+  /** Cobblestone paving. */
+  | 'cobble'
+  /** Tram rails along a line. */
+  | 'tram'
+  /** Ice that is thin: it cracks. */
+  | 'thinIce'
+  /** A winter lawn. */
+  | 'lawn';
 
 /** One rectangle of a building, with its sides along the axes. */
 export interface Part {

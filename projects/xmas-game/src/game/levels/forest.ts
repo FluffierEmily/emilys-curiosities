@@ -6,7 +6,7 @@ import type { GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec, Shape }
 //
 // She arrives in a round clearing in the middle. Dense Christmas trees stand
 // round it, with four paths out: up over the bridge to the log cabin and the
-// portal, left and right to the stepping stones of the frozen stream, and down
+// portal, left and right to the stepping stones of the frozen river, and down
 // through the wrap, which comes back in at the top beside the cabin. A thicket
 // in the lower right holds a glade, reached by narrow lanes.
 //
@@ -26,56 +26,35 @@ const LANE_W = 40;
 /** The narrowest lane of the thicket: at most 120 long. */
 const SQUEEZE_W = 30;
 
-// ---- The frozen stream -----------------------------------------------------
-// It runs from the left edge to the right edge in the upper third, in seven
-// straight runs. At each knot between two runs it bends up or down. It meets
-// itself at y = 300 at the edges.
+// ---- The frozen river ------------------------------------------------------
+// One river of water ground, 24 wide and flat, that winds from the left edge to the right
+// edge in the upper third. It is a sum of two waves with whole turns, so that it leaves the
+// right edge at the same height as it enters at the left, and it runs flat where the paths cross.
 
-/** Half the width of the stream. */
-const STREAM_H = 12;
-/** x of each knot, from the left edge to the right edge. */
-const STREAM_X = [0, 160, 330, 500, 700, 880, 1050, 1200];
-/** y of each run, between two knots. */
-const STREAM_Y = [300, 250, 330, 280, 340, 260, 300];
-/** The three crossings: which run, where, and how wide the gap in the ice is. */
-const BRIDGE = { run: 3, x: 600, gap: 44 };
-const STONES_WEST = { run: 1, x: 245, gap: 30 };
-const STONES_EAST = { run: 5, x: 965, gap: 30 };
-const CROSSINGS = [BRIDGE, STONES_WEST, STONES_EAST];
-
-function stream(): PartSpec[] {
-  const out: PartSpec[] = [];
-  const last = STREAM_Y.length - 1;
-  for (let i = 0; i <= last; i++) {
-    const y = STREAM_Y[i]!;
-    const left = i === 0 ? 0 : STREAM_X[i]! + STREAM_H;
-    const right = i === last ? 1200 : STREAM_X[i + 1]! - STREAM_H;
-    // A run with a crossing is two pieces with the gap between them.
-    const cuts = CROSSINGS.filter((c) => c.run === i).map((c) => [c.x - c.gap / 2, c.x + c.gap / 2]);
-    let from = left;
-    for (const [a, b] of cuts) {
-      out.push(box('water', from, y - STREAM_H, a!, y + STREAM_H, 0));
-      from = b!;
-    }
-    out.push(box('water', from, y - STREAM_H, right, y + STREAM_H, 0));
-    // The bend to the next run.
-    if (i < last) {
-      const x = STREAM_X[i + 1]!;
-      const next = STREAM_Y[i + 1]!;
-      out.push(box('water', x - STREAM_H, Math.min(y, next) - STREAM_H, x + STREAM_H, Math.max(y, next) + STREAM_H, 0));
-    }
-  }
-  return out;
+/** Half the width of the river. */
+const RIVER_H = 12;
+/** Height of the river at x. */
+function riverY(x: number): number {
+  const t = (2 * Math.PI * x) / 1200;
+  return 300 + 38 * (Math.sin(3 * t + 3.3) - Math.sin(3.3)) + 16 * (Math.sin(7 * t + 6) - Math.sin(6));
 }
+/** The points of the river, 30 units apart in x. */
+const RIVER_POINTS: [number, number][] = Array.from({ length: 41 }, (_, i): [number, number] => [
+  i * 30,
+  Math.round(riverY(i * 30)),
+]);
+/** The three crossings, at the paths: the bridge, and the stones west and east. */
+const BRIDGE_X = 600;
+const STONES_WEST_X = 245;
+const STONES_EAST_X = 965;
 
-/** Boulders mark the bends of the stream: one in each elbow of a bend. */
-function bendBoulders(): ObstacleSpec[] {
-  const out: ObstacleSpec[] = [];
-  for (let k = 1; k < STREAM_X.length - 1; k++) {
-    out.push({ kind: 'low', x: STREAM_X[k]! - 30, y: STREAM_Y[k]! });
-    out.push({ kind: 'low', x: STREAM_X[k]! + 30, y: STREAM_Y[k - 1]! });
-  }
-  return out;
+/** Boulders mark the banks: one above or below the river at each of these x, in turn. */
+function bankBoulders(): ObstacleSpec[] {
+  return [100, 180, 330, 440, 520, 690, 790, 880, 1060, 1140].map((x, i): ObstacleSpec => ({
+    kind: 'low',
+    x,
+    y: Math.round(riverY(x)) + (i % 2 === 0 ? -34 : 34),
+  }));
 }
 
 // ---- The log cabin, above the stream ---------------------------------------
@@ -158,17 +137,17 @@ const PATHS: Shape[] = [
 
 const ground: GroundArea[] = [
   ...PATHS.map((shape): GroundArea => ({ kind: 'path', shape })),
-  // The wooden bridge: its deck is wider than the stream.
-  { kind: 'wood', shape: rect(BRIDGE.x - 24, 280 - 22, BRIDGE.x + 24, 280 + 22) },
-  // The stepping stones: two stones in each gap of the ice.
-  { kind: 'stone', shape: circle(STONES_WEST.x - 3, 250 - 7, 9) },
-  { kind: 'stone', shape: circle(STONES_WEST.x + 3, 250 + 7, 9) },
-  { kind: 'stone', shape: circle(STONES_EAST.x + 3, 260 - 7, 9) },
-  { kind: 'stone', shape: circle(STONES_EAST.x - 3, 260 + 7, 9) },
+  { kind: 'water', shape: line(RIVER_H * 2, ...RIVER_POINTS) },
+  // The wooden bridge: its deck is wider than the river. It comes after the river, so it is walkable.
+  { kind: 'wood', shape: rect(BRIDGE_X - 24, riverY(BRIDGE_X) - 22, BRIDGE_X + 24, riverY(BRIDGE_X) + 22) },
+  // The stepping stones: two stones across the river at each of the two crossings.
+  { kind: 'stone', shape: circle(STONES_WEST_X - 3, riverY(STONES_WEST_X) - 7, 9) },
+  { kind: 'stone', shape: circle(STONES_WEST_X + 3, riverY(STONES_WEST_X) + 7, 9) },
+  { kind: 'stone', shape: circle(STONES_EAST_X + 3, riverY(STONES_EAST_X) - 7, 9) },
+  { kind: 'stone', shape: circle(STONES_EAST_X - 3, riverY(STONES_EAST_X) + 7, 9) },
 ];
 
 const parts: PartSpec[] = [
-  ...stream(),
   // The cabin, with the woodpile against its right wall.
   box('cabin', CABIN.x - CABIN.w / 2, CABIN.y - CABIN.h / 2, CABIN.x + CABIN.w / 2, CABIN.y + CABIN.h / 2, CABIN.rise),
   box('woodpile', CABIN.x + CABIN.w / 2, CABIN.y - 14, CABIN.x + CABIN.w / 2 + 14, CABIN.y + 16, 14),
@@ -183,7 +162,35 @@ const OPEN: Shape[] = [circle(ARRIVE.x, ARRIVE.y, RING_OUTER), CABIN_CLEARING, T
 
 /** A batch of branches: four in a circle of 14. */
 function batch(x: number, y: number, seed: number): ObstacleRegion {
-  return { kind: 'branch', shape: circle(x, y, 14), count: 4, seed, gap: 1 };
+  return { kind: 'branch', shape: circle(x, y, 14), count: 4, seed, gap: 1, avoid: ['water'] };
+}
+
+/** Batches at the side of a path, every `step` units along it, on one side and then the other. */
+function alongPath(path: Shape, step: number, seed: number): ObstacleRegion[] {
+  if (path.type !== 'line') return [];
+  const side = path.width / 2 - (path.width > 40 ? 3 : 9);
+  const out: ObstacleRegion[] = [];
+  let carry = step / 2;
+  let n = 0;
+  for (let i = 0; i + 1 < path.points.length; i++) {
+    const [ax, ay] = path.points[i]!;
+    const [bx, by] = path.points[i + 1]!;
+    const len = Math.hypot(bx - ax, by - ay);
+    for (let d = carry; d < len; d += step) {
+      const u = d / len;
+      const sign = n % 2 === 0 ? 1 : -1;
+      const x = ax + (bx - ax) * u + (-(by - ay) / len) * side * sign;
+      const y = ay + (by - ay) * u + ((bx - ax) / len) * side * sign;
+      // Not in the water, and not at an edge, where the wrap would cut the batch.
+      const wet = Math.abs(y - riverY(x)) < 50;
+      const edge = x < 30 || x > 1170 || y < 30 || y > 1170;
+      if (!wet && !edge) out.push(batch(Math.round(x), Math.round(y), seed + n));
+      n++;
+      carry = d + step - len;
+    }
+    if (carry > len || n === 0) carry = Math.max(0, carry - len);
+  }
+  return out;
 }
 
 /** A grove: a loose group of trees. */
@@ -192,7 +199,7 @@ function grove(x: number, y: number, r: number, count: number, seed: number): Ob
 }
 
 const obstacles: ObstacleSpec[] = [
-  ...bendBoulders(),
+  ...bankBoulders(),
   // The lookout rocks at the end of the left path.
   { kind: 'low', x: 112, y: 62 },
   { kind: 'low', x: 140, y: 48 },
@@ -229,21 +236,20 @@ const regions: ObstacleRegion[] = [
   grove(1180 - 60, 760, 50, 8, 28),
   // A few lone trees between the groves.
   { kind: 'tall', shape: rect(14, 14, 1186, 1186), count: 24, seed: 31, gap: 40, avoid: ['path', 'wood', 'stone'], exclude: OPEN },
-  // Branches lie in batches along the paths.
-  batch(628, 445, 41),
-  batch(572, 870, 42),
-  batch(612, 1040, 43),
-  batch(330, 530, 44),
-  batch(898, 552, 45),
-  batch(1050, 575, 46),
-  batch(210, 650, 47),
-  batch(845, 690, 48),
-  batch(600, 40, 49),
-  batch(250, 160, 50),
-  batch(260, 920, 51),
-  batch(1005, 985, 52),
-  // And a few on their own.
-  { kind: 'branch', shape: rect(14, 14, 1186, 1186), count: 14, seed: 61, gap: 30, exclude: [circle(ARRIVE.x, ARRIVE.y, CLEARING_R), THICKET] },
+  // Branches lie in batches along every path, at its side.
+  ...PATHS.filter((p) => p !== LANE_WEST_SQUEEZE).flatMap((p, i) => alongPath(p, 90, 100 + i * 40)),
+  // Batches at the edge of the thicket, outside it.
+  ...[
+    [790, 850], [790, 960], [790, 1070], [850, 1166], [960, 1166], [1070, 1166],
+    [900, 778], [1010, 778], [1100, 778], [1166, 840], [1166, 1000], [1166, 1100],
+  ].map(([x, y], i) => batch(x!, y!, 700 + i)),
+  // Batches at the edge of the ring of trees round the clearing, between the paths.
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
+    const a = ((22.5 + 45 * k) * Math.PI) / 180;
+    return batch(Math.round(ARRIVE.x + 238 * Math.cos(a)), Math.round(ARRIVE.y + 238 * Math.sin(a)), 800 + k);
+  }),
+  // And many on their own across the open snow.
+  { kind: 'branch', shape: rect(14, 14, 1186, 1186), count: 90, seed: 61, gap: 30, avoid: ['water'], exclude: [circle(ARRIVE.x, ARRIVE.y, CLEARING_R), THICKET] },
 ];
 
 export const FOREST: Level = {

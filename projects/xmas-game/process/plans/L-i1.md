@@ -183,3 +183,20 @@ flowchart TD
 - **Lake.** Thin ice on 70% of all ice. Thick ice lies round the island, under the pier, round the huts, and under each snow drift, so that the drifts and the island are the safe places and thin ice lies between them. A few thick lanes connect the safe places.
 - **Dresden.** The Altmarkt: a cobblestone plaza with the Christmas market, 20 or more stalls in rows round the pyramid, and the Kreuzkirche at its lower right corner. The Neumarkt: its own cobblestone plaza with the Frauenkirche in its middle, larger than now so that it reads at once. The Zwinger: an area as large as the market plaza, with the crown gate, pavilions at the corners and in the middle of the sides, four fountains of water ground, and lawns. The Semperoper on the Theaterplatz next to the Zwinger. Cobblestone lanes between town houses. Tram rails along two streets that cross the old town. The Elbe curves along the top with its bridges.
 - **Suburb.** Roads with curves: the main road swings in a wide S, the residential street is a crescent, and the cul-de-sac bends. A larger gas station: a roof of about 130 by 60 over six pumps on three islands, a shop of about 80 by 36, and a forecourt. The pumps explode in the game, so open ground of 60 lies round the pump islands, and no home stands within 100 of a pump.
+
+### Result of round 2
+
+- F1 and the four redesigns passed their done checks at the first attempt, all on Sonnet 5.5. The gates pass with 391 tests.
+- Forest: one river of water ground with 41 points, and 338 branches (before: about 60). Lake: thin ice on 68% of the ice. Dresden: 30 stalls, solids 15%. Suburb: three curved roads, a gas station with six pumps, solids 6%.
+- P4 fixed the name of the crown gate, which the picture wrote twice.
+- The format lets two stalls touch, not three: the rule for gaps counts the first and the third stall of a row as 24 apart. The market uses runs of two.
+
+### Questions for Emily before the build
+
+Each has a default that the build uses when she does not answer.
+
+1. Ice that breaks under her. Default: she falls in, loses 15 health, and comes up on the nearest whole ice, safe for 1 second.
+2. Broken ice. Default: it is open water that blocks her and the snowmen, and it freezes again as thin ice after 20 seconds.
+3. Snowmen on thin ice. Default: they do not crack it, and a snowman on ice that breaks falls in and is gone.
+4. What sets off a pump. Default: three of her snowballs, a car, or the blast of the pump next to it. The blast has a radius of 70, removes weak enemies, and takes 20 of her health.
+5. The tram. Default: rails only. A tram that drives as a hazard would be a new attack of the biome.

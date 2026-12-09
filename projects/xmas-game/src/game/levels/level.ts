@@ -1,5 +1,5 @@
 import { BRANCH_RADIUS, LOW_RADIUS, TALL_RADIUS } from '../tuning.ts';
-import type { Biome, GroundKind, Obstacle, ObstacleKind, ObstacleLook, Part, PartKind, RoadLine, SnowPatch } from '../types.ts';
+import type { Biome, GroundKind, Obstacle, ObstacleKind, ObstacleLook, Part, PartKind, SnowPatch } from '../types.ts';
 
 // ---------------------------------------------------------------------------
 // A level: one fixed map of a biome, designed by hand. It is data with no import
@@ -123,20 +123,23 @@ export interface ObstacleRegion {
   exclude?: Shape[];
 }
 
-/** An area of a ground kind. Ground never blocks. A circle of snow is also a patch of grip on the ice. */
+/**
+ * An area of a ground kind. Ground does not block, except `water`: a point whose last covering
+ * area is water is blocked. A circle of snow is also a patch of grip on the ice.
+ */
 export interface GroundArea {
   kind: GroundKind;
   shape: Shape;
 }
 
 /**
- * A road on which the reckless cars drive: a straight centre line along `axis` = `at`, from
- * `from` to `to` along the other axis. A road that runs through an edge goes from 0 to 1200.
+ * A road on which the reckless cars drive: a path of `points` that is `width` wide. A point may
+ * lie outside 0 to 1200 so that the road runs through an edge. Its two ends are on opposite edges
+ * at the same place along the edge, or it is a closed loop (first point equals last).
  * `weight` is how often the cars pick it, relative to the other roads. Its ground is added.
  */
-export interface LevelRoad extends RoadLine {
-  from: number;
-  to: number;
+export interface LevelRoad {
+  points: [number, number][];
   width: number;
   weight: number;
 }
@@ -217,15 +220,21 @@ export function partOverlap(a: Part | PartSpec, b: Part | PartSpec): number {
   return ox > 0 && oy > 0 ? ox * oy : 0;
 }
 
-/** Units from a point to the nearest point of a segment, with the point taken round the wrap near the segment. */
+/** Units from a point to the nearest point of a segment, the point taken at each of its copies round the wrap. */
 function segmentDistance(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
-  const px = ax + wrapDelta(ax, x);
-  const py = ay + wrapDelta(ay, y);
   const vx = bx - ax;
   const vy = by - ay;
   const len = vx * vx + vy * vy;
-  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len));
-  return Math.hypot(px - ax - t * vx, py - ay - t * vy);
+  let best = Infinity;
+  for (let ox = -LEVEL_SIZE; ox <= LEVEL_SIZE; ox += LEVEL_SIZE) {
+    for (let oy = -LEVEL_SIZE; oy <= LEVEL_SIZE; oy += LEVEL_SIZE) {
+      const px = x + ox;
+      const py = y + oy;
+      const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len));
+      best = Math.min(best, Math.hypot(px - ax - t * vx, py - ay - t * vy));
+    }
+  }
+  return best;
 }
 
 /** Units from a point to a shape, round the wrap. 0 inside. */
@@ -263,14 +272,21 @@ export function shapeBounds(s: Shape): [number, number, number, number] {
 
 /** Units from a point to the edge of a road's ground. 0 on the road. */
 export function roadDistance(r: LevelRoad, x: number, y: number): number {
-  const across = r.axis === 'x' ? wrapDelta(r.at, x) : wrapDelta(r.at, y);
-  const along = r.axis === 'x' ? y : x;
-  const beyond = along < r.from ? r.from - along : along > r.to ? along - r.to : 0;
-  return Math.max(Math.hypot(Math.abs(across), beyond) - r.width / 2, 0);
+  return shapeDistance(line(r.width, ...r.points), x, y);
+}
+
+/** The kind of the last ground area that covers a point, or the base. Roads count when the level is expanded. */
+export function groundAt(level: { base: GroundKind; ground: GroundArea[] }, x: number, y: number): GroundKind {
+  for (let i = level.ground.length - 1; i >= 0; i--) {
+    const g = level.ground[i]!;
+    if (shapeDistance(g.shape, x, y) === 0) return g.kind;
+  }
+  return level.base;
 }
 
 /** Units from a point to the edge of the nearest solid part or obstacle, round the wrap. */
 export function clearance(level: ExpandedLevel, x: number, y: number): number {
+  if (groundAt(level, x, y) === 'water') return -1;
   let best = Infinity;
   for (const p of level.parts) if (p.solid) best = Math.min(best, partDistance(p, x, y));
   for (const o of level.obstacles) best = Math.min(best, wrapDistance(o.x, o.y, x, y) - o.radius);
@@ -334,9 +350,10 @@ export class ObstacleIndex {
 }
 
 /** True when an obstacle of `radius` at the point may stand there by the rules of every level. */
-function placeable(level: Level, parts: PartSpec[], x: number, y: number, radius: number): boolean {
+function placeable(level: Level, ground: { base: GroundKind; ground: GroundArea[] }, parts: PartSpec[], x: number, y: number, radius: number): boolean {
   const lo = EDGE_MARGIN + radius;
   if (x < lo || y < lo || x > LEVEL_SIZE - lo || y > LEVEL_SIZE - lo) return false;
+  if (groundAt(ground, x, y) === 'water') return false;
   // 2 units more than the rules ask, so that a rounding never breaks them.
   for (const p of parts) if (p.solid && partDistance(p, x, y) < radius + OBSTACLE_PART_GAP + 2) return false;
   for (const r of level.roads) if (roadDistance(r, x, y) < radius + 2) return false;
@@ -360,6 +377,8 @@ export function expandLevel(level: Level): ExpandedLevel {
     radius: OBSTACLE_RADIUS[o.kind],
     ...(o.look && { look: o.look }),
   }));
+  const roadGround: GroundArea[] = level.roads.map((r) => ({ kind: 'road', shape: line(r.width, ...r.points) }));
+  const allGround = [...level.ground, ...roadGround];
   const index = new ObstacleIndex(obstacles);
   const shortfalls: Shortfall[] = [];
   level.regions.forEach((region, ri) => {
@@ -373,7 +392,7 @@ export function expandLevel(level: Level): ExpandedLevel {
       const x = left + rand() * (right - left);
       const y = top + rand() * (bottom - top);
       if (shapeDistance(region.shape, x, y) > 0) continue;
-      if (!placeable(level, level.parts, x, y, radius)) continue;
+      if (!placeable(level, { base: level.base, ground: allGround }, level.parts, x, y, radius)) continue;
       if (index.nearest(x, y) < radius + gap) continue;
       if (avoid.some((g) => shapeDistance(g.shape, x, y) < radius + 2)) continue;
       if (region.exclude?.some((s) => shapeDistance(s, x, y) < radius + 2)) continue;
@@ -383,11 +402,6 @@ export function expandLevel(level: Level): ExpandedLevel {
       placed++;
     }
     if (placed < region.count) shortfalls.push({ region: ri, asked: region.count, placed });
-  });
-  const roadGround: GroundArea[] = level.roads.map((r) => {
-    const h = r.width / 2;
-    const shape = r.axis === 'x' ? rect(r.at - h, r.from, r.at + h, r.to) : rect(r.from, r.at - h, r.to, r.at + h);
-    return { kind: 'road', shape };
   });
   const snowPatches: SnowPatch[] = [];
   for (const g of level.ground) {
@@ -400,11 +414,11 @@ export function expandLevel(level: Level): ExpandedLevel {
     base: level.base,
     arrive: { ...level.arrive },
     portal: { ...level.portal },
-    ground: [...level.ground, ...roadGround],
+    ground: allGround,
     parts,
     obstacles,
     snowPatches,
-    roads: level.roads.map((r) => ({ ...r })),
+    roads: level.roads.map((r) => ({ ...r, points: r.points.map((p): [number, number] => [p[0], p[1]]) })),
     shortfalls,
   };
   cache.set(level, expanded);
@@ -432,6 +446,7 @@ export function floodReach(level: ExpandedLevel): Reach {
       const x = (i + 0.5) * FLOOD_CELL;
       const y = (j + 0.5) * FLOOD_CELL;
       if (index.nearest(x, y) < FLOOD_CLEARANCE) continue;
+      if (groundAt(level, x, y) === 'water') continue;
       if (solids.some((p) => partDistance(p, x, y) < FLOOD_CLEARANCE)) continue;
       open[j * cols + i] = 1;
     }
@@ -466,4 +481,38 @@ export function cellOf(x: number, y: number): number {
   const i = Math.floor((((x % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE) / FLOOD_CELL);
   const j = Math.floor((((y % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE) / FLOOD_CELL);
   return j * cols + i;
+}
+
+// ---------------------------------------------------------------------------
+// Ice.
+// ---------------------------------------------------------------------------
+
+/** Side of a cell of the ice map, in units. */
+export const ICE_CELL = 8;
+export const ICE_NONE = 0;
+export const ICE_THICK = 1;
+export const ICE_THIN = 2;
+
+/** A grid of 150 by 150 cells of 8 units, row by row: ICE_NONE, ICE_THICK, or ICE_THIN by the ground at each cell centre. */
+export function iceMap(level: { base: GroundKind; ground: GroundArea[] }): Uint8Array {
+  const cols = LEVEL_SIZE / ICE_CELL;
+  const map = new Uint8Array(cols * cols);
+  for (let j = 0; j < cols; j++) {
+    for (let i = 0; i < cols; i++) {
+      const k = groundAt(level, (i + 0.5) * ICE_CELL, (j + 0.5) * ICE_CELL);
+      map[j * cols + i] = k === 'ice' ? ICE_THICK : k === 'thinIce' ? ICE_THIN : ICE_NONE;
+    }
+  }
+  return map;
+}
+
+/** Thin ice cells divided by all ice cells. 0 when there is no ice. */
+export function thinIceShare(level: { base: GroundKind; ground: GroundArea[] }): number {
+  let thin = 0;
+  let all = 0;
+  for (const v of iceMap(level)) {
+    if (v === ICE_THIN) thin++;
+    if (v !== ICE_NONE) all++;
+  }
+  return all === 0 ? 0 : thin / all;
 }

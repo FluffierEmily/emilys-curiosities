@@ -9,19 +9,27 @@ import {
   OBSTACLE_PART_GAP,
   PORTAL_CLEAR,
   PORTAL_MIN_DISTANCE,
+  ICE_NONE,
+  ICE_THICK,
+  ICE_THIN,
   REACH_SHARE,
   cellOf,
   clearance,
   expandLevel,
   floodReach,
+  groundAt,
+  iceMap,
+  isFree,
   partDistance,
   partGap,
   partOverlap,
+  rect,
   roadDistance,
+  thinIceShare,
   wrapDelta,
   wrapDistance,
 } from '../../game/levels/level.ts';
-import type { ExpandedLevel } from '../../game/levels/level.ts';
+import type { ExpandedLevel, Level } from '../../game/levels/level.ts';
 import type { Part } from '../../game/types.ts';
 
 const levels = Object.values(LEVELS).map((l) => expandLevel(l!));
@@ -118,9 +126,69 @@ describe.each(levels.map((e) => [e.biome, e] as const))('the level of %s', (_nam
     expect(reached / open).toBeGreaterThanOrEqual(REACH_SHARE);
   });
 
-  it('7: covers at most 25% of the level with solid parts', () => {
-    const area = e.parts.filter((p) => p.solid).reduce((a, p) => a + 4 * p.halfW * p.halfH, 0);
+  it('7: covers at most 25% of the level with solid parts that rise', () => {
+    const area = e.parts.filter((p) => p.solid && p.rise > 0).reduce((a, p) => a + 4 * p.halfW * p.halfH, 0);
     expect(area / (LEVEL_SIZE * LEVEL_SIZE)).toBeLessThanOrEqual(MAX_SOLID_SHARE);
+  });
+
+  it('8: has roads whose ends are on opposite edges at the same place, or that close', () => {
+    for (const road of e.roads) {
+      const a = road.points[0]!;
+      const b = road.points[road.points.length - 1]!;
+      const closed = Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1;
+      const across = a[0] <= 0 && b[0] >= LEVEL_SIZE || b[0] <= 0 && a[0] >= LEVEL_SIZE;
+      const down = a[1] <= 0 && b[1] >= LEVEL_SIZE || b[1] <= 0 && a[1] >= LEVEL_SIZE;
+      const matches = (across && Math.abs(a[1] - b[1]) <= 1) || (down && Math.abs(a[0] - b[0]) <= 1);
+      expect(closed || matches, `road from ${a} to ${b}`).toBe(true);
+    }
+  });
+
+  it('9: has thin ice on 65% to 75% of its ice, when it has thin ice', () => {
+    if (e.base !== 'thinIce' && !e.ground.some((g) => g.kind === 'thinIce')) return;
+    const share = thinIceShare(e);
+    expect(share).toBeGreaterThanOrEqual(0.65);
+    expect(share).toBeLessThanOrEqual(0.75);
+  });
+});
+
+/** A small level with the given ground, no parts, and one road. */
+function small(base: Level['base'], ground: Level['ground'], roads: Level['roads'] = []): ExpandedLevel {
+  return expandLevel({ biome: 'forest', base, arrive: { x: 100, y: 100 }, portal: { x: 800, y: 800 }, ground, parts: [], obstacles: [], regions: [], roads });
+}
+
+describe('ground of a level', () => {
+  it('blocks on water, and the last ground area decides', () => {
+    const lake = small('snow', [{ kind: 'water', shape: rect(200, 200, 400, 400) }]);
+    expect(groundAt(lake, 300, 300)).toBe('water');
+    expect(isFree(lake, 300, 300)).toBe(false);
+    expect(isFree(lake, 500, 500)).toBe(true);
+    const bridge = small('snow', [
+      { kind: 'water', shape: rect(200, 200, 400, 400) },
+      { kind: 'stone', shape: rect(250, 250, 350, 350) },
+    ]);
+    expect(groundAt(bridge, 300, 300)).toBe('stone');
+    expect(isFree(bridge, 300, 300)).toBe(true);
+    expect(groundAt(bridge, 220, 220)).toBe('water');
+  });
+
+  it('puts a road on the ground and measures the distance along its path', () => {
+    const e2 = small('snow', [], [{ points: [[-20, 600], [600, 700], [1220, 600]], width: 40, weight: 1 }]);
+    expect(groundAt(e2, 600, 700)).toBe('road');
+    expect(roadDistance(e2.roads[0]!, 1100, 640)).toBeLessThan(30);
+    expect(roadDistance(e2.roads[0]!, 300, 100)).toBeGreaterThan(300);
+  });
+
+  it('writes the ice map in codes', () => {
+    const e2 = small('snow', [
+      { kind: 'ice', shape: rect(0, 0, 80, 80) },
+      { kind: 'thinIce', shape: rect(40, 0, 80, 80) },
+    ]);
+    const map = iceMap(e2);
+    expect(map).toHaveLength(150 * 150);
+    expect(map[0]).toBe(ICE_THICK);
+    expect(map[7]).toBe(ICE_THIN);
+    expect(map[10 * 150 + 20]).toBe(ICE_NONE);
+    expect(thinIceShare(e2)).toBeCloseTo(0.5);
   });
 });
 

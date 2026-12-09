@@ -36,10 +36,35 @@ const GROUND = {
   stone: 0x8e959c,
   grass: 0x9fbf7f,
   parking: 0x7a7d82,
+  water: 0x5f9bd0,
+  cobble: 0xa8a092,
+  tram: 0xe4e2dc,
+  thinIce: 0x8aa6b8,
+  lawn: 0x8fa68a,
 };
+
+const COBBLE_DOT = 0x6f685d;
+const CRACK = 0x4f6676;
+const RAIL = 0x2c2f35;
+const STALL_RED = 0xc8383a;
+const STALL_WHITE = 0xf6f2ea;
+
+/** The color of a ground kind at a pixel: a flat color, with the regular pattern of cobble and thin ice. */
+function groundPixel(kind, x, y) {
+  if (kind === 'cobble' && x % 6 === 2 && y % 6 === 2) return COBBLE_DOT;
+  if (kind === 'cobble' && x % 6 === 5 && y % 6 === 5) return COBBLE_DOT;
+  if (kind === 'thinIce') {
+    const u = (x + (Math.floor(y / 40) % 2) * 20) % 40;
+    const v = y % 40;
+    if ((u >= 6 && u <= 18 && v === Math.round(10 + (u - 6) * 0.6)) || (u >= 18 && u <= 26 && v === Math.round(17 - (u - 18) * 0.8))) return CRACK;
+  }
+  return GROUND[kind];
+}
 
 /** Each part kind: the dark tone of its base and the light tone of its rise. */
 const PARTS = {
+  kreuzkirche: [0x7e7466, 0xd8ccb2],
+  pavilion: [0x5f6a5a, 0xb9c8b0],
   water: [0x5f9bd0, 0x5f9bd0],
   cabin: [0x5b3a22, 0x9a6a44],
   woodpile: [0x6b4a2a, 0xb3865a],
@@ -144,11 +169,11 @@ function ring(c, x, y, r, t, color, dashed = false) {
 }
 
 /** Paints a shape of the level, round the wrap: a shape never runs through an edge, so its box is enough. */
-function fillShape(c, shape, color) {
+function fillShape(c, shape, kind) {
   const [l, t, r, b] = L.shapeBounds(shape);
   for (let y = Math.max(0, Math.floor(t)); y < Math.min(SIZE, Math.ceil(b)); y++) {
     for (let x = Math.max(0, Math.floor(l)); x < Math.min(SIZE, Math.ceil(r)); x++) {
-      if (L.shapeDistance(shape, x + 0.5, y + 0.5) === 0) paint(c, x, y, color);
+      if (L.shapeDistance(shape, x + 0.5, y + 0.5) === 0) paint(c, x, y, groundPixel(kind, x, y));
     }
   }
 }
@@ -163,6 +188,12 @@ function drawPart(c, p) {
   const bottom = p.y + p.halfH;
   if (p.rise > 0) {
     fillRect(c, left, top - p.rise, right, top, light, alpha);
+    if (p.kind === 'stall') {
+      for (let x = Math.round(left); x < Math.round(right); x += 4) {
+        const white = ((x - Math.round(left)) / 4) % 2 === 1;
+        fillRect(c, x, top - p.rise, Math.min(x + 4, right), top, white ? STALL_WHITE : STALL_RED, alpha);
+      }
+    }
     strokeRect(c, left, top - p.rise, right, top, dark, 1);
   }
   fillRect(c, left, top, right, bottom, dark, alpha);
@@ -231,6 +262,61 @@ function label(kind) {
   return kind.replace(/([A-Z])/g, ' $1').toUpperCase();
 }
 
+/** The name written beside each group of parts of these kinds. */
+const NAMES = {
+  frauenkirche: 'FRAUENKIRCHE',
+  kreuzkirche: 'KREUZKIRCHE',
+  semperoper: 'SEMPEROPER',
+  zwingerGate: 'CROWN GATE',
+  grocery: 'GROCERY',
+  gasShop: 'GAS STATION',
+  cabin: 'CABIN',
+  boat: 'BOAT',
+};
+
+/** Writes each name on a light plate above a connected group of parts of its kind (parts that touch). */
+function drawNames(c, parts) {
+  for (const [kind, name] of Object.entries(NAMES)) {
+    const rest = parts.filter((p) => p.kind === kind);
+    while (rest.length > 0) {
+      const group = [rest.pop()];
+      for (let k = 0; k < group.length; k++) {
+        for (let i = rest.length - 1; i >= 0; i--) {
+          // The two parts of a gate stand a passage apart, so near counts as one group.
+          if (L.partGap(group[k], rest[i]) <= 40) group.push(...rest.splice(i, 1));
+        }
+      }
+      const left = Math.min(...group.map((p) => p.x - p.halfW));
+      const right = Math.max(...group.map((p) => p.x + p.halfW));
+      const top = Math.min(...group.map((p) => p.y - p.halfH - p.rise));
+      const w = name.length * 8 + 6;
+      const x = Math.max(2, Math.min(SIZE - w - 2, (left + right) / 2 - w / 2));
+      const y = Math.max(2, top - 16);
+      fillRect(c, x, y, x + w, y + 14, 0xf7f4ee, 0.92);
+      strokeRect(c, x, y, x + w, y + 14, INK, 1);
+      text(c, x + 3, y + 2, name, INK, 2);
+    }
+  }
+}
+
+/** Calls fn(x, y, nx, ny, d) every step units along a path, at each of its copies round the wrap: d is the distance along it, (nx, ny) the unit normal. */
+function walk(points, step, fn) {
+  let d = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[i + 1];
+    const len = Math.hypot(bx - ax, by - ay);
+    if (len === 0) continue;
+    for (let t = 0; t < len; t += step, d += step) {
+      for (const ox of [-SIZE, 0, SIZE]) {
+        for (const oy of [-SIZE, 0, SIZE]) {
+          fn(ax + ((bx - ax) * t) / len + ox, ay + ((by - ay) * t) / len + oy, -(by - ay) / len, (bx - ax) / len, d);
+        }
+      }
+    }
+  }
+}
+
 // ---- The map -------------------------------------------------------------------------
 
 const LEGEND_ROW = 30;
@@ -244,7 +330,16 @@ function render(level) {
   // Legend entries: [draw(c, x, y), label], only for what the map uses.
   const entries = [];
   const groundKinds = [e.base, ...new Set(e.ground.map((g) => g.kind))].filter((k, i, a) => a.indexOf(k) === i);
-  for (const k of groundKinds) entries.push([(c, x, y) => (fillRect(c, x, y, x + 22, y + 18, GROUND[k]), strokeRect(c, x, y, x + 22, y + 18, INK, 1)), label(k) + ' (GROUND)']);
+  for (const k of groundKinds) {
+    entries.push([
+      (c, x, y) => {
+        for (let py = 0; py < 18; py++) for (let px = 0; px < 22; px++) paint(c, x + px, y + py, groundPixel(k, px, py));
+        if (k === 'tram') for (const ry of [5, 12]) fillRect(c, x, y + ry, x + 22, y + ry + 1, RAIL);
+        strokeRect(c, x, y, x + 22, y + 18, INK, 1);
+      },
+      label(k) + ' (GROUND)',
+    ]);
+  }
   const partKinds = [...new Set(e.parts.map((p) => p.kind))];
   for (const k of partKinds) {
     const [dark, light] = PARTS[k] ?? [0x444444, 0x999999];
@@ -265,6 +360,7 @@ function render(level) {
     const one = e.obstacles.find((o) => o.look === look);
     if (one) entries.push([(c, x, y) => drawObstacle(c, one.kind, x + 11, y + 12, one.radius, color), `${name} (${one.kind.toUpperCase()})`]);
   }
+  const thin = L.thinIceShare(e);
   if (e.roads.length > 0) entries.push([(c, x, y) => (fillRect(c, x, y + 4, x + 22, y + 14, GROUND.road), fillRect(c, x + 2, y + 8, x + 20, y + 10, CENTRE_LINE)), 'ROAD FOR CARS']);
   entries.push([(c, x, y) => (disc(c, x + 11, y + 9, 11, INK), disc(c, x + 11, y + 9, 9, ARRIVE), disc(c, x + 11, y + 9, 4, 0xffffff)), 'ARRIVAL (RING: 70 CLEAR)']);
   entries.push([(c, x, y) => drawPortal(c, x + 13, y + 9), 'PORTAL']);
@@ -276,14 +372,21 @@ function render(level) {
   const height = SIZE + 56 + rows * LEGEND_ROW + 12;
   const c = canvas(SIZE, height, GROUND[e.base]);
 
-  // Ground, in order.
-  for (const g of e.ground) fillShape(c, g.shape, GROUND[g.kind]);
+  // Ground, in order. Tram ground is two thin rails along the line, not a band.
+  for (const g of e.ground) {
+    if (g.kind === 'tram') {
+      if (g.shape.type !== 'line') continue;
+      const off = Math.min(g.shape.width / 2, 4);
+      walk(g.shape.points, 1, (x, y, nx, ny) => {
+        for (const side of [-1, 1]) disc(c, x + nx * side * off, y + ny * side * off, 0.9, RAIL);
+      });
+    } else fillShape(c, g.shape, g.kind);
+  }
   // Centre lines of the roads, dashed.
   for (const r of e.roads) {
-    for (let s = r.from; s < r.to; s += 24) {
-      if (r.axis === 'x') fillRect(c, r.at - 1, s, r.at + 1, Math.min(s + 12, r.to), CENTRE_LINE);
-      else fillRect(c, s, r.at - 1, Math.min(s + 12, r.to), r.at + 1, CENTRE_LINE);
-    }
+    walk(r.points, 1, (x, y, nx, ny, d) => {
+      if (d % 24 < 12) fillRect(c, x - 1, y - 1, x + 1, y + 1, CENTRE_LINE);
+    });
   }
   // Open cells that she cannot reach.
   let open = 0;
@@ -306,6 +409,7 @@ function render(level) {
   ].sort((a, b) => a.y - b.y);
   for (const t of things) t.draw();
 
+  drawNames(c, e.parts);
   drawPortal(c, e.portal.x, e.portal.y);
   drawArrive(c, e.arrive.x, e.arrive.y);
 
@@ -321,7 +425,7 @@ function render(level) {
   fillRect(c, 0, legendTop, SIZE, height, LEGEND_BG);
   fillRect(c, 0, legendTop, SIZE, legendTop + 2, INK);
   const solid = e.parts.filter((p) => p.solid).reduce((a, p) => a + 4 * p.halfW * p.halfH, 0) / (SIZE * SIZE);
-  const head = `${TITLES[e.biome] ?? e.biome}  -  1200 X 1200, 1 PIXEL = 1 UNIT  -  SOLID ${Math.round(solid * 100)}%  -  REACHED ${Math.round((100 * reached) / Math.max(open, 1))}% OF OPEN GROUND`;
+  const head = `${TITLES[e.biome] ?? e.biome}  -  1200 X 1200, 1 PIXEL = 1 UNIT  -  SOLID ${Math.round(solid * 100)}%  -  REACHED ${Math.round((100 * reached) / Math.max(open, 1))}% OF OPEN GROUND${thin > 0 ? `  -  THIN ICE ${Math.round(thin * 100)}% OF ICE` : ''}`;
   text(c, 14, legendTop + 16, head, INK, 2);
   entries.forEach(([draw, name], k) => {
     const x = 14 + (k % LEGEND_COLS) * (SIZE / LEGEND_COLS);
