@@ -1,6 +1,6 @@
 # Plan: L iteration 1
 
-- **Loop version.** v13
+- **Loop version.** v13 for the first half. v14 for the build, which had not started when v14 came.
 - **Milestone.** L Levels
 - **Scope.** Fixed, designed levels in place of the endless maps. This plan has two halves. The first half designs the four maps as data and renders a picture of each. Emily approves the pictures. The second half builds what the maps need, and it gets its tasks after her approval.
 
@@ -139,7 +139,7 @@ Graph: W1, then W2 and W4 at the same time, then W3, then Test, Review, Feedback
 | --- | --- | --- | --- |
 | W1 | Opus 5.5 | The world reads the expanded level in place of the endless terrain. Positions of her, enemies, shots, and pickups wrap at 1200. Distances and the camera use the short way round. `buildings.ts` goes. | Wrap of a position and of a distance; the ground kind at a point; a run starts at the arrival spot. |
 | W2 | Sonnet 5.5 | Walls: solid parts block her and her dash. A snowman slides along a wall to the corner nearer her. Snowballs and shots end at a solid. Spawns, chests, and treats land on free ground only. | One test for each mechanic on a level of two parts, built in the test. |
-| W4 | Opus 5.5 | Drawing: ground areas, parts with their rise, a part that hides her goes see-through, the gas roof, and everything drawn across the seam of the wrap. | Staged scenes in the smoke test, one for each level. |
+| W4 | Sonnet 5.5 | Drawing: ground areas, parts with their rise, a part that hides her goes see-through, the gas roof, and everything drawn across the seam of the wrap. | Staged scenes in the smoke test, one for each level. |
 | W3 | Sonnet 5.5 | The portal opens at the designed spot after 3 minutes. Cars drive on the roads of the level by their weight. The snow circles of the lake give grip. | The portal spot; a car stays on a road; grip on a snow circle. |
 
 After the build: `ARCHITECTURE.md` gets the levels in place of "The terrain is a function, not data". The sprites of the buildings follow in the art track.

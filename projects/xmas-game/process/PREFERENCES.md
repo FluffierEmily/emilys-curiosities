@@ -46,3 +46,5 @@ When Emily gives a new preference, add it here first, and then update the loop.
 ## Delegation
 
 - Give each task to the model that fits it best at the lowest token cost.
+- Cut the Opus 5.5 spend by at least 40%, measured against the spend under loop v13. Don't move work to Fable 5.2 to reach the cut.
+- Use a cheaper model or a lower effort for each task where it is sufficient. A marginal loss of quality is acceptable.

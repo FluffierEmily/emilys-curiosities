@@ -13,7 +13,8 @@ The game is built in a loop of five steps: plan, develop, test, review, and feed
 | `plans/` | One plan per iteration: a task graph and a task table |
 | `reviews/` | One review report per iteration: scores, issues, and instructions |
 | `feedback/` | One feedback report per iteration: what went wrong in the process, why, and how to fix it |
-| `tools/` | Scripts that the Test step runs, such as the scripted playtest |
+| `tools/` | Scripts that the Test step runs, such as the scripted playtest, and the cost script of the Feedback step |
+| [token-cost.md](token-cost.md) | What the agents cost by role, and the reasons for the model routing since loop v14 |
 
 Plans, review reports, and feedback reports share one file name: `<milestone>-i<iteration>.md`. For example, `feedback/M3-i2.md` is the feedback report for the second iteration of milestone M3, and `plans/T-i1.md` is the first plan of milestone T.
 

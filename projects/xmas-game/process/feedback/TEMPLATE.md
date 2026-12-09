@@ -15,9 +15,13 @@
 | Tasks that moved one model up | |
 | Fix attempts in Test | |
 | Review issues that Test should have caught | |
-| Agent tokens in Develop | |
-| Agent tokens in Test | |
-| Agent tokens in Review | |
+| Late follow-up messages | |
+| Cost of the agents on Haiku 5.5 | |
+| Cost of the agents on Sonnet 5.5 | |
+| Cost of the agents on Opus 5.5 | |
+| Cost of the agents on Fable 5.2 | |
+
+The cost rows and the late follow-up messages come from `node process/tools/agent-cost.mjs <iteration>`.
 
 ## Fixes from the last report
 

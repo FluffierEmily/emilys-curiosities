@@ -1,6 +1,6 @@
 # Status
 
-- **Loop version in use.** [v13](loops/loop-v13.md)
+- **Loop version in use.** [v14](loops/loop-v14.md). The first half of L iteration 1 ran under v13. Its build has not started, so the build runs under v14.
 - **Current milestone.** L Levels: fixed, designed levels replace the endless maps, after Emily's concept change. M4 Menus and album closed after 2 iterations. M5 Sound and tuning follows L.
 - **Current iteration.** L iteration 1: the four maps are drawn and checked (pictures in `levels/`). They wait for Emily's approval. Nothing is built before it.
 
