@@ -257,8 +257,8 @@ export function updateIce(state: GameState, dt: number): void {
 
 /** Side of the tile of the pattern. 1200 is 5 times 240. */
 export const CRACK_TILE = 240;
-/** The share of the tile that the lines cover, as a goal for the builder. */
-const CRACK_COVER = 0.1;
+/** The share of the tile that the lines cover, as a goal for the builder (the tiers together: 12% to 18%). */
+const CRACK_COVER = 0.15;
 
 let crackTile: Uint8Array | null = null;
 
@@ -273,56 +273,117 @@ function seeded(seed: number): () => number {
   };
 }
 
+/**
+ * Builds the tile in three tiers, so that every neighbourhood holds cracks of every tier:
+ * main cracks (10% to 30% of the damage range, slow noise along the line), branches off them
+ * (35% to 65%, rising to the tip), and fine pieces (70% to 95%). Lines wrap at the edges.
+ */
 function buildCracks(): Uint8Array {
   const n = CRACK_TILE;
   const tile = new Uint8Array(n * n);
   const rand = seeded(20241225);
   let covered = 0;
-  /** A walk of `length` steps from a point, the threshold rising by `slope` a step. Branches grow from it. */
-  const walk = (x: number, y: number, angle: number, threshold: number, slope: number, length: number, depth: number): void => {
-    let a = angle;
-    let t = threshold;
-    for (let k = 0; k < length; k++) {
-      a += (rand() - 0.5) * 0.7;
-      x += Math.cos(a);
-      y += Math.sin(a);
-      t = Math.min(T_MAX, t + slope * (0.6 + rand() * 0.8));
-      const ix = ((Math.floor(x) % n) + n) % n;
-      const iy = ((Math.floor(y) % n) + n) % n;
-      const at = iy * n + ix;
-      const value = Math.floor(t);
-      const old = tile[at]!;
-      if (old === 0) {
-        tile[at] = value;
-        covered++;
-      } else if (value < old) {
-        tile[at] = value;
-      }
-      if (depth < 2 && k > 4 && rand() < 0.07) {
-        const side = rand() < 0.5 ? -1 : 1;
-        walk(x, y, a + side * (0.5 + rand() * 0.9), t + 12 + rand() * 25, 2.8, 14 + Math.floor(rand() * 26), depth + 1);
+  const code = (fraction: number): number => Math.max(3, Math.min(ICE_THIN_MAX - 1, Math.round(ICE_THIN_MIN + fraction * (ICE_THIN_MAX - ICE_THIN_MIN))));
+  const put = (x: number, y: number, fraction: number): void => {
+    const at = (((Math.floor(y) % n) + n) % n) * n + (((Math.floor(x) % n) + n) % n);
+    const value = code(fraction);
+    const old = tile[at]!;
+    if (old === 0) {
+      tile[at] = value;
+      covered++;
+    } else if (value < old) tile[at] = value;
+  };
+  /** Pixels of the main cracks, for the branches to leave from: x, y, and the angle of the line there. */
+  const mains: number[] = [];
+  /** Pixels of the branches, for the fine pieces. */
+  const branches: number[] = [];
+  /** A smooth periodic noise of the period `n`, in -1 to 1, from three sines of whole waves. */
+  const noise = (): ((t: number) => number) => {
+    const w = [1 + Math.floor(rand() * 3), 3 + Math.floor(rand() * 4), 7 + Math.floor(rand() * 5)];
+    const ph = [rand() * 6.28, rand() * 6.28, rand() * 6.28];
+    return (t) => (Math.sin((t / n) * Math.PI * 2 * w[0]! + ph[0]!) * 0.5 + Math.sin((t / n) * Math.PI * 2 * w[1]! + ph[1]!) * 0.3 + Math.sin((t / n) * Math.PI * 2 * w[2]! + ph[2]!) * 0.2);
+  };
+  // Main cracks: lines that wander across the whole tile. Most run left to right, some top to bottom.
+  const lines = (count: number, vertical: boolean): void => {
+    for (let i = 0; i < count; i++) {
+      const base = (i + 0.5 + (rand() - 0.5) * 0.3) * (n / count);
+      const wander = noise();
+      const level = noise();
+      const amp = 2 + rand() * 3;
+      let last = -1;
+      for (let t = 0; t < n; t++) {
+        const pos = Math.round(base + wander(t) * amp);
+        // 8-neighbour steps: when the line moves sideways by more than one, fill the pixels between.
+        const f = 0.2 + level(t) * 0.1;
+        const from = last < 0 ? pos : last;
+        const steps = Math.max(1, Math.abs(pos - from));
+        for (let s = 1; s <= steps; s++) {
+          const q = from + Math.sign(pos - from) * s;
+          const x = vertical ? q : t;
+          const y = vertical ? t : q;
+          put(x, y, f);
+          if (s === steps && t % 3 === 0) mains.push(x, y, vertical ? 1 : 0);
+        }
+        last = pos;
       }
     }
   };
-  const T_MAX = ICE_THIN_MAX;
-  for (let guard = 0; guard < 400 && covered < n * n * CRACK_COVER; guard++) {
-    const x = rand() * n;
-    const y = rand() * n;
-    // A main crack runs both ways from its seed: low thresholds at the seed, rising along the line.
-    const a = rand() * Math.PI * 2;
-    const start = 3 + rand() * 30;
-    const slope = 1.4 + rand() * 0.8;
-    walk(x, y, a, start, slope, 45 + Math.floor(rand() * 40), 0);
-    walk(x, y, a + Math.PI, start, slope, 45 + Math.floor(rand() * 40), 0);
+  lines(13, false);
+  lines(5, true);
+  // Branches: leave the main cracks at an angle, the threshold rising from the root to the tip.
+  const branchCount = Math.floor(mains.length / 3);
+  for (let k = 0; k < branchCount && covered < n * n * 0.1; k += 1) {
+    const m = Math.floor(rand() * branchCount) * 3;
+    const side = rand() < 0.5 ? -1 : 1;
+    const base = mains[m + 2] === 1 ? Math.PI / 2 : 0;
+    let a = base + side * (0.6 + rand() * 0.9) + (rand() < 0.5 ? Math.PI : 0);
+    let x = mains[m]!;
+    let y = mains[m + 1]!;
+    const length = 6 + Math.floor(rand() * 9);
+    const from = 0.35 + rand() * 0.08;
+    for (let i = 1; i <= length; i++) {
+      a += (rand() - 0.5) * 0.5;
+      x += Math.cos(a);
+      y += Math.sin(a);
+      const f = from + ((0.65 - from) * i) / length;
+      put(x, y, f);
+      if (i % 2 === 0) branches.push(x, y, a);
+    }
   }
+  // Fine pieces: short, off the branches and the main cracks, in the last tier.
+  const sources = branches.concat(mains);
+  const fineCount = Math.floor(sources.length / 3);
+  const fine = (m: number): void => {
+    let a = rand() * Math.PI * 2;
+    let x = sources[m]!;
+    let y = sources[m + 1]!;
+    const length = 3 + Math.floor(rand() * 4);
+    for (let i = 1; i <= length; i++) {
+      a += (rand() - 0.5) * 0.6;
+      x += Math.cos(a);
+      y += Math.sin(a);
+      put(x, y, 0.7 + rand() * 0.25);
+    }
+  };
+  // One piece from every cell of 12 by 12 pixels that holds a line, so that no place is without one.
+  const cell = 12;
+  const cells = n / cell;
+  const buckets: number[][] = Array.from({ length: cells * cells }, () => []);
+  for (let m = 0; m < fineCount; m++) {
+    const x = ((Math.floor(sources[m * 3]!) % n) + n) % n;
+    const y = ((Math.floor(sources[m * 3 + 1]!) % n) + n) % n;
+    buckets[Math.floor(y / cell) * cells + Math.floor(x / cell)]!.push(m * 3);
+  }
+  for (const bucket of buckets) if (bucket.length > 0) fine(bucket[Math.floor(rand() * bucket.length)]!);
+  for (let guard = 0; guard < 4000 && covered < n * n * CRACK_COVER; guard++) fine(Math.floor(rand() * fineCount) * 3);
   return tile;
 }
 
 /**
  * The crack pattern, one tile of 240 by 240 pixels that repeats over the level. 0 for a pixel
- * that is never a crack line; for a pixel of a line, the damage code (3 to 201) at which the
- * crack shows there. Cracks start at low codes near their seed and rise along the line, with
- * side branches at higher codes, so the cracks grow from a point outward as the damage grows.
+ * that is never a crack line; for a pixel of a line, the damage code (3 to 200) at which the
+ * crack shows there. Main cracks show first, branches grow off them, and fine cracks come last,
+ * and every neighbourhood of 16 by 16 pixels holds all three, so the cracks grow at every place.
  */
 export function crackThreshold(x: number, y: number): number {
   crackTile ??= buildCracks();

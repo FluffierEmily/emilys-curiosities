@@ -1,10 +1,11 @@
 // Runs one game: owns the game state, the Pixi scene, and input, and drives them with the loop.
 import {
   Application,
+  BufferImageSource,
   Container,
   Graphics,
   Rectangle,
-  type Texture,
+  Texture,
   TilingSprite,
   type GraphicsContext,
 } from 'pixi.js';
@@ -39,7 +40,16 @@ import {
   type Zone,
 } from '../game';
 import { SHOT_KINDS } from '../game/stages';
-import { updateIce } from '../game/thin-ice';
+import {
+  crackThreshold,
+  ICE_BROKEN,
+  ICE_FALLING_MAX,
+  ICE_FALLING_MIN,
+  ICE_SIDE,
+  ICE_THIN_MAX,
+  ICE_THIN_MIN,
+  updateIce,
+} from '../game/thin-ice';
 import type { RunResult } from '../store';
 import { STEP } from './clock';
 import {
@@ -62,6 +72,7 @@ import {
   groundTileContext,
   hailGustContext,
   hailShadowContext,
+  ICE_LAYER_COLORS,
   ITEM_ICONS,
   LOOK_DRAWINGS,
   OBSTACLE_DRAWINGS,
@@ -327,25 +338,159 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
   setGround(state.biome);
 
-  // The thin ice of the lake: one texture over the tile, `ICE_TEXELS` texels to a cell, that
-  // repeats and scrolls with the ground. Codes 0 to 2 are clear (the ground shows the ice), the
-  // cracks follow a pattern of lines, and broken ice is dark water with a light rim. A second
-  // texture, one texel to a cell, blinks over the cells about to fall apart. Only the rows of the
-  // cells that changed are uploaded, and nothing in a frame with no change.
+  // The thin ice of the lake: one texture of one texel for each unit of the level, shown at
+  // nearest scaling over the snow, repeating and moving with the ground tile. Each pixel is
+  // drawn from its code. A second texture holds only the pixels that count down, and blinks by
+  // its visibility, so the blink needs no upload. After each step, the pixels of the box of
+  // changes plus one around it are written, and only their rows are uploaded.
   const iceSprite = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
   iceSprite.visible = false;
-  const iceFlash = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
-  iceFlash.visible = false;
+  const iceBlink = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
+  iceBlink.visible = false;
   /** The layer that the textures show, or null. */
   let iceShown: IceLayer | null = null;
-  // W6: the layer is now one byte for each unit; the drawing of it is rebuilt by the next task. Nothing shows for now.
+  let iceTexels: Uint8Array | null = null;
+  let blinkTexels: Uint8Array | null = null;
+  let iceSource: BufferImageSource | null = null;
+  let blinkSource: BufferImageSource | null = null;
+  let iceTexture: Texture | null = null;
+  let blinkTexture: Texture | null = null;
+  /** The rows written since the last upload; `iceRowMax` is -1 when none waits. */
+  let iceRowMin = 0;
+  let iceRowMax = -1;
+
+  /** Writes a premultiplied pixel of a color and an alpha. */
+  function texel(buf: Uint8Array, at: number, color: number, a: number): void {
+    const k = a / 255;
+    buf[at] = Math.round(((color >> 16) & 255) * k);
+    buf[at + 1] = Math.round(((color >> 8) & 255) * k);
+    buf[at + 2] = Math.round((color & 255) * k);
+    buf[at + 3] = a;
+  }
+  /** Whether the pixel is a crack that shows at its code. Cracks of pixels that count down all show. */
+  function crackShows(codes: Uint8Array, x: number, y: number): boolean {
+    const code = codes[mod(y, LEVEL_SIZE) * LEVEL_SIZE + mod(x, LEVEL_SIZE)]!;
+    if (code < ICE_THIN_MIN || code > ICE_FALLING_MAX) return false;
+    const t = crackThreshold(x, y);
+    return t > 0 && (code >= ICE_FALLING_MIN || code >= t);
+  }
+  function brokenAt(codes: Uint8Array, x: number, y: number): boolean {
+    return codes[mod(y, LEVEL_SIZE) * LEVEL_SIZE + mod(x, LEVEL_SIZE)] === ICE_BROKEN;
+  }
+
+  /** Writes the pixel at (x, y), which wraps at the edges of the level, from its code and its neighbours. */
+  function paintIce(codes: Uint8Array, x: number, y: number): void {
+    const px = mod(x, LEVEL_SIZE);
+    const py = mod(y, LEVEL_SIZE);
+    const o = (py * LEVEL_SIZE + px) * 4;
+    const code = codes[py * LEVEL_SIZE + px]!;
+    const base = iceTexels!;
+    const blink = blinkTexels!;
+    let a = 0;
+    let color = 0;
+    let b = 0;
+    if (code === ICE_BROKEN) {
+      const rim = !brokenAt(codes, px - 1, py) || !brokenAt(codes, px + 1, py) || !brokenAt(codes, px, py - 1) || !brokenAt(codes, px, py + 1);
+      color = rim ? ICE_LAYER_COLORS.rim : ICE_LAYER_COLORS.water;
+      a = 255;
+    } else if (code >= ICE_THIN_MIN && code <= ICE_FALLING_MAX) {
+      const falling = code >= ICE_FALLING_MIN;
+      if (crackShows(codes, px, py)) {
+        color = ICE_LAYER_COLORS.crack;
+        a = 255;
+      } else if (crackShows(codes, px, py - 1) || crackShows(codes, px - 1, py)) {
+        // The light pixel beside a crack, for depth.
+        color = ICE_LAYER_COLORS.edge;
+        a = 150;
+      } else if (falling) {
+        color = ICE_LAYER_COLORS.tint;
+        a = 120;
+      } else if (code > 100) {
+        color = ICE_LAYER_COLORS.tint;
+        a = Math.round(((code - 100) / 100) * 90);
+      }
+      if (falling) b = 130;
+    }
+    if (a === 0) base.fill(0, o, o + 4);
+    else texel(base, o, color, a);
+    if (b === 0) blink.fill(0, o, o + 4);
+    else texel(blink, o, ICE_LAYER_COLORS.falling, b);
+  }
+
+  /** Shows the layer of a new stage, or hides it, and frees the textures of the one before. */
   function setIce(ice: IceLayer | null): void {
     iceShown = ice;
+    iceRowMax = -1;
+    const oldBase = iceTexture;
+    const oldBlink = blinkTexture;
+    iceTexture = blinkTexture = null;
+    iceSource = blinkSource = null;
+    iceSprite.texture = iceBlink.texture = Texture.EMPTY;
+    iceSprite.visible = iceBlink.visible = false;
+    oldBase?.destroy(true);
+    oldBlink?.destroy(true);
+    if (ice === null) return;
+    // A new layer is all 0 (not looked at): both textures start clear.
+    iceTexels ??= new Uint8Array(LEVEL_SIZE * LEVEL_SIZE * 4);
+    blinkTexels ??= new Uint8Array(LEVEL_SIZE * LEVEL_SIZE * 4);
+    iceTexels.fill(0);
+    blinkTexels.fill(0);
+    const make = (resource: Uint8Array) =>
+      new BufferImageSource({
+        resource,
+        width: LEVEL_SIZE,
+        height: LEVEL_SIZE,
+        format: 'rgba8unorm',
+        alphaMode: 'premultiplied-alpha',
+        scaleMode: 'nearest',
+      });
+    iceSource = make(iceTexels);
+    blinkSource = make(blinkTexels);
+    iceTexture = new Texture({ source: iceSource });
+    blinkTexture = new Texture({ source: blinkSource });
+    iceSprite.texture = iceTexture;
+    iceBlink.texture = blinkTexture;
+    iceSprite.visible = true;
   }
+
+  /** Writes the box of changes of the last step, and 1 pixel around it, into the buffers. Runs after each step. */
   function syncIce(): void {
-    if (state.ice !== iceShown) setIce(state.ice);
+    const ice = state.ice;
+    if (ice !== iceShown) setIce(ice);
+    if (ice === null || ice.changedRight < ice.changedLeft || ice.changedBottom < ice.changedTop) return;
+    let x0 = ice.changedLeft - 1;
+    let x1 = ice.changedRight + 1;
+    let y0 = ice.changedTop - 1;
+    let y1 = ice.changedBottom + 1;
+    // A box that spans the tile, or that has a border over an edge, is written whole in its rows.
+    if (x1 - x0 >= LEVEL_SIZE) {
+      x0 = 0;
+      x1 = LEVEL_SIZE - 1;
+    }
+    const wraps = y0 < 0 || y1 >= LEVEL_SIZE;
+    if (y1 - y0 >= LEVEL_SIZE) {
+      y0 = 0;
+      y1 = LEVEL_SIZE - 1;
+    }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) paintIce(ice.codes, x, y);
+    const lo = wraps ? 0 : y0;
+    const hi = wraps ? LEVEL_SIZE - 1 : y1;
+    if (iceRowMax < 0) {
+      iceRowMin = lo;
+      iceRowMax = hi;
+    } else {
+      iceRowMin = Math.min(iceRowMin, lo);
+      iceRowMax = Math.max(iceRowMax, hi);
+    }
   }
-  function uploadIce(): void {}
+
+  /** Uploads the rows written since the last upload, once in a frame, and nothing when none changed. */
+  function uploadIce(): void {
+    if (iceRowMax < 0 || !iceSource || !blinkSource) return;
+    iceSource.update(iceRowMin * LEVEL_SIZE, (iceRowMax + 1) * LEVEL_SIZE);
+    blinkSource.update(iceRowMin * LEVEL_SIZE, (iceRowMax + 1) * LEVEL_SIZE);
+    iceRowMax = -1;
+  }
 
   const world = new Container();
   const bodies = new Container({ sortableChildren: true });
@@ -370,7 +515,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // lights of hit pumps over the roofs.
   const scorches = new Container();
   const flashes = new Graphics();
-  world.addChild(patches, iceSprite, iceFlash, scorches, trail, burst, portals, zones, marks, treats, bodies, roofs, flashes, puffs, balls, shots, shield);
+  world.addChild(patches, iceSprite, iceBlink, scorches, trail, burst, portals, zones, marks, treats, bodies, roofs, flashes, puffs, balls, shots, shield);
   const player = new Graphics(contexts.player);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -636,9 +781,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     ground.tilePosition.y = -mod(cy - halfH, LEVEL_SIZE);
     // The ice lies in the world over the snow patches, held still on the screen like the ground.
     iceSprite.position.set(cx - halfW, cy - halfH);
-    iceFlash.position.set(cx - halfW, cy - halfH);
-    iceSprite.tilePosition.x = iceFlash.tilePosition.x = ground.tilePosition.x;
-    iceSprite.tilePosition.y = iceFlash.tilePosition.y = ground.tilePosition.y;
+    iceBlink.position.set(cx - halfW, cy - halfH);
+    iceSprite.tilePosition.x = iceBlink.tilePosition.x = ground.tilePosition.x;
+    iceSprite.tilePosition.y = iceBlink.tilePosition.y = ground.tilePosition.y;
+    // Pixels that count down blink 4 times a second, by the visibility of their own texture.
+    iceBlink.visible = iceShown !== null && Math.floor(state.time * 8) % 2 === 0;
     place(player, cx, cy);
     place(burst, cx, cy);
 
@@ -659,9 +806,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawBurst();
       drawShield();
       if (groundBiome !== state.biome) setGround(state.biome);
-      if (state.ice !== iceShown) setIce(state.ice);
       uploadIce();
-      iceFlash.visible = false;
       fillKinds(enemyPool, bodies, state.enemies, (e) => pick(enemyContexts, e.kind));
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
@@ -1403,8 +1548,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /**
-   * Dev only: after `visit`, stages one drawing near her for a screenshot. `ice`: a row of blocks
-   * of cells, one for each code from thin to broken, below her. `tram`: a tram on the nearest
+   * Dev only: after `visit`, stages one drawing near her for a screenshot. `ice`: three discs of damage
+   * from a third to nearly all, a disc that counts down, and a round hole, near her. `tram`: a tram on the nearest
    * rails, with her just behind it. `blast`: the nearest pump gone in mid-flash, the next with two
    * hits, and a car that warns along the stretch of road nearest her.
    */
@@ -1414,8 +1559,41 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (state.ice === null) updateIce(state, 0);
       const ice = state.ice;
       if (ice === null) return;
-      syncIce();
-      // W6: the staged ice is rebuilt with the new drawing.
+      const codes = ice.codes;
+      const range = ICE_THIN_MAX - ICE_THIN_MIN;
+      // Discs of damage with a soft edge: the damage is the peak times one minus the square of the
+      // way out from the centre, so that most of a disc shows the stage of its peak.
+      const disc = (cx: number, cy: number, r: number, set: (index: number, f: number) => void): void => {
+        for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+          for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+            const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+            if (d >= r) continue;
+            const wx = mod(x, ICE_SIDE);
+            const wy = mod(y, ICE_SIDE);
+            set(wy * ICE_SIDE + wx, 1 - (d / r) ** 2);
+          }
+        }
+      };
+      const px = Math.round(p.x);
+      const py = Math.round(p.y);
+      const peaks = [0.33, 0.66, 0.95];
+      peaks.forEach((peak, k) => {
+        disc(px - 70 + k * 70, py + 55, 42, (index, f) => {
+          const damage = peak * range * f;
+          if (damage > ice.damage[index]!) ice.damage[index] = damage;
+          codes[index] = Math.max(codes[index]!, ICE_THIN_MIN + Math.floor(ice.damage[index]!));
+        });
+      });
+      disc(px - 45, py - 45, 16, (index) => {
+        codes[index] = ICE_FALLING_MIN + ((index * 7) % (ICE_FALLING_MAX - ICE_FALLING_MIN));
+      });
+      disc(px + 45, py - 45, 13, (index) => {
+        codes[index] = ICE_BROKEN;
+      });
+      ice.changedLeft = Math.max(0, px - 120);
+      ice.changedTop = Math.max(0, py - 120);
+      ice.changedRight = Math.min(ICE_SIDE - 1, px + 120);
+      ice.changedBottom = Math.min(ICE_SIDE - 1, py + 120);
       syncIce();
     } else if (kind === 'tram' && state.biome === 'dresden') {
       if (state.trams.length === 0) startTrams(state);
@@ -1896,6 +2074,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of sized.values()) c.destroy();
       for (const c of partContexts.values()) c.destroy();
       groundTexture?.destroy(true);
+      iceTexture?.destroy(true);
+      blinkTexture?.destroy(true);
       for (const c of ownedContexts) c.destroy();
     },
   };

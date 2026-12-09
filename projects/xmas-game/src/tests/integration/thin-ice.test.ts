@@ -247,7 +247,7 @@ test('in the forest the state has no ice layer', () => {
   expect(iceCodeAt(state, 10, 10)).toBe(0);
 });
 
-test('the crack pattern is fixed, covers about a tenth of a tile, and rises along its lines', () => {
+test('the crack pattern is fixed, covers 12% to 18% of a tile, and holds every tier in every block', () => {
   let covered = 0;
   const values = new Set<number>();
   let min = 999;
@@ -265,8 +265,8 @@ test('the crack pattern is fixed, covers about a tenth of a tile, and rises alon
     }
   }
   const share = covered / (CRACK_TILE * CRACK_TILE);
-  expect(share).toBeGreaterThanOrEqual(0.08);
-  expect(share).toBeLessThanOrEqual(0.12);
+  expect(share).toBeGreaterThanOrEqual(0.12);
+  expect(share).toBeLessThanOrEqual(0.18);
   expect(min).toBeGreaterThanOrEqual(3);
   expect(max).toBeLessThanOrEqual(ICE_THIN_MAX);
   expect(values.size).toBeGreaterThan(60);
@@ -279,5 +279,21 @@ test('the crack pattern is fixed, covers about a tenth of a tile, and rises alon
       if (a > 0 && b > 0 && a !== b) rising++;
     }
   }
-  expect(rising).toBeGreaterThan(100);
+  expect(rising).toBeGreaterThan(100);  // Every block of 24 by 24 pixels holds a crack pixel under 35% of the damage range and one over 65%.
+  const code = (f: number): number => ICE_THIN_MIN + f * (ICE_THIN_MAX - ICE_THIN_MIN);
+  for (let by = 0; by < CRACK_TILE; by += 24) {
+    for (let bx = 0; bx < CRACK_TILE; bx += 24) {
+      let low = false;
+      let high = false;
+      for (let y = by; y < by + 24; y++) {
+        for (let x = bx; x < bx + 24; x++) {
+          const v = crackThreshold(x, y);
+          if (v === 0) continue;
+          low ||= v < code(0.35);
+          high ||= v > code(0.65);
+        }
+      }
+      expect({ bx, by, low, high }).toEqual({ bx, by, low: true, high: true });
+    }
+  }
 });

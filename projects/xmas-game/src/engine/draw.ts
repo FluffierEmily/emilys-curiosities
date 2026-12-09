@@ -842,62 +842,14 @@ export function stickKnobContext(): GraphicsContext {
     .stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
 }
 
-/** Texels of the ice layer along one cell of 8 units: one texel is 2 units. */
-export const ICE_TEXELS = 4;
-/** Side of the crack pattern, texels. It repeats across the cells, so a crack runs on into the next cell. */
-export const ICE_CRACK_SIDE = 16;
-/**
- * The crack lines of each stage, as segments (x0, y0, x1, y1) in texels on a pattern that wraps
- * at its edges. A stage keeps the lines before it and adds more and longer ones.
- */
-const ICE_CRACK_LINES: number[][][] = [
-  [
-    [1, 4, 5, 7],
-    [5, 7, 9, 6],
-  ],
-  [
-    [9, 6, 13, 10],
-    [13, 10, 17, 11],
-    [5, 7, 4, 12],
-  ],
-  [
-    [4, 12, 1, 15],
-    [4, 12, 8, 14],
-    [8, 14, 11, 19],
-    [13, 10, 15, 5],
-    [9, 6, 10, 1],
-    [1, 4, -2, 2],
-  ],
-];
-
-/**
- * The crack pattern: for each texel of a `ICE_CRACK_SIDE` square, the first stage of cracks
- * (1 to 3) that draws a line there, or 0 where no stage does.
- */
-export function iceCrackPattern(): Uint8Array {
-  const n = ICE_CRACK_SIDE;
-  const out = new Uint8Array(n * n);
-  ICE_CRACK_LINES.forEach((lines, k) => {
-    for (const [x0, y0, x1, y1] of lines) {
-      const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-      for (let s = 0; s <= steps; s++) {
-        const x = (((Math.round(x0 + ((x1 - x0) * s) / steps)) % n) + n) % n;
-        const y = (((Math.round(y0 + ((y1 - y0) * s) / steps)) % n) + n) % n;
-        if (out[y * n + x] === 0) out[y * n + x] = k + 1;
-      }
-    }
-  });
-  return out;
-}
-
-/** The colors of the ice layer: crack lines, the light edge under a line, the stain of a weak cell, and open water. */
+/** The colors of the ice layer: a crack pixel, the light pixel beside it, the stain of weak ice, a pixel about to fall, open water, and its rim. */
 export const ICE_LAYER_COLORS = {
-  crack: 0x23384d,
-  edge: 0xf4fbff,
-  stain: 0x4d6b85,
+  crack: 0x1d3048,
+  edge: 0xeaf6ff,
+  tint: 0x23384d,
+  falling: 0x14263a,
   water: 0x1b3550,
   rim: 0xdcecf6,
-  flash: 0xffffff,
 } as const;
 
 /**
