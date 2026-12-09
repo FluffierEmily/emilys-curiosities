@@ -22,7 +22,7 @@ function EntryRow({ label, icon, onClick }: { label: string; icon: ReactNode; on
         onClick={onClick}
         className="flex w-full items-center gap-4 py-3 text-left hover:text-white focus-visible:outline-2 focus-visible:outline-slate-400"
       >
-        <span className="flex size-10 shrink-0 items-center justify-center text-slate-300">{icon}</span>
+        <span className="flex size-16 shrink-0 items-center justify-center text-slate-300">{icon}</span>
         <span className="font-medium">{label}</span>
       </button>
     </li>
@@ -57,7 +57,7 @@ export function AlbumScreen() {
             {save.cabin && <EntryRow label="Cabin" icon={<CabinIcon />} onClick={() => setView('cabin')} />}
             {save.items.map((id) => (
               <li key={id} className="-mt-px flex items-center gap-4 border-y border-slate-700 py-3" data-item={id}>
-                <span className="flex size-10 shrink-0 items-center justify-center">
+                <span className="flex size-16 shrink-0 items-center justify-center">
                   <ItemPicture id={id} />
                 </span>
                 <div>

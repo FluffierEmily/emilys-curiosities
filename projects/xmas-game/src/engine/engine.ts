@@ -35,6 +35,7 @@ import {
   CURL_BUTTON,
   curledContext,
   ENEMY_DRAWINGS,
+  faceSide,
   GROUND_TILE,
   groundContext,
   hailGustContext,
@@ -428,12 +429,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     onOver(result());
   }
 
-  /** A page hidden during a run keeps its progress and holds the run until the menu resumes it. */
+  /**
+   * A page hidden before the end is reported keeps its progress, also in the moment after her
+   * health reached zero. A run that is still playing holds until the menu resumes it.
+   */
   function onVisibility(): void {
-    if (!document.hidden || reported || state.phase !== 'playing') return;
-    setPaused(true);
+    if (!document.hidden || reported) return;
+    const playing = state.phase === 'playing';
+    if (playing) setPaused(true);
     options.onProgress?.(result());
-    options.onPause?.();
+    if (playing) options.onPause?.();
   }
 
   let dirty = true;
@@ -516,8 +521,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
     if (refresh) {
       readEvents();
-      if (p.facingX > 0.01) facing = 1;
-      else if (p.facingX < -0.01) facing = -1;
+      facing = faceSide(facing, p.facingX);
       const pose = p.curled ? contexts.curled : contexts.player;
       if (player.context !== pose) player.context = pose;
       // A dash stretches her along the ground.
@@ -638,13 +642,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /**
    * Adds a banner to the queue, at the front or the back. A full queue drops its oldest item
-   * banner; when it holds none, a new item banner is dropped instead. Other banners always wait.
+   * banner; when it holds none, a new item banner is dropped instead, and any other new banner
+   * takes the place of the banner at the front of the queue.
    */
   function queueBanner(entry: BannerEntry, front: boolean): void {
     if (bannerQueue.length >= BANNER_QUEUE_MAX) {
       const oldest = bannerQueue.findIndex((b) => b.item === true);
       if (oldest >= 0) bannerQueue.splice(oldest, 1);
       else if (entry.item) return;
+      else bannerQueue.shift();
     }
     if (front) bannerQueue.unshift(entry);
     else bannerQueue.push(entry);

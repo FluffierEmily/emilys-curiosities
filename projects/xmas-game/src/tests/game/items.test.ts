@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   ITEMS,
   ITEM_IDS,
@@ -397,7 +398,7 @@ describe('healing treats', () => {
     const n = 100;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      addEnemy(s, Math.cos(a) * 200, Math.sin(a) * 200, 0);
+      addEnemy(s, Math.cos(a) * 200, Math.sin(a) * 200, 0).maxHealth = 2;
     }
     step(s, idle, DT);
     expect(s.defeated).toBe(n);

@@ -15,6 +15,8 @@ const engine = vi.hoisted(() => ({
   destroy: vi.fn(),
 }));
 vi.mock('../../engine/engine', () => ({ startEngine: engine.startEngine }));
+// The view loads the cutscene's chunk early; its Pixi is not needed here.
+vi.mock('../../engine/cutscene', () => ({}));
 
 function stub() {
   return { setPaused: engine.setPaused, end: engine.end, destroy: engine.destroy };
@@ -96,4 +98,30 @@ test('an engine that is still loading when the run pauses starts held', async ()
   expect(engine.setPaused).not.toHaveBeenCalled();
   await act(async () => resolve(stub()));
   expect(engine.setPaused).toHaveBeenLastCalledWith(true);
+});
+
+test('an engine chunk that fails to load reloads the page once, and not a second time', async () => {
+  // A new service worker has deleted the chunk: the import fails.
+  vi.resetModules();
+  vi.doMock('../../engine/engine', () => {
+    throw new Error('the chunk is gone');
+  });
+  const { default: FreshView } = await import('../../engine/GameView');
+  const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  sessionStorage.clear();
+  try {
+    const first = render(<FreshView />);
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    first.unmount();
+    // After the reload the chunk still fails: the failure shows, and the page stays.
+    const again = render(<FreshView />);
+    await waitFor(() => expect(again.getByText("The game couldn't start on this device.")).toBeTruthy());
+    expect(reload).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.doUnmock('../../engine/engine');
+    reload.mockRestore();
+    error.mockRestore();
+    sessionStorage.clear();
+  }
 });

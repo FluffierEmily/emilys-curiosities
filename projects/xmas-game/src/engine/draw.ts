@@ -1,5 +1,7 @@
 // Placeholder shapes, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
 import { GraphicsContext } from 'pixi.js';
+import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
+import { SPRITES } from '../art/sprites/index';
 import { tuning, type Biome, type EnemyKind, type ItemId, type ObstacleKind, type Shot, type Zone } from '../game';
 
 export const COLORS = {
@@ -126,7 +128,7 @@ export const ITEM_ICONS: Record<ItemId, { color: number; shape: IconShape; tag: 
   moro: { color: 0x5d4037, shape: 'ring', tag: '+FIRE RATE' },
   tostones: { color: 0x4fc3f7, shape: 'tall', tag: '+PIERCE' },
   pjs: { color: 0xd81b60, shape: 'frame', tag: '+REGEN' },
-  necklace: { color: 0xff8fc0, shape: 'heart', tag: '+REVIVE' },
+  necklace: { color: 0xf2c14e, shape: 'heart', tag: '+REVIVE' },
   // Two orange cats.
   rickyBlue: { color: 0xf28c28, shape: 'pair', tag: 'CURL BLAST' },
 };
@@ -143,30 +145,51 @@ export const STICK = { side: 28, bottom: 30, base: 16, knob: 7 } as const;
 /** The curl button: radius, and the extra reach of its touch area, in base pixels. */
 export const CURL_BUTTON = { radius: 9, reach: 4 } as const;
 
-/** Her, facing right, centred on her body. The scarf tail trails to the left. */
-export function playerContext(): GraphicsContext {
-  const c = new GraphicsContext();
-  c.ellipse(0, 5, 5, 1.5).fill({ color: COLORS.outline, alpha: 0.15 });
-  // Suit with a dark edge so white reads on snow, and the red shirt at the collar.
-  c.rect(-4, -2, 8, 5).fill(COLORS.outline);
-  c.rect(-3, -2, 6, 5).fill(COLORS.white);
-  c.rect(-1, -2, 2, 2).fill(COLORS.red);
-  // Legs and shoes.
-  c.rect(-3, 3, 2, 1).fill(COLORS.white);
-  c.rect(1, 3, 2, 1).fill(COLORS.white);
-  c.rect(-3, 4, 2, 1).fill(COLORS.hair);
-  c.rect(1, 4, 2, 1).fill(COLORS.hair);
-  // Head: straight black hair around a face.
-  c.rect(-3, -9, 6, 3).fill(COLORS.hair);
-  c.rect(-3, -6, 1, 2).fill(COLORS.hair);
-  c.rect(-2, -7, 4, 3).fill(COLORS.skin);
-  c.rect(-1, -6, 1, 1).fill(COLORS.hair);
-  c.rect(1, -6, 1, 1).fill(COLORS.hair);
-  // Red scarf, with its tail trailing behind.
-  c.rect(-3, -4, 6, 2).fill(COLORS.red);
-  c.rect(-5, -3, 2, 1).fill(COLORS.red);
-  c.rect(-6, -2, 2, 1).fill(COLORS.red);
+/**
+ * Draws `sprite` into `c`, one unit for each pixel, with its anchor pixel at the origin: one
+ * rectangle for each run, and one fill for each color.
+ */
+export function spriteContext(sprite: Sprite, c = new GraphicsContext()): GraphicsContext {
+  const byColor = new Map<number, SpriteRun[]>();
+  for (const run of spriteRuns(sprite)) {
+    const runs = byColor.get(run.color);
+    if (runs) runs.push(run);
+    else byColor.set(run.color, [run]);
+  }
+  for (const [color, runs] of byColor) {
+    for (const r of runs) c.rect(r.x - sprite.anchorX, r.y - sprite.anchorY, r.width, 1);
+    c.fill(color);
+  }
   return c;
+}
+
+/** A soft shadow under the lowest row of `sprite`, `radius` units to each side. */
+function spriteShadow(sprite: Sprite, radius: number): GraphicsContext {
+  return new GraphicsContext()
+    .ellipse(0, sprite.rows.length - sprite.anchorY, radius, 1.5)
+    .fill({ color: COLORS.shadow, alpha: 0.15 });
+}
+
+/**
+ * Within this much of straight up or down, as the sideways share of her way, she keeps the
+ * side that she last faced, so a thumb that wobbles on the stick does not flip her.
+ */
+export const FACE_TURN = 0.35;
+
+/** The side that she faces, 1 for right and -1 for left, from the last side and her way. */
+export function faceSide(side: number, facingX: number): number {
+  if (facingX > FACE_TURN) return 1;
+  if (facingX < -FACE_TURN) return -1;
+  return side;
+}
+
+/**
+ * Her, centred on her body, facing the viewer. The tail of her scarf blows to the left, so as
+ * drawn she goes right; she is mirrored to go left.
+ */
+export function playerContext(): GraphicsContext {
+  const sprite = pick(SPRITES, 'player');
+  return spriteContext(sprite, spriteShadow(sprite, 5));
 }
 
 /** Her curled up into a ball, the scarf wrapped round. */
@@ -180,18 +203,10 @@ export function curledContext(): GraphicsContext {
   return c;
 }
 
-/** A snowman facing right: two balls, coal eyes, a carrot nose. */
+/** A snowman facing right, its carrot nose pointing the way it goes. */
 export function snowmanContext(): GraphicsContext {
-  const c = new GraphicsContext();
-  c.ellipse(0, 6, 6, 1.5).fill({ color: COLORS.outline, alpha: 0.15 });
-  c.circle(0, 2, 4.5).fill(COLORS.white).stroke({ width: 1, color: COLORS.outline });
-  c.circle(0, -4, 3).fill(COLORS.white).stroke({ width: 1, color: COLORS.outline });
-  c.rect(-1, -5, 1, 1).fill(COLORS.hair);
-  c.rect(1, -5, 1, 1).fill(COLORS.hair);
-  c.rect(1, -4, 3, 1).fill(COLORS.carrot);
-  c.rect(0, 1, 1, 1).fill(COLORS.hair);
-  c.rect(0, 3, 1, 1).fill(COLORS.hair);
-  return c;
+  const sprite = pick(SPRITES, 'snowman');
+  return spriteContext(sprite, spriteShadow(sprite, 6));
 }
 
 /** A snowball with a thick dark rim and a ground shadow, so it reads on snow. */
@@ -373,11 +388,16 @@ function baseShadow(radius: number): GraphicsContext {
   return new GraphicsContext().ellipse(0, 0, radius + 1, Math.ceil(radius / 2)).fill({ color: COLORS.shadow, alpha: 0.2 });
 }
 
-/**
- * A snowy Christmas tree, its trunk on the base: three green tiers with snow on their tops,
- * red baubles, and a gold star, 26 units tall and 16 wide.
- */
+/** The tree of the winter forest, the foot of its trunk on the base, 26 units tall and 19 wide. */
 export function treeContext(): GraphicsContext {
+  return spriteContext(pick(SPRITES, 'tree'), baseShadow(tuning.TALL_RADIUS));
+}
+
+/**
+ * The tree of the frozen lake, its trunk on the base: three green tiers with snow on their
+ * tops, red baubles, and a gold star, 26 units tall and 16 wide.
+ */
+export function lakeTreeContext(): GraphicsContext {
   const c = baseShadow(tuning.TALL_RADIUS);
   solid(c, [[-1, -5, 2, 5]], COLORS.wood);
   const tiers: [number, number][] = [
@@ -531,7 +551,7 @@ export function trashBagContext(): GraphicsContext {
 /** The drawing of each obstacle kind in each biome. Each stands on the centre of its base. */
 export const OBSTACLE_DRAWINGS: Record<Biome, Record<ObstacleKind, () => GraphicsContext>> = {
   forest: { tall: treeContext, low: boulderContext, branch: branchContext },
-  lake: { tall: treeContext, low: boulderContext, branch: branchContext },
+  lake: { tall: lakeTreeContext, low: boulderContext, branch: branchContext },
   dresden: { tall: lamppostContext, low: fountainContext, branch: crateContext },
   suburb: { tall: parkedCarContext, low: mailboxContext, branch: trashBagContext },
 };
@@ -647,31 +667,10 @@ export function groundContext(biome: Biome): GraphicsContext {
   return c;
 }
 
-/**
- * A chest, centred on its body: a wrapped Christmas present. A red box under a wider lid,
- * a gold ribbon down the front and across the box, and a bow with two loops on top.
- */
+/** A chest, centred on its body: a wrapped Christmas present. */
 export function chestContext(): GraphicsContext {
-  return new GraphicsContext()
-    .ellipse(0, 6, 8, 2)
-    .fill({ color: COLORS.shadow, alpha: 0.15 })
-    .rect(-6, -2, 12, 7)
-    .fill(COLORS.red)
-    .stroke({ width: 1, color: COLORS.outline })
-    .rect(-5, 1, 10, 1)
-    .fill(COLORS.gold)
-    .rect(-7, -5, 14, 3)
-    .fill(COLORS.red)
-    .stroke({ width: 1, color: COLORS.outline })
-    .rect(-1, -5, 2, 10)
-    .fill(COLORS.gold)
-    .rect(-5, -9, 4, 3)
-    .rect(1, -9, 4, 3)
-    .fill(COLORS.gold)
-    .stroke({ width: 1, color: COLORS.outline })
-    .rect(-1, -8, 2, 3)
-    .fill(COLORS.gold)
-    .stroke({ width: 1, color: COLORS.outline });
+  const sprite = pick(SPRITES, 'present');
+  return spriteContext(sprite, spriteShadow(sprite, 8));
 }
 
 /** A healing treat: a small red and white candy. */

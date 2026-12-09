@@ -94,10 +94,15 @@ export function openChests(state: GameState): void {
   }
 }
 
-/** A defeated snowman may drop a healing treat. */
-export function maybeDropTreat(state: GameState, x: number, y: number): void {
+/** A defeated enemy may drop a healing treat: a tougher enemy drops one more often. */
+export function maybeDropTreat(
+  state: GameState,
+  x: number,
+  y: number,
+  fullHealth: number,
+): void {
   if (state.treats.length >= T.TREAT_LIMIT) return;
-  if (random(state) >= T.TREAT_DROP_CHANCE) return;
+  if (random(state) >= T.TREAT_CHANCE_PER_HEALTH * fullHealth) return;
   const spot = freeSpot(state, x, y, T.TREAT_RADIUS);
   x = spot.x;
   y = spot.y;
@@ -119,11 +124,11 @@ export function maybeDropTreat(state: GameState, x: number, y: number): void {
  */
 export function updateTreats(state: GameState, dt: number): void {
   const { player } = state;
-  const full = player.health >= player.maxHealth;
   state.treats = state.treats.filter((t) => {
     t.life -= dt;
     if (t.life <= 0) return false;
-    if (full) return true;
+    // Each treat reads her health again: a treat taken before this one may have filled it.
+    if (player.health >= player.maxHealth) return true;
     const reach = player.radius + t.radius;
     let dx = player.x - t.x;
     let dy = player.y - t.y;

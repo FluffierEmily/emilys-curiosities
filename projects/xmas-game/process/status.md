@@ -1,8 +1,8 @@
 # Status
 
 - **Loop version in use.** [v13](loops/loop-v13.md)
-- **Current milestone.** M4 Menus and album. T Terrain and weather closed after 2 iterations.
-- **Current iteration.** M4 iteration 2. The art track waits for Emily's look at the first four sprites.
+- **Current milestone.** M5 Sound and tuning, not started. M4 Menus and album closed after 2 iterations.
+- **Current iteration.** None. The art track waits for Emily's look at the first four items and at the sprites in the game.
 
 ## History
 
@@ -24,6 +24,8 @@ Add one row when an iteration ends.
 | T | 2 | v13 | Passed. T closed. | 0 | [Plan](plans/T-i2.md) | [Review](reviews/T-i2.md) | [Feedback](feedback/T-i2.md) |
 | M4 | 1 | v13 | Not passed: Balance scored 5 | 0 | [Plan](plans/M4-i1.md) | [Review](reviews/M4-i1.md) | [Feedback](feedback/M4-i1.md) |
 | A | 1 | v13 | Passed. The art track stays open. | 0 | [Plan](plans/A-i1.md) | [Review](reviews/A-i1.md) | [Feedback](feedback/A-i1.md) |
+| M4 | 2 | v13 | Passed. M4 closed. | 0 | [Plan](plans/M4-i2.md) | [Review](reviews/M4-i2.md) | [Feedback](feedback/M4-i2.md) |
+| A | 2 | v13 | Passed. The art track stays open. | 0 | [Plan](plans/A-i2.md) | [Review](reviews/A-i2.md) | [Feedback](feedback/A-i2.md) |
 
 ## Limit alerts
 

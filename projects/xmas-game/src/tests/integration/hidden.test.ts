@@ -28,3 +28,18 @@ test('a hidden page reports the progress, asks for the pause, and holds the run'
   h.advance(0.5);
   expect(h.state.time).toBeGreaterThan(time);
 });
+
+test('a page hidden after her health reaches zero, before the end is reported, reports the progress', async () => {
+  const onProgress = vi.fn();
+  const onOver = vi.fn();
+  const h = await startHarness({ callbacks: { onProgress, onOver } });
+  h.advance(1);
+  h.state.player.health = 0;
+  h.advance(0.1);
+  expect(h.state.phase).toBe('over');
+  expect(onOver).not.toHaveBeenCalled();
+
+  h.setHidden(true);
+  expect(onProgress).toHaveBeenCalledTimes(1);
+  expect(onProgress).toHaveBeenCalledWith({ time: h.state.time, defeated: 0, lap: 1 });
+});

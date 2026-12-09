@@ -6,14 +6,17 @@ export function IconButton({
   onClick,
   icon,
   quiet = false,
+  showLabel = false,
 }: {
   label: string;
   onClick: () => void;
   icon: ReactNode;
   quiet?: boolean;
+  /** Shows the word next to the icon, for an action that cannot be undone. */
+  showLabel?: boolean;
 }) {
   const look = quiet
-    ? 'size-12 bg-slate-700 hover:bg-slate-600 focus-visible:outline-slate-400'
+    ? `${showLabel ? 'h-12 gap-2 px-4' : 'size-12'} bg-slate-700 hover:bg-slate-600 focus-visible:outline-slate-400`
     : 'size-14 bg-red-600 hover:bg-red-700 focus-visible:outline-red-600';
   return (
     <button
@@ -24,6 +27,7 @@ export function IconButton({
       className={`flex shrink-0 items-center justify-center rounded-md text-white focus-visible:outline-2 focus-visible:outline-offset-2 ${look}`}
     >
       {icon}
+      {showLabel && <span className="font-medium">{label}</span>}
     </button>
   );
 }
@@ -84,6 +88,25 @@ export function StopIcon() {
     <Svg fill>
       <rect x="7" y="7" width="10" height="10" rx="1.5" />
     </Svg>
+  );
+}
+
+export function TrophyIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
+      <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
+      <path d="M12 14v4M8.5 20h7" />
+    </svg>
   );
 }
 

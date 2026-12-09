@@ -1,5 +1,6 @@
 // Writes the icons of the installed app into `public/`: the present sprite, scaled up by a
-// whole number, on the navy of the menus. Run from `projects/xmas-game` after the present
+// whole number, on the navy of the menus. Also writes the favicon: the same sprite as an SVG
+// with no background, in a square of 16, so one sprite pixel is one pixel of a browser tab. Run from `projects/xmas-game` after the present
 // sprite changes: node process/tools/make-icons.mjs
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
@@ -53,3 +54,18 @@ for (const [file, side, scale] of ICONS) {
   writeFileSync(new URL(`public/${file}`, ROOT), png(side, pixels));
   console.log(`public/${file}`);
 }
+
+// The favicon. The sprite sits in the middle of the square, on whole pixels.
+const SIDE = 16;
+const dx = Math.floor((SIDE - sprite.rows[0].length) / 2);
+const dy = Math.floor((SIDE - sprite.rows.length) / 2);
+const hex = (color) => `#${color.toString(16).padStart(6, '0')}`;
+const rects = spriteRuns(sprite)
+  .map((run) => `<rect x="${run.x + dx}" y="${run.y + dy}" width="${run.width}" height="1" fill="${hex(run.color)}"/>`)
+  .join('');
+writeFileSync(
+  new URL('public/favicon.svg', ROOT),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIDE} ${SIDE}" shape-rendering="crispEdges">${rects}</svg>
+`,
+);
+console.log('public/favicon.svg');

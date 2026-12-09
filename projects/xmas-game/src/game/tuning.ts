@@ -47,7 +47,7 @@ export const SNOWMAN_MAX_SPEED = 50;
 /** Health lost per second for each snowman touching the player. */
 export const SNOWMAN_CONTACT_DPS = 3;
 /** Most enemies whose touch counts at the same time; the rest touch for free. */
-export const CONTACT_LIMIT = 4;
+export const CONTACT_LIMIT = 3;
 
 /** Extra snowman health per second squared of survival time. */
 export const SNOWMAN_HEALTH_PER_SECOND_SQUARED = 0.0002;
@@ -124,8 +124,8 @@ export const CHEST_COMMON_CHANCE = 0.7;
 /** Chance that a chest gives a rare item. A legendary takes the rest. */
 export const CHEST_RARE_CHANCE = 0.25;
 
-/** Chance that a defeated snowman drops a healing treat. */
-export const TREAT_DROP_CHANCE = 0.2;
+/** Chance of a treat for each point of the full health of a defeated enemy; the chance is at most 1. */
+export const TREAT_CHANCE_PER_HEALTH = 0.1;
 /** Health that a treat gives. */
 export const TREAT_HEAL = 5;
 /** Most treats on the field at once; a defeat drops none while the field is full. */
@@ -377,7 +377,7 @@ export const STRONG_PUSH_SNOWBALLS = 2;
 /** Fewest units between the edge of a chest, a portal, or a treat and the edge of an obstacle. */
 export const OBSTACLE_GAP = 2;
 /** Width of the drawing of a tall solid, and how far it reaches above the base. */
-export const TALL_DRAW_WIDTH = 16;
+export const TALL_DRAW_WIDTH = 19;
 export const TALL_DRAW_HEIGHT = 26;
 /** An enemy that is this near the edge of a branch, in units, touches it. */
 export const BRANCH_TOUCH_SLACK = 0.5;

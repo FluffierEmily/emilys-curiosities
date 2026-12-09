@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createGame, idleInput, obstaclesNear, step, tuning } from '../../game';
 import type { Obstacle } from '../../game';
 

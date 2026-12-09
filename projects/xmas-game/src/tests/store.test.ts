@@ -5,6 +5,7 @@ import {
   getState,
   lapOne,
   pauseRun,
+  reportProgress,
   resetStore,
   startRun,
   subscribe,
@@ -64,4 +65,13 @@ test('lapOne stores the cabin flag', () => {
   lapOne();
   expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).cabin).toBe(true);
   expect(getState().overlay).toBe('cutscene');
+});
+
+test('a run that was better in the storage than before counts as a new best', () => {
+  startRun();
+  reportProgress({ time: 50, defeated: 3, lap: 1 });
+  expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).best.time).toBe(50);
+  // The same time as the stored progress: the page was hidden after her health reached zero.
+  endRun({ time: 50, defeated: 3, lap: 1 });
+  expect(getState().newBest).toBe(true);
 });

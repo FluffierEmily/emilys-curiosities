@@ -36,10 +36,15 @@ export const BEATS = {
 
 /** A tap in the first second is the thumb that was steering, so it does not skip. */
 export const SKIP_AFTER_MS = 1000;
+/** Keys that only change other keys, so alone they do not skip. */
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 /** A longer frame counts as this long, so a stall does not jump the scene. */
 const MAX_FRAME_MS = 250;
 /** The scene is drawn round its centre within a square this many units wide. */
 const SCENE_BOX = 84;
+/** The room from the mantel (x -42) to the arm of the couch (x 46), with 2 units to spare each side. */
+const ROOM_WIDTH = 92;
+const ROOM_CENTRE_X = 2;
 /** Half the side of the backgrounds, far past any view. */
 const FAR = 1000;
 
@@ -337,26 +342,47 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
 
   let fitted = '';
   function layout(): void {
-    const fit = fitView(host.clientWidth, host.clientHeight, window.devicePixelRatio);
+    const cssW = host.clientWidth;
+    const cssH = host.clientHeight;
+    const fit = fitView(cssW, cssH, window.devicePixelRatio);
     if (fit.width === 0 || fit.height === 0) return;
-    const key = [fit.width, fit.height, fit.scale, fit.left, fit.top].join();
+    let { width, height, pixels, scale, left, top } = fit;
+    // A whole-number zoom keeps every scene unit on whole view pixels.
+    let zoom = Math.max(1, Math.floor(Math.min(width, height) / SCENE_BOX));
+    let centreX = 0;
+    if (height > width && width < zoom * ROOM_WIDTH) {
+      // Portrait: the whole width of the room, from the mantel to the arm of the couch, on
+      // whole device pixels per scene unit. Floor fills the screen below.
+      const ratio = pixels / scale;
+      const devW = Math.round(cssW * ratio);
+      const devH = Math.round(cssH * ratio);
+      const unit = Math.max(1, Math.floor(devW / ROOM_WIDTH));
+      pixels = Math.min(pixels, unit);
+      while (unit % pixels !== 0) pixels--;
+      zoom = unit / pixels;
+      width = Math.ceil(devW / pixels);
+      height = Math.ceil(devH / pixels);
+      scale = pixels / ratio;
+      left = Math.floor((devW - width * pixels) / 2) / ratio;
+      top = Math.floor((devH - height * pixels) / 2) / ratio;
+      centreX = ROOM_CENTRE_X;
+    }
+    const key = [width, height, scale, left, top].join();
     if (key === fitted) return;
     fitted = key;
-    if (fit.width !== viewW || fit.height !== viewH) {
-      viewW = fit.width;
-      viewH = fit.height;
+    if (width !== viewW || height !== viewH) {
+      viewW = width;
+      viewH = height;
       app.renderer.resize(viewW, viewH);
     }
-    canvas.style.width = `${viewW * fit.scale}px`;
-    canvas.style.height = `${viewH * fit.scale}px`;
-    canvas.style.left = `${fit.left}px`;
-    canvas.style.top = `${fit.top}px`;
-    // A whole-number zoom keeps every scene unit on whole view pixels.
-    const zoom = Math.max(1, Math.floor(Math.min(viewW, viewH) / SCENE_BOX));
+    canvas.style.width = `${viewW * scale}px`;
+    canvas.style.height = `${viewH * scale}px`;
+    canvas.style.left = `${left}px`;
+    canvas.style.top = `${top}px`;
     root.scale.x = zoom;
     root.scale.y = zoom;
-    root.position.set(Math.floor(viewW / 2), Math.floor(viewH / 2));
-    halfW = Math.ceil(viewW / 2 / zoom) + 1;
+    root.position.set(Math.floor(viewW / 2) - centreX * zoom, Math.floor(viewH / 2));
+    halfW = Math.ceil(viewW / 2 / zoom) + 1 + centreX;
     halfH = Math.ceil(viewH / 2 / zoom) + 1;
     draw();
   }
@@ -408,6 +434,12 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
     if (elapsed >= SKIP_AFTER_MS) finish();
   }
 
+  /** A held key that repeats, or a lone modifier, is not a wish to skip. */
+  function onKey(e: KeyboardEvent): void {
+    if (e.repeat || MODIFIER_KEYS.has(e.key)) return;
+    onInput();
+  }
+
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(layout);
   observer?.observe(host);
   const viewport = window.visualViewport;
@@ -417,7 +449,7 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
   document.addEventListener('visibilitychange', onVisibility);
   // The click, not the finger going down: a tap is over before the prompt shows its buttons.
   host.addEventListener('click', onInput);
-  window.addEventListener('keydown', onInput);
+  window.addEventListener('keydown', onKey);
   layout();
   draw();
   resume();
@@ -434,7 +466,7 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
       viewport?.removeEventListener('resize', layout);
       document.removeEventListener('visibilitychange', onVisibility);
       host.removeEventListener('click', onInput);
-      window.removeEventListener('keydown', onInput);
+      window.removeEventListener('keydown', onKey);
       app.destroy({ removeView: true }, { children: true });
       for (const c of Object.values(ctx)) {
         if (Array.isArray(c)) for (const f of c) f.destroy();

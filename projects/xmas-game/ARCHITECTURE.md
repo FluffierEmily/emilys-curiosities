@@ -49,6 +49,10 @@ Each drawing is one `GraphicsContext` in `draw.ts`, built at the start. The engi
 
 A sprite is rows of characters with a palette (`src/art/sprite.ts`). It has no import, so the engine, the album in React, and the render script in Node all read the same file. `node process/tools/render-sprite.mjs` writes each sprite as a PNG.
 
+A sprite has no size of its own: the reader picks the size of a pixel. An item (`src/art/items/`) is 32 by 32 and is shown with pixels half as large as those of a character, so the items have finer detail than the rest of the game.
+
+`node process/tools/make-icons.mjs` writes the icons of the app and the favicon from the present sprite. Run it again when that sprite changes.
+
 ## The terrain is a function, not data
 
 The layout of a biome is a pure function of the biome and the cell (`terrain.ts`), with its own hash. It does not use the generator of the run, so every run gets the same layout. The state stores only what broke in the stage (`broken`, `wear`).
@@ -60,7 +64,7 @@ The layout of a biome is a pure function of the biome and the cell (`terrain.ts`
 
 ## Tests
 
-- Unit tests of the rules are in `src/tests/game/`.
+- Unit tests of the rules are in `src/tests/game/`. Their first line picks the Node environment: they need no browser, and a browser environment for each file costs time. The test gate has a limit of 10 seconds.
 - Integration tests in `src/tests/integration/` run the real engine with real input events. A stub replaces PixiJS (`src/tests/engine/pixi-stub.ts`), and `harness.ts` starts a run.
 - No test checks the place, the size, or the color of a drawing. The staged scene and its screenshot show them.
 - A test for a bug must fail without the fix.
@@ -77,7 +81,8 @@ The runs play on worker threads, one for each processor core (`pool.ts`). `worke
 `vite-plugin-pwa` in `vite.config.ts` writes the manifest and the service worker, as in the measurement tracker of this repo.
 
 - The scope is `/xmas-game` with no slash, because Firebase Hosting strips the slash. With a slash, the installed app would show a browser frame. `firebase.json` sends the header that allows this scope.
-- The page is not precached. It comes from the network first, so the lazy engine chunk always matches the page, and a deploy shows at the next launch. The stored copy is for offline play.
+- The page is not precached. It comes from the network first, so a deploy shows at the next launch. The stored copy is for offline play.
+- A deploy deletes the old chunks while an old page may still be open. So the game view loads the cutscene chunk when it mounts, and it reloads the page once when the engine chunk fails to load. A mark in session storage stops a second reload.
 
 ## The plan board is a page of the dev server
 

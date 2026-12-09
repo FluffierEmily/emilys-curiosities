@@ -305,12 +305,15 @@ function throwShot(state: GameState, e: Snowman): void {
   });
 }
 
-/** Advances the run by `dt` seconds. Mutates `state`. */
 /** She ends the run by her own choice, at the pause menu or at the cabin. Her time counts. */
 export function retire(state: GameState): void {
   state.phase = 'over';
 }
 
+/** The largest touch shares of one step, largest first. */
+const topShares = new Float64Array(T.CONTACT_LIMIT);
+
+/** Advances the run by `dt` seconds. Mutates `state`. */
 export function step(state: GameState, input: Input, dt: number): void {
   state.events.length = 0;
   if (state.phase !== 'playing' || !(dt > 0)) return;
@@ -510,7 +513,7 @@ export function step(state: GameState, input: Input, dt: number): void {
       state.enemies[alive++] = e;
     } else {
       state.defeated++;
-      if (e.kind !== 'form') maybeDropTreat(state, e.x, e.y);
+      if (e.kind !== 'form') maybeDropTreat(state, e.x, e.y, e.maxHealth);
     }
   }
   state.enemies.length = alive;
@@ -567,9 +570,9 @@ export function step(state: GameState, input: Input, dt: number): void {
 
   // Each enemy that touches her adds its share of the contact damage.
   const lap = lapScale(state);
-  // Only the first CONTACT_LIMIT touching enemies count; the lap scale applies after the limit.
-  let touching = 0;
-  let counted = 0;
+  // Only the CONTACT_LIMIT largest shares among the touching enemies count; the lap scale applies
+  // after the limit. `topShares` is made once, so the step makes no array.
+  topShares.fill(0);
   for (const e of state.enemies) {
     const share = contactShare(e.kind);
     if (share <= 0) continue;
@@ -577,10 +580,19 @@ export function step(state: GameState, input: Input, dt: number): void {
     const ex = player.x - e.x;
     const ey = player.y - e.y;
     if (ex * ex + ey * ey <= (reach + 0.001) ** 2) {
-      if (counted++ >= T.CONTACT_LIMIT) break;
-      touching += share * lap;
+      // Insert the share at its place, largest first; the smallest falls off the end.
+      let held = share;
+      for (let i = 0; i < topShares.length; i++) {
+        const at = topShares[i] ?? 0;
+        if (held > at) {
+          topShares[i] = held;
+          held = at;
+        }
+      }
     }
   }
+  let touching = 0;
+  for (const share of topShares) touching += share * lap;
 
   // Contact damage. The dash dodges it and the curl cuts it.
   state.protectionTimer = Math.max(0, state.protectionTimer - dt);

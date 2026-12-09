@@ -92,6 +92,11 @@ try {
   await send('Page.navigate', { url: URL_GAME });
   await sleep(2500);
   await snap('note');
+  await metrics(844, 390);
+  await sleep(300);
+  await snap('note-landscape');
+  await metrics(390, 844);
+  await sleep(300);
   await ev(`document.querySelector('button').click()`);
   await sleep(1200);
   const start = await state();
@@ -179,6 +184,11 @@ try {
   await escape();
   await sleep(300);
   out.escapePauses = await shows('Paused');
+  await metrics(844, 390);
+  await sleep(400);
+  await snap('pause-landscape');
+  await metrics(390, 844);
+  await sleep(400);
   await click('Resume');
   await sleep(300);
   await ev('window.__xmasGame.lapOne()');

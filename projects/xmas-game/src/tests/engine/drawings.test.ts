@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import {
   BIOME_NAMES,
   ENEMY_DRAWINGS,
+  faceSide,
   lapTag,
   pick,
   PORTAL_BANNER,
@@ -17,6 +18,16 @@ test('a kind with no drawing fails loudly instead of drawing nothing', () => {
   expect(() => pick(ENEMY_DRAWINGS, 'krampus' as EnemyKind)).toThrow(/krampus/);
   for (const table of [ENEMY_DRAWINGS, SHOT_DRAWINGS, ZONE_DRAWINGS]) {
     for (const draw of Object.values<(r: number) => unknown>(table)) expect(draw(10)).toBeTruthy();
+  }
+});
+
+test('she turns only when she moves clearly to one side, and keeps her side while she goes up, down, or stands', () => {
+  expect(faceSide(1, -1)).toBe(-1);
+  expect(faceSide(-1, 0.9)).toBe(1);
+  for (const side of [1, -1]) {
+    expect(faceSide(side, 0)).toBe(side);
+    expect(faceSide(side, 0.1)).toBe(side);
+    expect(faceSide(side, -0.1)).toBe(side);
   }
 });
 

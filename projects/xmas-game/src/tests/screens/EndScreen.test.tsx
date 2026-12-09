@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import App from '../../App';
-import { endRun, resetStore, startRun } from '../../store';
+import { cutsceneDone, endRun, lapOne, quitRun, resetStore, startRun } from '../../store';
 
 vi.mock('../../engine/GameView', () => ({ default: () => <div data-testid="game" /> }));
 vi.mock('../../engine/CutsceneView', () => ({ default: () => <div /> }));
@@ -27,4 +27,17 @@ test('a run that beats the best time shows New best, and a shorter one shows the
   expect(screen.getByLabelText('Best time')).toHaveTextContent('1:30');
   expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Album' })).toBeInTheDocument();
+});
+
+test('a run that ended at the Keep going prompt shows Cabin in place of the lap', () => {
+  render(<App />);
+  act(() => {
+    startRun();
+    lapOne();
+    cutsceneDone();
+    quitRun();
+    endRun({ time: 120, defeated: 9, lap: 2 });
+  });
+  expect(screen.getByText('Cabin')).toBeInTheDocument();
+  expect(screen.queryByText('Lap 2')).not.toBeInTheDocument();
 });

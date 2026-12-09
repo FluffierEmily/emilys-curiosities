@@ -2,7 +2,7 @@
 
 The scope of each milestone comes from [GAME_DESIGN.md](../GAME_DESIGN.md).
 
-The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1, M2, M3, and T are closed too.
+The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1, M2, M3, T, and M4 are closed too.
 
 ## Milestone order
 
@@ -121,3 +121,11 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | Eight questions about the damage, the treats, and the pause, in "For Emily's play" | [Review M4 iteration 1](reviews/M4-i1.md) | Note | Emily |
 | Five questions about the look of the first four sprites, in "Questions for Emily" | [Review A iteration 1](reviews/A-i1.md) | Note | Emily |
 | The app icons come from the present sprite. Run `process/tools/make-icons.mjs` again when the present changes. | [Review A iteration 1](reviews/A-i1.md) | Note | A |
+| Three more questions about the treats and the ring, in "For Emily's play" | [Review M4 iteration 2](reviews/M4-i2.md) | Note | Emily |
+| When Emily's own note is longer than the draft, check that it fits next to Play at 844 by 390. On a wide desktop window Play sits far from the note. | [Review M4 iteration 2](reviews/M4-i2.md) | Note | M6 |
+| The smoke test could end one run at the prompt and take a screenshot of the end screen with the cabin | [Review M4 iteration 2](reviews/M4-i2.md) | Note | M6 |
+| The width of the cabin room for the portrait fit is a number in `cutscene.ts`. It changes with the sprites of the cabin. | [Review M4 iteration 2](reviews/M4-i2.md) | Note | A |
+| The safe area can't be seen in a headless browser. Check every screen on her phone in both orientations. | [Feedback M4 iteration 2](feedback/M4-i2.md) | Note | M6 |
+| Before a personal item or person is drawn, ask Emily for one line on how it looks, and write it into `GAME_DESIGN.md` | [Feedback A iteration 2](feedback/A-i2.md) | Note | A |
+| Six questions about the items and the sprites in the game, in "Questions for Emily" | [Review A iteration 2](reviews/A-i2.md) | Note | Emily |
+| The HUD and the banner still draw the placeholder icons of the items | [Review A iteration 2](reviews/A-i2.md) | Note | A |

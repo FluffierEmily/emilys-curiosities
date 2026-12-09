@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createGame, idleInput, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
 import type { Biome, GameState, Obstacle, ObstacleKind, Shot, Snowman } from '../../game';
 import { maybeDropTreat } from '../../game/chests';
@@ -319,7 +320,7 @@ describe('obstacles', () => {
   it('keeps a chest, a portal, and a treat clear of every obstacle and of the drawing of a tall solid', () => {
     const s = field();
     const o = lone(s, 'tall');
-    for (let i = 0; i < 40; i++) maybeDropTreat(s, o.x, o.y - 10);
+    for (let i = 0; i < 40; i++) maybeDropTreat(s, o.x, o.y - 10, 10);
     expect(s.treats.length).toBeGreaterThan(0);
     for (const t of s.treats) {
       expect(Math.hypot(t.x - o.x, t.y - o.y)).toBeGreaterThanOrEqual(o.radius + t.radius + 2);

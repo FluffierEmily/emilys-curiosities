@@ -1,3 +1,6 @@
+// @vitest-environment node
+import { maybeDropTreat } from '../../game/chests';
+import { random } from '../../game/random';
 import { closePairs } from '../../game/separation';
 import { createGame, idleInput, step, tuning } from '../../game';
 import type { GameState } from '../../game';
@@ -106,6 +109,33 @@ describe('firing and targeting', () => {
   });
 });
 
+describe('treats', () => {
+  /** A state whose next roll is under 0.2 or not. */
+  const rolled = (under: boolean) => {
+    const s = createGame(1);
+    for (let rng = 1; ; rng++) {
+      if (random({ ...s, rng }) < 0.2 === under) {
+        s.rng = rng;
+        return s;
+      }
+    }
+  };
+
+  test('an enemy with 10 health always drops a treat, and one with 2 health drops one when the roll is under 0.2', () => {
+    for (let i = 0; i < 20; i++) {
+      const s = createGame(i + 1);
+      maybeDropTreat(s, 0, 0, 10);
+      expect(s.treats).toHaveLength(1);
+    }
+    const under = rolled(true);
+    maybeDropTreat(under, 0, 0, 2);
+    expect(under.treats).toHaveLength(1);
+    const over = rolled(false);
+    maybeDropTreat(over, 0, 0, 2);
+    expect(over.treats).toHaveLength(0);
+  });
+});
+
 describe('damage', () => {
   test('touching enemies hurt the player', () => {
     const s = createGame(1);
@@ -115,7 +145,7 @@ describe('damage', () => {
     expect(s.player.health).toBeLessThan(tuning.PLAYER_MAX_HEALTH);
   });
 
-  test('one snowman takes 3 health a second, and a ring of five takes 12 (the limit of 4)', () => {
+  test('one snowman takes 3 health a second, and a ring of five takes 9 (the limit of 3)', () => {
     const touch = (n: number) => {
       const s = createGame(1);
       s.spawnBudget = -1000;
@@ -129,6 +159,27 @@ describe('damage', () => {
     };
     expect(touch(1)).toBeCloseTo(3, 5);
     expect(touch(5)).toBeCloseTo(tuning.CONTACT_LIMIT * 3, 5);
+  });
+
+  test('the limit counts the largest shares, whatever the order of the list', () => {
+    const hurt = (kinds: Array<'snowman' | 'gingerbread'>) => {
+      const s = createGame(1);
+      s.spawnBudget = -1000;
+      kinds.forEach((kind, i) => {
+        const a = (i / kinds.length) * Math.PI * 2;
+        const r = s.player.radius + tuning.SNOWMAN_RADIUS;
+        addEnemy(s, Math.cos(a) * r, Math.sin(a) * r, 1000);
+        s.enemies[s.enemies.length - 1]!.kind = kind;
+      });
+      for (let i = 0; i < 60; i++) step(s, idle, DT);
+      return tuning.PLAYER_MAX_HEALTH - s.player.health;
+    };
+    const g = 'gingerbread';
+    const n = 'snowman';
+    const first = hurt([g, g, n, n, n]);
+    const last = hurt([n, n, n, g, g]);
+    expect(first).toBeCloseTo(last, 5);
+    expect(first).toBeCloseTo(3 * 3, 5);
   });
 
   test('distant enemies do not', () => {

@@ -22,7 +22,7 @@ Target run length: 10–15 minutes for a typical run, with a full build-up of po
 
 ## Player character
 
-Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes.
+Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her: an open heart of woven metal in white and gold, with no other color. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes.
 
 Her starting attack is snowballs, thrown in the aim direction.
 
@@ -166,7 +166,7 @@ Emily's sprite, for the cutscene: long brunette hair in curling-iron curls, haze
 
 ## Art and audio
 
-Pixel art.
+Pixel art. The items have finer pixels than the rest of the game, so that small things such as a necklace or a plate of food can be read: an item is 32 by 32 pixels, and one of its pixels is half a pixel of a character.
 
 Art pipeline: a subagent on the most capable available model draws the sprites as data in the codebase. It runs a self-checking loop: render each sprite to an image, look at it, grade it against a rubric (reads as the intended object at game scale, consistent palette and outline, matches the description in this doc), and redraw until the grade reaches at least 7/10. Emily reviews the results.
 
@@ -252,3 +252,9 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | Enemies do more damage, and defeated enemies often drop treats that fly to her from near by | Emily's call |
 | 2026-12-09 | A snowman's touch takes 3 health a second, at most 4 enemies count at once, a treat drops in 1 of 5 defeats and gives 5 health, and the magnet reaches 40 units | Project manager's starting numbers, for Emily to tune by play |
 | 2026-12-09 | The album lists only the items she has found, with a count of all 13 | Project manager's choice from the rule against placeholders in `DESIGN.md`; for Emily to confirm |
+| 2026-12-09 | A defeated enemy drops a treat with a chance of 10% for each point of its full health, and at most 3 touching enemies count at once | Project manager's change after the review of the first numbers: healing fell as enemies got tougher. For Emily to tune by play |
+| 2026-12-09 | The items are drawn with finer pixels than the rest of the game | Emily's call |
+| 2026-12-09 | An item is 32 by 32 pixels, twice as fine as a character | Project manager's starting size, for Emily to confirm from the first four items |
+| 2026-12-09 | The favicon and the icon of the app are the present sprite | Emily's call for the favicon |
+| 2026-12-09 | The heart necklace is metal only, white and gold, and its heart is woven and open, not filled and not pink | Emily's call, from the real necklace |
+| 2026-12-09 | The first four sprites show in the game and in the cutscene before the other sprites exist | Emily's call |

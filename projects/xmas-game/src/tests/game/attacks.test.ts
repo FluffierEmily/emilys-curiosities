@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createGame, idleInput, step, tuning } from '../../game';
 import type { Biome, GameState, Snowman } from '../../game';
 

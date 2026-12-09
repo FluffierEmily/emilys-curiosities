@@ -23,14 +23,12 @@ export function PauseMenu() {
   return (
     <div className="overlay" role="dialog" aria-label="Paused">
       <div className="flex flex-col items-center gap-8 text-center">
-        <div className="flex items-center gap-4">
-          <IconButton label="Resume" onClick={resumeRun} icon={<PlayIcon />} />
-          <IconButton label="End run" onClick={quitRun} icon={<StopIcon />} quiet />
-        </div>
+        <IconButton label="Resume" onClick={resumeRun} icon={<PlayIcon />} />
         <div className="space-y-1 text-slate-300">
           <p>{touch ? 'Double tap the left half to dash' : 'Space to dash'}</p>
-          <p>{touch ? 'Hold the button to curl' : 'Shift to curl'}</p>
+          <p>{touch ? 'Hold the spiral button to curl' : 'Shift to curl'}</p>
         </div>
+        <IconButton label="End run" onClick={quitRun} icon={<StopIcon />} quiet showLabel />
       </div>
     </div>
   );

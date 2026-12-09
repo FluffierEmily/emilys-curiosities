@@ -72,6 +72,16 @@ test('a tap in the first second does nothing', async () => {
   expect(onDone).not.toHaveBeenCalled();
 });
 
+test('after the first second a held key repeating or a lone Shift does not end the scene', async () => {
+  await start();
+  play(0, SKIP_AFTER_MS + 100);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true }));
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+  expect(onDone).not.toHaveBeenCalled();
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+  expect(onDone).toHaveBeenCalledTimes(1);
+});
+
 test('a tap after the first second ends the scene, and destroy calls nothing more', async () => {
   const started = await start();
   play(0, SKIP_AFTER_MS + 100);

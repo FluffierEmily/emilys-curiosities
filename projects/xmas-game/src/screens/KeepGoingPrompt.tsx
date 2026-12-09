@@ -8,7 +8,7 @@ export function KeepGoingPrompt() {
         <h2 className="text-2xl font-semibold">Keep going?</h2>
         <div className="flex items-center gap-4">
           <IconButton label="Keep going" onClick={resumeRun} icon={<PlayIcon />} />
-          <IconButton label="End run" onClick={quitRun} icon={<StopIcon />} quiet />
+          <IconButton label="End run" onClick={quitRun} icon={<StopIcon />} quiet showLabel />
         </div>
       </div>
     </div>

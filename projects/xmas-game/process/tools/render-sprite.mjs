@@ -2,11 +2,21 @@
 //
 // Run from projects/xmas-game:
 //   node process/tools/render-sprite.mjs [output folder]
+//   node process/tools/render-sprite.mjs items [output folder]
 //
-// The output folder is process/art/A-i1 when none is given. The script writes:
+// Without `items`, the script renders the forest set. The output folder is process/art/A-i1
+// when none is given. The script writes:
 //   <name>.png  each sprite of src/art/sprites/index.ts at 8 times its size, on the snow of the forest
 //   sheet.png   every sprite on one ground line at 3 times its size, which is what a phone shows,
 //               with a few more snowmen and a second tree behind them
+//
+// With `items`, the script renders the item sprites. The output folder is process/art/A-i2
+// when none is given. The script writes:
+//   <name>.png  each sprite of src/art/items/index.ts at 8 times its size, on the navy of the menus
+//   sheet.png   the items twice. Above, on the navy of the menus, at 6 picture pixels for each
+//               item pixel: the size of the album on a phone. Below, on the snow of the forest,
+//               at 3 picture pixels for each item pixel, next to her at 6 picture pixels for
+//               each of her pixels: the two pixel sizes side by side.
 //
 // Node loads the .ts files directly, because they hold only TypeScript that Node can erase.
 // No dependency: the PNG is written with node:zlib.
@@ -15,6 +25,7 @@ import { crc32, deflateSync } from 'node:zlib';
 
 const ROOT = new URL('../../', import.meta.url);
 const { SPRITES } = await import(new URL('src/art/sprites/index.ts', ROOT).href);
+const { ITEM_ART } = await import(new URL('src/art/items/index.ts', ROOT).href);
 const { spriteProblems, spriteRuns } = await import(new URL('src/art/sprite.ts', ROOT).href);
 const { FOREST_GROUND, PALETTE } = await import(new URL('src/art/palette.ts', ROOT).href);
 
@@ -39,6 +50,17 @@ const BACK_ROW = [
   { name: 'tree', across: 0.87, ground: 42 },
 ];
 
+/** The background of the menus, which is the background of the album. */
+const MENU_NAVY = 0x0f172a;
+/**
+ * The sheet of the items. `album` and `hud` are the picture pixels for each item pixel in
+ * the two bands, and `her` is the picture pixels for each of her pixels: twice `hud`, because
+ * one pixel of an item is half a pixel of a character. `cell` is the width for each item in
+ * the band of the album, in item pixels. `snowHeight` and `ground` are the height of the band
+ * of snow and its ground line, in her pixels.
+ */
+const ITEM_SHEET = { album: 6, hud: 3, her: 6, cell: 40, snowHeight: 34, ground: 27 };
+
 /** A picture of `width` by `height` pixels, filled with `color`. */
 function canvas(width, height, color) {
   const data = new Uint8Array(width * height * 3);
@@ -58,6 +80,20 @@ function paint(c, x, y, color, alpha = 1) {
   for (let k = 0; k < 3; k++) c.data[i + k] = Math.round(c.data[i + k] * (1 - alpha) + rgb[k] * alpha);
 }
 
+/** Paints one sprite pixel: a square of `scale` by `scale` picture pixels. */
+function block(c, x, y, scale, color, alpha = 1) {
+  for (let dy = 0; dy < scale; dy++) {
+    for (let dx = 0; dx < scale; dx++) paint(c, x + dx, y + dy, color, alpha);
+  }
+}
+
+/** Draws a sprite with its upper left corner at `left` and `top`, each sprite pixel `scale` picture pixels large. */
+function draw(c, sprite, left, top, scale = 1) {
+  for (const run of spriteRuns(sprite)) {
+    for (let i = 0; i < run.width; i++) block(c, left + (run.x + i) * scale, top + run.y * scale, scale, run.color);
+  }
+}
+
 /** The first and the last column with a pixel in the lowest three rows of a sprite. */
 function baseSpan(sprite) {
   let left = Infinity;
@@ -75,24 +111,24 @@ function baseSpan(sprite) {
 /**
  * Draws a sprite that stands at `x` on the ground line `ground`: its anchor column is at `x`,
  * and its lowest row lies on the line. A soft shadow lies on the ground under its base.
+ * Each sprite pixel is `scale` picture pixels large.
  */
-function stand(c, sprite, x, ground) {
-  const left = x - sprite.anchorX;
-  const top = ground - sprite.rows.length;
+function stand(c, sprite, x, ground, scale = 1) {
+  const left = x - sprite.anchorX * scale;
+  const top = ground - sprite.rows.length * scale;
   const span = baseSpan(sprite);
-  const cx = left + (span.left + span.right + 1) / 2;
+  // The shadow, in sprite pixels from the left of the sprite and from the ground line.
+  const cx = (span.left + span.right + 1) / 2;
   const rx = (span.right - span.left + 1) / 2 + 1;
   const ry = 2;
-  for (let py = ground - ry; py < ground + ry; py++) {
+  for (let py = -ry; py < ry; py++) {
     for (let px = Math.floor(cx - rx); px <= Math.ceil(cx + rx); px++) {
       const dx = (px + 0.5 - cx) / rx;
-      const dy = (py + 0.5 - ground) / ry;
-      if (dx * dx + dy * dy <= 1) paint(c, px, py, PALETTE.outline, SHADOW_ALPHA);
+      const dy = (py + 0.5) / ry;
+      if (dx * dx + dy * dy <= 1) block(c, left + px * scale, ground + py * scale, scale, PALETTE.outline, SHADOW_ALPHA);
     }
   }
-  for (const run of spriteRuns(sprite)) {
-    for (let i = 0; i < run.width; i++) paint(c, left + run.x + i, top + run.y, run.color);
-  }
+  draw(c, sprite, left, top, scale);
 }
 
 /** Scatters the specks and the drifts of the forest ground, the same on every run. */
@@ -111,6 +147,17 @@ function scatterSnow(c) {
       for (let i = 1; i < 3; i++) paint(c, x + i, y - 1, FOREST_GROUND.drift);
     } else {
       for (let i = 0; i < 1 + (k % 2); i++) paint(c, x + i, y, FOREST_GROUND.speck);
+    }
+  }
+}
+
+/** Copies the picture `from` into `c`, each of its pixels `scale` picture pixels large, with its upper left corner at `left` and `top`. */
+function paste(c, from, left, top, scale = 1) {
+  for (let y = 0; y < from.height; y++) {
+    for (let x = 0; x < from.width; x++) {
+      const i = (y * from.width + x) * 3;
+      const color = (from.data[i] << 16) | (from.data[i + 1] << 8) | from.data[i + 2];
+      block(c, left + x * scale, top + y * scale, scale, color);
     }
   }
 }
@@ -152,40 +199,104 @@ function png(c, scale) {
   ]);
 }
 
-const names = Object.keys(SPRITES);
-const problems = names.flatMap((name) => spriteProblems(SPRITES[name]).map((problem) => `${name}: ${problem}`));
-if (problems.length > 0) {
-  console.error(problems.join('\n'));
-  process.exit(1);
+/** Stops the script when a sprite of the list has a problem in its data. */
+function check(sprites) {
+  const problems = Object.keys(sprites).flatMap((name) =>
+    spriteProblems(sprites[name]).map((problem) => `${name}: ${problem}`),
+  );
+  if (problems.length > 0) {
+    console.error(problems.join('\n'));
+    process.exit(1);
+  }
 }
 
-const outDir = new URL(`${process.argv[2] ?? 'process/art/A-i1'}/`, ROOT);
-mkdirSync(outDir, { recursive: true });
-
-for (const name of names) {
-  const sprite = SPRITES[name];
-  const width = sprite.rows[0].length;
-  const c = canvas(width + 2 * MARGIN, sprite.rows.length + 2 * MARGIN, FOREST_GROUND.base);
-  stand(c, sprite, MARGIN + sprite.anchorX, MARGIN + sprite.rows.length);
-  writeFileSync(new URL(`${name}.png`, outDir), png(c, SINGLE_SCALE));
-  console.log(`${name}.png: ${width} x ${sprite.rows.length} pixels`);
+/** The output folder, which the script makes when it is not there. */
+function folder(path) {
+  const outDir = new URL(`${path}/`, ROOT);
+  mkdirSync(outDir, { recursive: true });
+  return outDir;
 }
 
-const sheet = canvas(Math.max(4, names.length) * SHEET.cell, SHEET.height, FOREST_GROUND.base);
-scatterSnow(sheet);
-const front = names.map((name, i) => ({
-  name,
-  x: Math.round(((i + 0.5) * sheet.width) / names.length),
-  ground: SHEET.ground,
-}));
-const back = BACK_ROW.filter((item) => SPRITES[item.name] !== undefined).map((item) => ({
-  name: item.name,
-  x: Math.round(item.across * sheet.width),
-  ground: item.ground,
-}));
-// What stands lower on the sheet is drawn in front, as in the game.
-for (const item of [...back, ...front].sort((a, b) => a.ground - b.ground)) {
-  stand(sheet, SPRITES[item.name], item.x, item.ground);
+/** The forest set: a picture of each sprite on snow, and the sheet with all of them. */
+function renderForest(outDir) {
+  const names = Object.keys(SPRITES);
+  check(SPRITES);
+
+  for (const name of names) {
+    const sprite = SPRITES[name];
+    const width = sprite.rows[0].length;
+    const c = canvas(width + 2 * MARGIN, sprite.rows.length + 2 * MARGIN, FOREST_GROUND.base);
+    stand(c, sprite, MARGIN + sprite.anchorX, MARGIN + sprite.rows.length);
+    writeFileSync(new URL(`${name}.png`, outDir), png(c, SINGLE_SCALE));
+    console.log(`${name}.png: ${width} x ${sprite.rows.length} pixels`);
+  }
+
+  const sheet = canvas(Math.max(4, names.length) * SHEET.cell, SHEET.height, FOREST_GROUND.base);
+  scatterSnow(sheet);
+  const front = names.map((name, i) => ({
+    name,
+    x: Math.round(((i + 0.5) * sheet.width) / names.length),
+    ground: SHEET.ground,
+  }));
+  const back = BACK_ROW.filter((item) => SPRITES[item.name] !== undefined).map((item) => ({
+    name: item.name,
+    x: Math.round(item.across * sheet.width),
+    ground: item.ground,
+  }));
+  // What stands lower on the sheet is drawn in front, as in the game.
+  for (const item of [...back, ...front].sort((a, b) => a.ground - b.ground)) {
+    stand(sheet, SPRITES[item.name], item.x, item.ground);
+  }
+  writeFileSync(new URL('sheet.png', outDir), png(sheet, SHEET_SCALE));
+  console.log(`sheet.png: ${sheet.width * SHEET_SCALE} x ${sheet.height * SHEET_SCALE} pixels`);
 }
-writeFileSync(new URL('sheet.png', outDir), png(sheet, SHEET_SCALE));
-console.log(`sheet.png: ${sheet.width * SHEET_SCALE} x ${sheet.height * SHEET_SCALE} pixels`);
+
+/** The items: a picture of each item on navy, and the sheet with the two sizes. */
+function renderItems(outDir) {
+  const names = Object.keys(ITEM_ART);
+  check(ITEM_ART);
+  check({ player: SPRITES.player });
+
+  for (const name of names) {
+    const sprite = ITEM_ART[name];
+    const width = sprite.rows[0].length;
+    const c = canvas(width + 2 * MARGIN, sprite.rows.length + 2 * MARGIN, MENU_NAVY);
+    draw(c, sprite, MARGIN, MARGIN);
+    writeFileSync(new URL(`${name}.png`, outDir), png(c, SINGLE_SCALE));
+    console.log(`${name}.png: ${width} x ${sprite.rows.length} pixels`);
+  }
+
+  // The sheet is built in picture pixels, because its sprites have three sizes of pixel.
+  const { album, hud, her, cell, snowHeight, ground } = ITEM_SHEET;
+  const albumHeight = cell * album;
+  const snow = canvas((names.length * cell * album) / her, snowHeight, FOREST_GROUND.base);
+  scatterSnow(snow);
+  const sheet = canvas(snow.width * her, albumHeight + snow.height * her, MENU_NAVY);
+  paste(sheet, snow, 0, albumHeight, her);
+
+  // The band of the album: each item in the middle of its cell.
+  names.forEach((name, i) => {
+    const sprite = ITEM_ART[name];
+    const left = i * cell + (cell - sprite.rows[0].length) / 2;
+    const top = (cell - sprite.rows.length) / 2;
+    draw(sheet, sprite, left * album, top * album, album);
+  });
+
+  // The band of snow: she stands at the left, and the items lie on her ground line.
+  const groundLine = albumHeight + ground * her;
+  const herCell = cell * album * 0.75;
+  stand(sheet, SPRITES.player, Math.round(herCell / 2), groundLine, her);
+  const step = (sheet.width - herCell) / names.length;
+  names.forEach((name, i) => {
+    const sprite = ITEM_ART[name];
+    const left = Math.round(herCell + (i + 0.5) * step - (sprite.rows[0].length * hud) / 2);
+    draw(sheet, sprite, left, groundLine - sprite.rows.length * hud, hud);
+  });
+
+  writeFileSync(new URL('sheet.png', outDir), png(sheet, 1));
+  console.log(`sheet.png: ${sheet.width} x ${sheet.height} pixels`);
+}
+
+const [first, second] = process.argv.slice(2);
+if (first === 'items') renderItems(folder(second ?? 'process/art/A-i2'));
+else renderForest(folder(first ?? 'process/art/A-i1'));

@@ -21,10 +21,10 @@ export const PALETTE = {
   red: 0xd0262b,
   redDark: 0x9a1b27,
   redLight: 0xf0625c,
-  /** The heart of her necklace: the pink of the necklace item. */
+  /** The ears and the noses of the two orange cats. */
   pink: 0xff8fc0,
   carrot: 0xee8a26,
-  /** A ribbon, a star, and a bauble. */
+  /** A ribbon, a star, and a bauble. Also her necklace: the chain, and the woven heart. */
   gold: 0xf2c14e,
   goldDark: 0xc48a2c,
   goldLight: 0xffe89a,
@@ -62,6 +62,37 @@ export const SPRITE_KEY: Record<string, number> = {
   l: PALETTE.pineLight,
   B: PALETTE.wood,
   b: PALETTE.woodDark,
+};
+
+/**
+ * The colors that only the item sprites use: at most 12. An item uses the colors of
+ * `PALETTE` where they fit, and these where the forest set has none.
+ */
+export const ITEM_PALETTE = {
+  /** The two orange cats: the lighter fur, and the stripes. */
+  orangeLight: 0xf7b267,
+  orangeDark: 0xb9581a,
+  /** The muzzle of a cat, and the light side of the sleeve of the cup. */
+  cream: 0xfdebc8,
+  /** The plum compote beside the Kaiserschmarrn. */
+  plum: 0x6e2a55,
+  plumLight: 0xa3457c,
+  /** The blue line round the plate. */
+  china: 0x7fa8dc,
+} as const;
+
+/**
+ * The character of each color in the rows of an item sprite: the key of the forest set, and
+ * one more character for each color of `ITEM_PALETTE`.
+ */
+export const ITEM_KEY: Record<string, number> = {
+  ...SPRITE_KEY,
+  c: ITEM_PALETTE.orangeLight,
+  t: ITEM_PALETTE.orangeDark,
+  m: ITEM_PALETTE.cream,
+  U: ITEM_PALETTE.plum,
+  u: ITEM_PALETTE.plumLight,
+  n: ITEM_PALETTE.china,
 };
 
 /** The ground of the winter forest, for a picture of a sprite on snow. */

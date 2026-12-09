@@ -587,7 +587,7 @@ export function spotFree(state: GameState, x: number, y: number, radius: number)
     const reach = o.radius + gap;
     if ((o.x - x) ** 2 + (o.y - y) ** 2 < reach * reach) return false;
     if (o.kind === 'tall') {
-      // The drawing: 16 wide, from the base up (toward smaller y) 26 units.
+      // The drawing: its width, and from the base up (toward smaller y) its height.
       const half = T.TALL_DRAW_WIDTH / 2;
       const cx = Math.max(o.x - half, Math.min(o.x + half, x));
       const cy = Math.max(o.y - T.TALL_DRAW_HEIGHT, Math.min(o.y + o.radius, y));

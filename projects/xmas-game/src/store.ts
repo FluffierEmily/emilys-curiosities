@@ -32,6 +32,8 @@ export interface GameStoreState {
   bestAtStart: number;
   /** Increases on every start, so each run mounts a fresh game view. */
   runId: number;
+  /** True when the run ended at the "Keep going?" prompt. A new run clears it. */
+  endedAtPrompt: boolean;
   /** The screen that the album goes back to. */
   albumFrom: 'title' | 'over';
   /** What the storage holds. Every change is stored at once. */
@@ -48,6 +50,7 @@ function initial(): GameStoreState {
     newBest: false,
     bestAtStart: 0,
     runId: 0,
+    endedAtPrompt: false,
     albumFrom: 'title',
     save,
   };
@@ -85,6 +88,7 @@ export function startRun(): void {
     screen: 'playing',
     overlay: null,
     ending: false,
+    endedAtPrompt: false,
     bestAtStart: state.save.best?.time ?? 0,
     runId: state.runId + 1,
   });
@@ -120,7 +124,7 @@ export function resumeRun(): void {
 /** The pause menu or the prompt ends the run. The game view tells the engine, which reports the result. */
 export function quitRun(): void {
   if (state.screen !== 'playing' || state.ending) return;
-  set({ ...state, ending: true });
+  set({ ...state, ending: true, endedAtPrompt: state.overlay === 'prompt' });
 }
 
 /** The engine reports that she finished lap 1: the cabin cutscene plays, and it opens in the album. */

@@ -1,6 +1,6 @@
 import { formatTime } from '../engine/math';
 import { openAlbum, startRun, useGameStore } from '../store';
-import { AlbumIcon, IconButton, PlayIcon } from './shared';
+import { AlbumIcon, IconButton, PlayIcon, TrophyIcon } from './shared';
 
 export function TitleScreen() {
   const { save } = useGameStore();
@@ -9,7 +9,11 @@ export function TitleScreen() {
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Xmas Game</h1>
         {save.best && (
-          <p className="mt-3 font-mono text-xl tabular-nums text-slate-300" aria-label="Best time">
+          <p
+            className="mt-3 flex items-center justify-center gap-2 font-mono text-xl tabular-nums text-slate-300"
+            aria-label="Best time"
+          >
+            <TrophyIcon />
             {formatTime(save.best.time)}
           </p>
         )}
