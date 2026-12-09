@@ -46,3 +46,11 @@ The layer has one byte for each unit of the level, 1200 by 1200:
 | A hole | Every pixel breaks on its own time | The edge of a hole crumbles |
 
 The numbers of iteration 1 stay: 100 health, 60 a second at her centre, 2 seconds, 15 for a fall.
+
+## Emily's second finding during the iteration
+
+Her words: "make sure that snow batches that overlap only have one combined outline/ edge. Also make batches of different shapes, not just circles as the base". It joins this iteration as R115, after W8.
+
+| Task | Agent | Owned files | Done check |
+| --- | --- | --- | --- |
+| W9 | `builder`, Sonnet 5.5, medium | `src/game/levels/level.ts`, `lake.ts`, `terrain.ts`, `process/tools/render-level.mjs`, `src/engine/engine.ts`, `draw.ts`, the level tests | Snow that overlaps has one outline in the game and in the map picture, and the drifts of the lake have at least four different base shapes |

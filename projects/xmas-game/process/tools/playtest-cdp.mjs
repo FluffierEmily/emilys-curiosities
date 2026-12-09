@@ -176,7 +176,7 @@ try {
     await metrics(390, 844);
     await sleep(600);
     for (const [kind, biome, x, y] of [
-      ['ice', 'lake', 620, 520],
+      ['ice', 'lake', 1000, 620],
       ['tram', 'dresden', 300, 880],
       ['blast', 'suburb', 412, 640],
     ]) {
@@ -187,6 +187,17 @@ try {
       writeFileSync(`${outDir}/showcase-${kind}.png`, Buffer.from(picture.data, 'base64'));
     }
   }
+
+  // 6d. Real play on the lake at speed 4: the held scene ends after 10 seconds, her 10 game
+  // seconds of protection pass in 2.5 more, and 2 game seconds of draining ice follow. Cracks show under her.
+  await send('Page.navigate', { url: `${URL_GAME}?speed=4` });
+  await sleep(2500);
+  await ev(`document.querySelector('button').click()`);
+  await sleep(500);
+  await ev(`window.__xmasGame.visit('lake', 1000, 620)`);
+  await sleep(13500);
+  out.realIceBiome = (await state()).biome;
+  await snap('real-ice');
 
   // 7. The speed factor of the address: at 4, the game clock runs about 4 times as fast.
   await metrics(390, 844);
