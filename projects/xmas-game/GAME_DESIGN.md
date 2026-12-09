@@ -54,16 +54,16 @@ Items stack. Effects and tiers below are first drafts; numbers come later in bal
 | Mocha (Christmas coffee-shop cup) | Common | Move speed | Draw a generic red holiday cup, no logo |
 | Mate (glass tea cup with tea bag) | Rare | Move speed | |
 | Homegrown sprouts in a sprouting jar | Common | Max health / defense | |
-| Merci chocolates (gift box) | Common | Damage | Draw a generic chocolate gift box, no logo |
+| Merci chocolates (gift box) | Common | Damage | Draw a generic chocolate gift box, no logo. The name stays: she likes the brand. |
 | Dominican potato-carrot salad | Common | Snowball fire rate | |
 | Weights | Common | Snowball knockback | |
 | Matcha latte | Rare | +1 dash charge | |
-| Kaiserschmarrn | Legendary | Damage | |
+| Kaiserschmarrn | Legendary | Damage | Draw it as at a Christmas market: in an open, disposable paper tray like the one of a currywurst |
 | Moro de guandules in a caldero | Legendary | Snowball fire rate | |
 | Dominican tostones bag | Rare | Snowballs pierce 1 more enemy | |
 | Christmas PJs | Rare | Slow health regeneration | |
 | Heart necklace | Legendary | Revive once with full health | The necklace Emily gave her |
-| Ricky & Blue (two curled-up orange cats) | Legendary | Explosive-knockback curl; stacks make the blast bigger | Not in the chest pool: see Shrimp curl |
+| Ricky & Blue (two curled-up orange cats) | Legendary | Explosive-knockback curl; stacks make the blast bigger | Not in the chest pool: see Shrimp curl. The two cats look almost the same. |
 
 ### Shrimp curl
 
@@ -258,3 +258,8 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | The favicon and the icon of the app are the present sprite | Emily's call for the favicon |
 | 2026-12-09 | The heart necklace is metal only, white and gold, and its heart is woven and open, not filled and not pink | Emily's call, from the real necklace |
 | 2026-12-09 | The first four sprites show in the game and in the cutscene before the other sprites exist | Emily's call |
+| 2026-12-09 | An item of 32 by 32 pixels is fine for now | Emily's call, from the first four items |
+| 2026-12-09 | The item keeps the name "Merci chocolates". Its picture has no logo. | Emily's call: she likes the brand |
+| 2026-12-09 | "Xmas Game" is a working title. Emily decides the name at the end. | Emily's call |
+| 2026-12-09 | The Kaiserschmarrn comes in an open paper tray, not on a plate | Emily's call: she could not tell what the plate was |
+| 2026-12-09 | The two cats of Ricky & Blue stay as drawn | Emily's call: they look almost the same |

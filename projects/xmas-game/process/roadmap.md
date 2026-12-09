@@ -116,8 +116,8 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The art track replaces the 5 by 5 pictures of the album, the drawing of the pause button, and the shapes of the cutscene | [Review M4 iteration 1](reviews/M4-i1.md) | Note | A |
 | The mute button needs a place in the HUD that does not crowd the pause button and the timer | [Review M4 iteration 1](reviews/M4-i1.md) | Note | M5 |
 | The installed app on an iPhone has its own storage, so she installs before her first run. The first launch needs the network. | [Review M4 iteration 1](reviews/M4-i1.md) | Note | M6 |
-| R91: the item name "Merci chocolates" is a brand name on the screen | [Review M4 iteration 1](reviews/M4-i1.md) | Major | Emily |
-| R98: the app and the title screen say "Xmas Game", the working name | [Review M4 iteration 1](reviews/M4-i1.md) | Minor | Emily |
+| R91: the item name "Merci chocolates" is a brand name on the screen. Emily decided: the name stays, because she likes the brand. The picture has no logo. | [Review M4 iteration 1](reviews/M4-i1.md) | Major | Closed |
+| R98: the app and the title screen say "Xmas Game", the working name. Emily decides the name at the end. Set it in `vite.config.ts`, `index.html`, and the title screen. | [Review M4 iteration 1](reviews/M4-i1.md) | Minor | M6 |
 | Eight questions about the damage, the treats, and the pause, in "For Emily's play" | [Review M4 iteration 1](reviews/M4-i1.md) | Note | Emily |
 | Five questions about the look of the first four sprites, in "Questions for Emily" | [Review A iteration 1](reviews/A-i1.md) | Note | Emily |
 | The app icons come from the present sprite. Run `process/tools/make-icons.mjs` again when the present changes. | [Review A iteration 1](reviews/A-i1.md) | Note | A |
@@ -129,3 +129,5 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | Before a personal item or person is drawn, ask Emily for one line on how it looks, and write it into `GAME_DESIGN.md` | [Feedback A iteration 2](feedback/A-i2.md) | Note | A |
 | Six questions about the items and the sprites in the game, in "Questions for Emily" | [Review A iteration 2](reviews/A-i2.md) | Note | Emily |
 | The HUD and the banner still draw the placeholder icons of the items | [Review A iteration 2](reviews/A-i2.md) | Note | A |
+| The Kaiserschmarrn in its paper tray has a grade of 6 after 3 redraws on Opus 5.5: the pieces look a little like bread rolls. It goes to Emily as it is. The trial of Opus 5.5 for a plain item did not reach the grade of Fable 5.2: the other items stay on Fable 5.2. | Emily's correction after [Review A iteration 2](reviews/A-i2.md) | Note | Emily |
+| The necklace: Emily has not said whether it is one metal or two, or how the weave runs. It stays as drawn until she does. | [Review A iteration 2](reviews/A-i2.md) | Note | Emily |

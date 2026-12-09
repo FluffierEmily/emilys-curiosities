@@ -77,8 +77,6 @@ export const ITEM_PALETTE = {
   /** The plum compote beside the Kaiserschmarrn. */
   plum: 0x6e2a55,
   plumLight: 0xa3457c,
-  /** The blue line round the plate. */
-  china: 0x7fa8dc,
 } as const;
 
 /**
@@ -92,7 +90,6 @@ export const ITEM_KEY: Record<string, number> = {
   m: ITEM_PALETTE.cream,
   U: ITEM_PALETTE.plum,
   u: ITEM_PALETTE.plumLight,
-  n: ITEM_PALETTE.china,
 };
 
 /** The ground of the winter forest, for a picture of a sprite on snow. */
