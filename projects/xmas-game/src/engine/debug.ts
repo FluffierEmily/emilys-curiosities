@@ -99,6 +99,7 @@ export interface DebugSources {
   events(): GameEvent[];
   itemRow(): { x: number; y: number };
   scene(biome?: Biome): void;
+  visit(biome: Biome, x: number, y: number): void;
   speed(): number;
   pause(): void;
   lapOne(): void;
@@ -176,6 +177,11 @@ export interface XmasGameDebug {
    * patches on the ice of the lake.
    */
   scene(biome?: Biome): void;
+  /**
+   * Puts her at (x, y) of `biome` on a clean field, whole and protected, and holds the run
+   * still for 10 s, for a screenshot of a place of the level.
+   */
+  visit(biome: Biome, x: number, y: number): void;
   /** Adds `n` snowmen around her, inside the view. Returns how many were added. */
   stress(n: number): number;
   /** Does what the pause button does: asks for the pause menu. */
@@ -240,6 +246,7 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     obstacles: () => sources.obstacles(),
     snowPatches: () => sources.snowPatches(),
     scene: (biome) => sources.scene(biome),
+    visit: (biome, x, y) => sources.visit(biome, x, y),
     events: () => sources.events(),
     itemRow: () => sources.itemRow(),
     stress: (n) => stress(state, n),

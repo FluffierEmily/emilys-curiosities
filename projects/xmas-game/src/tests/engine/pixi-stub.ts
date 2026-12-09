@@ -24,6 +24,7 @@ export class Container {
     this.children.push(...children);
     return children[0];
   }
+  destroy() {}
 }
 
 export class Graphics extends Container {
@@ -58,6 +59,35 @@ export class Graphics extends Container {
   }
 }
 
+export class Rectangle {
+  constructor(
+    public x = 0,
+    public y = 0,
+    public width = 0,
+    public height = 0,
+  ) {}
+}
+
+export class Texture {
+  source = { scaleMode: 'linear' };
+  destroyed = false;
+  destroy() {
+    this.destroyed = true;
+  }
+}
+
+export class TilingSprite extends Container {
+  texture = new Texture();
+  width: number;
+  height: number;
+  tilePosition = { x: 0, y: 0 };
+  constructor(options: { width?: number; height?: number } = {}) {
+    super();
+    this.width = options.width ?? 0;
+    this.height = options.height ?? 0;
+  }
+}
+
 /** Every context made since the last reset. */
 export const contexts: GraphicsContext[] = [];
 
@@ -75,6 +105,12 @@ export class GraphicsContext {
     return this;
   }
   poly() {
+    return this;
+  }
+  moveTo() {
+    return this;
+  }
+  lineTo() {
     return this;
   }
   fill() {
@@ -98,6 +134,7 @@ export class Application {
   renders = 0;
   resizes: [number, number][] = [];
   renderer = {
+    generateTexture: () => new Texture(),
     resize: (w: number, h: number) => {
       this.resizes.push([w, h]);
       this.canvas.width = w;

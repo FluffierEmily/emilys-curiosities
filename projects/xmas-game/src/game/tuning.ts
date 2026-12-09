@@ -380,3 +380,15 @@ export const RANCH_RISE = 22;
 export const GROCERY_W = 150;
 export const GROCERY_D = 48;
 export const GROCERY_RISE = 36;
+
+// Thin ice (lake only).
+/** Health of a cell of thin ice. */
+export const ICE_HEALTH = 100;
+/** Health a second that a thin cell under her loses. */
+export const ICE_DRAIN = 60;
+/** Seconds from 0 health until the cell falls apart. */
+export const ICE_BREAK_SECONDS = 2;
+/** Her health lost when the ice breaks under her. */
+export const ICE_FALL_DAMAGE = 15;
+/** Seconds that she takes no damage after a fall through the ice. */
+export const ICE_FALL_SAFE = 1;

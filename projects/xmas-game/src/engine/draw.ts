@@ -2,7 +2,21 @@
 import { GraphicsContext } from 'pixi.js';
 import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
-import { tuning, type Biome, type EnemyKind, type ItemId, type ObstacleKind, type Shot, type Zone } from '../game';
+import {
+  LEVEL_SIZE,
+  tuning,
+  type Biome,
+  type EnemyKind,
+  type ExpandedLevel,
+  type GroundKind,
+  type ItemId,
+  type Obstacle,
+  type ObstacleKind,
+  type PartKind,
+  type Shape,
+  type Shot,
+  type Zone,
+} from '../game';
 
 export const COLORS = {
   snow: 0xe4ecf3,
@@ -87,14 +101,6 @@ export function lapTag(lap: number): string {
 /** The banner when the portal opens. */
 export const PORTAL_BANNER = { title: 'PORTAL OPEN', tag: 'FIND THE ARROW' } as const;
 
-/** Ground colors of each biome: the base, the specks, and the drifts. */
-const GROUNDS: Record<Biome, { base: number; speck: number; drift: number }> = {
-  forest: { base: COLORS.snow, speck: COLORS.speck, drift: COLORS.drift },
-  lake: { base: 0x8db6da, speck: 0x6f9cc6, drift: 0xb3d2ec },
-  dresden: { base: 0xb7b0a6, speck: 0x9a9389, drift: 0xcbc5bc },
-  suburb: { base: 0x9c9385, speck: 0x837a6d, drift: 0xb1a99c },
-};
-
 /** Shapes of the item icons, each drawn in a 5 by 5 box. */
 export type IconShape =
   | 'cup'
@@ -132,9 +138,6 @@ export const ITEM_ICONS: Record<ItemId, { color: number; shape: IconShape; tag: 
   // Two orange cats.
   rickyBlue: { color: 0xf28c28, shape: 'pair', tag: 'CURL BLAST' },
 };
-
-/** Side of one ground pattern tile. */
-export const GROUND_TILE = 48;
 
 /**
  * Joystick overlays: centre in from the safe side and bottom edges, and radii, in base pixels.
@@ -631,41 +634,179 @@ export function portalContext(radius: number): GraphicsContext {
     .stroke({ width: 1, color: COLORS.portal, alpha: 0.6 });
 }
 
-/**
- * The ground pattern of `biome`, big enough to cover the largest view in either orientation
- * when shifted up to one tile left and up. Tile-local positions repeat every `GROUND_TILE`.
- */
-export function groundContext(biome: Biome): GraphicsContext {
-  const colors = pick(GROUNDS, biome);
-  const specks: [number, number, number][] = [
-    [5, 7, 2],
-    [31, 12, 1],
-    [19, 29, 1],
-    [41, 38, 2],
-    [10, 43, 1],
-  ];
-  const drifts: [number, number][] = [
-    [24, 4],
-    [3, 24],
-  ];
-  const c = new GraphicsContext();
-  const side = Math.max(tuning.MAX_VIEW_LONG, tuning.MAX_VIEW_SHORT) + GROUND_TILE;
-  const eachTile = (draw: (tx: number, ty: number) => void) => {
-    for (let ty = 0; ty < side; ty += GROUND_TILE) {
-      for (let tx = 0; tx < side; tx += GROUND_TILE) draw(tx, ty);
+/** The flat color of each ground kind, as in the map pictures of `process/levels`. */
+export const GROUND_COLORS: Record<GroundKind, number> = {
+  snow: 0xeef3f6,
+  path: 0xd6cdbd,
+  road: 0x5a5d63,
+  square: 0xcfc6b8,
+  ice: 0xcde6f6,
+  wood: 0x9a6a3e,
+  stone: 0x8e959c,
+  grass: 0x9fbf7f,
+  parking: 0x7a7d82,
+  water: 0x5f9bd0,
+  cobble: 0xa8a092,
+  tram: 0xe4e2dc,
+  thinIce: 0x8aa6b8,
+  lawn: 0x8fa68a,
+};
+const RAIL_COLOR = 0x2c2f35;
+const CENTRE_LINE_COLOR = 0xf2e7a0;
+const STALL_RED = 0xc8383a;
+const STALL_WHITE = 0xf6f2ea;
+/** Dash and gap of a road's centre line, units. */
+const DASH = 12;
+
+/** The box round a shape: left, top, right, bottom. */
+function shapeBox(s: Shape): [number, number, number, number] {
+  if (s.type === 'rect') return [s.left, s.top, s.right, s.bottom];
+  if (s.type === 'circle') return [s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r];
+  const h = s.width / 2;
+  const xs = s.points.map((p) => p[0]);
+  const ys = s.points.map((p) => p[1]);
+  return [Math.min(...xs) - h, Math.min(...ys) - h, Math.max(...xs) + h, Math.max(...ys) + h];
+}
+
+/** Adds one ground area, shifted by (ox, oy), to the context. */
+function groundShape(c: GraphicsContext, s: Shape, kind: GroundKind, ox: number, oy: number): void {
+  const color = GROUND_COLORS[kind];
+  if (s.type === 'rect') {
+    c.rect(s.left + ox, s.top + oy, s.right - s.left, s.bottom - s.top).fill(color);
+  } else if (s.type === 'circle') {
+    if (s.inner > 0) c.circle(s.x + ox, s.y + oy, (s.r + s.inner) / 2).stroke({ width: s.r - s.inner, color });
+    else c.circle(s.x + ox, s.y + oy, s.r).fill(color);
+  } else if (kind === 'tram') {
+    // Two thin rails along the line, not a band.
+    const off = Math.min(s.width / 2, 4);
+    for (let i = 0; i + 1 < s.points.length; i++) {
+      const [ax, ay] = s.points[i]!;
+      const [bx, by] = s.points[i + 1]!;
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      const nx = (-(by - ay) / len) * off;
+      const ny = ((bx - ax) / len) * off;
+      for (const side of [-1, 1]) {
+        c.moveTo(ax + ox + nx * side, ay + oy + ny * side).lineTo(bx + ox + nx * side, by + oy + ny * side);
+      }
     }
-  };
-  c.rect(0, 0, side, side).fill(colors.base);
-  eachTile((tx, ty) => {
-    for (const [x, y, w] of specks) c.rect(tx + x, ty + y, w, 1);
-  });
-  c.fill(colors.speck);
-  eachTile((tx, ty) => {
-    for (const [x, y] of drifts) c.rect(tx + x, ty + y, 4, 1).rect(tx + x + 1, ty + y - 1, 2, 1);
-  });
-  c.fill(colors.drift);
+    c.stroke({ width: 1, color: RAIL_COLOR });
+  } else {
+    c.poly(s.points.flatMap(([x, y]) => [x + ox, y + oy]), false).stroke({ width: s.width, color, cap: 'round', join: 'round' });
+  }
+}
+
+/** The dashed centre line of a road, shifted by (ox, oy). */
+function roadLine(c: GraphicsContext, points: [number, number][], ox: number, oy: number): void {
+  let d = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [ax, ay] = points[i]!;
+    const [bx, by] = points[i + 1]!;
+    const len = Math.hypot(bx - ax, by - ay);
+    for (let t = 0; t < len; ) {
+      const phase = d % (2 * DASH);
+      const on = phase < DASH;
+      const run = Math.min(len - t, (on ? DASH : 2 * DASH) - phase);
+      if (on) {
+        c.moveTo(ax + ox + ((bx - ax) * t) / len, ay + oy + ((by - ay) * t) / len);
+        c.lineTo(ax + ox + ((bx - ax) * (t + run)) / len, ay + oy + ((by - ay) * (t + run)) / len);
+      }
+      t += run;
+      d += run;
+    }
+  }
+  c.stroke({ width: 2, color: CENTRE_LINE_COLOR });
+}
+
+/**
+ * The whole tile of a level, `LEVEL_SIZE` square, drawn once: the base ground, each ground area
+ * in order, and the dashed centre line of each road. A shape that reaches over an edge is drawn
+ * at its 9 copies, so that it shows on the other side; the render of the texture clips them.
+ */
+export function groundTileContext(level: ExpandedLevel): GraphicsContext {
+  const c = new GraphicsContext();
+  c.rect(0, 0, LEVEL_SIZE, LEVEL_SIZE).fill(GROUND_COLORS[level.base]);
+  for (const g of level.ground) {
+    const [l, t, r, b] = shapeBox(g.shape);
+    for (let ox = -LEVEL_SIZE; ox <= LEVEL_SIZE; ox += LEVEL_SIZE) {
+      for (let oy = -LEVEL_SIZE; oy <= LEVEL_SIZE; oy += LEVEL_SIZE) {
+        if (r + ox < 0 || l + ox > LEVEL_SIZE || b + oy < 0 || t + oy > LEVEL_SIZE) continue;
+        groundShape(c, g.shape, g.kind, ox, oy);
+      }
+    }
+  }
+  for (const road of level.roads) {
+    for (let ox = -LEVEL_SIZE; ox <= LEVEL_SIZE; ox += LEVEL_SIZE) {
+      for (let oy = -LEVEL_SIZE; oy <= LEVEL_SIZE; oy += LEVEL_SIZE) roadLine(c, road.points, ox, oy);
+    }
+  }
   return c;
 }
+
+/** The dark tone of a part's base and the light tone of its front, for each kind. */
+const PART_COLORS: Record<PartKind, [number, number]> = {
+  kreuzkirche: [0x7e7466, 0xd8ccb2],
+  pavilion: [0x5f6a5a, 0xb9c8b0],
+  water: [0x5f9bd0, 0x5f9bd0],
+  cabin: [0x5b3a22, 0x9a6a44],
+  woodpile: [0x6b4a2a, 0xb3865a],
+  log: [0x4f3a26, 0x8d7050],
+  iceHut: [0x7a3b2e, 0xc06a55],
+  boat: [0x5b4632, 0x9a7c5c],
+  stall: [0x7a2f2f, 0xd06a5a],
+  pyramid: [0x6a4a1f, 0xd4ab52],
+  townHouse: [0x6c5f55, 0xc0b09e],
+  shop: [0x555a6b, 0xa2a8c0],
+  fence: [0x6d5a45, 0xa89275],
+  swingSet: [0x4f5f6f, 0x95a9bc],
+  bench: [0x5a4632, 0x977a5c],
+  frauenkirche: [0x8a7f6c, 0xe0d4b8],
+  semperoper: [0x7a6f5f, 0xd0c2a8],
+  zwingerGate: [0x7d6a4a, 0xd8c084],
+  zwingerWall: [0x6f6455, 0xbcae94],
+  colonial: [0x6a5a50, 0xbea994],
+  ranch: [0x6e6654, 0xb8ae90],
+  grocery: [0x4f5866, 0xa0acbc],
+  gasShop: [0x5c5c5c, 0xa8a8a8],
+  gasPump: [0x7a2e2e, 0xc85656],
+  gasRoof: [0x8a8a8a, 0xcfcfcf],
+};
+
+/**
+ * A building as a plain box, centred on its base: the base in the dark tone, and above it
+ * (toward the top of the screen) the front in the light tone, `rise` units tall. A stall's
+ * front has red and white stripes. Sprites of the buildings replace this later.
+ */
+export function partContext(kind: PartKind, halfW: number, halfH: number, rise: number): GraphicsContext {
+  const [dark, light] = pick(PART_COLORS, kind);
+  const c = new GraphicsContext();
+  const w = halfW * 2;
+  if (rise > 0) {
+    const top = -halfH - rise;
+    c.rect(-halfW, top, w, rise).fill(kind === 'stall' ? STALL_WHITE : light);
+    if (kind === 'stall') {
+      for (let x = 0; x < w; x += 8) c.rect(-halfW + x, top, Math.min(4, w - x), rise);
+      c.fill(STALL_RED);
+    }
+    c.rect(-halfW, top, w, 1).rect(-halfW, top, 1, rise).rect(halfW - 1, top, 1, rise).fill(dark);
+  }
+  return c.rect(-halfW, -halfH, w, halfH * 2).fill(dark);
+}
+
+/** A simple traffic light on its base: a dark pole, and a box with three small lights at the top. */
+export function trafficLightContext(): GraphicsContext {
+  const c = baseShadow(tuning.TALL_RADIUS);
+  c.rect(-1, -20, 2, 20).fill(COLORS.outline);
+  c.rect(-3, -26, 6, 11).fill(COLORS.outline);
+  c.rect(-1, -25, 2, 2).fill(COLORS.red);
+  c.rect(-1, -22, 2, 2).fill(COLORS.gold);
+  return c.rect(-1, -19, 2, 2).fill(0x4cc35a);
+}
+
+/** The drawing of an obstacle that has a look of its own, in any biome. */
+export const LOOK_DRAWINGS: Record<NonNullable<Obstacle['look']>, () => GraphicsContext> = {
+  tree: treeContext,
+  trafficLight: trafficLightContext,
+};
 
 /** A chest, centred on its body: a wrapped Christmas present. */
 export function chestContext(): GraphicsContext {

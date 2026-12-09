@@ -150,6 +150,25 @@ try {
     }
   }
 
+  // 6b. One picture of each level at a place with something to see, in portrait: the cabin and
+  // the river of the forest, the hut camp of the lake, the market of Dresden with the
+  // Kreuzkirche, and the gas station of the suburb.
+  if (await ev(`typeof window.__xmasGame.visit === 'function'`)) {
+    await metrics(390, 844);
+    await sleep(600);
+    for (const [biome, x, y] of [
+      ['forest', 570, 215],
+      ['lake', 950, 250],
+      ['dresden', 880, 640],
+      ['suburb', 380, 690],
+    ]) {
+      await ev(`window.__xmasGame.visit('${biome}', ${x}, ${y})`);
+      await sleep(500);
+      const picture = await send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(`${outDir}/level-${biome}.png`, Buffer.from(picture.data, 'base64'));
+    }
+  }
+
   // 7. The speed factor of the address: at 4, the game clock runs about 4 times as fast.
   await metrics(390, 844);
   await send('Page.navigate', { url: `${URL_GAME}?speed=4` });

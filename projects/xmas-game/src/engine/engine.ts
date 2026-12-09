@@ -1,12 +1,16 @@
 // Runs one game: owns the game state, the Pixi scene, and input, and drives them with the loop.
-import { Application, Container, Graphics, type GraphicsContext } from 'pixi.js';
+import { Application, Container, Graphics, Rectangle, TilingSprite, type GraphicsContext, type Texture } from 'pixi.js';
 import {
   createGame,
   giveItem,
+  groundKindAt,
   idleInput,
   ITEM_IDS,
   ITEMS,
+  LEVEL_SIZE,
+  levelOf,
   obstaclesNear,
+  partsNear,
   retire,
   snowPatchesNear,
   step,
@@ -19,6 +23,7 @@ import {
   type ItemId,
   type Obstacle,
   type ObstacleKind,
+  type Part,
   type SnowPatch,
   type Zone,
 } from '../game';
@@ -36,12 +41,13 @@ import {
   curledContext,
   ENEMY_DRAWINGS,
   faceSide,
-  GROUND_TILE,
-  groundContext,
+  groundTileContext,
   hailGustContext,
   hailShadowContext,
   ITEM_ICONS,
+  LOOK_DRAWINGS,
   OBSTACLE_DRAWINGS,
+  partContext,
   snowPatchContext,
   lapTag,
   pick,
@@ -133,7 +139,16 @@ const TERRAIN_BLOCK = 32;
 const TERRAIN_MARGIN = TERRAIN_BLOCK + tuning.TALL_DRAW_HEIGHT + 8;
 /** Opacity of a tall solid while someone stands behind it. */
 const SEE_THROUGH_ALPHA = 0.5;
+/** Opacity of a building while someone stands behind it, and of a roof while she is under it. */
+const PART_SEE_THROUGH_ALPHA = 0.45;
+const ROOF_SEE_THROUGH_ALPHA = 0.3;
+/** The tallest rise of any part; the lookup of parts reaches this far past the view. */
+const PART_RISE_MAX = 140;
+/** Side of the ground sprite: the largest view, with a margin. */
+const GROUND_SIDE = Math.max(tuning.MAX_VIEW_LONG, tuning.MAX_VIEW_SHORT) + 48;
 /** Places in the staged scene that no obstacle base may crowd: her, a chest, the treat, two enemies. */
+/** Rings of 20 units that the search of the staged scene covers: a whole tile of the level. */
+const SCENE_RINGS = LEVEL_SIZE / 40;
 const SCENE_KEEP: [number, number][] = [
   [0, 0],
   [30, -40],
@@ -244,10 +259,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     stickRing: stickRingContext(),
     stickKnob: stickKnobContext(),
   };
-  const grounds = {} as Record<Biome, GraphicsContext>;
-  for (const b of Object.keys(BIOME_NAMES) as Biome[]) grounds[b] = groundContext(b);
   const enemyContexts = build(ENEMY_DRAWINGS);
   const shotContexts = build(SHOT_DRAWINGS);
+  const lookContexts = build(LOOK_DRAWINGS);
   const obstacleContexts = {} as Record<Biome, Record<ObstacleKind, GraphicsContext>>;
   for (const b of Object.keys(BIOME_NAMES) as Biome[]) obstacleContexts[b] = build(pick(OBSTACLE_DRAWINGS, b));
   // Drawings that follow a body's radius, made on first use, keyed by kind and whole radius.
@@ -259,7 +273,29 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     if (!c) sized.set(key, (c = make(r)));
     return c;
   }
-  const ground = new Graphics(pick(grounds, state.biome));
+  // The ground of the level: one texture of the whole tile, repeated and scrolled with the camera.
+  const ground = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
+  let groundBiome: Biome | null = null;
+  let groundTexture: Texture | null = null;
+  /** Draws the tile of the biome's level once into a texture, and drops the texture of the biome before. */
+  function setGround(biome: Biome): void {
+    const context = groundTileContext(levelOf({ biome }));
+    const drawing = new Graphics(context);
+    const next = app.renderer.generateTexture({
+      target: drawing,
+      frame: new Rectangle(0, 0, LEVEL_SIZE, LEVEL_SIZE),
+      resolution: 1,
+      antialias: false,
+    });
+    drawing.destroy();
+    context.destroy();
+    next.source.scaleMode = 'nearest';
+    ground.texture = next;
+    groundTexture?.destroy(true);
+    groundTexture = next;
+    groundBiome = biome;
+  }
+  setGround(state.biome);
   const world = new Container();
   const bodies = new Container({ sortableChildren: true });
   const balls = new Container();
@@ -276,8 +312,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const shield = new Graphics();
   // The snow patches of the lake lie under everything; the puffs of broken obstacles over the bodies.
   const patches = new Container();
+  // Roofs that she walks under lie over the bodies.
+  const roofs = new Container();
   const puffs = new Graphics();
-  world.addChild(patches, trail, burst, portals, zones, marks, treats, bodies, puffs, balls, shots, shield);
+  world.addChild(patches, trail, burst, portals, zones, marks, treats, bodies, roofs, puffs, balls, shots, shield);
   const player = new Graphics(contexts.player);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -290,6 +328,23 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const carPool: Graphics[] = [];
   const obstaclePool: Graphics[] = [];
   const patchPool: Graphics[] = [];
+  // The parts in view, in three groups: flat ones lie on the ground, standing ones are sorted
+  // with the bodies, roofs are over them. `parts` holds copies that the group owns (the lookup's
+  // list is shared); `shown` is the first `count` of them.
+  const partGroups = [patches, bodies, roofs].map((parent) => ({
+    parent,
+    pool: [] as Graphics[],
+    parts: [] as Part[],
+    shown: [] as Part[],
+  }));
+  const [, standingParts, roofParts] = partGroups;
+  const partContexts = new Map<string, GraphicsContext>();
+  function contextOfPart(p: Part): GraphicsContext {
+    const key = `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}`;
+    let c = partContexts.get(key);
+    if (!c) partContexts.set(key, (c = partContext(p.kind, p.halfW, p.halfH, p.rise)));
+    return c;
+  }
 
   const health = new Graphics();
   const pips = new Graphics();
@@ -515,7 +570,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const halfW = Math.floor(viewW / 2);
     const halfH = Math.floor(viewH / 2);
     changed = place(world, halfW - cx, halfH - cy) || changed;
-    place(ground, -mod(cx - halfW, GROUND_TILE), -mod(cy - halfH, GROUND_TILE));
+    ground.tilePosition.x = -mod(cx - halfW, LEVEL_SIZE);
+    ground.tilePosition.y = -mod(cy - halfH, LEVEL_SIZE);
     place(player, cx, cy);
     place(burst, cx, cy);
 
@@ -535,8 +591,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       player.alpha = state.protectionTimer > 0 && Math.floor(state.time * 10) % 2 === 0 ? 0.5 : 1;
       drawBurst();
       drawShield();
-      const floor = pick(grounds, state.biome);
-      if (ground.context !== floor) ground.context = floor;
+      if (groundBiome !== state.biome) setGround(state.biome);
       fillKinds(enemyPool, bodies, state.enemies, (e) => pick(enemyContexts, e.kind));
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
@@ -690,6 +745,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    * tall solids in view.
    */
   function drawTerrain(cx: number, cy: number, halfW: number, halfH: number): void {
+    const p = state.player;
     const bx = Math.floor(cx / TERRAIN_BLOCK);
     const by = Math.floor(cy / TERRAIN_BLOCK);
     const range = Math.max(halfW, halfH) + TERRAIN_MARGIN;
@@ -702,7 +758,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       shownObstacles = obstaclesNear(state, mx, my, range);
       shownPatches = snowPatchesNear(state.biome, mx, my, range);
       const drawings = pick(obstacleContexts, state.biome);
-      fillKinds(obstaclePool, bodies, shownObstacles, (o) => pick(drawings, o.kind));
+      fillKinds(obstaclePool, bodies, shownObstacles, (o) => (o.look ? pick(lookContexts, o.look) : pick(drawings, o.kind)));
       shownObstacles.forEach((o, i) => {
         place(obstaclePool[i], o.x, o.y);
         obstaclePool[i].zIndex = o.y;
@@ -710,11 +766,58 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       });
       fillKinds(patchPool, patches, shownPatches, (s) => sizedContext('snow', s.radius, snowPatchContext));
       shownPatches.forEach((s, i) => place(patchPool[i], s.x, s.y));
+      groupParts(partsNear(state, mx, my, range + PART_RISE_MAX));
+    }
+    const seen = standingParts.shown;
+    for (let i = 0; i < seen.length; i++) {
+      const part = seen[i];
+      let behind = isBehindPart(part, p);
+      for (let k = 0; !behind && k < state.enemies.length; k++) behind = isBehindPart(part, state.enemies[k]);
+      standingParts.pool[i].alpha = behind ? PART_SEE_THROUGH_ALPHA : 1;
+    }
+    for (let i = 0; i < roofParts.shown.length; i++) {
+      const roof = roofParts.shown[i];
+      const under =
+        Math.abs(p.x - roof.x) < roof.halfW && p.y > roof.y - roof.halfH - roof.rise && p.y < roof.y + roof.halfH;
+      roofParts.pool[i].alpha = under ? ROOF_SEE_THROUGH_ALPHA : 1;
     }
     shownObstacles.forEach((o, i) => {
       if (o.kind !== 'tall') return;
       obstaclePool[i].alpha = isBehind(o, state.player) || state.enemies.some((e) => isBehind(o, e)) ? SEE_THROUGH_ALPHA : 1;
     });
+  }
+
+  /** Copies the parts of the lookup into their groups and draws one box for each. */
+  function groupParts(list: Part[]): void {
+    for (const g of partGroups) g.shown.length = 0;
+    const used = [0, 0, 0];
+    for (let i = 0; i < list.length; i++) {
+      const src = list[i];
+      const at = src.solid ? (src.rise > 0 ? 1 : 0) : 2;
+      const g = partGroups[at];
+      const slot = (g.parts[used[at]] ??= { ...src });
+      used[at]++;
+      Object.assign(slot, src);
+      g.shown.push(slot);
+    }
+    for (const g of partGroups) {
+      fillKinds(g.pool, g.parent, g.shown, contextOfPart);
+      g.shown.forEach((part, i) => {
+        place(g.pool[i], part.x, part.y);
+        // What is lower on the screen is in front: the bodies are sorted by their y.
+        g.pool[i].zIndex = part.y + part.halfH;
+        g.pool[i].alpha = 1;
+      });
+    }
+  }
+
+  /** True when a body stands behind a building: inside the box that its rise covers above its base. */
+  function isBehindPart(part: Part, b: { x: number; y: number; radius: number }): boolean {
+    return (
+      b.y < part.y + part.halfH &&
+      b.y > part.y - part.halfH - part.rise - b.radius &&
+      Math.abs(b.x - part.x) < part.halfW + b.radius
+    );
   }
 
   /** True when a body stands behind a tall solid: inside the box of its drawing, above its base. */
@@ -747,14 +850,22 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /**
-   * Dev only: the place for the staged scene of `biome`, and its tall solid and a branch to
-   * break. The layout is fixed, so it searches outward from the origin for a place where the
-   * three kinds stand in view, none crowds her or what the scene puts around her, and in the
-   * lake she stands on ice beside a patch of snow. Null when none is found.
+   * Dev only: the place for the staged scene of `biome`. The layout is fixed, so it searches
+   * the tile for a place where a tall solid stands in view with room behind it, nothing crowds
+   * her or what the scene puts around her (no water, no wall), and in the lake she stands on
+   * ice beside a patch of snow. The best place also shows a low solid and two branches, one of
+   * which the scene breaks; a level without that mix gives its first place with a tall solid, and
+   * `branch` is null. Null when none is found.
    */
-  function sceneSpot(biome: Biome): { x: number; y: number; tall: Obstacle; branch: Obstacle } | null {
+  function sceneSpot(biome: Biome): { x: number; y: number; tall: Obstacle; branch: Obstacle | null } | null {
     const inView = (o: Obstacle, x: number, y: number) => Math.abs(o.x - x) <= 70 && Math.abs(o.y - y) <= 60;
-    for (let ring = 0; ring <= 120; ring++) {
+    const walled = (px: number, py: number) =>
+      groundKindAt(state, px, py) === 'water' ||
+      partsNear(state, px, py, 10).some(
+        (q) => q.solid && Math.abs(q.x - px) < q.halfW + 9 && Math.abs(q.y - py) < q.halfH + 9,
+      );
+    let fallback: { x: number; y: number; tall: Obstacle; branch: null } | null = null;
+    for (let ring = 0; ring <= SCENE_RINGS; ring++) {
       for (let gx = -ring; gx <= ring; gx++) {
         for (let gy = -ring; gy <= ring; gy++) {
           if (Math.max(Math.abs(gx), Math.abs(gy)) !== ring) continue;
@@ -769,20 +880,23 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
               return o.kind === 'tall' && isBehind(o, { x: px, y: py, radius: 8 });
             }),
           );
-          if (crowds) continue;
+          if (crowds || SCENE_KEEP.some(([kx, ky]) => walled(x + kx, y + ky))) continue;
           // The tall solid whole on the screen, with room behind it for an enemy.
           const tall = near.find((o) => o.kind === 'tall' && inView(o, x, y) && o.y - y >= -10);
-          const branches = near.filter((o) => o.kind === 'branch' && inView(o, x, y));
-          if (!tall || branches.length < 2 || !near.some((o) => o.kind === 'low' && inView(o, x, y))) continue;
+          if (!tall) continue;
           if (biome === 'lake') {
             const snow = snowPatchesNear(biome, x, y, 60);
             if (snow.length === 0 || snow.some((s) => Math.hypot(s.x - x, s.y - y) < s.radius)) continue;
           }
-          return { x, y, tall, branch: branches[0] };
+          const branches = near.filter((o) => o.kind === 'branch' && inView(o, x, y));
+          if (branches.length >= 2 && near.some((o) => o.kind === 'low' && inView(o, x, y))) {
+            return { x, y, tall, branch: branches[0] };
+          }
+          fallback ??= { x, y, tall, branch: null };
         }
       }
     }
-    return null;
+    return fallback;
   }
 
   /**
@@ -943,8 +1057,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       p.x = spot.x;
       p.y = spot.y;
       // One branch broken away, its puff caught half way.
-      state.broken.push(spot.branch.id);
-      puffList.push({ x: spot.branch.x, y: spot.branch.y, at: state.time - PUFF_SECONDS / 3 });
+      if (spot.branch) {
+        state.broken.push(spot.branch.id);
+        puffList.push({ x: spot.branch.x, y: spot.branch.y, at: state.time - PUFF_SECONDS / 3 });
+      }
     }
     state.spawnBudget = -Infinity;
     state.chestTimer = Infinity;
@@ -1053,6 +1169,31 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     bannerQueue.length = 0;
     bannerText = '';
     bannerQueue.push(itemBanner('rickyBlue', SCENE_SECONDS));
+    heldUntil = performance.now() + SCENE_SECONDS * 1000;
+    snapshot();
+    dirty = true;
+  }
+
+  /**
+   * Dev only: puts her at (x, y) of `biome` on a clean field, whole and protected, and holds the
+   * run still for `SCENE_SECONDS`, for a screenshot of a place.
+   */
+  function visit(biome: Biome, x: number, y: number): void {
+    state.biome = biome;
+    for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars, state.treats]) list.length = 0;
+    state.chests = [];
+    state.portal = null;
+    state.broken = [];
+    state.wear = {};
+    state.clearX = 1e6;
+    state.clearY = 1e6;
+    state.spawnBudget = -Infinity;
+    state.chestTimer = Infinity;
+    state.player.x = x;
+    state.player.y = y;
+    state.player.health = state.player.maxHealth;
+    state.protectionTimer = SCENE_SECONDS;
+    puffList = [];
     heldUntil = performance.now() + SCENE_SECONDS * 1000;
     snapshot();
     dirty = true;
@@ -1410,6 +1551,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
           shownObstacles.map((o, i) => ({ id: o.id, kind: o.kind, x: o.x, y: o.y, alpha: obstaclePool[i].alpha })),
         snowPatches: () => shownPatches.length,
         scene,
+        visit,
         speed: () => speed,
         events: () => [...lastEvents],
         itemRow: () => ({ x: itemRow.x, y: itemRow.y }),
@@ -1441,10 +1583,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       controls.destroy();
       probe.remove();
       app.destroy({ removeView: true }, { children: true });
-      for (const table of [contexts, grounds, enemyContexts, shotContexts, ...Object.values(obstacleContexts)]) {
+      for (const table of [contexts, enemyContexts, shotContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }
       for (const c of sized.values()) c.destroy();
+      for (const c of partContexts.values()) c.destroy();
+      groundTexture?.destroy(true);
       for (const c of ownedContexts) c.destroy();
     },
   };

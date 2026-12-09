@@ -1,8 +1,9 @@
 import { LEVELS } from './levels';
 import { LEVEL_SIZE, expandLevel, groundAt, shapeBounds } from './levels/level';
 import type { ExpandedLevel } from './levels/level';
+import { ICE_CODE_BROKEN, iceCellAt } from './thin-ice';
 import * as T from './tuning';
-import type { Biome, GameState, GroundKind, Obstacle, Part, Snowman, SnowPatch } from './types';
+import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch } from './types';
 
 /** Largest base radius of any obstacle. */
 const MAX_BASE = Math.max(T.TALL_RADIUS, T.LOW_RADIUS, T.BRANCH_RADIUS);
@@ -93,8 +94,12 @@ export function groundKindAt(state: Pick<GameState, 'biome'>, x: number, y: numb
   return groundAt(derivedOf(state.biome).level, wrap(x), wrap(y));
 }
 
-/** True when the last ground area that covers the point is water. */
-function waterAt(d: Derived, x: number, y: number): boolean {
+/**
+ * True when the last ground area that covers the point is water, or when the cell of the
+ * ice layer at the point is broken. Pass no layer to ignore the broken ice.
+ */
+function waterAt(d: Derived, x: number, y: number, ice: IceLayer | null): boolean {
+  if (ice !== null && ice.codes[iceCellAt(x, y)] === ICE_CODE_BROKEN) return true;
   if (!d.hasWater) return false;
   const wx = wrap(x);
   const wy = wrap(y);
@@ -272,9 +277,12 @@ function solidPartAt(state: GameState, x: number, y: number, radius: number): Pa
   return hit;
 }
 
-/** True when a body of this radius at the point stands in a solid part or in water. */
-export function inWall(state: GameState, x: number, y: number, radius: number): boolean {
-  return waterAt(derivedOf(state.biome), x, y) || solidPartAt(state, x, y, radius) !== null;
+/**
+ * True when a body of this radius at the point stands in a solid part, in water, or in broken
+ * ice. A body that `crossHoles` flies over broken ice.
+ */
+export function inWall(state: GameState, x: number, y: number, radius: number, crossHoles = false): boolean {
+  return waterAt(derivedOf(state.biome), x, y, crossHoles ? null : state.ice) || solidPartAt(state, x, y, radius) !== null;
 }
 
 /** The first place along the segment, 0 to 1, where a thing of `radius` meets the part's base, or 2. */
@@ -418,15 +426,15 @@ function pushOutOfPart(p: Part, body: Point, radius: number): boolean {
 }
 
 /** A body in water goes to the nearest dry place on a ring round it. Returns true if it moved. */
-function leaveWater(state: GameState, body: Point, radius: number): boolean {
+function leaveWater(state: GameState, body: Point, radius: number, ice: IceLayer | null): boolean {
   const d = derivedOf(state.biome);
-  if (!waterAt(d, body.x, body.y)) return false;
+  if (!waterAt(d, body.x, body.y, ice)) return false;
   for (let ring = 1; ring <= 20; ring++) {
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2;
       const x = body.x + Math.cos(a) * ring * 2;
       const y = body.y + Math.sin(a) * ring * 2;
-      if (!waterAt(d, x, y) && solidPartAt(state, x, y, radius) === null) {
+      if (!waterAt(d, x, y, ice) && solidPartAt(state, x, y, radius) === null) {
         body.x = x;
         body.y = y;
         return true;
@@ -439,14 +447,15 @@ function leaveWater(state: GameState, body: Point, radius: number): boolean {
 /** A body that moved from (ox, oy) into water keeps the part of its move that leaves it on dry ground. */
 function holdOutOfWater(state: GameState, body: Point, ox: number, oy: number): void {
   const d = derivedOf(state.biome);
-  if (!waterAt(d, body.x, body.y)) return;
+  const ice = state.ice;
+  if (!waterAt(d, body.x, body.y, ice)) return;
   const wide = Math.abs(body.x - ox) >= Math.abs(body.y - oy);
   const nx = body.x;
   const ny = body.y;
-  if (wide && !waterAt(d, nx, oy)) body.y = oy;
-  else if (!wide && !waterAt(d, ox, ny)) body.x = ox;
-  else if (!waterAt(d, ox, ny)) body.x = ox;
-  else if (!waterAt(d, nx, oy)) body.y = oy;
+  if (wide && !waterAt(d, nx, oy, ice)) body.y = oy;
+  else if (!wide && !waterAt(d, ox, ny, ice)) body.x = ox;
+  else if (!waterAt(d, ox, ny, ice)) body.x = ox;
+  else if (!waterAt(d, nx, oy, ice)) body.y = oy;
   else {
     body.x = ox;
     body.y = oy;
@@ -456,9 +465,9 @@ function holdOutOfWater(state: GameState, body: Point, ox: number, oy: number): 
 /**
  * Pushes a round body out of every obstacle and every solid part along the normal, and out of
  * water to the nearest dry place. It ends outside all of them, unless they are packed so tight
- * that no place is free. Returns true if the body moved.
+ * that no place is free. A body that `crossHoles` may stand in broken ice. Returns true if the body moved.
  */
-export function pushOut(state: GameState, body: Point, radius: number): boolean {
+export function pushOut(state: GameState, body: Point, radius: number, crossHoles = false): boolean {
   let moved = false;
   for (let pass = 0; pass < 4; pass++) {
     let again = false;
@@ -490,7 +499,7 @@ export function pushOut(state: GameState, body: Point, radius: number): boolean 
     }
     if (!again) break;
   }
-  if (leaveWater(state, body, radius)) moved = true;
+  if (leaveWater(state, body, radius, crossHoles ? null : state.ice)) moved = true;
   return moved;
 }
 
@@ -507,13 +516,17 @@ export function walkPlayer(state: GameState, dx: number, dy: number): void {
 
 /**
  * Her dash. She travels along (dx, dy) in short steps. A branch breaks and the dash goes
- * on. A tall or a low solid, a solid part, or water stops her. Returns true if one stopped her.
+ * on. A tall or a low solid, a solid part, or water stops her. Broken ice stops her too, unless
+ * her dash lands on whole ground: `ahead` is the distance from her to the end of the whole
+ * dash, and then she flies over a hole. Returns true if one stopped her.
  */
-export function dashPlayer(state: GameState, dx: number, dy: number): boolean {
+export function dashPlayer(state: GameState, dx: number, dy: number, ahead = 0): boolean {
   const p = state.player;
   const len = Math.hypot(dx, dy);
   if (len < 1e-9) return false;
   const n = Math.max(1, Math.ceil(len / 3));
+  const cross =
+    state.ice !== null && ahead > 0 && !inWall(state, p.x + (dx / len) * ahead, p.y + (dy / len) * ahead, p.radius);
   let stopped = false;
   for (let i = 0; i < n && !stopped; i++) {
     const nx = p.x + dx / n;
@@ -526,13 +539,13 @@ export function dashPlayer(state: GameState, dx: number, dy: number): boolean {
       if (o.kind === 'branch') breakObstacle(state, o);
       else stopped = true;
     }
-    if (!stopped && inWall(state, nx, ny, p.radius)) stopped = true;
+    if (!stopped && inWall(state, nx, ny, p.radius, cross)) stopped = true;
     if (!stopped) {
       p.x = nx;
       p.y = ny;
     }
   }
-  pushOut(state, p, p.radius);
+  pushOut(state, p, p.radius, cross);
   return stopped;
 }
 
@@ -856,12 +869,13 @@ export function spotFree(state: GameState, x: number, y: number, radius: number)
     if (overlapsPart(parts[i]!, x, y, gap)) return false;
   }
   const d = derivedOf(state.biome);
+  const ice = state.ice;
   return !(
-    waterAt(d, x, y) ||
-    waterAt(d, x + gap, y) ||
-    waterAt(d, x - gap, y) ||
-    waterAt(d, x, y + gap) ||
-    waterAt(d, x, y - gap)
+    waterAt(d, x, y, ice) ||
+    waterAt(d, x + gap, y, ice) ||
+    waterAt(d, x - gap, y, ice) ||
+    waterAt(d, x, y + gap, ice) ||
+    waterAt(d, x, y - gap, ice)
   );
 }
 

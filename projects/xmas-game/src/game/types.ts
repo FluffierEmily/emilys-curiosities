@@ -325,6 +325,8 @@ export type GameEvent =
   | { type: 'revived' }
   | { type: 'blast'; radius: number }
   | { type: 'portalOpened'; x: number; y: number }
+  | { type: 'fellThroughIce'; x: number; y: number }
+  | { type: 'enemySank'; x: number; y: number }
   | { type: 'stageStarted'; biome: Biome; lap: number; item: ItemId }
   | { type: 'lapCompleted'; lap: number }
   | { type: 'clockBurst'; x: number; y: number; radius: number }
@@ -393,4 +395,23 @@ export interface GameState {
   /** Where she started this stage. The terrain no longer reads it; the drawing keys its cache on it. */
   clearX: number;
   clearY: number;
+  /** The thin ice of the lake. Null in every other biome. */
+  ice: IceLayer | null;
+}
+
+/**
+ * The state of the ice of the lake, in cells of 8 units over one tile of the level. The level
+ * repeats, so a cell has one state for all its copies. One color code for each cell: 0 not ice,
+ * 1 thick, 2 thin and whole, 3 to 5 cracks (under 75%, 50%, 25% of the health), 6 at 0 and about
+ * to fall apart, 7 broken (open water).
+ */
+export interface IceLayer {
+  codes: Uint8Array;
+  health: Float32Array;
+  /** The cells at 0 that count down to falling apart: the first `breaking` entries of both lists. */
+  breakCells: Int32Array;
+  breakTimers: Float32Array;
+  breaking: number;
+  /** The cells whose code changed in the last step. The next step clears it. */
+  changed: number[];
 }

@@ -16,6 +16,7 @@ import {
   walkingShare,
 } from './attacks';
 import { separate } from './separation';
+import { updateIce } from './thin-ice';
 import {
   SHOT_KINDS,
   difficulty,
@@ -112,6 +113,7 @@ export function createGame(seed: number): GameState {
     wear: {},
     clearX: 0,
     clearY: 0,
+    ice: null,
   };
   // She starts on the arrival spot of the forest level.
   const arrive = levelOf(state).arrive;
@@ -394,6 +396,9 @@ export function step(state: GameState, input: Input, dt: number): void {
   player.safeTimer = Math.max(0, player.safeTimer - dt);
   const dodging = safeShare >= 0.5;
 
+  // The ice: it drains under her, breaks, and she may fall in before she moves.
+  updateIce(state, dt);
+
   // Player movement.
   let mx = Number.isFinite(input.moveX) ? input.moveX : 0;
   let my = Number.isFinite(input.moveY) ? input.moveY : 0;
@@ -413,6 +418,7 @@ export function step(state: GameState, input: Input, dt: number): void {
       state,
       player.facingX * dashSpeed * dashDt,
       player.facingY * dashSpeed * dashDt,
+      dashSpeed * player.dashTimer,
     );
     player.dashTimer = stopped ? 0 : Math.max(0, player.dashTimer - dt);
   } else if (player.slideTimer > 0) {
