@@ -1,7 +1,5 @@
 {
-  "current": [
-    "L-i3"
-  ],
+  "current": [],
   "tasks": {
     "M4-i1": {
       "S": "done",
@@ -81,8 +79,8 @@
     },
     "L-i3": {
       "S": "done",
-      "Y1": "running",
-      "E": "waiting"
+      "Y1": "done",
+      "E": "done"
     }
   },
   "left": {
@@ -93,9 +91,6 @@
       "Emily's sprite, the cabin, and joint sprites of the two of them for the cutscene",
       "The other sprites in the engine, as they are drawn"
     ],
-    "L": [
-      "The build of the levels, planned after Emily approves the maps",
-      "The sprites of the buildings, in the art track"
-    ]
+    "L": []
   }
 }

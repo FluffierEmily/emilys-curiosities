@@ -1,8 +1,8 @@
 # Status
 
 - **Loop version in use.** [v14](loops/loop-v14.md). The first half of L iteration 1 ran under v13. Its build has not started, so the build runs under v14.
-- **Current milestone.** L Levels: fixed, designed levels replace the endless maps, after Emily's concept change. M4 Menus and album closed after 2 iterations. M5 Sound and tuning follows L.
-- **Current iteration.** L iteration 2: fixes of the review of iteration 1. Emily approved the maps of round 2, and iteration 1 built the levels, thin ice, cars on roads, the tram, and the pumps. Its review did not pass (Code 6).
+- **Current milestone.** M5 Sound and tuning is next. L Levels closed after 3 iterations.
+- **Current iteration.** None. L closed: each stage plays on its designed level, with walls, thin ice per pixel, cars on curved roads, the tram, and pumps that explode. Emily plays it next. The sprites of the buildings wait in the art track.
 
 ## History
 
@@ -28,6 +28,9 @@ Add one row when an iteration ends.
 | A | 2 | v13 | Passed. The art track stays open. | 0 | [Plan](plans/A-i2.md) | [Review](reviews/A-i2.md) | [Feedback](feedback/A-i2.md) |
 | A | 3 | v13 | Passed. All 13 items are drawn. The art track stays open. | 0 | [Plan](plans/A-i3.md) | [Review](reviews/A-i3.md) | [Feedback](feedback/A-i3.md) |
 | T | 3 | v13 | Stopped after its first task: Emily changed the concept to fixed levels. Its work goes into milestone L. T stays closed. | 0 | [Plan](plans/T-i3.md) | None | None |
+| L | 1 | v13, then v14 | Not passed: Code 6 | R103 | [Plan](plans/L-i1.md) | [Review](reviews/L-i1.md) | [Feedback](feedback/L-i1.md) |
+| L | 2 | v14 | Not passed: Code 7 | R116 | [Plan](plans/L-i2.md) | [Review](reviews/L-i2.md) | [Feedback](feedback/L-i3.md) |
+| L | 3 | v14 | Passed: Code 8 | None | [Plan](plans/L-i3.md) | [Review](reviews/L-i3.md) | [Feedback](feedback/L-i3.md) |
 
 ## Limit alerts
 

@@ -137,3 +137,8 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The next art plan: a rough first version of each sprite at once, a tool that builds rows from shapes, and artists at the same time on their own files | [Feedback A iteration 3](feedback/A-i3.md) | Note | A |
 | The HUD needs the items at the size of the lower band of the item sheet or larger: finer details are lost below it | [Review A iteration 3](reviews/A-i3.md) | Note | A |
 | The deadline is 20 December. Milestone L is new work of several days. If time runs short, the roadmap cuts M5 first. | Project manager | Note | Emily |
+| R121: the corner test of the ice checks the number and the area of the boxes, not that each changed pixel lies in one | [Review L iteration 3](reviews/L-i3.md) | Minor | M5 |
+| R122: the staged ice of the debug handle clamps its box at the edge of the tile | [Review L iteration 3](reviews/L-i3.md) | Minor | M5 |
+| For Emily's play on the levels: the drain of the ice, the fall (15), the blast (20), the tram at 70, whether she walls herself in with holes, the frame rate on her phone, and whether Dresden reads as Dresden | [Review L iteration 1](reviews/L-i1.md) | Note | Emily |
+| Sprites of the buildings, the tram, the pumps, and the level objects. Sound for the tram, the car, the pump, the cracks, and the fall. Cues that say New Jersey | [Review L iteration 1](reviews/L-i1.md) | Note | A, M5 |
+| The ice uses 7 MB in the game logic and two textures of 5.76 MB. Check on a phone, and make the damage 16 bits or sparse if it stalls | [Review L iteration 2](reviews/L-i2.md) | Note | M5 |
