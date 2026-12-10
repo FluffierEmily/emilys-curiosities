@@ -33,6 +33,17 @@ test('accepts a postcard card style and rejects unknown ones', () => {
   ).toThrow(/card/);
 });
 
+test('leaves unlisted projects off the list', () => {
+  const result = parseProjects({
+    '../../../projects/shown/package.json': meta(),
+    '../../../projects/hidden/package.json': meta({ unlisted: true }),
+  });
+  expect(result.map((p) => p.slug)).toEqual(['shown']);
+  expect(() =>
+    parseProjects({ '../../../projects/a/package.json': meta({ unlisted: 'yes' }) })
+  ).toThrow(/unlisted/);
+});
+
 test('rejects missing or malformed metadata', () => {
   expect(() => parseProjects({ '../../../projects/a/package.json': undefined })).toThrow(/curiosity/);
   expect(() =>

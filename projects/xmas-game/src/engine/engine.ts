@@ -1,0 +1,2234 @@
+// Runs one game: owns the game state, the Pixi scene, and input, and drives them with the loop.
+import {
+  Application,
+  BufferImageSource,
+  Container,
+  Graphics,
+  Rectangle,
+  Texture,
+  TilingSprite,
+  type GraphicsContext,
+} from 'pixi.js';
+import { audio, type Audio } from '../audio/audio.ts';
+import { soundOf } from '../audio/events.ts';
+import {
+  createGame,
+  giveItem,
+  groundKindAt,
+  idleInput,
+  ITEM_IDS,
+  ITEMS,
+  LEVEL_SIZE,
+  levelOf,
+  obstaclesNear,
+  partsNear,
+  retire,
+  snowPatchesNear,
+  startPumps,
+  startTrams,
+  step,
+  tuning,
+  type Biome,
+  type EnemyKind,
+  type GameEvent,
+  type GameState,
+  type IceLayer,
+  type Input,
+  type ItemId,
+  type Obstacle,
+  type ObstacleKind,
+  type Part,
+  type SnowPatch,
+  type Zone,
+} from '../game';
+import { SHOT_KINDS } from '../game/stages';
+import { newWolf } from '../game/wolf';
+import {
+  crackThreshold,
+  ICE_BROKEN,
+  ICE_FALLING_MAX,
+  ICE_FALLING_MIN,
+  ICE_SIDE,
+  ICE_THIN_MAX,
+  ICE_THIN_MIN,
+  mark as markIce,
+  startBreak,
+  updateIce,
+} from '../game/thin-ice';
+import type { RunResult } from '../store';
+import { STEP } from './clock';
+import {
+  installDebug,
+  type XmasGameArrow,
+  type XmasGameFrameTimes,
+  type XmasGamePortalArrow,
+  type XmasGameShowcase,
+} from './debug';
+import {
+  arrowContext,
+  BIOME_NAMES,
+  carContext,
+  chestContext,
+  COLORS,
+  CURL_BUTTON,
+  curledContext,
+  ENEMY_DRAWINGS,
+  faceSide,
+  groundTileContext,
+  hailGustContext,
+  hailShadowContext,
+  ICE_LAYER_COLORS,
+  ITEM_ICONS,
+  LOOK_DRAWINGS,
+  OBSTACLE_DRAWINGS,
+  partContext,
+  lapTag,
+  pick,
+  playerContext,
+  PORTAL_BANNER,
+  portalContext,
+  scorchContext,
+  SHOT_DRAWINGS,
+  snowballContext,
+  STICK,
+  ZONE_DRAWINGS,
+  stickBaseContext,
+  stickRingContext,
+  stickKnobContext,
+  tramContext,
+  treatContext,
+} from './draw';
+import { GLYPH_HEIGHT, textPixels } from './font';
+import { Controls, type StickView } from './input';
+import { startLoop } from './loop';
+import { formatTime, interpolate, mod } from './math';
+import { fitView, NO_INSETS, safeInsets, type Insets } from './view';
+
+/** Pause on her last frame before the end screen, ms. */
+export const OVER_DELAY_MS = 800;
+/** Size of one HUD font pixel in base pixels. */
+const FONT_SCALE = 2;
+/** A body that moved farther than this in one step was placed, not walked: draw it unblended. */
+const SNAP_DISTANCE = 16;
+/** Window for the dev frame-rate and frame-time readings, ms. */
+const FPS_WINDOW_MS = 3000;
+/** HUD margin in from the safe edges, base pixels. */
+const HUD_MARGIN = 4;
+/** Health bar size, base pixels: the inner width at the starting maximum health, the widest it grows, and the height. */
+const BAR_W = 50;
+const BAR_MAX_W = 80;
+const BAR_H = 6;
+/** Side of one dash charge pip, base pixels. */
+const PIP = 6;
+/** Space between the move joystick's base and the curl button's touch area in portrait, base pixels. */
+const CURL_GAP = 4;
+/** Seconds that the banner with an item's name shows. */
+const BANNER_SECONDS = 2;
+/** Seconds that the dash hint shows. */
+const HINT_SECONDS = 3;
+/** Most banners that wait. */
+const BANNER_QUEUE_MAX = 4;
+/** Radius of the pause button's drawing, base pixels. */
+const PAUSE_RADIUS = 6;
+/** Radius of its touch area: 10 units is 46 CSS px across on a phone 390 px wide. */
+const PAUSE_REACH = 10;
+/** Space between the timer and the pause button, base pixels. */
+const PAUSE_GAP = 3;
+/** The curl button's icon, one base pixel for each `#`. */
+const CURL_ICON = [
+  '.#######.',
+  '#.......#',
+  '#.#####.#',
+  '#.#...#.#',
+  '#.#.#.#.#',
+  '#.#.#.#.#',
+  '#.#.###.#',
+  '#.#.....#',
+  '#.######.',
+];
+/** Space between the item row and the banner under it, base pixels. */
+const BANNER_GAP = 3;
+/** Size of one banner font pixel in base pixels, in portrait; landscape uses the normal size. */
+const BANNER_SCALE = 2;
+/** Opacity of the banner in landscape, where it covers part of the field above her. */
+const BANNER_LANDSCAPE_ALPHA = 0.5;
+/** Seconds that the banner and her protection last in the staged scene, for a screenshot. */
+const SCENE_SECONDS = 10;
+/** Seconds that the flash ring of a revive grows. */
+const REVIVE_FLASH = 0.4;
+/** The tip of an edge arrow stays this far in from the safe edges, base pixels. */
+const ARROW_INSET = 3;
+/** Side of one item icon in the HUD row, base pixels. */
+const ICON = 5;
+/** Seconds that the flash of a bursting clock shows. */
+const CLOCK_FLASH = 0.3;
+/** Width of a car's warning line, base pixels. */
+const CAR_WARN_WIDTH = 4;
+/** Half length of the arrow at the screen edge where a warned car comes in, base pixels. */
+const CAR_ARROW = 5;
+/** Seconds that the puff of a broken obstacle shows. */
+const PUFF_SECONDS = 0.3;
+/** Seconds that the splash of a fall through the ice, or of a snowman that sinks, shows. */
+const SPLASH_SECONDS = 0.5;
+/** Seconds that the flash of a pump's blast grows and fades. */
+const BLAST_SECONDS = 0.4;
+/** Blasts that can flash at once: a chain of all six pumps, and some to spare. */
+const BLAST_POOL = 8;
+/** The tram's drawing turns in steps of this angle. */
+const TRAM_TURN_STEP = Math.PI / 8;
+/** The obstacles and snow patches in view are looked up again when she crosses a block of this side. */
+const TERRAIN_BLOCK = 32;
+/** Extra reach of that lookup past the view's half size: the block, and the height of a tall drawing. */
+const TERRAIN_MARGIN = TERRAIN_BLOCK + tuning.TALL_DRAW_HEIGHT + 8;
+/** Opacity of a tall solid while someone stands behind it. */
+const SEE_THROUGH_ALPHA = 0.5;
+/** Opacity of a building while someone stands behind it, and of a roof while she is under it. */
+const PART_SEE_THROUGH_ALPHA = 0.45;
+const ROOF_SEE_THROUGH_ALPHA = 0.3;
+/** The tallest rise of any part; the lookup of parts reaches this far past the view. */
+const PART_RISE_MAX = 140;
+/** Side of the ground sprite: the largest view, with a margin. */
+const GROUND_SIDE = Math.max(tuning.MAX_VIEW_LONG, tuning.MAX_VIEW_SHORT) + 48;
+/** Places in the staged scene that no obstacle base may crowd: her, a chest, the treat, two enemies. */
+/** Rings of 20 units that the search of the staged scene covers: a whole tile of the level. */
+const SCENE_RINGS = LEVEL_SIZE / 40;
+const SCENE_KEEP: [number, number][] = [
+  [0, 0],
+  [30, -40],
+  [-30, 25],
+  [55, 35],
+  [-20, 60],
+];
+
+/** A banner: a title at twice the font size, and a tag under it. */
+interface BannerEntry {
+  title: string;
+  tag: string;
+  seconds: number;
+  /** True for the banner of an item: only these make room when the queue is full. */
+  item?: boolean;
+}
+
+function itemBanner(item: ItemId, seconds: number): BannerEntry {
+  return { title: ITEMS[item].name, tag: ITEM_ICONS[item].tag, seconds, item: true };
+}
+
+/** The dash hint, for a touch screen or for keys. */
+function hintBanner(): BannerEntry {
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  return { title: coarse ? 'DOUBLE TAP LEFT' : 'PRESS SPACE', tag: 'TO DASH', seconds: HINT_SECONDS };
+}
+
+/** Makes one context from each drawing in `table`. */
+function build<K extends string>(table: Record<K, () => GraphicsContext>): Record<K, GraphicsContext> {
+  const out = {} as Record<K, GraphicsContext>;
+  for (const k of Object.keys(table) as K[]) out[k] = table[k]();
+  return out;
+}
+
+export interface EngineOptions {
+  /** Aborting before Pixi finishes starting makes `startEngine` clean up and return null. */
+  signal: AbortSignal;
+  /** Called once in a run: a moment after her health reaches zero, or at once by `end`. */
+  onOver: (result: RunResult) => void;
+  /** The player asks for the pause: the pause button, Escape or P, or a hidden page. */
+  onPause?: () => void;
+  /** Called once in a run, in the frame in which she finishes lap 1. The engine holds still. */
+  onLapOne?: () => void;
+  /** Called for every item she finds. */
+  onItem?: (id: ItemId) => void;
+  /** Called with how far the run is when the page is hidden during a run. */
+  onProgress?: (result: RunResult) => void;
+  /** True shows the dash hint after the first banner. */
+  hints?: boolean;
+  seed?: number;
+  /** Tests: called once with the new run's state, before the first step. */
+  inspect?: (state: GameState) => void;
+  /** Factor of the game clock: 2 runs the whole game twice as fast. 1 by default. */
+  speed?: number;
+  /** The sound player. The game's own by default; a test passes its own. */
+  audio?: Pick<Audio, 'play' | 'suspend' | 'resume'>;
+}
+
+export interface Engine {
+  /**
+   * True holds the run still: no step runs, no input is read, and the canvas keeps its last
+   * frame. Held touches and keys are released. False goes on without catching up.
+   */
+  setPaused(paused: boolean): void;
+  /** Ends the run now, also while paused: `onOver` in the same task. `onOver` never comes twice. */
+  end(): void;
+  /** Stops the loop, removes listeners and the canvas, and frees Pixi. Safe to call twice. */
+  destroy(): void;
+}
+
+/** Starts a run drawn into a new canvas inside `host`. */
+export async function startEngine(host: HTMLElement, options: EngineOptions): Promise<Engine | null> {
+  const { signal, onOver } = options;
+  const sounds = options.audio ?? audio;
+  const speed = options.speed ?? 1;
+  const app = new Application();
+  // The view follows the screen; `layout` sets the real size before the first frame.
+  let viewW = tuning.MAX_VIEW_SHORT;
+  let viewH = tuning.MAX_VIEW_LONG;
+  let safe: Insets = { ...NO_INSETS };
+  await app.init({
+    width: viewW,
+    height: viewH,
+    resolution: 1,
+    autoDensity: false,
+    antialias: false,
+    roundPixels: true,
+    background: COLORS.snow,
+    autoStart: false,
+    preference: 'webgl',
+  });
+  if (signal.aborted) {
+    app.destroy({ removeView: true }, { children: true });
+    return null;
+  }
+
+  const state: GameState = createGame(options.seed ?? (Math.random() * 2 ** 32) | 0);
+  options.inspect?.(state);
+  const controls = new Controls(host);
+
+  // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
+  const contexts = {
+    player: playerContext(),
+    curled: curledContext(),
+    snowball: snowballContext(tuning.SNOWBALL_RADIUS),
+    chest: chestContext(),
+    treat: treatContext(),
+    arrow: arrowContext(),
+    portalArrow: arrowContext(COLORS.portal),
+    stickBase: stickBaseContext(),
+    stickRing: stickRingContext(),
+    stickKnob: stickKnobContext(),
+    tram: tramContext(tuning.TRAM_LENGTH, tuning.TRAM_WIDTH),
+    scorch: scorchContext(),
+  };
+  const enemyContexts = build(ENEMY_DRAWINGS);
+  const shotContexts = build(SHOT_DRAWINGS);
+  const lookContexts = build(LOOK_DRAWINGS);
+  const obstacleContexts = {} as Record<Biome, Record<ObstacleKind, GraphicsContext>>;
+  for (const b of Object.keys(BIOME_NAMES) as Biome[]) obstacleContexts[b] = build(pick(OBSTACLE_DRAWINGS, b));
+  // Drawings that follow a body's radius, made on first use, keyed by kind and whole radius.
+  const sized = new Map<string, GraphicsContext>();
+  function sizedContext(kind: string, radius: number, make: (r: number) => GraphicsContext): GraphicsContext {
+    const r = Math.max(1, Math.round(radius));
+    const key = `${kind}:${r}`;
+    let c = sized.get(key);
+    if (!c) sized.set(key, (c = make(r)));
+    return c;
+  }
+  // The ground of the level: one texture of the whole tile, repeated and scrolled with the camera.
+  const ground = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
+  let groundBiome: Biome | null = null;
+  let groundTexture: Texture | null = null;
+  /** Draws the tile of the biome's level once into a texture, and drops the texture of the biome before. */
+  function setGround(biome: Biome): void {
+    const context = groundTileContext(levelOf({ biome }));
+    const drawing = new Graphics(context);
+    const next = app.renderer.generateTexture({
+      target: drawing,
+      frame: new Rectangle(0, 0, LEVEL_SIZE, LEVEL_SIZE),
+      resolution: 1,
+      antialias: false,
+    });
+    drawing.destroy();
+    context.destroy();
+    next.source.scaleMode = 'nearest';
+    ground.texture = next;
+    groundTexture?.destroy(true);
+    groundTexture = next;
+    groundBiome = biome;
+  }
+  setGround(state.biome);
+
+  // The thin ice of the lake: one texture of one texel for each unit of the level, shown at
+  // nearest scaling over the snow, repeating and moving with the ground tile. Each pixel is
+  // drawn from its code. A second texture holds only the pixels that count down, and blinks by
+  // its visibility, so the blink needs no upload. After each step, the pixels of the box of
+  // changes plus one around it are written, and only their rows are uploaded.
+  const iceSprite = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
+  iceSprite.visible = false;
+  const iceBlink = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
+  iceBlink.visible = false;
+  /** The layer that the textures show, or null. */
+  let iceShown: IceLayer | null = null;
+  let iceTexels: Uint8Array | null = null;
+  let blinkTexels: Uint8Array | null = null;
+  let iceSource: BufferImageSource | null = null;
+  let blinkSource: BufferImageSource | null = null;
+  let iceTexture: Texture | null = null;
+  let blinkTexture: Texture | null = null;
+  /** The rows written since the last upload: 1 for a row to upload. `iceRowsDirty` is false when none waits. */
+  const iceRows = new Uint8Array(LEVEL_SIZE);
+  let iceRowsDirty = false;
+
+  /** Writes a premultiplied pixel of a color and an alpha. */
+  function texel(buf: Uint8Array, at: number, color: number, a: number): void {
+    const k = a / 255;
+    buf[at] = Math.round(((color >> 16) & 255) * k);
+    buf[at + 1] = Math.round(((color >> 8) & 255) * k);
+    buf[at + 2] = Math.round((color & 255) * k);
+    buf[at + 3] = a;
+  }
+  /** Whether the pixel is a crack that shows at its code. Cracks of pixels that count down all show. */
+  function crackShows(codes: Uint8Array, x: number, y: number): boolean {
+    const code = codes[mod(y, LEVEL_SIZE) * LEVEL_SIZE + mod(x, LEVEL_SIZE)]!;
+    if (code < ICE_THIN_MIN || code > ICE_FALLING_MAX) return false;
+    const t = crackThreshold(x, y);
+    return t > 0 && (code >= ICE_FALLING_MIN || code >= t);
+  }
+  function brokenAt(codes: Uint8Array, x: number, y: number): boolean {
+    return codes[mod(y, LEVEL_SIZE) * LEVEL_SIZE + mod(x, LEVEL_SIZE)] === ICE_BROKEN;
+  }
+
+  /** Writes the pixel at (x, y), which wraps at the edges of the level, from its code and its neighbours. */
+  function paintIce(codes: Uint8Array, x: number, y: number): void {
+    const px = mod(x, LEVEL_SIZE);
+    const py = mod(y, LEVEL_SIZE);
+    const o = (py * LEVEL_SIZE + px) * 4;
+    const code = codes[py * LEVEL_SIZE + px]!;
+    const base = iceTexels!;
+    const blink = blinkTexels!;
+    let a = 0;
+    let color = 0;
+    let b = 0;
+    if (code === ICE_BROKEN) {
+      const rim = !brokenAt(codes, px - 1, py) || !brokenAt(codes, px + 1, py) || !brokenAt(codes, px, py - 1) || !brokenAt(codes, px, py + 1);
+      color = rim ? ICE_LAYER_COLORS.rim : ICE_LAYER_COLORS.water;
+      a = 255;
+    } else if (code >= ICE_THIN_MIN && code <= ICE_FALLING_MAX) {
+      const falling = code >= ICE_FALLING_MIN;
+      if (crackShows(codes, px, py)) {
+        color = ICE_LAYER_COLORS.crack;
+        a = 255;
+      } else if (crackShows(codes, px, py - 1) || crackShows(codes, px - 1, py)) {
+        // The light pixel beside a crack, for depth.
+        color = ICE_LAYER_COLORS.edge;
+        a = 150;
+      } else if (falling) {
+        color = ICE_LAYER_COLORS.tint;
+        a = 120;
+      } else if (code > 100) {
+        color = ICE_LAYER_COLORS.tint;
+        a = Math.round(((code - 100) / 100) * 90);
+      }
+      if (falling) b = 130;
+    }
+    if (a === 0) base.fill(0, o, o + 4);
+    else texel(base, o, color, a);
+    if (b === 0) blink.fill(0, o, o + 4);
+    else texel(blink, o, ICE_LAYER_COLORS.falling, b);
+  }
+
+  /** Shows the layer of a new stage, or hides it, and frees the textures of the one before. */
+  function setIce(ice: IceLayer | null): void {
+    iceShown = ice;
+    iceRowsDirty = false;
+    iceRows.fill(0);
+    const oldBase = iceTexture;
+    const oldBlink = blinkTexture;
+    iceTexture = blinkTexture = null;
+    iceSource = blinkSource = null;
+    iceSprite.texture = iceBlink.texture = Texture.EMPTY;
+    iceSprite.visible = iceBlink.visible = false;
+    oldBase?.destroy(true);
+    oldBlink?.destroy(true);
+    if (ice === null) return;
+    // A new layer is all 0 (not looked at): both textures start clear.
+    iceTexels ??= new Uint8Array(LEVEL_SIZE * LEVEL_SIZE * 4);
+    blinkTexels ??= new Uint8Array(LEVEL_SIZE * LEVEL_SIZE * 4);
+    iceTexels.fill(0);
+    blinkTexels.fill(0);
+    const make = (resource: Uint8Array) =>
+      new BufferImageSource({
+        resource,
+        width: LEVEL_SIZE,
+        height: LEVEL_SIZE,
+        format: 'rgba8unorm',
+        alphaMode: 'premultiplied-alpha',
+        scaleMode: 'nearest',
+      });
+    iceSource = make(iceTexels);
+    blinkSource = make(blinkTexels);
+    iceTexture = new Texture({ source: iceSource });
+    blinkTexture = new Texture({ source: blinkSource });
+    iceSprite.texture = iceTexture;
+    iceBlink.texture = blinkTexture;
+    iceSprite.visible = true;
+  }
+
+  /** Writes the boxes of changes of the last step, and 1 pixel around each (it wraps at the edges), into the buffers. Runs after each step. */
+  function syncIce(): void {
+    const ice = state.ice;
+    if (ice !== iceShown) setIce(ice);
+    if (ice === null) return;
+    const c = ice.changed;
+    for (let i = 0; i < ice.changedCount; i++) {
+      const x0 = c[i * 4]! - 1;
+      const y0 = c[i * 4 + 1]! - 1;
+      const x1 = c[i * 4 + 2]! + 1;
+      const y1 = c[i * 4 + 3]! + 1;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) paintIce(ice.codes, x, y);
+        iceRows[mod(y, LEVEL_SIZE)] = 1;
+      }
+      iceRowsDirty = true;
+    }
+  }
+
+  /** Uploads the rows written since the last upload, one run of rows at a time, once in a frame, and nothing when none changed. */
+  function uploadIce(): void {
+    if (!iceRowsDirty || !iceSource || !blinkSource) return;
+    for (let y = 0; y < LEVEL_SIZE; y++) {
+      if (iceRows[y] === 0) continue;
+      let end = y;
+      while (end + 1 < LEVEL_SIZE && iceRows[end + 1] === 1) end++;
+      iceSource.update(y * LEVEL_SIZE, (end + 1) * LEVEL_SIZE);
+      blinkSource.update(y * LEVEL_SIZE, (end + 1) * LEVEL_SIZE);
+      iceRows.fill(0, y, end + 1);
+      y = end;
+    }
+    iceRowsDirty = false;
+  }
+
+  const world = new Container();
+  const bodies = new Container({ sortableChildren: true });
+  const balls = new Container();
+  const treats = new Container();
+  const portals = new Container();
+  const zones = new Container();
+  const shots = new Container();
+  // The dash trail, the push ring, the portal, the zones, the warning marks, and the treats lie
+  // on the ground, under the bodies.
+  const trail = new Graphics();
+  const burst = new Graphics();
+  const marks = new Graphics();
+  // The revive flash and her protection ring sit over the bodies.
+  const shield = new Graphics();
+  // Flat parts (rise 0) lie under everything; the puffs of broken obstacles over the bodies.
+  const patches = new Container();
+  // Roofs that she walks under lie over the bodies.
+  const roofs = new Container();
+  const puffs = new Graphics();
+  // The scorch marks of pumps that went off lie on the ground; the flashes of blasts and the
+  // lights of hit pumps over the roofs.
+  const scorches = new Container();
+  const flashes = new Graphics();
+  world.addChild(patches, iceSprite, iceBlink, scorches, trail, burst, portals, zones, marks, treats, bodies, roofs, flashes, puffs, balls, shots, shield);
+  const player = new Graphics(contexts.player);
+  bodies.addChild(player);
+  const enemyPool: Graphics[] = [];
+  const ballPool: Graphics[] = [];
+  const chestPool: Graphics[] = [];
+  const treatPool: Graphics[] = [];
+  const portalPool: Graphics[] = [];
+  const zonePool: Graphics[] = [];
+  const shotPool: Graphics[] = [];
+  const carPool: Graphics[] = [];
+  const tramPool: Graphics[] = [];
+  const scorchPool: Graphics[] = [];
+  const obstaclePool: Graphics[] = [];
+  // The parts in view, in three groups: flat ones lie on the ground, standing ones are sorted
+  // with the bodies, roofs are over them. `parts` holds copies that the group owns (the lookup's
+  // list is shared); `shown` is the first `count` of them.
+  const partGroups = [patches, bodies, roofs].map((parent) => ({
+    parent,
+    pool: [] as Graphics[],
+    parts: [] as Part[],
+    shown: [] as Part[],
+  }));
+  const [, standingParts, roofParts] = partGroups;
+  const partContexts = new Map<string, GraphicsContext>();
+  function contextOfPart(p: Part): GraphicsContext {
+    const key = `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}`;
+    let c = partContexts.get(key);
+    if (!c) partContexts.set(key, (c = partContext(p.kind, p.halfW, p.halfH, p.rise)));
+    return c;
+  }
+
+  const health = new Graphics();
+  const pips = new Graphics();
+  const curlButton = new Graphics();
+  const timer = new Graphics();
+  // `?fps=1`: the frame rate and the longest frame of the last second, left of the timer.
+  const fpsTag = new Graphics();
+  // Two bars in a ring, drawn once; `layout` places it.
+  const pauseButton = new Graphics();
+  pauseButton.circle(0, 0, PAUSE_RADIUS).fill({ color: COLORS.outline, alpha: 0.2 });
+  pauseButton.circle(0, 0, PAUSE_RADIUS).stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
+  pauseButton.rect(-2, -2, 1, 5).rect(1, -2, 1, 5).fill(COLORS.outline);
+  const itemRow = new Graphics();
+  const banner = new Graphics({ visible: false });
+  const arrows = new Container();
+  const arrowPool: Graphics[] = [];
+  const portalArrow = arrows.addChild(new Graphics({ context: contexts.portalArrow, visible: false }));
+  const stick = new Container({ visible: false });
+  const knob = new Graphics(contexts.stickKnob);
+  stick.addChild(new Graphics(contexts.stickBase), knob);
+  const aimStick = new Container({ visible: false });
+  const aimKnob = new Graphics(contexts.stickKnob);
+  aimStick.addChild(new Graphics(contexts.stickBase), aimKnob);
+  // Faint rings where each joystick's thumb went down; the bases stay fixed.
+  const moveRing = new Graphics({ context: contexts.stickRing, visible: false });
+  const aimRing = new Graphics({ context: contexts.stickRing, visible: false });
+  app.stage.addChild(
+    ground,
+    world,
+    arrows,
+    health,
+    pips,
+    curlButton,
+    timer,
+    fpsTag,
+    pauseButton,
+    itemRow,
+    banner,
+    moveRing,
+    aimRing,
+    stick,
+    aimStick,
+  );
+  // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
+  // teardown frees them itself.
+  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, timer, fpsTag, pauseButton, itemRow, banner].map(
+    (g) => g.context,
+  );
+
+  // Positions before the latest step, keyed by body id, for drawing between steps.
+  const prevX = new Map<number, number>();
+  const prevY = new Map<number, number>();
+  const lerped = { x: 0, y: 0 };
+
+  function snapshot(): void {
+    prevX.clear();
+    prevY.clear();
+    const keep = (b: { id: number; x: number; y: number }) => {
+      prevX.set(b.id, b.x);
+      prevY.set(b.id, b.y);
+    };
+    keep(state.player);
+    state.enemies.forEach(keep);
+    state.snowballs.forEach(keep);
+    state.shots.forEach(keep);
+    state.cars.forEach(keep);
+    state.treats.forEach(keep);
+  }
+
+  /** Sets `lerped` to the body's position `alpha` of the way from its previous step. */
+  function lerp(id: number, x: number, y: number, alpha: number): typeof lerped {
+    return interpolate(lerped, prevX.get(id), prevY.get(id), x, y, alpha, SNAP_DISTANCE);
+  }
+
+  // One read per frame. Held values repeat in every step; a dash goes to the first step only.
+  let lastInput: Input = idleInput();
+  // `step` clears its events, so the events of every step in a frame move here until drawn.
+  // Events pushed between steps, for example by a test, move here at the next update.
+  const frameEvents: GameEvent[] = [];
+  let lastEvents: GameEvent[] = [];
+  function takeEvents(): void {
+    frameEvents.push(...state.events);
+    state.events.length = 0;
+  }
+  /** Until this clock time, ms, the staged scene holds still: no step runs. */
+  let heldUntil = -Infinity;
+  function update(steps: number): void {
+    const held = controls.read();
+    takeEvents();
+    if (performance.now() < heldUntil) {
+      snapshot();
+      return;
+    }
+    for (let i = 0; i < steps && state.phase === 'playing'; i++) {
+      if (i === steps - 1) snapshot();
+      lastInput = i === 0 ? held : { ...held, dash: false };
+      step(state, lastInput, STEP);
+      syncIce();
+      const lapOne = finishedLapOne();
+      takeEvents();
+      if (lapOne) {
+        reachLapOne();
+        break;
+      }
+    }
+  }
+
+  /** Whether the events of the last step end lap 1. */
+  function finishedLapOne(): boolean {
+    for (const e of state.events) if (e.type === 'lapCompleted' && e.lap === 1) return true;
+    return false;
+  }
+
+  let lapOneReached = false;
+  /** The end of lap 1: the run holds still at once, and the engine reports it once. */
+  function reachLapOne(): void {
+    if (lapOneReached || reported) return;
+    lapOneReached = true;
+    setPaused(true);
+    options.onLapOne?.();
+  }
+
+  let paused = false;
+  let reported = false;
+  function setPaused(next: boolean): void {
+    if (next === paused || reported) return;
+    paused = next;
+    controls.setPaused(next);
+    loop.hold(next);
+  }
+
+  function result(): RunResult {
+    return { time: state.time, defeated: state.defeated, lap: state.lap };
+  }
+
+  /** Reports the end of the run, once. */
+  function report(): void {
+    if (reported) return;
+    reported = true;
+    loop.stop();
+    sounds.play('over');
+    onOver(result());
+  }
+
+  /**
+   * A page hidden before the end is reported keeps its progress, also in the moment after her
+   * health reached zero. A run that is still playing holds until the menu resumes it.
+   */
+  function onVisibility(): void {
+    // Only a hidden page silences the sound: the menus of a pause still play their clicks.
+    if (document.hidden) sounds.suspend();
+    else sounds.resume();
+    if (!document.hidden || reported) return;
+    const playing = state.phase === 'playing';
+    if (playing) setPaused(true);
+    options.onProgress?.(result());
+    if (playing) options.onPause?.();
+  }
+
+  const showFps = new URLSearchParams(window.location.search).get('fps') === '1';
+  let fpsSince = 0;
+  let fpsLast = 0;
+  let fpsFrames = 0;
+  let fpsLongest = 0;
+  let fpsWidth = 0;
+  let drawing = false;
+  let dirty = true;
+  let shownHealth = '';
+  let shownTime = '';
+  let timerWidth = 0;
+  const speedTag = speed === 1 ? '' : `X${Number(speed.toFixed(2))}`;
+  let shownStick = '';
+  let shownAim = '';
+  let shownPips = '';
+  let shownCurl = '';
+  let trailShown = false;
+  let burstShown = false;
+  let shownItems = '';
+  let shownShield = '';
+  let marksShown = false;
+  /** Clocks that burst, with the game time of the burst, while their flash shows. */
+  let clockFlashes: { x: number; y: number; radius: number; at: number }[] = [];
+  /** Obstacles that broke, with the game time of the break, while their puff shows. */
+  // `splash` is 0 for a puff, 1 for her fall through the ice, and 2 for a snowman that sinks.
+  let puffList: { x: number; y: number; at: number; splash: number }[] = [];
+  /** The flashes of blasts, pooled: a slot is free once its flash is over. */
+  const blasts = Array.from({ length: BLAST_POOL }, () => ({ x: 0, y: 0, radius: 0, at: -Infinity }));
+  let flashesShown = false;
+  let puffsShown = false;
+  /** The obstacles drawn now, the snow patches near (counted by the debug view; the snow is in the ground tile), and the key of the lookup that found them. */
+  let terrainKey = '';
+  let shownObstacles: Obstacle[] = [];
+  let shownPatches: SnowPatch[] = [];
+  let portalArrowShown: XmasGamePortalArrow | null = null;
+  /** Banners waiting, and the title showing with the game time it ends at. */
+  // A run opens with the banner of its first biome.
+  const bannerQueue: BannerEntry[] = [
+    { title: pick(BIOME_NAMES, state.biome), tag: lapTag(state.lap), seconds: BANNER_SECONDS },
+  ];
+  // Before her first saved best time, the dash hint follows it.
+  if (options.hints) bannerQueue.push(hintBanner());
+  let bannerText = '';
+  let bannerTag = '';
+  let bannerUntil = 0;
+  let bannerWidth = 0;
+  let bannerHeight = 0;
+  /** Font pixel size the banner was last drawn at; it follows the orientation. */
+  let bannerScale = 0;
+  /** Height of the item rows as last drawn, base pixels. */
+  let itemRowHeight = ICON;
+  /** Game time of the last revive, for its flash ring. */
+  let revivedAt = -Infinity;
+  /** True while the push ring on show is a Ricky & Blue blast. */
+  let blastOn = false;
+  const shownArrows: XmasGameArrow[] = [];
+  let facing = 1;
+  // The curl button's centre, base pixels; `layout` sets it.
+  let curlX = 0;
+  let curlY = 0;
+  // The pause button's centre, base pixels; `layout` sets it.
+  let pauseX = 0;
+  let pauseY = 0;
+  let lastAlpha = 0;
+  const renderTimes: number[] = [];
+  const workAt: number[] = [];
+  const workMs: number[] = [];
+
+  function draw(alpha: number, steps: number, now: number): void {
+    // A host that had no size at the first layout gets its fit at the first frame it has one,
+    // so mouse aim and the curl button work without waiting for a resize.
+    if (fitted === '') {
+      // `layout` redraws at its end; inside a frame that would render twice.
+      drawing = true;
+      layout();
+      drawing = false;
+    }
+    if (showFps) tickFps(now);
+    lastAlpha = alpha;
+    // Per-step work (counts, facing, tint, HUD) runs only when the state changed.
+    const refresh = dirty || steps > 0;
+    let changed = refresh;
+    dirty = false;
+    const p = state.player;
+    const at = lerp(p.id, p.x, p.y, alpha);
+    const cx = Math.round(at.x);
+    const cy = Math.round(at.y);
+    // Whole half sizes, so the world and the ground pattern round the same way.
+    const halfW = Math.floor(viewW / 2);
+    const halfH = Math.floor(viewH / 2);
+    changed = place(world, halfW - cx, halfH - cy) || changed;
+    ground.tilePosition.x = -mod(cx - halfW, LEVEL_SIZE);
+    ground.tilePosition.y = -mod(cy - halfH, LEVEL_SIZE);
+    // The ice lies in the world over the snow patches, held still on the screen like the ground.
+    iceSprite.position.set(cx - halfW, cy - halfH);
+    iceBlink.position.set(cx - halfW, cy - halfH);
+    iceSprite.tilePosition.x = iceBlink.tilePosition.x = ground.tilePosition.x;
+    iceSprite.tilePosition.y = iceBlink.tilePosition.y = ground.tilePosition.y;
+    // Pixels that count down blink 4 times a second, by the visibility of their own texture.
+    iceBlink.visible = iceShown !== null && iceShown.breaking > 0 && Math.floor(state.time * 8) % 2 === 0;
+    place(player, cx, cy);
+    place(burst, cx, cy);
+
+    if (refresh) {
+      readEvents();
+      facing = faceSide(facing, p.facingX);
+      const pose = p.curled ? contexts.curled : contexts.player;
+      if (player.context !== pose) player.context = pose;
+      // A dash stretches her along the ground.
+      const dashing = p.dashTimer > 0;
+      player.scale.x = facing * (dashing ? 1.25 : 1);
+      player.scale.y = dashing ? 0.85 : 1;
+      player.zIndex = p.y;
+      // Flicker red while she takes damage.
+      player.tint = p.hurtTimer > 0 && Math.floor(state.time * 12) % 2 === 0 ? COLORS.hurt : 0xffffff;
+      // She blinks while the revive protects her.
+      player.alpha = state.protectionTimer > 0 && Math.floor(state.time * 10) % 2 === 0 ? 0.5 : 1;
+      drawBurst();
+      drawShield();
+      if (groundBiome !== state.biome) setGround(state.biome);
+      uploadIce();
+      fillKinds(enemyPool, bodies, state.enemies, (e) => pick(enemyContexts, e.kind));
+      fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
+      drawTerrain(cx, cy, halfW, halfH);
+      drawPuffs();
+      // Hail warns with a shadow, then falls: two drawings in turn make the stones drop.
+      const hailFrame = Math.floor(state.time * 8) % 2;
+      fillKinds(zonePool, zones, state.zones, (z) =>
+        z.kind !== 'hail'
+          ? sizedContext(z.kind, z.radius, pick(ZONE_DRAWINGS, z.kind))
+          : z.warn > 0
+            ? sizedContext('hailShadow', z.radius, hailShadowContext)
+            : sizedContext(`hail${hailFrame}`, z.radius, (r) => hailGustContext(r, hailFrame)),
+      );
+      fillKinds(carPool, bodies, state.cars, (c) => sizedContext('car', c.radius, carContext));
+      fillKinds(portalPool, portals, state.portal ? [state.portal] : [], (q) =>
+        sizedContext('portal', q.radius, portalContext),
+      );
+      state.zones.forEach((z, i) => place(zonePool[i], z.x, z.y));
+      if (state.portal) place(portalPool[0], state.portal.x, state.portal.y);
+      // A car shows only its line while it warns.
+      state.cars.forEach((c, i) => {
+        const g = carPool[i];
+        g.visible = c.warn <= 0;
+        // Turned to its direction of travel, and mirrored when it heads left so it stays upright.
+        const angle = Math.atan2(c.vy, c.vx);
+        g.rotation = angle;
+        g.scale.y = Math.cos(angle) < -1e-6 ? -1 : 1;
+        g.zIndex = c.y;
+      });
+      drawMarks();
+      drawTrams();
+      drawPumps();
+      fillPool(ballPool, balls, contexts.snowball, state.snowballs.length);
+      fillPool(chestPool, bodies, contexts.chest, state.chests.length);
+      fillPool(treatPool, treats, contexts.treat, state.treats.length);
+      state.chests.forEach((c, i) => {
+        place(chestPool[i], c.x, c.y);
+        chestPool[i].zIndex = c.y;
+      });
+      drawHud();
+      drawBanner();
+    }
+    changed = drawArrows(cx, cy, halfW, halfH) || changed;
+
+    state.enemies.forEach((e, i) => {
+      const g = enemyPool[i];
+      const pos = lerp(e.id, e.x, e.y, alpha);
+      changed = place(g, pos.x, pos.y) || changed;
+      if (refresh) {
+        g.scale.x = e.facingX < 0 ? -1 : 1;
+        g.zIndex = e.y;
+        g.tint = e.hitTimer > 0 ? COLORS.hit : 0xffffff;
+        // A wolf that gets ready crouches and flashes, faster toward the leap; one that rests looks spent.
+        const w = e.wolf;
+        const ready = w?.state === 'ready';
+        g.scale.y = ready ? 0.7 : 1;
+        g.alpha = w?.state === 'rest' ? 0.55 : 1;
+        if (w && ready && e.hitTimer <= 0 && Math.floor(w.time * (6 + 14 * w.time) * 2) % 2 === 0) g.tint = COLORS.warn;
+      }
+    });
+    state.snowballs.forEach((b, i) => {
+      const pos = lerp(b.id, b.x, b.y, alpha);
+      changed = place(ballPool[i], pos.x, pos.y) || changed;
+    });
+    state.shots.forEach((s, i) => {
+      const pos = lerp(s.id, s.x, s.y, alpha);
+      changed = place(shotPool[i], pos.x, pos.y) || changed;
+    });
+    state.cars.forEach((c, i) => {
+      const pos = lerp(c.id, c.x, c.y, alpha);
+      changed = place(carPool[i], pos.x, pos.y) || changed;
+    });
+    state.treats.forEach((t, i) => {
+      const pos = lerp(t.id, t.x, t.y, alpha);
+      changed = place(treatPool[i], pos.x, pos.y) || changed;
+    });
+
+    // Fading puffs behind her while she dashes.
+    if (p.dashTimer > 0 || trailShown) {
+      trail.clear();
+      trailShown = p.dashTimer > 0;
+      if (trailShown) {
+        for (let k = 1; k <= 3; k++) {
+          trail
+            .circle(Math.round(cx - p.facingX * k * 5), Math.round(cy - p.facingY * k * 5), 4 - k)
+            .fill({ color: COLORS.white, alpha: 0.9 - k * 0.2 })
+            .stroke({ width: 1, color: COLORS.outline, alpha: 0.35 - k * 0.08 });
+        }
+      }
+      changed = true;
+    }
+
+    const moveKey = stickKey(controls.stick(), knob, moveRing, screenFit);
+    if (moveKey !== shownStick) {
+      shownStick = moveKey;
+      stick.visible = moveRing.visible = moveKey !== '';
+      changed = true;
+    }
+    const aimKey = stickKey(controls.aimStick(), aimKnob, aimRing, screenFit);
+    if (aimKey !== shownAim) {
+      shownAim = aimKey;
+      aimStick.visible = aimRing.visible = aimKey !== '';
+      changed = true;
+    }
+
+    if (!changed) return;
+    app.render();
+    renderTimes.push(now);
+    while (renderTimes.length > 0 && now - renderTimes[0] > FPS_WINDOW_MS) renderTimes.shift();
+  }
+
+  /**
+   * Adds a banner to the queue, at the front or the back. A full queue drops its oldest item
+   * banner; when it holds none, a new item banner is dropped instead, and any other new banner
+   * takes the place of the banner at the front of the queue.
+   */
+  function queueBanner(entry: BannerEntry, front: boolean): void {
+    if (bannerQueue.length >= BANNER_QUEUE_MAX) {
+      const oldest = bannerQueue.findIndex((b) => b.item === true);
+      if (oldest >= 0) bannerQueue.splice(oldest, 1);
+      else if (entry.item) return;
+      else bannerQueue.shift();
+    }
+    if (front) bannerQueue.unshift(entry);
+    else bannerQueue.push(entry);
+  }
+
+  /** Takes the events of the steps since the last draw. */
+  function readEvents(): void {
+    lastEvents = frameEvents.splice(0);
+    // A new biome and an open portal jump ahead of the item banners that wait; the banner on
+    // show finishes first. The name of the biome goes before the item that the portal gave.
+    const first: BannerEntry[] = [];
+    for (const e of lastEvents) {
+      if (e.type === 'stageStarted') {
+        first.push({ title: pick(BIOME_NAMES, e.biome), tag: lapTag(e.lap), seconds: BANNER_SECONDS });
+      } else if (e.type === 'portalOpened') first.push({ ...PORTAL_BANNER, seconds: BANNER_SECONDS });
+    }
+    for (let i = first.length - 1; i >= 0; i--) queueBanner(first[i], true);
+    for (const e of lastEvents) {
+      const sound = soundOf(e);
+      if (sound) sounds.play(sound);
+      if (e.type === 'itemFound') {
+        queueBanner(itemBanner(e.item, BANNER_SECONDS), false);
+        options.onItem?.(e.item);
+      } else if (e.type === 'stageStarted') {
+        // Giving the item may already have sent `itemFound`; its banner shows once.
+        const found = lastEvents.some((f) => f.type === 'itemFound' && f.item === e.item);
+        if (!found) queueBanner(itemBanner(e.item, BANNER_SECONDS), false);
+      } else if (e.type === 'clockBurst') clockFlashes.push({ x: e.x, y: e.y, radius: e.radius, at: state.time });
+      else if (e.type === 'revived') revivedAt = state.time;
+      else if (e.type === 'obstacleBroken') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 0 });
+      else if (e.type === 'fellThroughIce') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 1 });
+      else if (e.type === 'enemySank') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 2 });
+      else if (e.type === 'pumpBlast') addBlast(e.x, e.y, e.radius, state.time);
+      else if (e.type === 'blast') blastOn = true;
+    }
+  }
+
+  /**
+   * The obstacles around the view, and the snow patches that the debug view counts. The lookup runs again only when she
+   * crosses a block of `TERRAIN_BLOCK`, or the biome, the clear start, or the broken list
+   * changes; a broken obstacle is gone at once. Each frame only sets the see-through of the
+   * tall solids in view.
+   */
+  function drawTerrain(cx: number, cy: number, halfW: number, halfH: number): void {
+    const p = state.player;
+    const bx = Math.floor(cx / TERRAIN_BLOCK);
+    const by = Math.floor(cy / TERRAIN_BLOCK);
+    const range = Math.max(halfW, halfH) + TERRAIN_MARGIN;
+    const broken = state.broken;
+    const key = `${state.biome},${bx},${by},${range},${state.clearX},${state.clearY},${broken.length},${broken[broken.length - 1]},${state.goneParts.size}`;
+    if (key !== terrainKey) {
+      terrainKey = key;
+      const mx = (bx + 0.5) * TERRAIN_BLOCK;
+      const my = (by + 0.5) * TERRAIN_BLOCK;
+      shownObstacles = obstaclesNear(state, mx, my, range);
+      shownPatches = snowPatchesNear(state.biome, mx, my, range);
+      const drawings = pick(obstacleContexts, state.biome);
+      fillKinds(obstaclePool, bodies, shownObstacles, (o) => (o.look ? pick(lookContexts, o.look) : pick(drawings, o.kind)));
+      shownObstacles.forEach((o, i) => {
+        place(obstaclePool[i], o.x, o.y);
+        obstaclePool[i].zIndex = o.y;
+        obstaclePool[i].alpha = 1;
+      });
+      groupParts(partsNear(state, mx, my, range + PART_RISE_MAX));
+    }
+    const seen = standingParts.shown;
+    for (let i = 0; i < seen.length; i++) {
+      const part = seen[i];
+      let behind = isBehindPart(part, p);
+      for (let k = 0; !behind && k < state.enemies.length; k++) behind = isBehindPart(part, state.enemies[k]);
+      standingParts.pool[i].alpha = behind ? PART_SEE_THROUGH_ALPHA : 1;
+    }
+    for (let i = 0; i < roofParts.shown.length; i++) {
+      const roof = roofParts.shown[i];
+      const under =
+        Math.abs(p.x - roof.x) < roof.halfW && p.y > roof.y - roof.halfH - roof.rise && p.y < roof.y + roof.halfH;
+      roofParts.pool[i].alpha = under ? ROOF_SEE_THROUGH_ALPHA : 1;
+    }
+    shownObstacles.forEach((o, i) => {
+      if (o.kind !== 'tall') return;
+      obstaclePool[i].alpha = isBehind(o, state.player) || state.enemies.some((e) => isBehind(o, e)) ? SEE_THROUGH_ALPHA : 1;
+    });
+  }
+
+  /** Copies the parts of the lookup into their groups and draws one box for each. */
+  function groupParts(list: Part[]): void {
+    for (const g of partGroups) g.shown.length = 0;
+    const used = [0, 0, 0];
+    for (let i = 0; i < list.length; i++) {
+      const src = list[i];
+      const at = src.solid ? (src.rise > 0 ? 1 : 0) : 2;
+      const g = partGroups[at];
+      const slot = (g.parts[used[at]] ??= { ...src });
+      used[at]++;
+      Object.assign(slot, src);
+      g.shown.push(slot);
+    }
+    for (const g of partGroups) {
+      fillKinds(g.pool, g.parent, g.shown, contextOfPart);
+      g.shown.forEach((part, i) => {
+        place(g.pool[i], part.x, part.y);
+        // What is lower on the screen is in front: the bodies are sorted by their y.
+        g.pool[i].zIndex = part.y + part.halfH;
+        g.pool[i].alpha = 1;
+      });
+    }
+  }
+
+  /** True when a body stands behind a building: inside the box that its rise covers above its base. */
+  function isBehindPart(part: Part, b: { x: number; y: number; radius: number }): boolean {
+    return (
+      b.y < part.y + part.halfH &&
+      b.y > part.y - part.halfH - part.rise - b.radius &&
+      Math.abs(b.x - part.x) < part.halfW + b.radius
+    );
+  }
+
+  /** True when a body stands behind a tall solid: inside the box of its drawing, above its base. */
+  function isBehind(o: Obstacle, b: { x: number; y: number; radius: number }): boolean {
+    return (
+      b.y < o.y &&
+      b.y > o.y - tuning.TALL_DRAW_HEIGHT - b.radius &&
+      Math.abs(b.x - o.x) < tuning.TALL_DRAW_WIDTH / 2 + b.radius
+    );
+  }
+
+  /** A few bits of a broken obstacle that fly apart and fade for `PUFF_SECONDS`. */
+  function drawPuffs(): void {
+    puffList = puffList.filter((f) => state.time - f.at < (f.splash > 0 ? SPLASH_SECONDS : PUFF_SECONDS));
+    const on = puffList.length > 0;
+    if (!on && !puffsShown) return;
+    puffsShown = on;
+    puffs.clear();
+    for (const f of puffList) {
+      if (f.splash > 0) {
+        drawSplash(f.x, f.y, Math.max(0, state.time - f.at) / SPLASH_SECONDS, f.splash === 1 ? 1 : 0.5);
+        continue;
+      }
+      const t = Math.max(0, state.time - f.at) / PUFF_SECONDS;
+      const d = 2 + 6 * t;
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + 0.3;
+        const x = Math.round(f.x + Math.cos(a) * d);
+        const y = Math.round(f.y - 4 + Math.sin(a) * d * 0.7);
+        if (k % 2 === 0) puffs.rect(x - 1, y - 1, 2, 2).fill({ color: COLORS.white, alpha: 1 - t });
+        else puffs.rect(x, y, 1, 1).fill({ color: COLORS.outline, alpha: 0.8 * (1 - t) });
+      }
+    }
+  }
+
+  /** Drops of water that fly out from a hole in the ice and fade, `t` of the way through; `size` 1 for her, 0.5 for a snowman. */
+  function drawSplash(fx: number, fy: number, t: number, size: number): void {
+    const d = (3 + 12 * t) * size;
+    const x0 = Math.round(fx);
+    const y0 = Math.round(fy);
+    puffs.ellipse(x0, y0, Math.max(1, Math.round(d)), Math.max(1, Math.round(d * 0.6))).stroke({
+      width: 1,
+      color: COLORS.white,
+      alpha: 0.9 * (1 - t),
+    });
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + 0.2;
+      const x = Math.round(fx + Math.cos(a) * d * 1.2);
+      // The drops rise and fall back as they fly out.
+      const y = Math.round(fy + Math.sin(a) * d * 0.7 - 10 * size * t * (1 - t) * 4);
+      if (k % 2 === 0) puffs.rect(x - 1, y - 1, 2, 2).fill({ color: COLORS.white, alpha: 1 - t });
+      else puffs.rect(x, y, 1, 2).fill({ color: COLORS.dash, alpha: 1 - t });
+    }
+  }
+
+  /** Puts the flash of a blast in the pool slot whose flash is oldest. */
+  function addBlast(x: number, y: number, radius: number, at: number): void {
+    let slot = blasts[0];
+    for (const b of blasts) if (b.at < slot.at) slot = b;
+    slot.x = x;
+    slot.y = y;
+    slot.radius = radius;
+    slot.at = at;
+  }
+
+  /**
+   * The trams that drive, as long boxes turned along their rails and sorted with the bodies. A
+   * tram turns half see-through while she stands behind it.
+   */
+  function drawTrams(): void {
+    const trams = state.trams;
+    fillPool(tramPool, bodies, contexts.tram, trams.length);
+    const p = state.player;
+    for (let i = 0; i < trams.length; i++) {
+      const t = trams[i];
+      const g = tramPool[i];
+      g.visible = t.active;
+      if (!t.active) continue;
+      place(g, t.x, t.y);
+      // Turned in steps of 1/16 of a turn, so that the pixel box stays crisp along a line that is close to straight.
+      g.rotation = Math.round(Math.atan2(t.dy, t.dx) / TRAM_TURN_STEP) * TRAM_TURN_STEP;
+      // Half the box round the turned tram.
+      const ex = (Math.abs(t.dx) * tuning.TRAM_LENGTH + Math.abs(t.dy) * tuning.TRAM_WIDTH) / 2;
+      const ey = (Math.abs(t.dy) * tuning.TRAM_LENGTH + Math.abs(t.dx) * tuning.TRAM_WIDTH) / 2;
+      g.zIndex = t.y + ey;
+      const behind = p.y < t.y + ey && p.y > t.y - ey - 2 * p.radius && Math.abs(p.x - t.x) < ex + p.radius;
+      g.alpha = behind ? PART_SEE_THROUGH_ALPHA : 1;
+    }
+  }
+
+  /**
+   * A scorch mark where each pump went off, a red light on each pump that was hit (it blinks
+   * faster with each hit), and the flash of each blast: rings from white to orange that grow to
+   * the radius and fade over `BLAST_SECONDS`.
+   */
+  function drawPumps(): void {
+    const p = state.player;
+    let gone = 0;
+    let lit = false;
+    for (const pump of state.pumps) {
+      if (pump.gone) gone++;
+      else if (pump.hits > 0) lit = true;
+    }
+    fillPool(scorchPool, scorches, contexts.scorch, gone);
+    let k = 0;
+    for (const pump of state.pumps) {
+      if (pump.gone) place(scorchPool[k++], nearestCopy(pump.x, p.x), nearestCopy(pump.y, p.y));
+    }
+    for (const b of blasts) if (state.time - b.at < BLAST_SECONDS) lit = true;
+    if (!lit && !flashesShown) return;
+    flashesShown = lit;
+    flashes.clear();
+    if (!lit) return;
+    for (const b of blasts) {
+      const t = (state.time - b.at) / BLAST_SECONDS;
+      if (t < 0 || t >= 1) continue;
+      const grow = 1 - (1 - t) * (1 - t);
+      const r = Math.max(2, Math.round(b.radius * (0.3 + 0.7 * grow)));
+      const x = Math.round(b.x);
+      const y = Math.round(b.y);
+      const fade = 1 - t;
+      flashes.circle(x, y, r).fill({ color: COLORS.blast, alpha: 0.35 * fade });
+      flashes.circle(x, y, Math.round(r * 0.7)).fill({ color: COLORS.gold, alpha: 0.45 * fade });
+      flashes.circle(x, y, Math.round(r * 0.4)).fill({ color: COLORS.white, alpha: 0.8 * fade });
+      flashes.circle(x, y, r).stroke({ width: 3, color: COLORS.blast, alpha: fade });
+      flashes.circle(x, y, Math.round(r * 0.7)).stroke({ width: 2, color: COLORS.white, alpha: fade });
+    }
+    // The light sits on top of the pump's front, on the copy of the part in view.
+    const shown = standingParts.shown;
+    for (const pump of state.pumps) {
+      if (pump.gone || pump.hits <= 0) continue;
+      if (Math.floor(state.time * 4 * pump.hits) % 2 !== 0) continue;
+      for (let i = 0; i < shown.length; i++) {
+        const part = shown[i];
+        if (part.id !== pump.id) continue;
+        const x = Math.round(part.x);
+        const y = Math.round(part.y - part.halfH - part.rise + 2);
+        flashes.rect(x - 2, y - 2, 4, 4).fill({ color: COLORS.warn, alpha: 0.35 });
+        flashes.rect(x - 1, y - 1, 2, 2).fill(COLORS.warn);
+      }
+    }
+  }
+
+  /**
+   * Dev only: the place for the staged scene of `biome`. The layout is fixed, so it searches
+   * the tile for a place where a tall solid stands in view with room behind it, nothing crowds
+   * her or what the scene puts around her (no water, no wall), and in the lake she stands on
+   * ice beside a patch of snow. The best place also shows a low solid and two branches, one of
+   * which the scene breaks; a level without that mix gives its first place with a tall solid, and
+   * `branch` is null. Null when none is found.
+   */
+  function sceneSpot(biome: Biome): { x: number; y: number; tall: Obstacle; branch: Obstacle | null } | null {
+    const inView = (o: Obstacle, x: number, y: number) => Math.abs(o.x - x) <= 70 && Math.abs(o.y - y) <= 60;
+    const walled = (px: number, py: number) =>
+      groundKindAt(state, px, py) === 'water' ||
+      partsNear(state, px, py, 10).some(
+        (q) => q.solid && Math.abs(q.x - px) < q.halfW + 9 && Math.abs(q.y - py) < q.halfH + 9,
+      );
+    let fallback: { x: number; y: number; tall: Obstacle; branch: null } | null = null;
+    for (let ring = 0; ring <= SCENE_RINGS; ring++) {
+      for (let gx = -ring; gx <= ring; gx++) {
+        for (let gy = -ring; gy <= ring; gy++) {
+          if (Math.max(Math.abs(gx), Math.abs(gy)) !== ring) continue;
+          const x = gx * 20;
+          const y = gy * 20;
+          const near = obstaclesNear(state, x, y, 90);
+          const crowds = near.some((o) =>
+            SCENE_KEEP.some(([kx, ky]) => {
+              const px = x + kx;
+              const py = y + ky;
+              if (Math.hypot(o.x - px, o.y - py) < o.radius + 9) return true;
+              return o.kind === 'tall' && isBehind(o, { x: px, y: py, radius: 8 });
+            }),
+          );
+          if (crowds || SCENE_KEEP.some(([kx, ky]) => walled(x + kx, y + ky))) continue;
+          // The tall solid whole on the screen, with room behind it for an enemy.
+          const tall = near.find((o) => o.kind === 'tall' && inView(o, x, y) && o.y - y >= -10);
+          if (!tall) continue;
+          if (biome === 'lake') {
+            const snow = snowPatchesNear(biome, x, y, 60);
+            if (snow.length === 0 || snow.some((s) => Math.hypot(s.x - x, s.y - y) < s.radius)) continue;
+          }
+          const branches = near.filter((o) => o.kind === 'branch' && inView(o, x, y));
+          if (branches.length >= 2 && near.some((o) => o.kind === 'low' && inView(o, x, y))) {
+            return { x, y, tall, branch: branches[0] };
+          }
+          fallback ??= { x, y, tall, branch: null };
+        }
+      }
+    }
+    return fallback;
+  }
+
+  /**
+   * Marks on the ground: the warning circle of each ticking clock, the line of each car that
+   * warns, and the flash of a clock that burst.
+   */
+  function drawMarks(): void {
+    clockFlashes = clockFlashes.filter((f) => state.time - f.at < CLOCK_FLASH);
+    const ticking = state.zones.some((z) => z.kind === 'clock' && z.warn > 0);
+    const on =
+      ticking || clockFlashes.length > 0 || state.cars.some((c) => c.warn > 0) || state.enemies.some((e) => e.wolf?.aimed && e.wolf.state === 'ready');
+    if (!on && !marksShown) return;
+    marksShown = on;
+    marks.clear();
+    if (!on) return;
+    for (const z of state.zones) {
+      if (z.kind !== 'clock' || z.warn <= 0) continue;
+      // The circle pulses with the ticks.
+      const tick = Math.floor(z.warn * 4) % 2 === 0;
+      const x = Math.round(z.x);
+      const y = Math.round(z.y);
+      const r = Math.round(z.radius);
+      marks.circle(x, y, r).fill({ color: COLORS.warn, alpha: tick ? 0.22 : 0.12 });
+      marks.circle(x, y, r).stroke({ width: 1, color: COLORS.warn, alpha: 0.9 });
+    }
+    // The view in world units, inset so the edge arrow shows whole.
+    const inset = ARROW_INSET + CAR_ARROW;
+    const left = -world.x + safe.left + inset;
+    const top = -world.y + safe.top + inset;
+    const right = -world.x + viewW - safe.right - inset;
+    const bottom = -world.y + viewH - safe.bottom - inset;
+    for (const c of state.cars) {
+      if (c.warn <= 0) continue;
+      // The line follows the road that the car will drive, through its bends.
+      const path = c.path;
+      if (path.length < 4) continue;
+      marks.moveTo(Math.round(path[0]), Math.round(path[1]));
+      for (let k = 2; k + 1 < path.length; k += 2) marks.lineTo(Math.round(path[k]), Math.round(path[k + 1]));
+      marks.stroke({ width: CAR_WARN_WIDTH, color: COLORS.warn, alpha: 0.6, join: 'round', cap: 'round' });
+      // An arrow where the car first comes onto the screen, pointing the way it drives there.
+      let k = 0;
+      let t: number | null = null;
+      for (; k + 3 < path.length; k += 2) {
+        t = enterAt(path[k], path[k + 1], path[k + 2], path[k + 3], left, top, right, bottom);
+        if (t !== null) break;
+      }
+      if (t === null) continue;
+      const x0 = path[k];
+      const y0 = path[k + 1];
+      const sx = path[k + 2] - x0;
+      const sy = path[k + 3] - y0;
+      const len = Math.hypot(sx, sy) || 1;
+      const ux = sx / len;
+      const uy = sy / len;
+      const x = x0 + sx * t;
+      const y = y0 + sy * t;
+      const a = CAR_ARROW;
+      const tip = [Math.round(x + ux * a), Math.round(y + uy * a)];
+      const back1 = [Math.round(x - ux * a - uy * a), Math.round(y - uy * a + ux * a)];
+      const back2 = [Math.round(x - ux * a + uy * a), Math.round(y - uy * a - ux * a)];
+      marks.poly([...tip, ...back1, ...back2]).fill(COLORS.warn).stroke({ width: 1, color: COLORS.outline });
+    }
+    // The line of a wolf's leap, from the wolf for the length of the leap, until the leap starts.
+    for (const e of state.enemies) {
+      const w = e.wolf;
+      if (!w || !w.aimed || w.state !== 'ready') continue;
+      const x = Math.round(e.x);
+      const y = Math.round(e.y);
+      marks.moveTo(x, y);
+      marks.lineTo(Math.round(e.x + w.dirX * tuning.WOLF_LEAP_DISTANCE), Math.round(e.y + w.dirY * tuning.WOLF_LEAP_DISTANCE));
+      marks.stroke({ width: CAR_WARN_WIDTH, color: COLORS.warn, alpha: 0.6, join: 'round', cap: 'round' });
+    }
+    for (const f of clockFlashes) {
+      const t = (state.time - f.at) / CLOCK_FLASH;
+      const x = Math.round(f.x);
+      const y = Math.round(f.y);
+      const r = Math.round(f.radius);
+      marks.circle(x, y, r).fill({ color: COLORS.white, alpha: 0.7 * (1 - t) });
+      marks.circle(x, y, r).stroke({ width: 2, color: COLORS.warn, alpha: 1 - t });
+    }
+  }
+
+  /** The push ring after a curl: it grows and fades over `CURL_BURST_DURATION`. A blast is bolder. */
+  function drawBurst(): void {
+    const p = state.player;
+    const on = p.burstTimer > 0 && p.burstRadius > 0;
+    if (!on) blastOn = false;
+    if (!on && !burstShown) return;
+    burstShown = on;
+    burst.clear();
+    if (!on) return;
+    const t = 1 - p.burstTimer / tuning.CURL_BURST_DURATION;
+    const r = Math.round(p.burstRadius * (0.4 + 0.6 * t));
+    if (blastOn) {
+      burst.circle(0, 0, r).fill({ color: COLORS.blast, alpha: 0.4 * (1 - t) });
+      burst.circle(0, 0, r).stroke({ width: 3, color: COLORS.blast, alpha: 0.9 * (1 - t) });
+      burst.circle(0, 0, Math.round(r * 0.6)).stroke({ width: 2, color: COLORS.gold, alpha: 0.9 * (1 - t) });
+      return;
+    }
+    burst.circle(0, 0, r).fill({ color: COLORS.white, alpha: 0.25 * (1 - t) });
+    burst.circle(0, 0, r).stroke({ width: 2, color: COLORS.outline, alpha: 0.6 * (1 - t) });
+  }
+
+  /** The flash ring of a revive, then a ring round her for as long as it protects her. */
+  function drawShield(): void {
+    const since = state.time - revivedAt;
+    const flash = since >= 0 && since < REVIVE_FLASH ? since / REVIVE_FLASH : -1;
+    const guarded = state.protectionTimer > 0;
+    const key = `${flash >= 0 ? Math.round(flash * 12) : -1},${guarded}`;
+    place(shield, state.player.x, state.player.y);
+    if (key === shownShield) return;
+    shownShield = key;
+    shield.clear();
+    if (guarded) shield.circle(0, 0, 9).stroke({ width: 1, color: COLORS.shield, alpha: 0.9 });
+    if (flash >= 0) {
+      const r = Math.round(8 + (tuning.REVIVE_RADIUS - 8) * flash);
+      shield.circle(0, 0, r).fill({ color: COLORS.white, alpha: 0.5 * (1 - flash) });
+      shield.circle(0, 0, r).stroke({ width: 2, color: COLORS.shield, alpha: 1 - flash });
+    }
+  }
+
+  /**
+   * The name of the item she just found at twice the font size, with a tag for its effect
+   * under it, just below the item row, for `BANNER_SECONDS`. Up there it covers nothing near her.
+   */
+  function drawBanner(): void {
+    if (bannerText !== '' && state.time >= bannerUntil) bannerText = '';
+    let fresh = false;
+    if (bannerText === '' && bannerQueue.length > 0) {
+      const next = bannerQueue.shift()!;
+      bannerText = next.title;
+      bannerTag = next.tag;
+      bannerUntil = state.time + next.seconds;
+      fresh = true;
+    }
+    // In landscape the banner covers part of the field above her: normal size, half see-through.
+    const portrait = viewH > viewW;
+    const scale = portrait ? BANNER_SCALE : 1;
+    if (bannerText !== '' && (fresh || scale !== bannerScale)) {
+      bannerScale = scale;
+      const name = textPixels(bannerText.toUpperCase());
+      const tag = textPixels(bannerTag);
+      bannerWidth = Math.max(name.width, tag.width) * scale + 4;
+      // Padding, the name, a gap, the tag, and padding.
+      bannerHeight = 2 + GLYPH_HEIGHT * scale + 2 + GLYPH_HEIGHT * scale + 2;
+      banner.clear();
+      banner.rect(0, 0, bannerWidth, bannerHeight).fill({ color: COLORS.banner, alpha: 0.8 });
+      const line = (text: typeof name, y: number, color: number) => {
+        const x = Math.floor((bannerWidth - text.width * scale) / 2);
+        for (const [px, py] of text.pixels) banner.rect(x + px * scale, y + py * scale, scale, scale);
+        banner.fill(color);
+      };
+      line(name, 2, COLORS.white);
+      line(tag, 2 + GLYPH_HEIGHT * scale + 2, COLORS.gold);
+    }
+    banner.alpha = portrait ? 1 : BANNER_LANDSCAPE_ALPHA;
+    banner.visible = bannerText !== '';
+    banner.position.set(
+      Math.round(viewW / 2 - bannerWidth / 2),
+      itemRow.y + itemRowHeight + BANNER_GAP,
+    );
+  }
+
+  /**
+   * Dev only: stages one picture of `biome` for a screenshot in either orientation: every
+   * drawing of M2, one of each enemy kind of the biome, two shots in flight, the portal off
+   * the screen, and the attacks of the biome. It builds from a clean field each time, and the
+   * game holds still for `SCENE_SECONDS`.
+   */
+  function scene(biome: Biome = 'forest'): void {
+    const p = state.player;
+    state.biome = biome;
+    for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars]) list.length = 0;
+    // The whole layout, far from the clear start, at a place that shows the three kinds.
+    state.broken = [];
+    state.wear = {};
+    state.clearX = 1e6;
+    state.clearY = 1e6;
+    puffList = [];
+    const spot = sceneSpot(biome);
+    if (spot) {
+      p.x = spot.x;
+      p.y = spot.y;
+      // One branch broken away, its puff caught half way.
+      if (spot.branch) {
+        state.broken.push(spot.branch.id);
+        puffList.push({ x: spot.branch.x, y: spot.branch.y, at: state.time - PUFF_SECONDS / 3, splash: 0 });
+      }
+    }
+    state.spawnBudget = -Infinity;
+    state.chestTimer = Infinity;
+    const at = (dx: number, dy: number) => ({ id: state.nextId++, x: p.x + dx, y: p.y + dy });
+    // One chest on the screen and one far off it, so an arrow shows.
+    state.chests = [
+      { ...at(30, -40), radius: tuning.CHEST_RADIUS },
+      { ...at(300, -300), radius: tuning.CHEST_RADIUS },
+    ];
+    state.treats = [
+      { ...at(-30, 25), radius: tuning.TREAT_RADIUS, heal: tuning.TREAT_HEAL, life: tuning.TREAT_LIFE },
+    ];
+    // The portal off the screen the other way, so its own arrow shows.
+    state.portal = { ...at(-300, 300), radius: tuning.PORTAL_RADIUS };
+    const enemy = (kind: EnemyKind, dx: number, dy: number, radius: number) =>
+      state.enemies.push({
+        ...at(dx, dy),
+        kind,
+        radius,
+        health: 1e6,
+        maxHealth: 1e6,
+        facingX: dx > 0 ? -1 : 1,
+        facingY: 0,
+        hitTimer: 0,
+        throwTimer: tuning.ELF_THROW_INTERVAL,
+      });
+    // The snowman stands behind the tall solid, which turns half see-through.
+    if (spot) enemy('snowman', spot.tall.x - p.x, spot.tall.y - 14 - p.y, tuning.SNOWMAN_RADIUS);
+    else enemy('snowman', -60, -30, tuning.SNOWMAN_RADIUS);
+    enemy('gingerbread', 55, 35, tuning.SNOWMAN_RADIUS);
+    enemy('elf', -20, 60, tuning.SNOWMAN_RADIUS);
+    // One wolf in the last 0.3 seconds of getting ready, with the line of its leap through her.
+    enemy('wolf', 40, 0, tuning.SNOWMAN_RADIUS);
+    const wolf = state.enemies[state.enemies.length - 1]!;
+    wolf.wolf = { ...newWolf(), state: 'ready', time: tuning.WOLF_READY_TIME - tuning.WOLF_AIM_LEAD / 2, dirX: -1, dirY: 0, aimed: true };
+    // Two shots of the biome's kind, flying from the elf at her.
+    for (const share of [0.7, 0.4]) {
+      const d = Math.hypot(20, 60);
+      state.shots.push({
+        ...at(-20 * share, 60 * share),
+        radius: tuning.SHOT_RADIUS,
+        kind: SHOT_KINDS[biome],
+        vx: (20 / d) * tuning.SHOT_SPEED,
+        vy: (-60 / d) * tuning.SHOT_SPEED,
+        damage: tuning.SHOT_DAMAGE,
+        life: tuning.SHOT_LIFETIME,
+      });
+    }
+    const zone = (kind: Zone['kind'], dx: number, dy: number, radius: number, warn: number, life: number) =>
+      state.zones.push({ ...at(dx, dy), kind, radius, warn, life });
+    if (biome === 'lake') zone('clock', 40, -5, tuning.CLOCK_RADIUS, tuning.CLOCK_WARN / 2, 0);
+    if (biome === 'forest' || biome === 'lake') {
+      // One shadow of hail that warns, and one gust that falls.
+      zone('hail', -55, 30, 14, 2, 6);
+      zone('hail', -50, -55, 18, 0, 6);
+    }
+    if (biome === 'dresden') {
+      // A swarm of forms on her right, in an arc.
+      for (let i = 0; i < tuning.FORM_COUNT; i++) {
+        const angle = (i / (tuning.FORM_COUNT - 1) - 0.5) * tuning.FORM_ARC;
+        enemy('form', Math.round(70 * Math.cos(angle)), Math.round(70 * Math.sin(angle)), tuning.FORM_RADIUS);
+      }
+    }
+    if (biome === 'suburb') {
+      const nails = [
+        [0, 0],
+        [6, 4],
+        [-5, 6],
+        [8, -6],
+        [-7, -4],
+        [2, 9],
+      ];
+      for (const [dx, dy] of nails.slice(0, tuning.NAIL_COUNT)) {
+        zone('nail', 35 + dx, -10 + dy, tuning.NAIL_RADIUS, 0, tuning.NAIL_LIFE);
+      }
+      zone('puddle', -45, -55, tuning.PUDDLE_RADIUS, 0, tuning.PUDDLE_LIFE);
+      zone('cloud', 45, 65, tuning.CLOUD_RADIUS, 0, tuning.CLOUD_LIFE);
+      const car = (dx: number, dy: number, ux: number, uy: number, warn: number) => {
+        const c = at(dx, dy);
+        state.cars.push({
+          ...c,
+          radius: tuning.CAR_RADIUS,
+          warn,
+          fromX: c.x - ux * tuning.CAR_HALF_LENGTH,
+          fromY: c.y - uy * tuning.CAR_HALF_LENGTH,
+          toX: c.x + ux * tuning.CAR_HALF_LENGTH,
+          toY: c.y + uy * tuning.CAR_HALF_LENGTH,
+          vx: ux * tuning.CAR_SPEED,
+          vy: uy * tuning.CAR_SPEED,
+          path: [c.x - ux * tuning.CAR_HALF_LENGTH, c.y - uy * tuning.CAR_HALF_LENGTH, c.x + ux * tuning.CAR_HALF_LENGTH, c.y + uy * tuning.CAR_HALF_LENGTH],
+          along: 0,
+          hitIds: [],
+        });
+      };
+      // One car in its warning, its line across the screen, and one driving down.
+      car(0, 45, 1, 0, tuning.CAR_WARN);
+      car(-65, 10, 0, 1, 0);
+    }
+    // Seven kinds of items, two copies of the mocha. Matcha gives the second dash pip, and
+    // sprouts widen the health bar. The items and the stats start clean, so every call matches.
+    const clean = createGame(0);
+    state.items = clean.items;
+    state.stats = clean.stats;
+    p.maxHealth = clean.player.maxHealth;
+    p.dashCharges = clean.player.dashCharges;
+    p.maxDashCharges = clean.player.maxDashCharges;
+    p.dashRecharge = 0;
+    const items: ItemId[] = ['mocha', 'mocha', 'sprouts', 'merci', 'matcha', 'tostones', 'necklace', 'rickyBlue'];
+    for (const id of items) giveItem(state, id);
+    state.events.length = 0;
+    p.health = p.maxHealth * 0.6;
+    state.protectionTimer = SCENE_SECONDS;
+    bannerQueue.length = 0;
+    bannerText = '';
+    bannerQueue.push(itemBanner('rickyBlue', SCENE_SECONDS));
+    heldUntil = performance.now() + SCENE_SECONDS * 1000;
+    snapshot();
+    dirty = true;
+  }
+
+  /**
+   * Dev only: puts her at (x, y) of `biome` on a clean field, whole and protected, and holds the
+   * run still for `SCENE_SECONDS`, for a screenshot of a place.
+   */
+  function visit(biome: Biome, x: number, y: number): void {
+    state.biome = biome;
+    for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars, state.treats]) list.length = 0;
+    state.chests = [];
+    state.portal = null;
+    state.broken = [];
+    state.wear = {};
+    state.clearX = 1e6;
+    state.clearY = 1e6;
+    state.spawnBudget = -Infinity;
+    state.chestTimer = Infinity;
+    state.player.x = x;
+    state.player.y = y;
+    state.player.health = state.player.maxHealth;
+    state.protectionTimer = SCENE_SECONDS;
+    puffList = [];
+    heldUntil = performance.now() + SCENE_SECONDS * 1000;
+    snapshot();
+    dirty = true;
+  }
+
+  /**
+   * Dev only: after `visit`, stages one drawing near her for a screenshot. `ice`: three discs of damage
+   * from a third to nearly all, a disc that counts down, and a round hole, near her. `tram`: a tram on the nearest
+   * rails, with her just behind it. `blast`: the nearest pump gone in mid-flash, the next with two
+   * hits, and a car that warns along the stretch of road nearest her.
+   */
+  function showcase(kind: XmasGameShowcase): void {
+    const p = state.player;
+    if (kind === 'ice' && state.biome === 'lake') {
+      if (state.ice === null) updateIce(state, 0);
+      const ice = state.ice;
+      if (ice === null) return;
+      const codes = ice.codes;
+      const range = ICE_THIN_MAX - ICE_THIN_MIN;
+      // Discs of damage with a soft edge: the damage is the peak times one minus the square of the
+      // way out from the centre, so that most of a disc shows the stage of its peak.
+      const disc = (cx: number, cy: number, r: number, set: (index: number, f: number) => void): void => {
+        for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+          for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+            const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+            if (d >= r) continue;
+            // As in play: only thin ice cracks and breaks.
+            if (groundKindAt(state, x + 0.5, y + 0.5) !== 'thinIce') continue;
+            const wx = mod(x, ICE_SIDE);
+            const wy = mod(y, ICE_SIDE);
+            set(wy * ICE_SIDE + wx, 1 - (d / r) ** 2);
+            markIce(ice, wx, wy);
+          }
+        }
+      };
+      const px = Math.round(p.x);
+      const py = Math.round(p.y);
+      const peaks = [0.33, 0.66, 0.95];
+      peaks.forEach((peak, k) => {
+        disc(px - 70 + k * 70, py + 55, 42, (index, f) => {
+          const damage = peak * range * f;
+          if (damage > ice.damage[index]!) ice.damage[index] = damage;
+          codes[index] = Math.max(codes[index]!, ICE_THIN_MIN + Math.floor(ice.damage[index]!));
+        });
+      });
+      disc(px - 45, py - 45, 16, (index) => {
+        // The pixels join the list that counts down, so that they stop blinking when they break.
+        if (codes[index]! < ICE_FALLING_MIN || codes[index]! > ICE_FALLING_MAX) startBreak(ice, index);
+        codes[index] = ICE_FALLING_MIN + ((index * 7) % (ICE_FALLING_MAX - ICE_FALLING_MIN));
+      });
+      disc(px + 45, py - 45, 13, (index) => {
+        codes[index] = ICE_BROKEN;
+      });
+      syncIce();
+    } else if (kind === 'tram' && state.biome === 'dresden') {
+      if (state.trams.length === 0) startTrams(state);
+      let best = Infinity;
+      for (const t of state.trams) {
+        const { pts, cum } = t.route;
+        for (let k = 0; k + 3 < pts.length; k += 2) {
+          const ox = nearestCopy(pts[k], p.x) - pts[k];
+          const oy = nearestCopy(pts[k + 1], p.y) - pts[k + 1];
+          const ax = pts[k] + ox;
+          const ay = pts[k + 1] + oy;
+          const sx = pts[k + 2] - pts[k];
+          const sy = pts[k + 3] - pts[k + 1];
+          const len = Math.hypot(sx, sy) || 1;
+          const u = Math.max(0, Math.min(len, ((p.x - ax) * sx + (p.y - ay) * sy) / len));
+          const x = ax + (sx / len) * u;
+          const y = ay + (sy / len) * u;
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d >= best) continue;
+          best = d;
+          for (const other of state.trams) other.active = false;
+          Object.assign(t, { x, y, dx: sx / len, dy: sy / len, active: true, offX: ox, offY: oy });
+          t.along = t.target = cum[k / 2] + u;
+        }
+      }
+      // She stands just in front of it, on the side down the screen.
+      const t = state.trams.find((q) => q.active);
+      if (t) {
+        const side = t.dx >= 0 ? 1 : -1;
+        p.x = t.x - t.dy * side * (tuning.TRAM_WIDTH / 2 + p.radius + 2);
+        p.y = t.y + t.dx * side * (tuning.TRAM_WIDTH / 2 + p.radius + 2);
+      }
+    } else if (kind === 'blast' && state.biome === 'suburb') {
+      if (state.pumps.length === 0) startPumps(state);
+      const byDistance = [...state.pumps].sort(
+        (a, b) =>
+          Math.hypot(nearestCopy(a.x, p.x) - p.x, nearestCopy(a.y, p.y) - p.y) -
+          Math.hypot(nearestCopy(b.x, p.x) - p.x, nearestCopy(b.y, p.y) - p.y),
+      );
+      const [first, second] = byDistance;
+      if (first) {
+        first.gone = true;
+        state.goneParts.add(first.id);
+        addBlast(nearestCopy(first.x, p.x), nearestCopy(first.y, p.y), tuning.PUMP_BLAST_RADIUS, state.time - BLAST_SECONDS * 0.35);
+      }
+      if (second) second.hits = 2;
+      // The stretch of road nearest a point above her, 6 points each way, at the copy nearest her.
+      const qy = p.y - 110;
+      let best = Infinity;
+      let road: [number, number][] = [];
+      let at = 0;
+      for (const r of levelOf(state).roads) {
+        r.points.forEach(([x, y], k) => {
+          const d = Math.hypot(nearestCopy(x, p.x) - p.x, nearestCopy(y, qy) - qy);
+          if (d < best) {
+            best = d;
+            road = r.points;
+            at = k;
+          }
+        });
+      }
+      const stretch = road.slice(Math.max(0, at - 6), at + 7);
+      if (stretch.length >= 2) {
+        const ox = nearestCopy(road[at][0], p.x) - road[at][0];
+        const oy = nearestCopy(road[at][1], qy) - road[at][1];
+        const path = stretch.flatMap(([x, y]) => [x + ox, y + oy]);
+        const n = path.length;
+        state.cars.push({
+          id: state.nextId++,
+          x: path[0],
+          y: path[1],
+          radius: tuning.CAR_RADIUS,
+          warn: tuning.CAR_WARN,
+          fromX: path[0],
+          fromY: path[1],
+          toX: path[n - 2],
+          toY: path[n - 1],
+          vx: 0,
+          vy: 0,
+          path,
+          along: 0,
+          hitIds: [],
+        });
+      }
+    }
+    snapshot();
+    dirty = true;
+  }
+
+  /**
+   * An arrow at the safe edge for each chest off the screen, and one in another color for the
+   * portal, on the line from her to it. Returns whether an arrow changed.
+   */
+  function drawArrows(cx: number, cy: number, halfW: number, halfH: number): boolean {
+    const offScreen = (b: { x: number; y: number; radius: number }) => {
+      const sx = halfW + b.x - cx;
+      const sy = halfH + b.y - cy;
+      const r = b.radius;
+      return sx + r < 0 || sx - r > viewW || sy + r < 0 || sy - r > viewH;
+    };
+    /** Points `g` from the edge at `b`. Returns whether it moved or turned. */
+    const aim = (g: Graphics, b: { x: number; y: number }): boolean => {
+      const dx = b.x - cx;
+      const dy = b.y - cy;
+      const left = safe.left + ARROW_INSET - halfW;
+      const right = viewW - safe.right - ARROW_INSET - halfW;
+      const top = safe.top + ARROW_INSET - halfH;
+      const bottom = viewH - safe.bottom - ARROW_INSET - halfH;
+      // The share of the way to the target at which the line leaves the safe area.
+      const t = Math.min(
+        dx > 0 ? right / dx : dx < 0 ? left / dx : Infinity,
+        dy > 0 ? bottom / dy : dy < 0 ? top / dy : Infinity,
+      );
+      const angle = Math.atan2(dy, dx);
+      let moved = place(g, halfW + dx * t, halfH + dy * t);
+      if (g.rotation !== angle) {
+        g.rotation = angle;
+        moved = true;
+      }
+      return moved;
+    };
+    const off = state.chests.filter(offScreen);
+    fillPool(arrowPool, arrows, contexts.arrow, off.length);
+    let changed = off.length !== shownArrows.length;
+    shownArrows.length = off.length;
+    off.forEach((c, i) => {
+      const g = arrowPool[i];
+      changed = aim(g, c) || changed;
+      shownArrows[i] = { x: g.x, y: g.y, angle: g.rotation, chest: c.id };
+    });
+    const portal = state.portal && offScreen(state.portal) ? state.portal : null;
+    if (portalArrow.visible !== (portal !== null)) {
+      portalArrow.visible = portal !== null;
+      changed = true;
+    }
+    if (portal) changed = aim(portalArrow, portal) || changed;
+    portalArrowShown = portal ? { x: portalArrow.x, y: portalArrow.y, angle: portalArrow.rotation } : null;
+    return changed;
+  }
+
+  /** The items she holds: an icon and a count each, in rows that wrap. */
+  function drawItems(): void {
+    const portrait = viewH > viewW;
+    const x0 = portrait ? safe.left + HUD_MARGIN : curlX + CURL_BUTTON.radius + CURL_BUTTON.reach + 2;
+    itemRow.position.set(x0, safe.top + HUD_MARGIN + BAR_H + 4);
+    const held = ITEM_IDS.filter((id) => state.items[id] > 0);
+    const key = `${viewW},${x0},${held.map((id) => `${id}${state.items[id]}`).join()}`;
+    if (key === shownItems) return;
+    shownItems = key;
+    itemRow.clear();
+    const maxW = viewW - safe.right - HUD_MARGIN - x0;
+    let x = 0;
+    let y = 0;
+    for (const id of held) {
+      const { pixels, width } = textPixels(String(state.items[id]));
+      const w = ICON + 1 + width;
+      if (x > 0 && x + w > maxW) {
+        x = 0;
+        y += ICON + 2;
+      }
+      drawIcon(id, x, y);
+      for (const [px, py] of pixels) itemRow.rect(x + ICON + 1 + px, y + py, 1, 1);
+      itemRow.fill(COLORS.outline);
+      x += w + 3;
+    }
+    itemRowHeight = y + ICON;
+  }
+
+  function drawIcon(id: ItemId, x: number, y: number): void {
+    const { color, shape } = ITEM_ICONS[id];
+    const edge = ITEMS[id].tier === 'legendary' ? COLORS.gold : COLORS.outline;
+    const g = itemRow;
+    const poly = (points: number[]) => g.poly(points.map((v, i) => v + (i % 2 === 0 ? x : y)));
+    if (shape === 'ring' || shape === 'frame') {
+      // Hollow shapes: a thick line in the item's colour, with a thin edge outside it.
+      if (shape === 'ring') g.circle(x + 2.5, y + 2.5, 2.5);
+      else g.rect(x, y, ICON, ICON);
+      g.stroke({ width: 1, color: edge });
+      if (shape === 'ring') g.circle(x + 2.5, y + 2.5, 1.75);
+      else g.rect(x + 0.75, y + 0.75, ICON - 1.5, ICON - 1.5);
+      g.stroke({ width: 1.5, color });
+      return;
+    }
+    if (shape === 'cup') g.rect(x, y + 1, 4, 4).rect(x + 4, y + 2, 1, 2);
+    else if (shape === 'circle') g.circle(x + 2.5, y + 2.5, 2.5);
+    else if (shape === 'diamond') poly([2.5, 0, 5, 2.5, 2.5, 5, 0, 2.5]);
+    else if (shape === 'square') g.rect(x, y, ICON, ICON);
+    else if (shape === 'bowl') poly([0, 1, 5, 1, 4, 5, 1, 5]);
+    else if (shape === 'bar') g.rect(x, y + 1.5, ICON, 2).rect(x, y, 1.5, 5).rect(x + 3.5, y, 1.5, 5);
+    else if (shape === 'triangle') poly([2.5, 0, 5, 5, 0, 5]);
+    else if (shape === 'plus') g.rect(x + 1.5, y, 2, 5).rect(x, y + 1.5, 5, 2);
+    else if (shape === 'tall') g.rect(x + 1, y, 3, 5);
+    else if (shape === 'heart') poly([2.5, 5, 0, 2, 0.5, 0.5, 2.5, 1.5, 4.5, 0.5, 5, 2]);
+    else g.circle(x + 1.25, y + 2.5, 1.25).circle(x + 3.75, y + 2.5, 1.25);
+    itemRow.fill(color).stroke({ width: 1, color: edge });
+  }
+
+  function drawHud(): void {
+    const p = state.player;
+    const hp = Math.max(0, Math.ceil(p.health));
+    // The bar grows with her maximum health, up to `BAR_MAX_W`.
+    const w = Math.min(BAR_MAX_W, Math.round((BAR_W * p.maxHealth) / tuning.PLAYER_MAX_HEALTH));
+    const healthKey = `${hp},${w}`;
+    if (healthKey !== shownHealth) {
+      shownHealth = healthKey;
+      const filled = Math.round((w * hp) / p.maxHealth);
+      health.clear();
+      health.rect(0, 0, w + 2, 6).fill(COLORS.outline);
+      health.rect(1, 1, w, 4).fill(COLORS.healthEmpty);
+      if (filled > 0) health.rect(1, 1, filled, 4).fill(COLORS.red);
+    }
+    health.position.set(safe.left + HUD_MARGIN, safe.top + HUD_MARGIN);
+
+    // Dash pips right of the health bar. The next charge fills from the bottom as it returns.
+    const partial =
+      p.dashCharges < p.maxDashCharges
+        ? Math.floor((PIP - 2) * (1 - p.dashRecharge / tuning.DASH_RECHARGE))
+        : 0;
+    // When the row of pips would reach the timer, one pip and the number of charges show.
+    const pipsX = safe.left + HUD_MARGIN + w + 2 + 3;
+    const timerX = pauseX - PAUSE_RADIUS - PAUSE_GAP - timerWidth;
+    const compact = pipsX + p.maxDashCharges * (PIP + 2) - 2 + 3 > timerX;
+    const pipKey = `${p.dashCharges},${p.maxDashCharges},${partial},${compact}`;
+    if (pipKey !== shownPips) {
+      shownPips = pipKey;
+      pips.clear();
+      const shown = compact ? 1 : p.maxDashCharges;
+      for (let i = 0; i < shown; i++) {
+        const x = i * (PIP + 2);
+        pips.rect(x, 0, PIP, PIP).fill(COLORS.outline);
+        pips.rect(x + 1, 1, PIP - 2, PIP - 2).fill(COLORS.healthEmpty);
+        if (compact ? p.dashCharges > 0 : i < p.dashCharges) pips.rect(x + 1, 1, PIP - 2, PIP - 2).fill(COLORS.dash);
+        else if ((compact || i === p.dashCharges) && partial > 0) {
+          pips.rect(x + 1, PIP - 1 - partial, PIP - 2, partial).fill(COLORS.dash);
+        }
+      }
+      if (compact) {
+        for (const [x, y] of textPixels(String(p.dashCharges)).pixels) pips.rect(PIP + 2 + x, y, 1, 1);
+        pips.fill(COLORS.outline);
+      }
+    }
+    pips.position.set(pipsX, safe.top + HUD_MARGIN);
+
+    // The curl button: darker while held, with a red ring that fills with the charge.
+    const held = p.curled || controls.curlPressed();
+    const curlKey = `${held},${Math.round(p.curlCharge * 24)}`;
+    if (curlKey !== shownCurl) {
+      shownCurl = curlKey;
+      const r = CURL_BUTTON.radius;
+      curlButton.clear();
+      curlButton.circle(0, 0, r).fill({ color: COLORS.outline, alpha: held ? 0.45 : 0.2 });
+      curlButton.circle(0, 0, r).stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
+      // A spiral as the icon, until the sprite arrives.
+      CURL_ICON.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) if (row[x] === '#') curlButton.rect(x - 4, y - 4, 1, 1);
+      });
+      curlButton.fill(COLORS.white);
+      if (p.curlCharge > 0) {
+        const end = -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.curlCharge);
+        curlButton.arc(0, 0, r - 1.5, -Math.PI / 2, end).stroke({ width: 2, color: COLORS.red });
+      }
+    }
+    curlButton.position.set(curlX, curlY);
+    drawItems();
+    const time = formatTime(state.time);
+    if (time !== shownTime) {
+      shownTime = time;
+      const { pixels, width } = textPixels(time);
+      timer.clear();
+      // While the clock runs at another speed, a red tag such as X2 sits left of the time.
+      let x0 = 0;
+      if (speedTag !== '') {
+        const tag = textPixels(speedTag);
+        for (const [x, y] of tag.pixels) timer.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
+        timer.fill(COLORS.red);
+        x0 = tag.width + 3;
+      }
+      for (const [x, y] of pixels) timer.rect((x0 + x) * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
+      timer.fill(COLORS.outline);
+      timerWidth = (x0 + width) * FONT_SCALE;
+    }
+    // Left of the pause button, its middle level with the health bar's.
+    timer.position.set(
+      pauseX - PAUSE_RADIUS - PAUSE_GAP - timerWidth,
+      safe.top + HUD_MARGIN + 3 - (GLYPH_HEIGHT * FONT_SCALE) / 2,
+    );
+    fpsTag.position.set(timer.x - fpsWidth - 8, timer.y);
+  }
+
+  /** Counts the frame, and once a second redraws the readout: frames per second and the longest frame, ms. */
+  function tickFps(now: number): void {
+    if (fpsLast > 0) fpsLongest = Math.max(fpsLongest, now - fpsLast);
+    fpsLast = now;
+    fpsFrames++;
+    if (fpsSince === 0) fpsSince = now;
+    if (now - fpsSince < 1000) return;
+    const { pixels, width } = textPixels(`${Math.round((fpsFrames * 1000) / (now - fpsSince))} ${Math.round(fpsLongest)}MS`);
+    fpsTag.clear();
+    for (const [x, y] of pixels) fpsTag.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
+    fpsTag.fill(COLORS.red);
+    fpsWidth = width * FONT_SCALE;
+    fpsTag.position.set(timer.x - fpsWidth - 8, timer.y);
+    fpsSince = now;
+    fpsFrames = 0;
+    fpsLongest = 0;
+  }
+
+  function fps(): number {
+    const n = renderTimes.length;
+    const span = n > 1 ? renderTimes[n - 1] - renderTimes[0] : 0;
+    return span > 0 ? ((n - 1) * 1000) / span : 0;
+  }
+
+  function measure(ms: number, now: number): void {
+    workAt.push(now);
+    workMs.push(ms);
+    while (workAt.length > 0 && now - workAt[0] > FPS_WINDOW_MS) {
+      workAt.shift();
+      workMs.shift();
+    }
+  }
+
+  function frameTimes(): XmasGameFrameTimes {
+    const frames = workMs.length;
+    let sum = 0;
+    let max = 0;
+    for (const ms of workMs) {
+      sum += ms;
+      max = Math.max(max, ms);
+    }
+    return { avgMs: frames > 0 ? sum / frames : 0, maxMs: max, frames };
+  }
+
+  // The canvas covers the whole host. A hidden probe padded by the safe-area insets tells
+  // the HUD where the notch and the home bar are.
+  const canvas = app.canvas;
+  canvas.classList.add('game-canvas');
+  host.appendChild(canvas);
+  const probe = document.createElement('div');
+  probe.className = 'game-safe';
+  probe.setAttribute('aria-hidden', 'true');
+  host.appendChild(probe);
+  let fitted = '';
+  // The canvas offset and scale on the host, CSS px, for placing the thumb rings.
+  const screenFit = { left: 0, top: 0, scale: 1 };
+
+  /** Refits the view to the host. The run goes on untouched; only the drawing follows. */
+  function layout(): void {
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    const fit = fitView(w, h, window.devicePixelRatio);
+    // A hidden or collapsed host keeps the last fit.
+    if (fit.width === 0 || fit.height === 0) return;
+    const cs = getComputedStyle(probe);
+    const insets: Insets = {
+      top: parseFloat(cs.paddingTop) || 0,
+      right: parseFloat(cs.paddingRight) || 0,
+      bottom: parseFloat(cs.paddingBottom) || 0,
+      left: parseFloat(cs.paddingLeft) || 0,
+    };
+    const nextSafe = safeInsets(fit, w, h, insets);
+    const key = [fit.width, fit.height, fit.scale, fit.left, fit.top, ...Object.values(nextSafe)].join();
+    if (key === fitted) return;
+    fitted = key;
+    if (fit.width !== viewW || fit.height !== viewH) {
+      viewW = fit.width;
+      viewH = fit.height;
+      app.renderer.resize(viewW, viewH);
+    }
+    safe = nextSafe;
+    screenFit.left = fit.left;
+    screenFit.top = fit.top;
+    screenFit.scale = fit.scale;
+    canvas.style.width = `${viewW * fit.scale}px`;
+    canvas.style.height = `${viewH * fit.scale}px`;
+    canvas.style.left = `${fit.left}px`;
+    canvas.style.top = `${fit.top}px`;
+    const stickY = viewH - safe.bottom - STICK.bottom;
+    stick.position.set(safe.left + STICK.side, stickY);
+    aimStick.position.set(viewW - safe.right - STICK.side, stickY);
+    if (viewH > viewW) {
+      // Portrait: above the move joystick's base, its touch area clear of the base.
+      curlX = safe.left + STICK.side;
+      curlY = stickY - STICK.base - CURL_GAP - CURL_BUTTON.reach - CURL_BUTTON.radius;
+    } else {
+      // Landscape: the upper-left corner, below the health bar.
+      curlX = safe.left + HUD_MARGIN + CURL_BUTTON.radius;
+      curlY = safe.top + HUD_MARGIN + BAR_H + 4 + CURL_BUTTON.radius;
+    }
+    // The upper-right corner, its top level with the health bar's.
+    pauseX = viewW - safe.right - HUD_MARGIN - PAUSE_RADIUS;
+    pauseY = safe.top + HUD_MARGIN + PAUSE_RADIUS;
+    pauseButton.position.set(pauseX, pauseY);
+    // Her centre and the curl button in CSS px, for mouse aim and the button's touch area.
+    controls.setLayout({
+      centerX: fit.left + Math.floor(viewW / 2) * fit.scale,
+      centerY: fit.top + Math.floor(viewH / 2) * fit.scale,
+      curlX: fit.left + curlX * fit.scale,
+      curlY: fit.top + curlY * fit.scale,
+      curlRadius: (CURL_BUTTON.radius + CURL_BUTTON.reach) * fit.scale,
+      pauseX: fit.left + pauseX * fit.scale,
+      pauseY: fit.top + pauseY * fit.scale,
+      pauseRadius: PAUSE_REACH * fit.scale,
+    });
+    // Redraw now, in the same task as the resize, so no stretched or blank frame shows.
+    shownHealth = '';
+    shownItems = '';
+    shownTime = '';
+    shownPips = '';
+    shownCurl = '';
+    dirty = true;
+    if (!drawing) draw(lastAlpha, 0, performance.now());
+  }
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(layout);
+  observer?.observe(host);
+  const viewport = window.visualViewport;
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', layout);
+  viewport?.addEventListener('resize', layout);
+  layout();
+
+  // Draw the first frame now, so the canvas is never blank.
+  draw(0, 0, performance.now());
+  const loop = startLoop(
+    {
+      update,
+      draw,
+      isOver: () => state.phase === 'over',
+      onOver: report,
+      measure,
+    },
+    OVER_DELAY_MS,
+    speed,
+  );
+  const requestPause = () => options.onPause?.();
+  controls.onPause = requestPause;
+  document.addEventListener('visibilitychange', onVisibility);
+  const removeDebug = import.meta.env.DEV
+    ? installDebug(state, {
+        fps,
+        frame: frameTimes,
+        view: () => ({ width: viewW, height: viewH }),
+        input: () => ({ ...lastInput }),
+        sticks: () => ({ move: controls.stick().start, aim: controls.aimStick().start }),
+        curlButton: () => ({ x: curlX, y: curlY, radius: CURL_BUTTON.radius + CURL_BUTTON.reach }),
+        arrows: () => shownArrows.map((a) => ({ ...a })),
+        portalArrow: () => (portalArrowShown ? { ...portalArrowShown } : null),
+        banner: () => ({
+          text: bannerText,
+          visible: banner.visible,
+          x: banner.x,
+          y: banner.y,
+          width: bannerWidth,
+          height: bannerHeight,
+        }),
+        alpha: () => player.alpha,
+        obstacles: () =>
+          shownObstacles.map((o, i) => ({ id: o.id, kind: o.kind, x: o.x, y: o.y, alpha: obstaclePool[i].alpha })),
+        snowPatches: () => shownPatches.length,
+        scene,
+        visit,
+        showcase,
+        speed: () => speed,
+        events: () => [...lastEvents],
+        itemRow: () => ({ x: itemRow.x, y: itemRow.y }),
+        pause: requestPause,
+        lapOne: reachLapOne,
+      })
+    : null;
+
+  let destroyed = false;
+  return {
+    setPaused(next) {
+      if (!destroyed) setPaused(next);
+    },
+    end() {
+      if (destroyed || reported) return;
+      retire(state);
+      report();
+    },
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      loop.stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+      sounds.resume();
+      removeDebug?.();
+      observer?.disconnect();
+      window.removeEventListener('resize', layout);
+      window.removeEventListener('orientationchange', layout);
+      viewport?.removeEventListener('resize', layout);
+      controls.destroy();
+      probe.remove();
+      app.destroy({ removeView: true }, { children: true });
+      for (const table of [contexts, enemyContexts, shotContexts, lookContexts, ...Object.values(obstacleContexts)]) {
+        for (const c of Object.values<GraphicsContext>(table)) c.destroy();
+      }
+      for (const c of sized.values()) c.destroy();
+      for (const c of partContexts.values()) c.destroy();
+      groundTexture?.destroy(true);
+      iceTexture?.destroy(true);
+      blinkTexture?.destroy(true);
+      for (const c of ownedContexts) c.destroy();
+    },
+  };
+}
+
+/**
+ * The share of the way from (x0, y0) to (x1, y1) where the segment first lies inside the box,
+ * or null when it never does.
+ */
+function enterAt(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+): number | null {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  for (const [p, q] of [
+    [-dx, x0 - left],
+    [dx, right - x0],
+    [-dy, y0 - top],
+    [dy, bottom - y0],
+  ]) {
+    if (p === 0) {
+      if (q < 0) return null;
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r);
+    else t1 = Math.min(t1, r);
+  }
+  return t0 <= t1 ? t0 : null;
+}
+
+/** The copy of a coordinate of the level tile nearest `near`. */
+function nearestCopy(v: number, near: number): number {
+  return v + Math.round((near - v) / LEVEL_SIZE) * LEVEL_SIZE;
+}
+
+/** Moves `c` to the rounded position. Returns whether it moved. */
+function place(c: Container, x: number, y: number): boolean {
+  const nx = Math.round(x);
+  const ny = Math.round(y);
+  if (c.x === nx && c.y === ny) return false;
+  c.position.set(nx, ny);
+  return true;
+}
+
+/**
+ * Moves a joystick knob to its offset and its ring under the thumb's start point.
+ * Returns a key that changes when the overlay does.
+ */
+function stickKey(
+  s: StickView,
+  knob: Container,
+  ring: Container,
+  fit: { left: number; top: number; scale: number },
+): string {
+  if (!s.active || !s.start) return '';
+  const kx = Math.round(s.knob.x * STICK.base);
+  const ky = Math.round(s.knob.y * STICK.base);
+  knob.position.set(kx, ky);
+  const rx = Math.round((s.start.x - fit.left) / fit.scale);
+  const ry = Math.round((s.start.y - fit.top) / fit.scale);
+  ring.position.set(rx, ry);
+  return `${kx},${ky},${rx},${ry}`;
+}
+
+/**
+ * Grows `pool` to at least one graphic for each of `items` in `parent`, gives each the drawing
+ * of its item, and shows only the first `items.length`.
+ */
+function fillKinds<T>(pool: Graphics[], parent: Container, items: T[], contextOf: (item: T) => GraphicsContext): void {
+  items.forEach((item, i) => {
+    const c = contextOf(item);
+    if (i === pool.length) pool.push(parent.addChild(new Graphics(c)));
+    else if (pool[i].context !== c) pool[i].context = c;
+  });
+  for (let i = 0; i < pool.length; i++) pool[i].visible = i < items.length;
+}
+
+/** Grows `pool` to at least `count` graphics in `parent`, and shows only the first `count`. */
+function fillPool(pool: Graphics[], parent: Container, context: GraphicsContext, count: number): void {
+  while (pool.length < count) pool.push(parent.addChild(new Graphics(context)));
+  for (let i = 0; i < pool.length; i++) pool[i].visible = i < count;
+}

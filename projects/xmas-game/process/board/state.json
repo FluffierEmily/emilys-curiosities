@@ -1,0 +1,117 @@
+{
+  "current": [],
+  "tasks": {
+    "M4-i1": {
+      "S": "done",
+      "T0": "done",
+      "L1": "done",
+      "N1": "done",
+      "G1": "done",
+      "G2": "done",
+      "P1": "done",
+      "E": "done"
+    },
+    "A-i1": {
+      "S": "done",
+      "A0": "done",
+      "A1": "done",
+      "A2": "done",
+      "E": "done"
+    },
+    "M4-i2": {
+      "S": "done",
+      "L2": "done",
+      "N2": "done",
+      "G3": "done",
+      "P2": "done",
+      "E": "done"
+    },
+    "A-i2": {
+      "S": "done",
+      "A4": "done",
+      "A6": "done",
+      "A5": "done",
+      "E": "done"
+    },
+    "A-i3": {
+      "S": "done",
+      "A7": "done",
+      "A8": "done",
+      "A9": "done",
+      "E": "done"
+    },
+    "T-i3": {
+      "S": "done",
+      "B1": "done",
+      "B2": "waiting",
+      "G4": "waiting",
+      "E": "waiting"
+    },
+    "L-i1": {
+      "S": "done",
+      "D1": "done",
+      "D2": "done",
+      "D3": "done",
+      "D4": "done",
+      "P3": "done",
+      "F1": "done",
+      "D5": "done",
+      "D6": "done",
+      "D7": "done",
+      "D8": "done",
+      "P4": "done",
+      "EA": "done",
+      "W1": "done",
+      "W2": "done",
+      "W4": "done",
+      "W3": "done",
+      "W5": "done",
+      "E": "done"
+    },
+    "L-i2": {
+      "S": "done",
+      "X1": "done",
+      "W6": "done",
+      "W7": "done",
+      "W8": "done",
+      "W9": "done",
+      "E": "done"
+    },
+    "L-i3": {
+      "S": "done",
+      "Y1": "done",
+      "E": "done"
+    },
+    "M5-i1": {
+      "S": "done",
+      "G1": "done",
+      "A1": "done",
+      "P1": "done",
+      "R1": "done",
+      "N1": "done",
+      "G2": "done",
+      "W1": "done",
+      "R2": "done",
+      "D1": "done",
+      "E": "done"
+    },
+    "M5-i2": {
+      "S": "done",
+      "Q1": "done",
+      "Z1": "done",
+      "Z2": "done",
+      "Z3": "done",
+      "E": "done"
+    }
+  },
+  "left": {
+    "A": [
+      "The other enemies and the attacks of each biome",
+      "The treat and the portal",
+      "The obstacles and the ground of the four biomes",
+      "Emily's sprite, the cabin, and joint sprites of the two of them for the cutscene",
+      "The other sprites in the engine, as they are drawn"
+    ],
+    "L": []
+  }
+}

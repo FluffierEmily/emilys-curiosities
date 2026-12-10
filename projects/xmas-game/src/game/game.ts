@@ -1,0 +1,760 @@
+import {
+  drawChestTimer,
+  maybeDropTreat,
+  openChests,
+  spawnChests,
+  updateTreats,
+} from './chests';
+import { crossHoleAhead, iceWalk, slideStep } from './ice';
+import { baseStats, dropRickyBlue, emptyItems, heal, tryRevive } from './items';
+import { random } from './random';
+import {
+  formContacts,
+  spawnCloud,
+  hurtPlayer,
+  updateAttacks,
+  walkingShare,
+} from './attacks';
+import { hitPump, startPumps, updatePumps } from './pumps';
+import { separate } from './separation';
+import { updateIce } from './thin-ice';
+import { newWolf, stepWolf, wolvesBusy } from './wolf';
+import { holdTrams, startTrams, updateCars, updateTrams } from './traffic';
+import {
+  SHOT_KINDS,
+  difficulty,
+  enterPortal,
+  lapScale,
+  newAttackTimers,
+  openPortal,
+} from './stages';
+import {
+  clearThrow,
+  dashPlayer,
+  freeSpot,
+  inWall,
+  levelOf,
+  onSnow,
+  pushEnemy,
+  snowballHits,
+  solidAt,
+  walkEnemy,
+  walkPlayer,
+} from './terrain';
+import * as T from './tuning';
+import type { EnemyKind, GameState, Input, Snowman } from './types';
+
+/** An input with no movement, no aim, no dash and no curl. */
+export function idleInput(): Input {
+  return {
+    moveX: 0,
+    moveY: 0,
+    aimX: 0,
+    aimY: 0,
+    dash: false,
+    curl: false,
+  };
+}
+
+export function createGame(seed: number): GameState {
+  const state: GameState = {
+    phase: 'playing',
+    time: 0,
+    defeated: 0,
+    player: {
+      id: 0,
+      x: 0,
+      y: 0,
+      radius: T.PLAYER_RADIUS,
+      health: T.PLAYER_MAX_HEALTH,
+      maxHealth: T.PLAYER_MAX_HEALTH,
+      facingX: 0,
+      facingY: 1,
+      hurtTimer: 0,
+      dashCharges: T.DASH_MAX_CHARGES,
+      maxDashCharges: T.DASH_MAX_CHARGES,
+      dashRecharge: 0,
+      dashTimer: 0,
+      curled: false,
+      curlCharge: 0,
+      burstTimer: 0,
+      burstRadius: 0,
+      throwX: 0,
+      throwY: 1,
+      vx: 0,
+      vy: 0,
+      slideTimer: 0,
+      safeTimer: 0,
+    },
+    enemies: [],
+    snowballs: [],
+    rng: seed | 0,
+    fireTimer: 0,
+    spawnBudget: 0,
+    spawned: 0,
+    enemySpeed: T.SNOWMAN_BASE_SPEED,
+    nextId: 1,
+    chests: [],
+    treats: [],
+    items: emptyItems(),
+    stats: baseStats(),
+    events: [],
+    damageTaken: 0,
+    chestTimer: 0,
+    nextRickyBlue: T.RICKY_BLUE_DAMAGE_STEP,
+    protectionTimer: 0,
+    biome: 'forest',
+    lap: 1,
+    stage: 0,
+    stageTime: 0,
+    portal: null,
+    shots: [],
+    zones: [],
+    cars: [],
+    trams: [],
+    pumps: [],
+    goneParts: new Set(),
+    pumpHurtTimer: 0,
+    attackTimers: newAttackTimers(),
+    broken: [],
+    wear: {},
+    clearX: 0,
+    clearY: 0,
+    ice: null,
+  };
+  // She starts on the arrival spot of the forest level.
+  const arrive = levelOf(state).arrive;
+  state.player.x = arrive.x;
+  state.player.y = arrive.y;
+  state.clearX = arrive.x;
+  state.clearY = arrive.y;
+  state.chestTimer = drawChestTimer(state);
+  startStageObjects(state);
+  return state;
+}
+
+/** Makes what a stage brings with it: the trams of Dresden and the pumps of the suburb. */
+function startStageObjects(state: GameState): void {
+  startTrams(state);
+  startPumps(state);
+}
+
+const DESPAWN_DISTANCE_SQ = T.DESPAWN_RADIUS ** 2;
+
+/** Most live snowmen at this difficulty clock. */
+function enemyCap(time: number): number {
+  return Math.min(
+    T.MAX_ENEMIES,
+    Math.floor(
+      T.ENEMY_CAP_BASE +
+        T.ENEMY_CAP_PER_SECOND * time +
+        T.ENEMY_CAP_PER_SECOND_SQUARED * time * time,
+    ),
+  );
+}
+
+/**
+ * Puts a snowman on the spawn ring around the player at a random angle. It
+ * draws again, a few times, if the spot is already taken by another snowman.
+ */
+function placeOnRing(state: GameState, e: Snowman): void {
+  const gap = (e.radius * 2) ** 2;
+  let angle = 0;
+  let x = 0;
+  let y = 0;
+  for (let tries = 0; tries < T.SPAWN_RING_TRIES; tries++) {
+    angle = random(state) * Math.PI * 2;
+    x = state.player.x + Math.cos(angle) * T.SPAWN_RADIUS;
+    y = state.player.y + Math.sin(angle) * T.SPAWN_RADIUS;
+    const taken = state.enemies.some(
+      (o) => o !== e && (o.x - x) ** 2 + (o.y - y) ** 2 < gap,
+    );
+    if (!taken) break;
+  }
+  // A point in a wall or in water moves to the nearest free spot.
+  if (inWall(state, x, y, e.radius)) {
+    const spot = freeSpot(state, x, y, e.radius);
+    x = spot.x;
+    y = spot.y;
+  }
+  e.x = x;
+  e.y = y;
+  e.facingX = -Math.cos(angle);
+  e.facingY = -Math.sin(angle);
+}
+
+/** Health of an enemy of this kind that appears now. */
+function newEnemyHealth(state: GameState, kind: EnemyKind): number {
+  const clock = difficulty(state);
+  const base = Math.floor(
+    T.SNOWMAN_BASE_HEALTH +
+      T.SNOWMAN_HEALTH_PER_SECOND * clock +
+      T.SNOWMAN_HEALTH_PER_SECOND_SQUARED * clock * clock,
+  );
+  if (kind === 'form') return T.FORM_HEALTH;
+  const share =
+    kind === 'gingerbread'
+      ? T.GINGERBREAD_HEALTH
+      : kind === 'elf'
+        ? T.ELF_HEALTH
+        : kind === 'wolf'
+          ? T.WOLF_HEALTH
+          : 1;
+  return base * share * lapScale(state);
+}
+
+/** How many enemies are of one kind. */
+function countKind(state: GameState, kind: EnemyKind): number {
+  let n = 0;
+  for (const o of state.enemies) if (o.kind === kind) n++;
+  return n;
+}
+
+/** The kind of the next enemy: the mix of the biome, with at most 6 elves. */
+function pickKind(state: GameState): EnemyKind {
+  const mix = T.BIOME_MIX[state.biome];
+  const r = random(state);
+  if (r < mix.elf) {
+    const elves = countKind(state, 'elf');
+    return elves < T.ELF_MAX ? 'elf' : 'snowman';
+  }
+  if (r < mix.elf + mix.gingerbread) return 'gingerbread';
+  // The wolves come out of the snowman share, and only after the first seconds of a run.
+  if (r < mix.elf + mix.gingerbread + T.WOLF_SHARE && state.time >= T.WOLF_FIRST_TIME) {
+    const wolves = countKind(state, 'wolf');
+    return wolves < T.WOLF_MAX ? 'wolf' : 'snowman';
+  }
+  return 'snowman';
+}
+
+function spawnEnemy(state: GameState): void {
+  const kind = pickKind(state);
+  const health = newEnemyHealth(state, kind);
+  state.spawned++;
+  const e: Snowman = {
+    id: state.nextId++,
+    kind,
+    x: 0,
+    y: 0,
+    radius: T.SNOWMAN_RADIUS,
+    health,
+    maxHealth: health,
+    facingX: 0,
+    facingY: 0,
+    hitTimer: 0,
+    throwTimer: kind === 'elf' ? T.ELF_THROW_INTERVAL : 0,
+  };
+  if (kind === 'wolf') e.wolf = newWolf();
+  placeOnRing(state, e);
+  state.enemies.push(e);
+}
+
+function nearestEnemyInRange(state: GameState): Snowman | null {
+  const { player } = state;
+  let best: Snowman | null = null;
+  let bestSq = T.FIRE_RANGE * T.FIRE_RANGE;
+  for (const e of state.enemies) {
+    const dx = e.x - player.x;
+    const dy = e.y - player.y;
+    const sq = dx * dx + dy * dy;
+    // A tall or low solid on the line blocks the throw; a branch does not.
+    if (
+      sq <= bestSq &&
+      clearThrow(state, player.x, player.y, e.x, e.y, T.SNOWBALL_RADIUS)
+    ) {
+      bestSq = sq;
+      best = e;
+    }
+  }
+  return best;
+}
+
+/** Ends the curl: pushes nearby snowmen away, by a reach and force that grow with the charge. */
+function releaseCurl(state: GameState): void {
+  const { player } = state;
+  const c = player.curlCharge;
+  const level = state.stats.blastLevel;
+  // Ricky & Blue turn the push into a blast; each copy widens it, and the first adds force.
+  const radius =
+    (T.CURL_BURST_RADIUS_MIN +
+      (T.CURL_BURST_RADIUS_MAX - T.CURL_BURST_RADIUS_MIN) * c) *
+    (1 + T.BLAST_REACH_PER_COPY * level);
+  const force =
+    (T.CURL_BURST_FORCE_MIN +
+      (T.CURL_BURST_FORCE_MAX - T.CURL_BURST_FORCE_MIN) * c) *
+    (level > 0 ? 1 + T.BLAST_FORCE_BONUS : 1);
+  // A strong push breaks what it moves an enemy into.
+  const strong = c >= T.STRONG_PUSH_CHARGE || state.items.weights > 0;
+  for (const e of state.enemies) {
+    const dx = e.x - player.x;
+    const dy = e.y - player.y;
+    const d = Math.hypot(dx, dy);
+    if (d > radius) continue;
+    // Push straight away from her; one with no direction goes to her right.
+    const nx = d > 1e-6 ? dx / d : 1;
+    const ny = d > 1e-6 ? dy / d : 0;
+    if (e.kind === 'form') {
+      e.x += nx * force;
+      e.y += ny * force;
+    } else {
+      pushEnemy(
+        state,
+        e,
+        nx * force,
+        ny * force,
+        strong,
+        T.STRONG_PUSH_SNOWBALLS * state.stats.damage,
+      );
+    }
+    if (level > 0) {
+      // The square of the charge: a tap only pushes, and a longer hold pays more.
+      e.health -= T.BLAST_DAMAGE * c * c * e.maxHealth;
+      e.hitTimer = T.HIT_FLASH;
+    }
+  }
+  if (level > 0) state.events.push({ type: 'blast', radius });
+  player.burstRadius = radius;
+  player.burstTimer = T.CURL_BURST_DURATION;
+  player.curled = false;
+  player.curlCharge = 0;
+}
+
+/** Walking speed of a kind, given the snowman speed. */
+function kindSpeed(kind: EnemyKind, speed: number): number {
+  if (kind === 'form') return T.FORM_SPEED;
+  if (kind === 'gingerbread') {
+    return Math.min(T.GINGERBREAD_MAX_SPEED, speed * T.GINGERBREAD_SPEED);
+  }
+  return kind === 'elf' ? speed * T.ELF_SPEED : speed;
+}
+
+/** Share of the snowman touch damage that a kind does. */
+function contactShare(kind: EnemyKind): number {
+  if (kind === 'gingerbread') return T.GINGERBREAD_CONTACT;
+  return kind === 'snowman' ? 1 : 0;
+}
+
+/** An elf throws one shot at the place where she is now. */
+function throwShot(state: GameState, e: Snowman): void {
+  const dx = state.player.x - e.x;
+  const dy = state.player.y - e.y;
+  const d = Math.hypot(dx, dy) || 1;
+  state.shots.push({
+    id: state.nextId++,
+    kind: SHOT_KINDS[state.biome],
+    x: e.x,
+    y: e.y,
+    radius: T.SHOT_RADIUS,
+    vx: (dx / d) * T.SHOT_SPEED,
+    vy: (dy / d) * T.SHOT_SPEED,
+    damage: T.SHOT_DAMAGE * lapScale(state),
+    life: T.SHOT_LIFETIME,
+  });
+}
+
+/** She ends the run by her own choice, at the pause menu or at the cabin. Her time counts. */
+export function retire(state: GameState): void {
+  state.phase = 'over';
+}
+
+/** The largest touch shares of one step, largest first. */
+const topShares = new Float64Array(T.CONTACT_LIMIT);
+
+/** Advances the run by `dt` seconds. Mutates `state`. */
+export function step(state: GameState, input: Input, dt: number): void {
+  state.events.length = 0;
+  if (state.phase !== 'playing' || !(dt > 0)) return;
+  dt = Math.min(dt, T.MAX_STEP);
+  const { player, stats } = state;
+  const healthAtStart = player.health;
+  state.time += dt;
+  state.stageTime += dt;
+
+  // Dash charges return over time.
+  if (player.dashCharges < stats.dashCharges) {
+    player.dashRecharge -= dt;
+    if (player.dashRecharge <= 0) {
+      player.dashCharges++;
+      player.dashRecharge =
+        player.dashCharges < stats.dashCharges ? T.DASH_RECHARGE : 0;
+    }
+  }
+
+  // Curl: charge while held, push snowmen away on release.
+  const wantCurl = input.curl === true && player.dashTimer <= 0;
+  if (wantCurl) {
+    if (!player.curled) state.events.push({ type: 'curlStarted' });
+    player.curled = true;
+    player.curlCharge = Math.min(
+      1,
+      player.curlCharge + dt / T.CURL_CHARGE_TIME,
+    );
+  } else if (player.curled) {
+    state.events.push({ type: 'curlReleased' });
+    releaseCurl(state);
+  }
+  if (player.burstTimer > 0) {
+    player.burstTimer = Math.max(0, player.burstTimer - dt);
+    if (player.burstTimer === 0) player.burstRadius = 0;
+  }
+
+  // Dash: spends a charge and moves her along her facing.
+  if (
+    input.dash === true &&
+    !player.curled &&
+    player.dashTimer <= 0 &&
+    player.dashCharges > 0
+  ) {
+    if (player.dashCharges >= stats.dashCharges) {
+      player.dashRecharge = T.DASH_RECHARGE;
+    }
+    player.dashCharges--;
+    state.events.push({ type: 'dashed' });
+    if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
+      // A dash on ice replaces her speed with a slide along her facing. It crosses a hole first, if it lands on whole ground.
+      crossHoleAhead(state);
+      player.vx = player.facingX * T.SLIDE_SPEED;
+      player.vy = player.facingY * T.SLIDE_SPEED;
+      player.slideTimer = T.SLIDE_TIME;
+      player.safeTimer = T.SLIDE_SAFE_TIME;
+    } else {
+      player.dashTimer = T.DASH_DURATION;
+      player.safeTimer = T.DASH_DURATION;
+      player.slideTimer = 0;
+    }
+  }
+  const dashing = player.dashTimer > 0;
+  // The first 0.15 seconds of a dash or a slide dodge damage, whatever stops the move.
+  // The share of this step that is safe lets damage count for the rest of it.
+  // Rounded, so that an error of the subtraction does not turn a half step of safety into less.
+  const safeShare = Math.round((Math.min(dt, player.safeTimer) / dt) * 1e9) / 1e9;
+  player.safeTimer = Math.max(0, player.safeTimer - dt);
+  const dodging = safeShare >= 0.5;
+
+  // The ice: it drains under her, breaks, and she may fall in before she moves.
+  updateIce(state, dt);
+  updateTrams(state, dt);
+
+  // Player movement.
+  let mx = Number.isFinite(input.moveX) ? input.moveX : 0;
+  let my = Number.isFinite(input.moveY) ? input.moveY : 0;
+  const len = Math.hypot(mx, my);
+  if (len > 1) {
+    mx /= len;
+    my /= len;
+  }
+  if (player.curled) {
+    mx = 0;
+    my = 0;
+  }
+  if (dashing) {
+    const dashDt = Math.min(dt, player.dashTimer);
+    const dashSpeed = T.DASH_DISTANCE / T.DASH_DURATION;
+    const stopped = dashPlayer(
+      state,
+      player.facingX * dashSpeed * dashDt,
+      player.facingY * dashSpeed * dashDt,
+      dashSpeed * player.dashTimer,
+    );
+    player.dashTimer = stopped ? 0 : Math.max(0, player.dashTimer - dt);
+  } else if (player.slideTimer > 0) {
+    slideStep(state, mx, my, dt);
+  } else if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
+    iceWalk(state, mx, my, stats.moveSpeed * walkingShare(state), dt);
+  } else {
+    const walk = stats.moveSpeed * walkingShare(state) * dt;
+    walkPlayer(state, mx * walk, my * walk);
+    // On snow in the lake she keeps her speed for the ice ahead.
+    if (state.biome === 'lake') {
+      player.vx = (mx * walk) / dt;
+      player.vy = (my * walk) / dt;
+    }
+  }
+  if (len > 1e-6 && !dashing && !player.curled) {
+    player.facingX = mx / Math.min(len, 1);
+    player.facingY = my / Math.min(len, 1);
+    const f = Math.hypot(player.facingX, player.facingY);
+    player.facingX /= f;
+    player.facingY /= f;
+  }
+
+  // Chests appear, and she opens the ones that she touches.
+  spawnChests(state, dt);
+  openChests(state);
+  openPortal(state);
+  const stageBefore = state.stage;
+  enterPortal(state);
+  if (state.stage !== stageBefore) {
+    // The ice layer belongs to the stage that ended.
+    state.ice = null;
+    startStageObjects(state);
+  }
+  if (stats.regen > 0) heal(state, stats.regen * dt, false);
+
+  // Spawning.
+  const clock = difficulty(state);
+  const rate =
+    T.SPAWN_RATE_BASE +
+    T.SPAWN_RATE_PER_SECOND * clock +
+    T.SPAWN_RATE_PER_SECOND_SQUARED * clock * clock;
+  state.spawnBudget += rate * dt;
+  // Forms are not part of the mix, so they do not count against the cap.
+  let live = state.enemies.length - countKind(state, 'form');
+  while (state.spawnBudget >= 1) {
+    state.spawnBudget -= 1;
+    if (live < enemyCap(clock)) {
+      spawnEnemy(state);
+      live++;
+    }
+  }
+
+  for (const e of state.enemies) {
+    if (e.hitTimer > 0) e.hitTimer = Math.max(0, e.hitTimer - dt);
+  }
+
+  // Snowballs fly and hit.
+  let knocked = false;
+  const balls = state.snowballs;
+  let keep = 0;
+  for (const b of balls) {
+    const fromX = b.x;
+    const fromY = b.y;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.life -= dt;
+    let hit = false;
+    // An obstacle on the way stops the ball before it reaches an enemy.
+    if (b.life > 0 && snowballHits(state, b, fromX, fromY)) {
+      b.life = 0;
+      hitPump(state, b.x, b.y);
+    }
+    if (b.life > 0) {
+      for (const e of state.enemies) {
+        const r = b.radius + e.radius;
+        const dx = e.x - b.x;
+        const dy = e.y - b.y;
+        if (
+          e.health > 0 &&
+          dx * dx + dy * dy <= r * r &&
+          !b.hitIds.includes(e.id)
+        ) {
+          e.health -= b.damage;
+          e.hitTimer = T.HIT_FLASH;
+          b.hitIds.push(e.id);
+          // Weights push a target that is still standing along the flight of the ball.
+          if (stats.knockback > 0 && e.health > 0) {
+            const speed = Math.hypot(b.vx, b.vy) || 1;
+            pushEnemy(
+              state,
+              e,
+              (b.vx / speed) * stats.knockback,
+              (b.vy / speed) * stats.knockback,
+              // With the weights the knockback is a strong push, as with the curl.
+              state.items.weights > 0,
+              T.STRONG_PUSH_SNOWBALLS * stats.damage,
+            );
+            knocked = true;
+          }
+          if (b.pierce > 0) {
+            b.pierce--;
+          } else {
+            hit = true;
+            break;
+          }
+        }
+      }
+    }
+    if (b.life > 0 && !hit) balls[keep++] = b;
+  }
+  balls.length = keep;
+
+  updateAttacks(state, dt, safeShare);
+  updateCars(state, dt, dodging);
+  updatePumps(state, dt, dodging);
+
+  // Remove defeated enemies.
+  let alive = 0;
+  for (const e of state.enemies) {
+    if (e.health > 0) {
+      state.enemies[alive++] = e;
+    } else {
+      state.defeated++;
+      if (e.kind !== 'form') state.events.push({ type: 'enemyDefeated', kind: e.kind });
+      if (e.kind !== 'form') maybeDropTreat(state, e.x, e.y, e.maxHealth);
+    }
+  }
+  state.enemies.length = alive;
+  updateTreats(state, dt);
+
+  // Enemies walk toward the player.
+  const speed = Math.min(
+    T.SNOWMAN_MAX_SPEED,
+    T.SNOWMAN_BASE_SPEED + T.SNOWMAN_SPEED_PER_SECOND * clock,
+  );
+  state.enemySpeed = speed;
+  let wolfBusy = wolvesBusy(state);
+  for (const e of state.enemies) {
+    const fx = e.x - player.x;
+    const fy = e.y - player.y;
+    if (fx * fx + fy * fy > DESPAWN_DISTANCE_SQ) {
+      // An enemy that returns to the ring is a new one: it gets today's health.
+      e.health = e.maxHealth = newEnemyHealth(state, e.kind);
+      if (e.wolf) {
+        if (e.wolf.state === 'ready' || e.wolf.state === 'leap') wolfBusy--;
+        e.wolf = newWolf();
+      }
+      placeOnRing(state, e);
+    }
+    const dx = player.x - e.x;
+    const dy = player.y - e.y;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d > 1e-6) {
+      e.facingX = dx / d;
+      e.facingY = dy / d;
+    }
+    if (e.wolf) {
+      wolfBusy = stepWolf(state, e, d, dt, wolfBusy, dodging, d <= T.OBSTACLE_SIM_RANGE);
+      continue;
+    }
+    // An elf stops at its distance; the others walk up to her.
+    const stop =
+      e.kind === 'elf'
+        ? T.ELF_STAND_DISTANCE
+        : player.radius + e.radius;
+    if (d > stop) {
+      const move = Math.min(kindSpeed(e.kind, speed) * dt, d - stop);
+      if (e.kind !== 'form' && d <= T.OBSTACLE_SIM_RANGE) {
+        walkEnemy(state, e, e.facingX * move, e.facingY * move, dt);
+      } else {
+        e.x += e.facingX * move;
+        e.y += e.facingY * move;
+      }
+    }
+    if (e.kind === 'elf' && d <= T.ELF_THROW_RANGE) {
+      e.throwTimer -= dt;
+      if (e.throwTimer <= 0) {
+        e.throwTimer += T.ELF_THROW_INTERVAL;
+        throwShot(state, e);
+      }
+    }
+  }
+  separate(state);
+  // A push can land a snowman deep in a crowd, which one search may not clear.
+  if (knocked) separate(state);
+  holdTrams(state);
+
+  formContacts(state, safeShare >= 0.5);
+
+  // Each enemy that touches her adds its share of the contact damage.
+  const lap = lapScale(state);
+  // Only the CONTACT_LIMIT largest shares among the touching enemies count; the lap scale applies
+  // after the limit. `topShares` is made once, so the step makes no array.
+  topShares.fill(0);
+  for (const e of state.enemies) {
+    const share = contactShare(e.kind);
+    if (share <= 0) continue;
+    const reach = player.radius + e.radius;
+    const ex = player.x - e.x;
+    const ey = player.y - e.y;
+    if (ex * ex + ey * ey <= (reach + 0.001) ** 2) {
+      // Insert the share at its place, largest first; the smallest falls off the end.
+      let held = share;
+      for (let i = 0; i < topShares.length; i++) {
+        const at = topShares[i] ?? 0;
+        if (held > at) {
+          topShares[i] = held;
+          held = at;
+        }
+      }
+    }
+  }
+  let touching = 0;
+  for (const share of topShares) touching += share * lap;
+
+  // Contact damage. The dash dodges it and the curl cuts it.
+  state.protectionTimer = Math.max(0, state.protectionTimer - dt);
+  if (touching > 0 && safeShare < 1 && state.protectionTimer <= 0) {
+    const taken = player.curled ? T.CURL_DAMAGE_TAKEN : 1;
+    const lost = Math.min(
+      player.health,
+      touching * T.SNOWMAN_CONTACT_DPS * taken * dt * (1 - safeShare),
+    );
+    player.health -= lost;
+    state.damageTaken += lost;
+    player.hurtTimer = 0.15;
+  } else if (player.hurtTimer > 0) {
+    player.hurtTimer = Math.max(0, player.hurtTimer - dt);
+  }
+
+  // Shots fly. She takes no damage from one while she dashes or is protected.
+  let keepShots = 0;
+  for (const sh of state.shots) {
+    sh.x += sh.vx * dt;
+    sh.y += sh.vy * dt;
+    sh.life -= dt;
+    // A tall or low solid stops a shot: she can take cover.
+    if (sh.life > 0 && solidAt(state, sh.x, sh.y, sh.radius)) continue;
+    // A battery that runs out leaves a cloud, and so does one that hits her.
+    if (sh.life <= 0) {
+      if (sh.kind === 'battery') spawnCloud(state, sh.x, sh.y);
+      continue;
+    }
+    const reach = player.radius + sh.radius;
+    const hits =
+      (sh.x - player.x) ** 2 + (sh.y - player.y) ** 2 <= reach * reach;
+    if (hits && hurtPlayer(state, sh.damage, dodging)) {
+      if (sh.kind === 'battery') spawnCloud(state, sh.x, sh.y);
+      continue;
+    }
+    state.shots[keepShots++] = sh;
+  }
+  state.shots.length = keepShots;
+
+  // Firing.
+  state.fireTimer = Math.max(0, state.fireTimer - dt);
+  if (state.fireTimer <= 0 && !player.curled) {
+    // An aim past the dead zone throws that way; otherwise at the nearest snowman.
+    const ax = Number.isFinite(input.aimX) ? input.aimX : 0;
+    const ay = Number.isFinite(input.aimY) ? input.aimY : 0;
+    const aimLen = Math.hypot(ax, ay);
+    const aimed = aimLen > T.AIM_DEADZONE;
+    const target = aimed ? null : nearestEnemyInRange(state);
+    if (aimed || target) {
+      const dx = aimed ? ax : target!.x - player.x;
+      const dy = aimed ? ay : target!.y - player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      player.throwX = dx / d;
+      player.throwY = dy / d;
+      state.snowballs.push({
+        id: state.nextId++,
+        x: player.x,
+        y: player.y,
+        radius: T.SNOWBALL_RADIUS,
+        vx: (dx / d) * T.SNOWBALL_SPEED,
+        vy: (dy / d) * T.SNOWBALL_SPEED,
+        damage: stats.damage,
+        pierce: stats.pierce,
+        hitIds: [],
+        life: T.SNOWBALL_LIFETIME,
+      });
+      state.fireTimer = stats.fireInterval;
+      state.events.push({ type: 'threw' });
+    }
+  }
+
+  // One report of her loss in the step, counted before a revive can refill her.
+  if (player.health < healthAtStart) {
+    state.events.push({ type: 'hurt', amount: healthAtStart - player.health });
+  }
+
+  if (player.health <= 0) {
+    if (tryRevive(state)) {
+      separate(state);
+    } else {
+      player.health = 0;
+      state.phase = 'over';
+    }
+  }
+  // A step that ends the run gives no drop.
+  if (state.phase === 'playing') dropRickyBlue(state);
+}
