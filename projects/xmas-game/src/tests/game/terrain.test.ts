@@ -1,0 +1,389 @@
+// @vitest-environment node
+import { LEVEL_SIZE, createGame, idleInput, levelOf, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
+import type { Biome, GameState, Obstacle, ObstacleKind, Shot, Snowman } from '../../game';
+import { maybeDropTreat } from '../../game/chests';
+import { partDistance, wrapDistance } from '../../game/levels/level';
+import { separate } from '../../game/separation';
+import { breakBranchesIn, breakObstacle, walkEnemy } from '../../game/terrain';
+
+const DT = 1 / 60;
+const idle = idleInput();
+const HUGE = 1e7;
+
+/** A run with no spawns and no chests, and with the clear start moved far away so that the layout is whole. */
+function field(biome: Biome = 'forest'): GameState {
+  const s = createGame(1);
+  s.biome = biome;
+  s.spawnBudget = -1e9;
+  s.chestTimer = 1e9;
+  s.clearX = HUGE;
+  s.clearY = HUGE;
+  return s;
+}
+
+/** The obstacle of the kind that stands farthest from every other obstacle and every part of the level. */
+function lone(s: GameState, kind: ObstacleKind): Obstacle {
+  const level = levelOf(s);
+  let best: Obstacle | null = null;
+  let bestGap = -1;
+  for (const c of level.obstacles) {
+    if (c.kind !== kind) continue;
+    let gap = Infinity;
+    for (const d of level.obstacles) if (d !== c) gap = Math.min(gap, wrapDistance(c.x, c.y, d.x, d.y));
+    for (const p of level.parts) gap = Math.min(gap, partDistance(p, c.x, c.y));
+    if (gap > bestGap) {
+      bestGap = gap;
+      best = c;
+    }
+  }
+  if (!best) throw new Error('no obstacle of kind ' + kind);
+  return best;
+}
+
+function put(s: GameState, x: number, y: number): void {
+  s.player.x = x;
+  s.player.y = y;
+}
+
+function addEnemy(s: GameState, kind: Snowman['kind'], x: number, y: number): Snowman {
+  const e: Snowman = {
+    id: s.nextId++,
+    kind,
+    x,
+    y,
+    radius: kind === 'form' ? tuning.FORM_RADIUS : tuning.SNOWMAN_RADIUS,
+    health: 1e9,
+    maxHealth: 1e9,
+    facingX: 0,
+    facingY: 0,
+    hitTimer: 0,
+    throwTimer: 100,
+  };
+  s.enemies.push(e);
+  return e;
+}
+
+function run(s: GameState, steps: number, input = idle): void {
+  for (let i = 0; i < steps; i++) step(s, input, DT);
+}
+
+describe('level terrain', () => {
+  it('shows an obstacle at the copy nearest the point, across the edge of the tile', () => {
+    const s = field();
+    const o = levelOf(s).obstacles.find((c) => c.x < 100)!;
+    const near = obstaclesNear(s, o.x + LEVEL_SIZE - 5, o.y, 20).find((c) => c.id === o.id)!;
+    expect(near.x).toBeCloseTo(o.x + LEVEL_SIZE, 6);
+    expect(near.y).toBeCloseTo(o.y, 6);
+    expect(near.look).toBe(o.look);
+    // Far from her start, in any direction, the level goes on.
+    const far = obstaclesNear(s, -3 * LEVEL_SIZE + o.x, 2 * LEVEL_SIZE + o.y, 5).find((c) => c.id === o.id)!;
+    expect(far.x).toBeCloseTo(-3 * LEVEL_SIZE + o.x, 6);
+    expect(far.y).toBeCloseTo(2 * LEVEL_SIZE + o.y, 6);
+  });
+
+  it('breaks a branch in every copy, and a new stage brings it back', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    breakObstacle(s, o);
+    for (const k of [-1, 0, 2]) {
+      expect(obstaclesNear(s, o.x + k * LEVEL_SIZE, o.y, 5).map((c) => c.id)).not.toContain(o.id);
+    }
+    s.wear['x'] = { hits: 1, touch: 0 };
+    put(s, 50, 60);
+    s.portal = { id: 900, x: 50, y: 60, radius: tuning.PORTAL_RADIUS };
+    run(s, 1);
+    const lake = levelOf(s);
+    expect(s.stage).toBe(1);
+    expect(s.broken).toEqual([]);
+    expect(s.wear).toEqual({});
+    expect([s.player.x, s.player.y]).toEqual([lake.arrive.x, lake.arrive.y]);
+    expect(obstaclesNear(field(), o.x, o.y, 5).map((c) => c.id)).toContain(o.id);
+  });
+
+  it('simulates obstacles only within 320 units of her', () => {
+    const s = field();
+    const o = lone(s, 'tall');
+    put(s, o.x - 325, o.y);
+    const e = addEnemy(s, 'snowman', o.x + 3, o.y);
+    run(s, 3);
+    // Inside the base: it walked through, and nothing pushed it out.
+    expect(Math.hypot(e.x - o.x, e.y - o.y)).toBeLessThan(o.radius);
+  });
+
+  it('gives grip on the snow of the lake and on no other ground', () => {
+    const s = field('lake');
+    const patch = levelOf(s).snowPatches[0]!;
+    expect(onSnow(s, patch.x, patch.y)).toBe(true);
+    // The same patch one tile over.
+    expect(onSnow(s, patch.x - 4 * LEVEL_SIZE, patch.y + LEVEL_SIZE)).toBe(true);
+    expect(snowPatchesNear('lake', patch.x + LEVEL_SIZE, patch.y, 5).some((p) => p.x === patch.x + LEVEL_SIZE)).toBe(true);
+    let bare = 0;
+    for (let x = 5; x < LEVEL_SIZE; x += 20) if (!onSnow(s, x, 5)) bare++;
+    expect(bare).toBeGreaterThan(0);
+    expect(snowPatchesNear('forest', 0, 0, 500)).toEqual([]);
+    expect(onSnow(field('forest'), 5, 5)).toBe(true);
+  });
+});
+
+describe('obstacles', () => {
+  it('blocks her walk and lets her slide along a base', () => {
+    for (const kind of ['tall', 'low'] as const) {
+      const s = field();
+      const o = lone(s, kind);
+      put(s, o.x - 40, o.y + 3);
+      const reach = o.radius + s.player.radius;
+      for (let i = 0; i < 90; i++) {
+        step(s, { ...idle, moveX: 1 }, DT);
+        expect(Math.hypot(s.player.x - o.x, s.player.y - o.y)).toBeGreaterThanOrEqual(reach - 0.01);
+      }
+      expect(Math.abs(s.player.y - o.y)).toBeGreaterThan(5);
+    }
+  });
+
+  it('blocks every enemy except a claim form', () => {
+    const s = field();
+    const o = lone(s, 'low');
+    put(s, o.x + 60, o.y);
+    const snowman = addEnemy(s, 'snowman', o.x - 5, o.y + 2);
+    const form = addEnemy(s, 'form', o.x - 40, o.y);
+    run(s, 1);
+    expect(Math.hypot(snowman.x - o.x, snowman.y - o.y)).toBeGreaterThanOrEqual(o.radius + snowman.radius - 0.05);
+    for (let i = 0; i < 90; i++) step(s, idle, DT);
+    expect(form.x).toBeGreaterThan(o.x);
+  });
+
+  it('stops a snowball at a tall or low solid', () => {
+    for (const kind of ['tall', 'low'] as const) {
+      const s = field();
+      const o = lone(s, kind);
+      put(s, o.x - 40, o.y);
+      const behind = addEnemy(s, 'snowman', o.x + 30, o.y);
+      behind.health = 100;
+      run(s, 40, { ...idle, aimX: 1 });
+      expect(behind.health).toBe(100);
+      expect(s.snowballs.every((b) => b.x < o.x)).toBe(true);
+    }
+  });
+
+  it('stops the shots of an elf at a tall or low solid, so that she can take cover', () => {
+    const s = field();
+    const o = lone(s, 'tall');
+    put(s, o.x + 25, o.y);
+    const shot: Shot = {
+      id: 500,
+      kind: 'ornament',
+      x: o.x - 30,
+      y: o.y,
+      radius: tuning.SHOT_RADIUS,
+      vx: tuning.SHOT_SPEED,
+      vy: 0,
+      damage: 5,
+      life: 5,
+    };
+    s.shots.push(shot);
+    run(s, 90);
+    expect(s.player.health).toBe(s.player.maxHealth);
+    expect(s.shots).toHaveLength(0);
+  });
+
+  it('stops a dash at a tall solid and at a low solid', () => {
+    for (const kind of ['tall', 'low'] as const) {
+      const s = field();
+      const o = lone(s, kind);
+      put(s, o.x - 25, o.y);
+      s.player.facingX = 1;
+      s.player.facingY = 0;
+      run(s, 12, { ...idle, dash: true });
+      expect(s.player.x).toBeLessThanOrEqual(o.x - o.radius - s.player.radius + 0.01);
+      expect(s.player.x).toBeGreaterThan(o.x - 25);
+      expect(s.player.dashTimer).toBe(0);
+    }
+  });
+
+  it('slides an enemy that walks at the centre of a base round it within 2 seconds', () => {
+    for (const kind of ['tall', 'low', 'branch'] as const) {
+      const s = field();
+      const o = lone(s, kind);
+      put(s, o.x + 60, o.y);
+      const e = addEnemy(s, 'snowman', o.x - o.radius - tuning.SNOWMAN_RADIUS - 0.1, o.y);
+      run(s, 120);
+      expect(e.x).toBeGreaterThan(o.x);
+    }
+  });
+
+  it('keeps the push-apart pass from leaving an enemy inside a base', () => {
+    const s = field();
+    const o = lone(s, 'tall');
+    put(s, o.x - 200, o.y);
+    for (let i = 0; i < 12; i++) {
+      addEnemy(s, 'snowman', o.x + (i % 4) * 3, o.y + Math.floor(i / 4) * 3);
+    }
+    separate(s);
+    for (const e of s.enemies) {
+      expect(Math.hypot(e.x - o.x, e.y - o.y)).toBeGreaterThanOrEqual(o.radius + e.radius - 0.05);
+    }
+  });
+
+  it('throws at the nearest enemy that she has a clear throw at: a solid on the line blocks, a branch does not', () => {
+    const s = field();
+    const o = lone(s, 'tall');
+    put(s, o.x - 30, o.y);
+    addEnemy(s, 'snowman', o.x + 30, o.y);
+    run(s, 3);
+    expect(s.snowballs).toHaveLength(0);
+    expect(s.fireTimer).toBe(0);
+
+    const t = field();
+    const b = lone(t, 'branch');
+    put(t, b.x - 30, b.y);
+    addEnemy(t, 'snowman', b.x + 30, b.y);
+    run(t, 1);
+    expect(t.snowballs).toHaveLength(1);
+  });
+
+  it('breaks a tall solid and hurts the enemy when a strong push moves it in; a low solid or a weak push only stops it', () => {
+    const cases = [
+      { kind: 'tall', charge: 1, broken: true, hurt: true },
+      { kind: 'low', charge: 1, broken: false, hurt: false },
+      { kind: 'tall', charge: 0.5, broken: false, hurt: false },
+    ] as const;
+    for (const c of cases) {
+      const s = field();
+      const o = lone(s, c.kind);
+      put(s, o.x - 30, o.y);
+      s.player.curled = true;
+      s.player.curlCharge = c.charge;
+      const e = addEnemy(s, 'snowman', o.x - 17, o.y);
+      e.health = e.maxHealth = 1000;
+      step(s, idle, DT);
+      expect(s.broken.includes(o.id)).toBe(c.broken);
+      expect(e.health < 1000).toBe(c.hurt);
+      if (c.hurt) expect(e.health).toBe(1000 - 2 * s.stats.damage);
+      expect(Math.hypot(e.x - o.x, e.y - o.y)).toBeGreaterThanOrEqual(o.radius + e.radius - 0.05);
+    }
+  });
+
+  it('keeps a chest, a portal, and a treat clear of every obstacle and of the drawing of a tall solid', () => {
+    const s = field();
+    const o = lone(s, 'tall');
+    for (let i = 0; i < 40; i++) maybeDropTreat(s, o.x, o.y - 10, 10);
+    expect(s.treats.length).toBeGreaterThan(0);
+    for (const t of s.treats) {
+      expect(Math.hypot(t.x - o.x, t.y - o.y)).toBeGreaterThanOrEqual(o.radius + t.radius + 2);
+      const inBox = Math.abs(t.x - o.x) < 8 && t.y > o.y - 26 && t.y < o.y + o.radius;
+      expect(inBox).toBe(false);
+    }
+  });
+
+  it('keeps the state plain data', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    s.wear[o.id] = { hits: 1, touch: 0.5 };
+    s.broken.push('forest:0:0:0');
+    expect(structuredClone(s)).toEqual(s);
+  });
+});
+
+describe('branches', () => {
+  it('blocks her walk and every enemy except a claim form', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    put(s, o.x - 30, o.y + 1);
+    const reach = o.radius + s.player.radius;
+    for (let i = 0; i < 40; i++) {
+      step(s, { ...idle, moveX: 1 }, DT);
+      expect(Math.hypot(s.player.x - o.x, s.player.y - o.y)).toBeGreaterThanOrEqual(reach - 0.01);
+    }
+    const t = field();
+    const p = lone(t, 'branch');
+    put(t, p.x + 60, p.y);
+    const e = addEnemy(t, 'snowman', p.x - 5, p.y + 1);
+    const form = addEnemy(t, 'form', p.x - 40, p.y);
+    run(t, 1);
+    expect(Math.hypot(e.x - p.x, e.y - p.y)).toBeGreaterThanOrEqual(p.radius + e.radius - 0.05);
+    run(t, 90);
+    expect(form.x).toBeGreaterThan(p.x);
+  });
+
+  it('stops a snowball that cannot pierce, and breaks the branch on the third such hit', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    put(s, o.x - 40, o.y);
+    s.stats.fireInterval = 0.2;
+    for (let shot = 1; shot <= 3; shot++) {
+      s.fireTimer = 0;
+      s.snowballs.length = 0;
+      run(s, 1, { ...idle, aimX: 1 });
+      run(s, 30, idle);
+      expect(s.broken.includes(o.id)).toBe(shot === 3);
+      expect(s.snowballs.every((b) => b.x < o.x || shot === 3)).toBe(true);
+    }
+  });
+
+  it('lets a snowball that can pierce break the branch at once and fly on with its pierce', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    put(s, o.x - 40, o.y);
+    s.stats.pierce = 2;
+    run(s, 1, { ...idle, aimX: 1 });
+    run(s, 20, idle);
+    expect(s.broken).toContain(o.id);
+    expect(s.snowballs).toHaveLength(1);
+    expect(s.snowballs[0]!.pierce).toBe(2);
+    expect(s.snowballs[0]!.x).toBeGreaterThan(o.x);
+  });
+
+  it('breaks under a dash, and the dash goes on', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    put(s, o.x - 20, o.y);
+    s.player.facingX = 1;
+    s.player.facingY = 0;
+    run(s, 12, { ...idle, dash: true });
+    expect(s.broken).toContain(o.id);
+    expect(s.player.x).toBeCloseTo(o.x - 20 + tuning.DASH_DISTANCE, 1);
+  });
+
+  it('breaks every branch inside a gust of hail when it starts', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    breakBranchesIn(s, o.x + 10, o.y, 3);
+    expect(s.broken).not.toContain(o.id);
+    breakBranchesIn(s, o.x + 10, o.y, 30);
+    expect(s.broken).toContain(o.id);
+    expect(s.events.some((e) => e.type === 'obstacleBroken' && e.id === o.id)).toBe(true);
+  });
+
+  it('breaks after enemies have touched it for 2 seconds in all', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    put(s, o.x + 60, o.y);
+    const e = addEnemy(s, 'snowman', 0, 0);
+    for (let i = 0; i < 19; i++) {
+      e.x = o.x - o.radius - e.radius;
+      e.y = o.y;
+      walkEnemy(s, e, 1, 0, 0.1);
+    }
+    expect(s.broken).not.toContain(o.id);
+    for (let i = 0; i < 3; i++) {
+      e.x = o.x - o.radius - e.radius;
+      e.y = o.y;
+      walkEnemy(s, e, 1, 0, 0.1);
+    }
+    expect(s.broken).toContain(o.id);
+  });
+
+  it('does not wear a branch that an enemy walks past at 3 units', () => {
+    const s = field();
+    const o = lone(s, 'branch');
+    put(s, o.x + 200, o.y + 200);
+    const e = addEnemy(s, 'snowman', 0, 0);
+    for (let i = 0; i < 40; i++) {
+      e.x = o.x - 20;
+      e.y = o.y + o.radius + e.radius + 3;
+      walkEnemy(s, e, 1, 0, 0.1);
+    }
+    expect(s.broken).not.toContain(o.id);
+    expect(s.wear[o.id]?.touch ?? 0).toBe(0);
+  });
+});

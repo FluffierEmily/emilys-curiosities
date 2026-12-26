@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plan board · Xmas Game</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f8fafc, #0f172a);
+        --text: light-dark(#0f172a, #f1f5f9);
+        --quiet: light-dark(#475569, #94a3b8);
+        --line: light-dark(#94a3b8, #64748b);
+        --sheet: light-dark(#ffffff, #1e293b);
+        --done: light-dark(#bbf7d0, #166534);
+        --running: light-dark(#bfdbfe, #1d4ed8);
+        --waiting: light-dark(#e2e8f0, #334155);
+        --failed: light-dark(#fecaca, #991b1b);
+      }
+      body {
+        margin: 0;
+        padding: 24px 16px 96px;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 system-ui, sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      #back {
+        display: flex;
+        padding: 6px;
+        border-radius: 6px;
+        color: var(--text);
+      }
+      #back[hidden] {
+        display: none;
+      }
+      #back:hover {
+        background: var(--waiting);
+      }
+      .left {
+        margin: 0 0 16px;
+        padding-left: 20px;
+        color: var(--quiet);
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      h2 {
+        margin: 40px 0 4px;
+        font-size: 17px;
+      }
+      p {
+        margin: 0 0 16px;
+        color: var(--quiet);
+      }
+      svg {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0 auto;
+      }
+      .node {
+        cursor: pointer;
+      }
+      .node rect {
+        stroke: var(--line);
+      }
+      .node:focus-visible rect {
+        stroke: var(--text);
+        stroke-width: 2;
+      }
+      .node text {
+        fill: var(--text);
+        font-size: 13px;
+      }
+      .node .state {
+        opacity: 0.75;
+        font-size: 12px;
+      }
+      .node .name {
+        font-weight: 600;
+      }
+      .node .small {
+        opacity: 0.8;
+        font-size: 12px;
+      }
+      .done rect {
+        fill: var(--done);
+      }
+      .running rect {
+        fill: var(--running);
+      }
+      .waiting rect {
+        fill: var(--waiting);
+      }
+      .failed rect {
+        fill: var(--failed);
+      }
+      .edge {
+        fill: none;
+        stroke: var(--line);
+        stroke-width: 1.5;
+      }
+      .edge-label {
+        fill: var(--quiet);
+        font-size: 12px;
+      }
+      #detail {
+        position: absolute;
+        width: 320px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: var(--sheet);
+        box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
+      }
+      #detail h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+      #detail dt {
+        margin-top: 8px;
+        color: var(--quiet);
+        font-size: 12px;
+      }
+      #detail dd {
+        margin: 0;
+        font-size: 14px;
+      }
+      code {
+        font-size: 0.92em;
+      }
+      @media (max-width: 640px) {
+        #detail {
+          position: fixed;
+          inset: auto 0 0 0;
+          width: auto;
+          max-height: 60vh;
+          overflow: auto;
+          border-radius: 8px 8px 0 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a id="back" href="#" aria-label="Overview" title="Overview" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </a>
+        <h1>Plan board</h1>
+      </header>
+      <div id="page"></div>
+    </main>
+    <div id="detail" role="dialog" hidden></div>
+    <script type="module" src="./board.ts"></script>
+  </body>
+</html>

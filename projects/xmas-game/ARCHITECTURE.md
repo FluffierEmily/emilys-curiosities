@@ -1,0 +1,107 @@
+# Architecture decisions
+
+The decisions here are the ones that the code does not explain by itself. Add a decision when a new developer would otherwise undo it by accident. Keep each one to a few lines.
+
+## The game logic knows nothing about the screen
+
+`src/game/` has no import from PixiJS, React, or the browser. The whole game is `createGame(seed)` and `step(state, input, dt)`.
+
+- The state is plain data. `structuredClone` can copy it, and a test can build any situation by hand.
+- Every random roll comes from the seeded generator in the state (`random.ts`). A seed and the same inputs give the same run. Never call `Math.random` in `src/game/`.
+- Every balance number is in `tuning.ts`. The plan of an iteration lists the numbers, and a review compares the two.
+
+The engine in `src/engine/` reads the state and draws it. The engine never changes a rule.
+
+## Time moves in fixed steps
+
+The loop feeds real time into steps of 1/60 second (`clock.ts`) and draws between two steps. The rules therefore give the same result at every frame rate.
+
+- `?speed=` multiplies the real time that the loop feeds in. No rule has its own speed setting.
+- Touch timings, such as the double tap of the dash, use the time of the touch event. They stay in real time at every speed.
+- `step` takes `dt` and uses it everywhere. The balance run relies on that to play with a larger step.
+
+## React owns the screens, PixiJS owns the canvas
+
+React draws every menu in `src/screens/`. `GameView.tsx` mounts the engine. React does not render during a run, except when she finds an item for the first time.
+
+- `store.ts` is the only bridge. The engine reports to it through callbacks: the end of a run, a pause, the end of lap 1, an item. The menus call it to resume or to end the run.
+- The game view listens to the store with `subscribe`, not in a React effect. A pause therefore holds the engine in the same task as its cause, and no step runs in between.
+- A menu over a run, such as the pause menu, is an overlay. The game view stays mounted under it, and the engine holds still.
+- The cabin cutscene is its own small PixiJS application in `cutscene.ts`, because the album plays it without a run.
+
+## Progress is saved at once
+
+`save.ts` keeps the note flag, the found items, the best run, and the cabin flag under one key of the local storage.
+
+- Every change is written when it happens, not when the run ends. A closed tab loses nothing.
+- A write first joins the save with what the storage holds, so a second tab never takes progress away.
+- A read checks each field alone, and nothing throws. A browser that refuses storage plays without saved progress.
+
+## Drawings are built once
+
+Each drawing is one `GraphicsContext` in `draw.ts`, built at the start. The engine reuses `Graphics` objects from pools and creates none during a frame.
+
+- Pixel art sits on whole units. A rectangle at a half unit renders unevenly.
+- The lookup `pick` throws when a kind has no drawing, so a new enemy or zone can't stay invisible.
+- Every shape is a placeholder until the art track delivers sprites.
+
+## Sprites are data
+
+A sprite is rows of characters with a palette (`src/art/sprite.ts`). It has no import, so the engine, the album in React, and the render script in Node all read the same file. `node process/tools/render-sprite.mjs` writes each sprite as a PNG.
+
+A sprite has no size of its own: the reader picks the size of a pixel. An item (`src/art/items/`) is 32 by 32 and is shown with pixels half as large as those of a character, so the items have finer detail than the rest of the game.
+
+`node process/tools/make-icons.mjs` writes the icons of the app and the favicon from the present sprite. Run it again when that sprite changes.
+
+## Sounds are data
+
+A sound is a spec of a few numbers in `src/audio/sounds.ts`. `synth.ts` renders it with no browser import, so the game, the tests, and `process/tools/render-sound.mjs` use the same code.
+
+- `audio.ts` is the one player. It renders every sound once at the first touch and plays the buffers.
+- The game logic only reports events. `soundOf` in `events.ts` is a `switch` over every event type, so the type check fails when a new event has no sound.
+- A hidden page suspends the sound. A pause does not, because the menus click.
+
+## A level is a tile that repeats
+
+Each biome has one designed level of 1200 by 1200 units, written as data in `src/game/levels/` (`level.ts` is the format, `forest.ts` is the example). The rules of a level are unit tests in `src/tests/game/levels.test.ts`.
+
+- **No position wraps.** `terrain.ts` reads the level at the position modulo 1200, so the level repeats in every direction and her, the snowmen, and the camera need no special case at an edge.
+- **One state for all copies.** A broken branch, a pump that is gone, and the ice are stored once (`broken`, `goneParts`, `ice`).
+- **The last ground area at a point decides.** A bridge is a ground area that lies on the river, later in the list. Water ground and solid parts block.
+- **Maps of cells are built once** for each level (water, snow), because a point query scans every ground area. Don't call `groundAt` in the step.
+- `node process/tools/render-level.mjs <name>` writes the map picture `process/levels/<name>.png`. With no name it writes all four. Emily approves a level from this picture.
+
+## Names that differ from what you see
+
+- `Snowman` is the type of every enemy. The name is from the time when the snowman was the only kind.
+- A `chest` is drawn as a wrapped present.
+
+## Tests
+
+- Unit tests of the rules are in `src/tests/game/`. Their first line picks the Node environment: they need no browser, and a browser environment for each file costs time. The test gate has a limit of 10 seconds.
+- Integration tests in `src/tests/integration/` run the real engine with real input events. A stub replaces PixiJS (`src/tests/engine/pixi-stub.ts`), and `harness.ts` starts a run.
+- No test checks the place, the size, or the color of a drawing. The staged scene and its screenshot show them.
+- A test for a bug must fail without the fix.
+- Full coverage is not a goal. "What gets a test" in the loop file in use says what to test: see [process/status.md](process/status.md).
+
+## The balance run is fenced off
+
+`src/tests/balance/` plays whole runs with scripted players. It is not part of the test command: `vite.config.ts` leaves it out unless `XMAS_BALANCE=consented` is set, and each run needs Emily's consent.
+
+The runs play on worker threads, one for each processor core (`pool.ts`). `worker.mjs` loads the TypeScript files of the game directly in Node, so `play.ts` and the files that it imports must hold only TypeScript that Node can erase: no enums.
+
+## The game installs as an app
+
+`vite-plugin-pwa` in `vite.config.ts` writes the manifest and the service worker, as in the measurement tracker of this repo.
+
+- The scope is `/xmas-game` with no slash, because Firebase Hosting strips the slash. With a slash, the installed app would show a browser frame. `firebase.json` sends the header that allows this scope.
+- The page is not precached. It comes from the network first, so a deploy shows at the next launch. The stored copy is for offline play.
+- A deploy deletes the old chunks while an old page may still be open. So the game view loads the cutscene chunk when it mounts, and it reloads the page once when the engine chunk fails to load. A mark in session storage stops a second reload.
+
+## The plan board is a page of the dev server
+
+`process/board/` draws the task graph of the plan in progress from the plan files and `state.json`. Only `index.html` is an input of the build, so the board is never deployed.
+
+## The game is unlisted
+
+`"unlisted": true` in `package.json` keeps the game off the index board of the site. The site still builds and serves it at `/xmas-game/`.

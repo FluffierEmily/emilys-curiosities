@@ -15,14 +15,17 @@ export interface Project {
 }
 
 /** The `curiosity` field of a project's package.json. */
-type ProjectMeta = Partial<Omit<Project, 'slug'>>;
+type ProjectMeta = Partial<Omit<Project, 'slug'>> & {
+  /** When true, the project is still built and served at its URL but left off the index board. */
+  unlisted?: boolean;
+};
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Turn the `curiosity` field of each `projects/<slug>/package.json` into a validated,
- * newest-first list.
+ * newest-first list. Unlisted projects are validated but left out.
  * Throws on bad metadata so a broken project fails the build instead of shipping.
  */
 export function parseProjects(modules: Record<string, ProjectMeta | undefined>): Project[] {
@@ -51,6 +54,11 @@ export function parseProjects(modules: Record<string, ProjectMeta | undefined>):
         throw new Error(`${where} has an unknown "curiosity.card". Use "polaroid" or "postcard".`);
       }
 
+      if (meta.unlisted !== undefined && typeof meta.unlisted !== 'boolean') {
+        throw new Error(`${where} has a non-boolean "curiosity.unlisted".`);
+      }
+      if (meta.unlisted) return null;
+
       return {
         slug,
         title: meta.title,
@@ -60,6 +68,7 @@ export function parseProjects(modules: Record<string, ProjectMeta | undefined>):
         card: meta.card ?? 'polaroid',
       };
     })
+    .filter((project): project is Project => project !== null)
     .sort((a, b) => b.created.localeCompare(a.created) || a.title.localeCompare(b.title));
 }
 

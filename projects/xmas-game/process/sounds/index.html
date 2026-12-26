@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sound board · Xmas Game</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f8fafc, #0f172a);
+        --text: light-dark(#0f172a, #f1f5f9);
+        --quiet: light-dark(#475569, #94a3b8);
+        --line: light-dark(#cbd5e1, #334155);
+      }
+      body {
+        margin: 0;
+        padding: 24px 16px 64px;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 system-ui, sans-serif;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 16px;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      code {
+        flex: 0 0 120px;
+        font-weight: 600;
+      }
+      span {
+        flex: 1;
+        color: var(--quiet);
+      }
+      button {
+        display: flex;
+        padding: 8px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        background: var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sound board</h1>
+      <ul id="list"></ul>
+    </main>
+    <script type="module" src="./sounds.ts"></script>
+  </body>
+</html>
