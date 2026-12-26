@@ -17,6 +17,11 @@ export interface ItemEffect {
   regen?: number;
   revives?: number;
   blast?: number;
+  /** Damage a second of a burn, and of a bleed, as a share of a snowball's damage. */
+  burn?: number;
+  bleed?: number;
+  /** Snowballs added to each throw. */
+  extraBalls?: number;
 }
 
 export interface ItemDef {
@@ -93,6 +98,24 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     tier: 'rare',
     effect: { regen: T.PJS_REGEN },
   },
+  airFryer: {
+    id: 'airFryer',
+    name: 'Air fryer',
+    tier: 'rare',
+    effect: { burn: T.BURN_DAMAGE },
+  },
+  razor: {
+    id: 'razor',
+    name: "Women's razor",
+    tier: 'rare',
+    effect: { bleed: T.BLEED_DAMAGE },
+  },
+  lintRoller: {
+    id: 'lintRoller',
+    name: 'Lint roller',
+    tier: 'rare',
+    effect: { extraBalls: 1 },
+  },
   necklace: {
     id: 'necklace',
     name: 'Heart necklace',
@@ -130,6 +153,9 @@ export function baseStats(): Stats {
     dashCharges: T.DASH_MAX_CHARGES,
     revivesLeft: 0,
     blastLevel: 0,
+    burn: 0,
+    bleed: 0,
+    extraBalls: 0,
   };
 }
 
@@ -167,6 +193,9 @@ export function giveItem(state: GameState, id: ItemId): void {
   stats.regen = total(state, 'regen');
   stats.dashCharges = T.DASH_MAX_CHARGES + total(state, 'dashCharges');
   stats.blastLevel = total(state, 'blast');
+  stats.burn = total(state, 'burn');
+  stats.bleed = total(state, 'bleed');
+  stats.extraBalls = total(state, 'extraBalls');
   stats.revivesLeft += effect.revives ?? 0;
   player.maxHealth = stats.maxHealth;
   player.maxDashCharges = stats.dashCharges;

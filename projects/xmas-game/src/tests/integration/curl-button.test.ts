@@ -57,12 +57,12 @@ test('in portrait it sits above the move joystick, clear of its base, and wins o
 test('in landscape it sits in the upper-left corner, below the health bar', async () => {
   const h = await startHarness({ screen: LANDSCAPE });
   const b = h.debug.curlButton();
-  expect(b).toEqual({ x: 14, y: 24, radius: TOUCH_RADIUS });
+  expect(b).toEqual({ x: 14, y: 33, radius: TOUCH_RADIUS });
   expect(b.x - b.radius).toBeGreaterThanOrEqual(1);
   expect(b.y - CURL_BUTTON.radius).toBeGreaterThan(1 + BAR_BOTTOM);
   const css = h.curlButton();
   expect(css.x).toBeCloseTo(-1 / 3 + 14 * SCALE, 5);
-  expect(css.y).toBeCloseTo(-1 + 24 * SCALE, 5);
+  expect(css.y).toBeCloseTo(-1 + 33 * SCALE, 5);
   expect(pressCurl(h, css.x, css.y)).toBe(true);
 });
 
@@ -85,7 +85,7 @@ test('a turn in the middle of a run moves it, and its touch area moves with it',
   h.touchDown(2, above.x, above.y);
   h.advance(0.2);
   h.setScreen(LANDSCAPE.width, LANDSCAPE.height);
-  expect(h.debug.curlButton()).toMatchObject({ x: 14, y: 24 });
+  expect(h.debug.curlButton()).toMatchObject({ x: 14, y: 33 });
   h.advance(0.2);
   expect(h.state.player.curled).toBe(true);
   h.touchUp(2, above.x, above.y);
@@ -110,7 +110,7 @@ test('it stays inside the safe area in both orientations', async () => {
   h.setSafeArea({ left: 47, bottom: 21 });
   const left = Math.ceil((47 + 1 / 3) / SCALE);
   b = h.debug.curlButton();
-  expect(b).toMatchObject({ x: left + 13, y: 24 });
+  expect(b).toMatchObject({ x: left + 13, y: 33 });
   expect(b.x - b.radius).toBeGreaterThanOrEqual(left);
   expect(pressCurl(h, h.curlButton().x, h.curlButton().y)).toBe(true);
 });

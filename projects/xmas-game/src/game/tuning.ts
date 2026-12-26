@@ -157,6 +157,14 @@ export const KAISERSCHMARRN_DAMAGE = 1;
 export const MORO_FIRE_RATE = 0.5;
 /** Christmas PJs: health regained per second by each copy. */
 export const PJS_REGEN = 1;
+/** Air fryer: seconds that a hit enemy burns, and the damage a second for each copy, as a share of a snowball's. */
+export const BURN_TIME = 3;
+export const BURN_DAMAGE = 0.6;
+/** Women's razor: seconds that a hit enemy bleeds, and the damage a second for each copy, as a share of a snowball's. */
+export const BLEED_TIME = 5;
+export const BLEED_DAMAGE = 0.4;
+/** Lint roller: degrees between two snowballs of one throw. */
+export const LINT_ROLLER_ANGLE = 10;
 /** Ricky & Blue: share of its maximum health that a full charge of the curl blast takes from each snowman in reach. Less charge takes this times the square of the charge. */
 export const BLAST_DAMAGE = 0.6;
 /** Ricky & Blue: share that each copy adds to the blast reach. */

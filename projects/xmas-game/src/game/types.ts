@@ -172,6 +172,14 @@ export interface WolfPhase {
   hit: boolean;
 }
 
+/** Damage over time on an enemy, from a snowball that burns or cuts. */
+export interface Wound {
+  /** Seconds left. */
+  time: number;
+  /** Health that it takes each second. */
+  dps: number;
+}
+
 /** Any enemy. The name is from the time when the snowman was the only kind. */
 export interface Snowman extends Body {
   kind: EnemyKind;
@@ -191,6 +199,9 @@ export interface Snowman extends Body {
   cornerUntil?: number;
   /** The state of a wolf. Unset on every other kind. */
   wolf?: WolfPhase;
+  /** The burn of the air fryer and the bleed of the razor. Unset while it has none. */
+  burn?: Wound;
+  bleed?: Wound;
 }
 
 export interface Snowball extends Body {
@@ -386,6 +397,9 @@ export type ItemId =
   | 'moro'
   | 'tostones'
   | 'pjs'
+  | 'airFryer'
+  | 'razor'
+  | 'lintRoller'
   | 'necklace'
   | 'rickyBlue';
 
@@ -410,6 +424,11 @@ export interface Stats {
   revivesLeft: number;
   /** Copies of Ricky & Blue. At 1 or more the curl release is a blast. */
   blastLevel: number;
+  /** Damage a second of the burn and of the bleed that a snowball leaves, as shares of its damage. 0 for none. */
+  burn: number;
+  bleed: number;
+  /** Snowballs that each throw adds to the first. */
+  extraBalls: number;
 }
 
 /** What happened in the last step. */

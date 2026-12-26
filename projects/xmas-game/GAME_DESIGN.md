@@ -22,7 +22,7 @@ Target run length: 10–15 minutes for a typical run, with a full build-up of po
 
 ## Player character
 
-Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her: an open heart of woven metal in white and gold, with no other color. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes.
+Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her: an open heart of woven metal in white and gold, with no other color. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes. She has 12 sprites, one for each 30 degrees, and turns to where she walks.
 
 Her starting attack is snowballs, thrown in the aim direction.
 
@@ -62,6 +62,9 @@ Items stack. Effects and tiers below are first drafts; numbers come later in bal
 | Moro de guandules in a caldero | Legendary | Snowball fire rate | An open silver caldero with two handles, full of yellow rice with pigeon peas and 2 olives |
 | Dominican tostones bag | Rare | Snowballs pierce 1 more enemy | A sealed snack bag, like a bag of chips, with a picture of tostones on it. No logo and no letters. |
 | Christmas PJs | Rare | Slow health regeneration | A top and pants, laid out, in red with white snowflakes |
+| Air fryer | Rare | Snowballs set enemies on fire; each copy adds burn damage | A dark kitchen air fryer with its basket drawer and a warm glow |
+| Women's razor | Rare | Snowballs make enemies bleed: slower than the burn, and it lasts longer; each copy adds bleed damage | A women's razor in pastel colors |
+| Lint roller | Rare | +1 snowball for each throw, at a slightly offset angle. Every snowball has the same effects | A sticky roll with orange cat hairs on it |
 | Heart necklace | Legendary | Revive once with full health | The necklace Emily gave her |
 | Ricky & Blue (two curled-up orange cats) | Legendary | Explosive-knockback curl; stacks make the blast bigger | Not in the chest pool: see Shrimp curl. The two cats look almost the same. |
 
@@ -186,7 +189,7 @@ Only in the winter forest and the frozen lake.
 
 ## Ending
 
-After the final round, a cutscene shows the two of them (her and Emily) escaping the biomes on the island and relaxing in a remote log cabin: a cozy fireplace, the couch, wrapped in a blanket. The cutscene plays once she survives all four biomes in her first lap, about 12 minutes in. It then unlocks in the album.
+After the final round, a cutscene shows the two of them (her and Emily) escaping the biomes on the island and relaxing in a remote log cabin: a cozy fireplace with a TV above it, and a couch. The two of them sit with their backs to the camera and look at the TV, her head on Emily's lap. Ricky and Blue lie curled up next to them. The cutscene plays once she survives all four biomes in her first lap, about 12 minutes in. It then unlocks in the album.
 
 Emily's sprite, for the cutscene: long brunette hair in curling-iron curls, hazel eyes, a long neck, a slim build, fair skin, a delicate doll-like face, a long fitted red dress, and a white choker. Afterwards a "Keep going?" prompt continues the run into harder laps for score.
 
@@ -199,7 +202,7 @@ The cutscene may use joint sprites that show the two of them in one drawing, for
 - **Chests:** a chest appears every 20–30 seconds, one or two screens away from her. An arrow at the screen edge points to it. A chest looks like a wrapped Christmas present: a box in wrapping paper with a ribbon and a bow.
 - **Loot:** each chest gives one random item. A repeat of an item she already has, legendaries included, simply stacks. Items come in common, rare, and legendary tiers. The most meaningful relationship items are legendary.
 - **Portals:** each stage's portal also drops one guaranteed legendary item.
-- **HUD:** a countdown to the portal with a progress bar, her health, and her dashes. The items she holds show only in the pause menu. When she picks up an item, its sprite shows.
+- **HUD:** a countdown to the portal with a progress bar, her health, and her dashes. The items she holds show only in the pause menu. When she picks up an item, its sprite shows. The bar sits right under the time that it belongs to, at the top.
 - **Growth within a run:** chests only, with no experience or level-ups. Chests are free to open and give items that stack, like roguelike-shooter items. The relationship items are these items.
 - **Score:** survival time. Her best time is the headline number. Laps reached and enemies defeated show as small stats.
 - **Between runs:** a memory album. Finding an item for the first time unlocks its page, which shows the item, its name, and its effect. There's no backstory text. The album also holds the intro note and, once earned, the cabin cutscene.
@@ -209,6 +212,8 @@ The cutscene may use joint sprites that show the two of them in one drawing, for
 Pixel art. The items have finer pixels than the rest of the game, so that small things such as a necklace or a plate of food can be read: an item is 32 by 32 pixels, and one of its pixels is half a pixel of a character.
 
 Art pipeline: a subagent on the most capable available model draws the sprites as data in the codebase. It runs a self-checking loop: render each sprite to an image, look at it, grade it against a rubric (reads as the intended object at game scale, consistent palette and outline, matches the description in this doc), and redraw until the grade reaches at least 7/10. Emily reviews the results.
+
+Effects: the screen shakes and flickers red when she loses more than 15 health in under 2 seconds. A pickup throws sparks. An enemy that burns has an animated flame, and one that bleeds loses drops and leaves a trail. The red never flashes more than 3 times a second, and a phone that asks for reduced motion gets no shake and no flicker.
 
 Audio: retro sound effects only, with no music. A mute button.
 
@@ -331,3 +336,7 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-26 | The buildings and the wolf get sprites that look 3D | Emily's call, after the release |
 | 2026-12-26 | Hail comes often and lands only inside the view | Emily's call, after the release |
 | 2026-12-26 | The powers are speed with 2:00 left, health with 1:00 left, and damage with 0:30 left. Random gusts go on during the hunt | Project manager's starting choice, for Emily to tune by play |
+| 2026-12-26 | Three new rare items: the air fryer, the women's razor, and the lint roller | Emily's call. The tier of the razor is the project manager's choice, from "like the air fryer" |
+| 2026-12-26 | 12 sprites of her for the directions, and effects for heavy hits, pickups, fire, and blood | Emily's call |
+| 2026-12-26 | The ending shows the two of them from behind, her head on Emily's lap, with the TV above the fireplace | Emily's call |
+| 2026-12-26 | The bar of the stage sits under the time. In landscape the banner of an item sits at the right, because it has no room above her | Project manager's choice, for Emily to confirm by play |

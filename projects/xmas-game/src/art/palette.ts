@@ -92,6 +92,12 @@ export const ITEM_PALETTE = {
   /** The glazed bowl of the potato-carrot salad, and its side away from the light. Its shine is `glass`. */
   blue: 0x3d7fc4,
   blueDark: 0x285a96,
+  /** The pastel grip of the razor and its soap strip. */
+  teal: 0x5fd0c2,
+  tealDark: 0x2f968f,
+  /** The handle of the razor is `pink`: these are its side away from the light, and its shine. */
+  pinkDark: 0xd65c98,
+  pinkLight: 0xffc6e0,
 } as const;
 
 /**
@@ -114,6 +120,30 @@ export const ITEM_KEY: Record<string, number> = {
   d: ITEM_PALETTE.metalLight,
   X: ITEM_PALETTE.blue,
   Z: ITEM_PALETTE.blueDark,
+  A: ITEM_PALETTE.teal,
+  i: ITEM_PALETTE.tealDark,
+  h: ITEM_PALETTE.pinkDark,
+  j: ITEM_PALETTE.pinkLight,
+};
+
+/**
+ * The colors that only the effect sprites use. A flame goes from `ember` at its edge over
+ * `carrot` and `gold` to `goldLight` at its heart. Blood is `redDark` and `red`, and
+ * `bloodDark` is its edge, so that a drop is not taken for the scarf or for a bauble.
+ */
+export const EFFECT_PALETTE = {
+  ember: 0xcf3f16,
+  bloodDark: 0x5c0f1c,
+} as const;
+
+/**
+ * The character of each color in the rows of an effect sprite: the key of the items, and
+ * one more character for each color of `EFFECT_PALETTE`.
+ */
+export const EFFECT_KEY: Record<string, number> = {
+  ...ITEM_KEY,
+  E: EFFECT_PALETTE.ember,
+  x: EFFECT_PALETTE.bloodDark,
 };
 
 /**

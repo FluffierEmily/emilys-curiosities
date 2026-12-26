@@ -17,6 +17,7 @@ Run these from the repo root.
 | Hear every sound | The same dev server, at `http://localhost:5173/xmas-game/process/sounds/` |
 | Write every sound as a WAV file and print its figures | `node projects/xmas-game/process/tools/render-sound.mjs <output folder>` |
 | Write every building at each of its sizes as a PNG | `node projects/xmas-game/process/tools/render-buildings.mjs <dresden\|homes> <output folder>` |
+| Write her 12 turns, or the scenes of the ending, as PNG files | `node process/tools/render-player.mjs` and `node process/tools/render-cabin.mjs [room\|night\|all]`, from `projects/xmas-game` |
 | Write a level with its buildings as a PNG, whole or a part of it | `node process/tools/render-scene.mjs <forest\|lake\|dresden\|suburb> <output file> [left top width height scale] [bases]`, from `projects/xmas-game` |
 | Check the types | `pnpm --filter @curiosities/xmas-game typecheck` |
 | Run all tests, in about 7 seconds | `pnpm --filter @curiosities/xmas-game test` |

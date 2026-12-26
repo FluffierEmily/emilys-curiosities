@@ -4,8 +4,9 @@
 //   node process/tools/render-sprite.mjs [output folder]
 //   node process/tools/render-sprite.mjs items [output folder]
 //   node process/tools/render-sprite.mjs wolf [output folder]
+//   node process/tools/render-sprite.mjs effects [output folder]
 //
-// Without `items` or `wolf`, the script renders the forest set. The output folder is process/art/A-i1
+// Without `items`, `wolf`, or `effects`, the script renders the forest set. The output folder is process/art/A-i1
 // when none is given. The script writes:
 //   <name>.png  each sprite of src/art/sprites/index.ts but the wolf, at 8 times its size, on the snow of the forest
 //   sheet.png   every one of these sprites on one ground line at 3 times its size, which is what a phone shows,
@@ -27,6 +28,22 @@
 //                   stand in two rows: at 3 picture pixels for each sprite pixel, which is
 //                   what a phone shows, and at 6.
 //
+// With `effects`, the script renders the effect sprites. The output folder is
+// process/art/I-i3/effects when none is given. The script writes:
+//   <name>.png         each sprite of src/art/effects/index.ts at 8 times its size, on the snow of the forest
+//   effects-sheet.png  three bands of ground: snow, cobblestone, and asphalt. In each band, every
+//                      effect lies in two rows: at 8 picture pixels for each sprite pixel, and at 3,
+//                      which is what a phone shows.
+//   effects-on.png     the same three bands, with the effects where the game shows them, at 6
+//                      picture pixels for each sprite pixel and at 3: a snowman under each frame
+//                      of the flame, and the three snowballs in flight beside her.
+//   drips-on.png       the drops of blood on each kind of enemy. Three blocks side by side: snow,
+//                      cobblestone, and asphalt. In each block, a row for the snowman, the elf,
+//                      the gingerbread, and the wolf, with one frame of the drops in each of its
+//                      three places and a spot of the trail behind it. Above at 6 picture pixels
+//                      for each sprite pixel, and below at 3. The elf and the gingerbread are
+//                      stand-ins: the engine draws them as shapes, and this script copies them.
+//
 // Node loads the .ts files directly, because they hold only TypeScript that Node can erase.
 // No dependency: the PNG is written with node:zlib.
 import { spawnSync } from 'node:child_process';
@@ -43,6 +60,7 @@ if (!process.features.typescript && !process.execArgv.includes('--experimental-s
 const ROOT = new URL('../../', import.meta.url);
 const { SPRITES } = await import(new URL('src/art/sprites/index.ts', ROOT).href);
 const { ITEM_ART } = await import(new URL('src/art/items/index.ts', ROOT).href);
+const { EFFECT_ART } = await import(new URL('src/art/effects/index.ts', ROOT).href);
 const { spriteProblems, spriteRuns } = await import(new URL('src/art/sprite.ts', ROOT).href);
 const { FOREST_GROUND, PALETTE } = await import(new URL('src/art/palette.ts', ROOT).href);
 
@@ -95,6 +113,79 @@ const WOLF_SHEET = {
   ground: 22,
   gap: 4,
   shadow: 8,
+};
+
+/**
+ * The two sheets of the effects. `grounds` are the colors of the bands, as in the sheet of
+ * the wolf. `scales` and `onScales` are the picture pixels for each sprite pixel in the two
+ * rows of a band, in the sheet and in the picture of the effects in their place. `rowHeight`,
+ * `ground`, and `gap` are the height of a row, its ground line, and the space between two
+ * sprites, in sprite pixels. `trail` is where the spots of blood lie behind a snowman: the
+ * name of the spot, and its place from the anchor of the snowman, to the left and down.
+ */
+const EFFECT_SHEET = {
+  grounds: [FOREST_GROUND.base, 0xa8a092, 0x5a5d63],
+  scales: [8, 3],
+  onScales: [6, 3],
+  rowHeight: 20,
+  onRowHeight: 26,
+  ground: 23,
+  gap: 3,
+  /** The picture of the drops: the width and the height of the place of one enemy, and where its centre is in it. */
+  dripCell: { width: 34, height: 26, x: 19, y: 14 },
+  /** Where the spot of the trail lies, from the centre of the enemy. */
+  spot: { dx: -13, dy: 7 },
+};
+
+/**
+ * Stand-ins for the two enemies that the engine draws as shapes, in `elfContext` and
+ * `gingerbreadContext` of src/engine/draw.ts: the same sizes and the same colors, as
+ * sprites, so that an effect can be looked at on them. The anchor is the centre of the enemy.
+ */
+const STAND_IN_KEY = { o: PALETTE.outline, W: PALETTE.white, R: PALETTE.red, S: PALETTE.skin, K: PALETTE.hair, e: 0x2e8b3a, n: 0xa0622d };
+const ELF_STAND_IN = {
+  rows: [
+    '.WW......',
+    '.WWo.....',
+    '..oRo....',
+    '..oRRo...',
+    '.oRRRo...',
+    '.oRRRRo..',
+    'oRRRRRRo.',
+    '.oSSSSo..',
+    '..SSSK...',
+    '..SSSS...',
+    'oeeeeeeo.',
+    'oeeeeeeo.',
+    'oeeeeeeo.',
+    'oKKKKKKo.',
+    'oeeeeeeo.',
+    'oeeeeeeo.',
+    '.oooooo..',
+  ],
+  palette: STAND_IN_KEY,
+  anchorX: 4,
+  anchorY: 11,
+};
+const GINGERBREAD_STAND_IN = {
+  rows: [
+    '....ooooo...',
+    '...onnnnno..',
+    '...onnKnKo..',
+    '...onnnnno..',
+    '....onnno...',
+    'ooooonnnnooo',
+    'oWnnnnWnnnWo',
+    'oWnnnnnnnnWo',
+    'oooonnWnnooo',
+    '..onnnnnno..',
+    '..onnoonno..',
+    '..onnoonno..',
+    '...oo..oo...',
+  ],
+  palette: STAND_IN_KEY,
+  anchorX: 6,
+  anchorY: 7,
 };
 
 /** A picture of `width` by `height` pixels, filled with `color`. */
@@ -381,7 +472,129 @@ function renderWolf(outDir) {
   console.log(`wolf-sheet.png: ${sheet.width} x ${sheet.height} pixels`);
 }
 
+/** Fills the rows from `top` to `top + height` of a picture with one color. */
+function band(c, top, height, color) {
+  for (let y = top; y < top + height; y++) {
+    for (let x = 0; x < c.width; x++) paint(c, x, y, color);
+  }
+}
+
+/** Draws a sprite with its anchor at the sprite pixel `x`, `y` of a row whose pixels are `scale` picture pixels large. */
+function place(c, sprite, x, y, top, scale) {
+  draw(c, sprite, (x - sprite.anchorX) * scale, top + (y - sprite.anchorY) * scale, scale);
+}
+
+/** The effects: a picture of each on snow, the sheet with all of them, and the picture of them in their place. */
+function renderEffects(outDir) {
+  const names = Object.keys(EFFECT_ART);
+  check(EFFECT_ART);
+  check({ player: SPRITES.player, snowman: SPRITES.snowman });
+  const { grounds, scales, onScales, rowHeight, onRowHeight, ground, gap, dripCell, spot } = EFFECT_SHEET;
+
+  for (const name of names) {
+    const sprite = EFFECT_ART[name];
+    const width = sprite.rows[0].length;
+    const c = canvas(width + 2 * MARGIN, sprite.rows.length + 2 * MARGIN, FOREST_GROUND.base);
+    draw(c, sprite, MARGIN, MARGIN);
+    writeFileSync(new URL(`${name}.png`, outDir), png(c, SINGLE_SCALE));
+    console.log(`${name}.png: ${width} x ${sprite.rows.length} pixels`);
+  }
+
+  // The sheet: every effect in a row, each in the middle of the height of the row.
+  const unitWidth = names.reduce((sum, name) => sum + EFFECT_ART[name].rows[0].length + gap, gap);
+  const bandHeight = scales.reduce((sum, scale) => sum + rowHeight * scale, 0);
+  const sheet = canvas(unitWidth * Math.max(...scales), bandHeight * grounds.length, grounds[0]);
+  grounds.forEach((color, i) => {
+    let top = i * bandHeight;
+    band(sheet, top, bandHeight, color);
+    for (const scale of scales) {
+      let x = gap;
+      for (const name of names) {
+        const sprite = EFFECT_ART[name];
+        draw(sheet, sprite, x * scale, top + Math.floor((rowHeight - sprite.rows.length) / 2) * scale, scale);
+        x += sprite.rows[0].length + gap;
+      }
+      top += rowHeight * scale;
+    }
+  });
+  writeFileSync(new URL('effects-sheet.png', outDir), png(sheet, 1));
+  console.log(`effects-sheet.png: ${sheet.width} x ${sheet.height} pixels`);
+
+  // The effects in their place. A flame lies with its anchor on the anchor of the snowman,
+  // and a snowball flies at the height of her hands.
+  const { snowman, player } = SPRITES;
+  const flames = names.filter((name) => name.startsWith('flame'));
+  const drips = names.filter((name) => name.startsWith('drip'));
+  const balls = names.filter((name) => name.startsWith('ball'));
+  const step = snowman.rows[0].length + 2 * gap;
+  const onWidth = (flames.length + 1) * step + balls.length * 12 + 24;
+  const onBand = onScales.reduce((sum, scale) => sum + onRowHeight * scale, 0);
+  const on = canvas(onWidth * Math.max(...onScales), onBand * grounds.length, grounds[0]);
+  grounds.forEach((color, i) => {
+    let top = i * onBand;
+    band(on, top, onBand, color);
+    for (const scale of onScales) {
+      const groundLine = top + ground * scale;
+      // The anchor of a snowman that stands on the ground line, in sprite pixels of the row.
+      const bodyY = ground - (snowman.rows.length - snowman.anchorY);
+      let x = gap + snowman.anchorX;
+      // A snowman with no effect, to compare.
+      stand(on, snowman, x * scale, groundLine, scale);
+      x += step;
+      for (const name of flames) {
+        stand(on, snowman, x * scale, groundLine, scale);
+        place(on, EFFECT_ART[name], x, bodyY, top, scale);
+        x += step;
+      }
+      x += 4;
+      stand(on, player, x * scale, groundLine, scale);
+      x += 4;
+      for (const name of balls) {
+        x += 12;
+        place(on, EFFECT_ART[name], x, ground - 9, top, scale);
+      }
+      top += onRowHeight * scale;
+    }
+  });
+  writeFileSync(new URL('effects-on.png', outDir), png(on, 1));
+  console.log(`effects-on.png: ${on.width} x ${on.height} pixels`);
+
+  // The drops on each kind of enemy. They lie with their anchor on the centre of the enemy,
+  // in front of it, and the spot of the trail lies under it.
+  const spots = names.filter((name) => name.startsWith('splat'));
+  const enemies = [snowman, ELF_STAND_IN, GINGERBREAD_STAND_IN, SPRITES.wolfRunA];
+  check({ elf: ELF_STAND_IN, gingerbread: GINGERBREAD_STAND_IN });
+  const blockWidth = drips.length * dripCell.width;
+  const blockHeight = enemies.length * dripCell.height;
+  const big = Math.max(...onScales);
+  const dripsOn = canvas(grounds.length * blockWidth * big, onScales.reduce((sum, scale) => sum + blockHeight * scale, 0), grounds[0]);
+  let blockTop = 0;
+  for (const scale of onScales) {
+    grounds.forEach((color, i) => {
+      // The blocks of the smaller size lie side by side at the left, on their own ground.
+      const left = i * blockWidth * scale;
+      const right = i === grounds.length - 1 ? dripsOn.width : left + blockWidth * scale;
+      for (let y = blockTop; y < blockTop + blockHeight * scale; y++) {
+        for (let x = left; x < right; x++) paint(dripsOn, x, y, color);
+      }
+      enemies.forEach((enemy, row) => {
+        drips.forEach((name, column) => {
+          const x = i * blockWidth + column * dripCell.width + dripCell.x;
+          const y = row * dripCell.height + dripCell.y;
+          place(dripsOn, EFFECT_ART[spots[column % spots.length]], x + spot.dx, y + spot.dy, blockTop, scale);
+          place(dripsOn, enemy, x, y, blockTop, scale);
+          place(dripsOn, EFFECT_ART[name], x, y, blockTop, scale);
+        });
+      });
+    });
+    blockTop += blockHeight * scale;
+  }
+  writeFileSync(new URL('drips-on.png', outDir), png(dripsOn, 1));
+  console.log(`drips-on.png: ${dripsOn.width} x ${dripsOn.height} pixels`);
+}
+
 const [first, second] = process.argv.slice(2);
 if (first === 'items') renderItems(folder(second ?? 'process/art/A-i2'));
 else if (first === 'wolf') renderWolf(folder(second ?? 'process/art/I-i1'));
+else if (first === 'effects') renderEffects(folder(second ?? 'process/art/I-i3/effects'));
 else renderForest(folder(first ?? 'process/art/A-i1'));

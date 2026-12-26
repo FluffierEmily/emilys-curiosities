@@ -20,6 +20,7 @@ import {
   type PartKind,
   type Shape,
   type Shot,
+  type Tier,
   type Zone,
 } from '../game';
 
@@ -49,8 +50,10 @@ export const COLORS = {
   shield: 0x8fd3ff,
   /** The Ricky & Blue blast: orange, like both cats. */
   blast: 0xf28c28,
-  /** The banner behind an item's name. */
+  /** The pause button. */
   banner: 0x2b3440,
+  /** Behind the text of a banner and of the countdown: nearly black, so that white and gold stand out. */
+  bannerDark: 0x141b26,
   ginger: 0xa0622d,
   elf: 0x2e8b3a,
   /** The portal, and the edge arrow that points at it. */
@@ -106,6 +109,9 @@ export function lapTag(lap: number): string {
 /** The banner when the portal opens. */
 export const PORTAL_BANNER = { title: 'PORTAL OPEN', tag: 'FIND THE ARROW' } as const;
 
+/** The edge of the banner of an item, by its tier. */
+export const TIER_COLORS: Record<Tier, number> = { common: 0xb8c8dc, rare: 0x3d8fd6, legendary: 0xf2c14e };
+
 /** A short tag for the effect of each item, on its banner. */
 export const ITEM_TAGS: Record<ItemId, string> = {
   mocha: '+SPEED',
@@ -119,6 +125,9 @@ export const ITEM_TAGS: Record<ItemId, string> = {
   moro: '+FIRE RATE',
   tostones: '+PIERCE',
   pjs: '+REGEN',
+  airFryer: '+BURN',
+  razor: '+BLEED',
+  lintRoller: '+SNOWBALL',
   necklace: '+REVIVE',
   rickyBlue: 'CURL BLAST',
 };
@@ -174,23 +183,38 @@ function spriteShadow(sprite: Sprite, radius: number): GraphicsContext {
 
 /**
  * Within this much of straight up or down, as the sideways share of her way, she keeps the
- * side that she last faced, so a thumb that wobbles on the stick does not flip her.
+ * side on which she last curled up, so a thumb that wobbles on the stick does not flip her.
  */
 export const FACE_TURN = 0.35;
 
-/** The side that she faces, 1 for right and -1 for left, from the last side and her way. */
-export function faceSide(side: number, facingX: number): number {
-  if (facingX > FACE_TURN) return 1;
-  if (facingX < -FACE_TURN) return -1;
-  return side;
-}
+/** Her drawings go round in this many steps of 30 degrees. */
+const TURNS = 12;
+/** How far past the middle between two drawings she turns before the next one shows, as a share of a step. */
+const TURN_HOLD = 0.15;
 
 /**
- * Her, centred on her body, facing the viewer. The tail of her scarf blows to the left, so as
- * drawn she goes right; she is mirrored to go left.
+ * The drawing of `PLAYER_TURNS` for the way that she faces: 0 right, 3 down, 6 left, 9 up. Near
+ * the middle between two drawings the `last` one stays, so a thumb that wobbles does not make
+ * her flicker.
  */
-export function playerContext(): GraphicsContext {
-  const sprite = pick(SPRITES, 'player');
+export function turnOf(last: number, facingX: number, facingY: number): number {
+  const at = (Math.atan2(facingY, facingX) / (2 * Math.PI)) * TURNS;
+  if (last >= 0) {
+    const off = Math.abs(at - last) % TURNS;
+    if (Math.min(off, TURNS - off) <= 0.5 + TURN_HOLD) return last;
+  }
+  return (Math.round(at) + TURNS) % TURNS;
+}
+
+/** The next drawing on the short way round from one drawing to another. */
+export function turnStep(from: number, to: number): number {
+  const ahead = (to - from + TURNS) % TURNS;
+  if (ahead === 0) return from;
+  return (from + (ahead <= TURNS / 2 ? 1 : TURNS - 1)) % TURNS;
+}
+
+/** Her in one of her 12 turns, centred on her body. */
+export function playerContext(sprite: Sprite): GraphicsContext {
   return spriteContext(sprite, spriteShadow(sprite, 5));
 }
 

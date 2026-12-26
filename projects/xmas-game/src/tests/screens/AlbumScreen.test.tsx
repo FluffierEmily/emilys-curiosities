@@ -32,7 +32,7 @@ test('an item found in a run has its row, and an item not found has none', () =>
   expect(screen.getByText('Matcha latte')).toBeInTheDocument();
   expect(screen.getByText(/dash charge/)).toBeInTheDocument();
   expect(screen.queryByText('Mocha')).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Items found')).toHaveTextContent('1 / 13');
+  expect(screen.getByLabelText('Items found')).toHaveTextContent('1 / 16');
   expect(screen.queryByRole('button', { name: 'Cabin' })).not.toBeInTheDocument();
 });
 

@@ -19,6 +19,7 @@ import { hitPump, startPumps, updatePumps } from './pumps';
 import { separate } from './separation';
 import { updateIce } from './thin-ice';
 import { newWolf, stepWolf, wolvesBusy } from './wolf';
+import { updateWounds, woundEnemy } from './wounds';
 import { holdTrams, startTrams, updateCars, updateTrams } from './traffic';
 import {
   SHOT_KINDS,
@@ -340,6 +341,29 @@ function contactShare(kind: EnemyKind): number {
   return kind === 'snowman' ? 1 : 0;
 }
 
+/** She throws along the unit vector: one snowball there, and each extra one by turns on either side of it. */
+function throwSnowballs(state: GameState, dirX: number, dirY: number): void {
+  const { player, stats } = state;
+  for (let i = 0; i <= stats.extraBalls; i++) {
+    const side = i % 2 === 1 ? 1 : -1;
+    const turn = (Math.ceil(i / 2) * side * T.LINT_ROLLER_ANGLE * Math.PI) / 180;
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    state.snowballs.push({
+      id: state.nextId++,
+      x: player.x,
+      y: player.y,
+      radius: T.SNOWBALL_RADIUS,
+      vx: (dirX * cos - dirY * sin) * T.SNOWBALL_SPEED,
+      vy: (dirX * sin + dirY * cos) * T.SNOWBALL_SPEED,
+      damage: stats.damage,
+      pierce: stats.pierce,
+      hitIds: [],
+      life: T.SNOWBALL_LIFETIME,
+    });
+  }
+}
+
 /** An elf throws one shot at the place where she is now. */
 function throwShot(state: GameState, e: Snowman): void {
   const dx = state.player.x - e.x;
@@ -581,6 +605,7 @@ export function step(state: GameState, input: Input, dt: number): void {
           e.health -= b.damage;
           e.hitTimer = T.HIT_FLASH;
           b.hitIds.push(e.id);
+          woundEnemy(state, e, b.damage);
           // Weights push a target that is still standing along the flight of the ball.
           if (stats.knockback > 0 && e.health > 0) {
             const speed = Math.hypot(b.vx, b.vy) || 1;
@@ -611,6 +636,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   updateAttacks(state, dt, safeShare, input);
   updateCars(state, dt, dodging);
   updatePumps(state, dt, dodging);
+  updateWounds(state, dt);
 
   // Remove defeated enemies.
   let alive = 0;
@@ -640,6 +666,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     if (fx * fx + fy * fy > DESPAWN_DISTANCE_SQ) {
       // An enemy that returns to the ring is a new one: it gets today's health.
       e.health = e.maxHealth = newEnemyHealth(state, e.kind);
+      e.burn = e.bleed = undefined;
       if (e.wolf) {
         if (e.wolf.state === 'ready' || e.wolf.state === 'leap') wolfBusy--;
         e.wolf = newWolf();
@@ -767,18 +794,7 @@ export function step(state: GameState, input: Input, dt: number): void {
       const d = Math.hypot(dx, dy) || 1;
       player.throwX = dx / d;
       player.throwY = dy / d;
-      state.snowballs.push({
-        id: state.nextId++,
-        x: player.x,
-        y: player.y,
-        radius: T.SNOWBALL_RADIUS,
-        vx: (dx / d) * T.SNOWBALL_SPEED,
-        vy: (dy / d) * T.SNOWBALL_SPEED,
-        damage: stats.damage,
-        pierce: stats.pierce,
-        hitIds: [],
-        life: T.SNOWBALL_LIFETIME,
-      });
+      throwSnowballs(state, player.throwX, player.throwY);
       state.fireTimer = stats.fireInterval;
       state.events.push({ type: 'threw' });
     }
