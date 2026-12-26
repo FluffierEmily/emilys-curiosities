@@ -62,6 +62,9 @@ test('a dash into a branch breaks it and goes on', async () => {
   h.touchUp(2, 100, 500);
   expect(h.state.broken).toContain(b.id);
   expect(h.debug.obstacles().map((d) => d.id)).not.toContain(b.id);
-  expect(p.x).toBeCloseTo(startX + tuning.DASH_DISTANCE, 3);
+  // After the dash she walks on.
+  const walked = (0.5 - tuning.DASH_DURATION) * tuning.PLAYER_SPEED;
+  expect(p.x).toBeGreaterThan(startX + tuning.DASH_DISTANCE);
+  expect(p.x).toBeLessThanOrEqual(startX + tuning.DASH_DISTANCE + walked + 1e-6);
   expect(p.y).toBeCloseTo(b.y, 3);
 });

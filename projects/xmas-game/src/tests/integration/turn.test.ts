@@ -6,6 +6,12 @@ import { LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
 
+/** Half the view as the game logic gets it: whole units, one less than what shows. */
+const halfOf = (s: { viewWidth: number; viewHeight: number }) => ({
+  viewHalfW: Math.floor(s.viewWidth / 2) - 1,
+  viewHalfH: Math.floor(s.viewHeight / 2) - 1,
+});
+
 test('turning to landscape and back keeps the run, and both held thumbs go on working', async () => {
   const h = await startHarness({ screen: PORTRAIT });
   h.touchDown(1, 100, 500);
@@ -16,6 +22,8 @@ test('turning to landscape and back keeps the run, and both held thumbs go on wo
   h.advance(1);
   const before = h.debug.state();
   expect(before.viewHeight).toBeGreaterThan(before.viewWidth);
+  // Every step gets half the view, for the hail.
+  expect(h.debug.input()).toMatchObject(halfOf(before));
 
   h.setScreen(LANDSCAPE.width, LANDSCAPE.height);
   const turned = h.debug.state();
@@ -26,6 +34,7 @@ test('turning to landscape and back keeps the run, and both held thumbs go on wo
   h.advance(0.5);
   const after = h.debug.state();
   expect(after.phase).toBe('playing');
+  expect(h.debug.input()).toMatchObject(halfOf(after));
   expect(after.time).toBeCloseTo(before.time + 0.5, 5);
   expect(after.playerX - before.playerX).toBeCloseTo(tuning.PLAYER_SPEED / 2, 0);
   expect(after.throwY).toBeCloseTo(-1, 5);

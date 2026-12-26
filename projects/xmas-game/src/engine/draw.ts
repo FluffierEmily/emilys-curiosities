@@ -1,5 +1,7 @@
-// Placeholder shapes, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
+// Shapes, sprites and buildings, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
 import { GraphicsContext } from 'pixi.js';
+import { BUILDING_ART } from '../art/buildings/index';
+import { artRects, type ArtRect, type PixelArt } from '../art/canvas';
 import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
 import {
@@ -104,42 +106,21 @@ export function lapTag(lap: number): string {
 /** The banner when the portal opens. */
 export const PORTAL_BANNER = { title: 'PORTAL OPEN', tag: 'FIND THE ARROW' } as const;
 
-/** Shapes of the item icons, each drawn in a 5 by 5 box. */
-export type IconShape =
-  | 'cup'
-  | 'circle'
-  | 'diamond'
-  | 'square'
-  | 'bowl'
-  | 'bar'
-  | 'triangle'
-  | 'plus'
-  | 'ring'
-  | 'tall'
-  | 'frame'
-  | 'heart'
-  | 'pair';
-
-/**
- * One look for each item until the sprites arrive: a colour and a shape that no other item
- * shares, and a short tag for its effect on the banner. Legendary items get a gold edge.
- */
-export const ITEM_ICONS: Record<ItemId, { color: number; shape: IconShape; tag: string }> = {
-  // A red holiday cup.
-  mocha: { color: 0xd0262b, shape: 'cup', tag: '+SPEED' },
-  mate: { color: 0x2e7d32, shape: 'circle', tag: '+SPEED' },
-  sprouts: { color: 0x9ccc3c, shape: 'diamond', tag: '+HEALTH' },
-  merci: { color: 0x7b3fa0, shape: 'square', tag: '+DAMAGE' },
-  salad: { color: 0xf5d327, shape: 'bowl', tag: '+FIRE RATE' },
-  weights: { color: 0x7d8790, shape: 'bar', tag: '+KNOCKBACK' },
-  matcha: { color: 0x26a69a, shape: 'triangle', tag: '+DASH' },
-  kaiserschmarrn: { color: 0xd9a066, shape: 'plus', tag: '+DAMAGE' },
-  moro: { color: 0x5d4037, shape: 'ring', tag: '+FIRE RATE' },
-  tostones: { color: 0x4fc3f7, shape: 'tall', tag: '+PIERCE' },
-  pjs: { color: 0xd81b60, shape: 'frame', tag: '+REGEN' },
-  necklace: { color: 0xf2c14e, shape: 'heart', tag: '+REVIVE' },
-  // Two orange cats.
-  rickyBlue: { color: 0xf28c28, shape: 'pair', tag: 'CURL BLAST' },
+/** A short tag for the effect of each item, on its banner. */
+export const ITEM_TAGS: Record<ItemId, string> = {
+  mocha: '+SPEED',
+  mate: '+SPEED',
+  sprouts: '+HEALTH',
+  merci: '+DAMAGE',
+  salad: '+FIRE RATE',
+  weights: '+KNOCKBACK',
+  matcha: '+DASH',
+  kaiserschmarrn: '+DAMAGE',
+  moro: '+FIRE RATE',
+  tostones: '+PIERCE',
+  pjs: '+REGEN',
+  necklace: '+REVIVE',
+  rickyBlue: 'CURL BLAST',
 };
 
 /**
@@ -164,6 +145,22 @@ export function spriteContext(sprite: Sprite, c = new GraphicsContext()): Graphi
   }
   for (const [color, runs] of byColor) {
     for (const r of runs) c.rect(r.x - sprite.anchorX, r.y - sprite.anchorY, r.width, 1);
+    c.fill(color);
+  }
+  return c;
+}
+
+/** Draws a picture with its upper left corner at (left, top): one fill for each color. */
+function artContext(art: PixelArt, left: number, top: number): GraphicsContext {
+  const byColor = new Map<number, ArtRect[]>();
+  for (const rect of artRects(art)) {
+    const rects = byColor.get(rect.color);
+    if (rects) rects.push(rect);
+    else byColor.set(rect.color, [rect]);
+  }
+  const c = new GraphicsContext();
+  for (const [color, rects] of byColor) {
+    for (const r of rects) c.rect(left + r.x, top + r.y, r.width, r.height);
     c.fill(color);
   }
   return c;
@@ -268,20 +265,38 @@ export function formContext(): GraphicsContext {
     .fill(COLORS.red);
 }
 
-/** A placeholder wolf facing right: a low, long grey body with a head and a tail. */
-export function wolfContext(): GraphicsContext {
-  return new GraphicsContext()
-    .ellipse(0, 4, 8, 1.5)
-    .fill({ color: COLORS.outline, alpha: 0.15 })
-    .rect(-8, -2, 14, 6)
-    .fill(COLORS.metal)
-    .stroke({ width: 1, color: COLORS.outline })
-    .rect(5, -4, 5, 5)
-    .fill(COLORS.metal)
-    .stroke({ width: 1, color: COLORS.outline })
-    .rect(8, -3, 1, 1)
-    .fill(COLORS.hair);
+/** The wolf in one of its poses, facing right. */
+function wolfContext(pose: string, warns = false): GraphicsContext {
+  const drawn = pick(SPRITES, pose);
+  const sprite = warns ? { ...drawn, palette: warnPalette(drawn.palette) } : drawn;
+  return spriteContext(sprite, spriteShadow(sprite, 10));
 }
+
+/** The colors of a sprite, all but its dark ones much redder and lighter: a tint only darkens. */
+function warnPalette(palette: Sprite['palette']): Sprite['palette'] {
+  const mixed = { ...palette };
+  for (const [key, color] of Object.entries(palette)) {
+    if (color === COLORS.outline) continue;
+    const mix = (shift: number) => {
+      const from = (color >> shift) & 0xff;
+      return Math.round(from + (((WARN_LIGHT >> shift) & 0xff) - from) * 0.65) << shift;
+    };
+    mixed[key] = mix(16) | mix(8) | mix(0);
+  }
+  return mixed;
+}
+const WARN_LIGHT = 0xff5a4a;
+
+/** One drawing for each pose of the wolf. The two of its run take turns. */
+export const WOLF_DRAWINGS = {
+  runA: () => wolfContext('wolfRunA'),
+  runB: () => wolfContext('wolfRunB'),
+  ready: () => wolfContext('wolfReady'),
+  /** The other half of the blink before the leap. */
+  warns: () => wolfContext('wolfReady', true),
+  leap: () => wolfContext('wolfLeap'),
+  rest: () => wolfContext('wolfRest'),
+};
 
 /** One drawing for each enemy kind. */
 export const ENEMY_DRAWINGS: Record<EnemyKind, () => GraphicsContext> = {
@@ -289,7 +304,7 @@ export const ENEMY_DRAWINGS: Record<EnemyKind, () => GraphicsContext> = {
   gingerbread: gingerbreadContext,
   elf: elfContext,
   form: formContext,
-  wolf: wolfContext,
+  wolf: WOLF_DRAWINGS.runA,
 };
 
 /** One drawing for each kind of shot, about 5 units across. */
@@ -334,16 +349,18 @@ export const SHOT_DRAWINGS: Record<Shot['kind'], () => GraphicsContext> = {
 };
 
 /**
- * The shadow of hail that is about to fall: a dark ground shadow with a darker core and no
- * rim, so it reads as something overhead and not as the red circle of a clock.
+ * The shadow of hail that is about to fall: a dark ground shadow with a darker core and a dark
+ * blue rim, the rim of the gust to come. It shows how far the gust reaches, and it is not the
+ * red circle of a clock.
  */
 export function hailShadowContext(radius: number): GraphicsContext {
   const r = Math.round(radius);
   return new GraphicsContext()
     .circle(0, 0, r)
-    .fill({ color: COLORS.shadow, alpha: 0.2 })
+    .fill({ color: COLORS.shadow, alpha: 0.3 })
+    .stroke({ width: 1, color: COLORS.hailRim, alpha: 0.8 })
     .circle(0, 0, Math.max(1, Math.round(r * 0.6)))
-    .fill({ color: COLORS.shadow, alpha: 0.18 });
+    .fill({ color: COLORS.shadow, alpha: 0.25 });
 }
 
 /**
@@ -825,11 +842,17 @@ const PART_COLORS: Record<PartKind, [number, number]> = {
 };
 
 /**
- * A building as a plain box, centred on its base: the base in the dark tone, and above it
- * (toward the top of the screen) the front in the light tone, `rise` units tall. A stall's
- * front has red and white stripes. Sprites of the buildings replace this later.
+ * A part of the level, centred on its base. A kind of `BUILDING_ART` has its picture: the front
+ * stands on the lower edge of the base, and the roof lies `rise` units above the base. Any other
+ * kind is a plain box: the base in the dark tone, and above it (toward the top of the screen)
+ * the front in the light tone, `rise` units tall. A plain stall has red and white stripes.
  */
 export function partContext(kind: PartKind, halfW: number, halfH: number, rise: number): GraphicsContext {
+  const drawer = BUILDING_ART[kind];
+  if (drawer) {
+    const size = { w: Math.round(halfW * 2), d: Math.round(halfH * 2), rise: Math.round(rise) };
+    return artContext(drawer(size), -Math.round(halfW), Math.round(halfH) - size.d - size.rise);
+  }
   const [dark, light] = pick(PART_COLORS, kind);
   const c = new GraphicsContext();
   const w = halfW * 2;
@@ -915,26 +938,55 @@ export const ICE_LAYER_COLORS = {
 } as const;
 
 /**
- * The tram of Dresden seen from above, facing right, `length` by `width`: a yellow body with
- * darker cabs at both ends, a dark band of windows along each long side, and a dark roof line
- * down the middle. A plain box until its sprite comes.
+ * One wagon of the tram of Dresden seen from above, facing right, `length` by `width`: a yellow
+ * body, a dark band of windows along each long side, and a dark roof line down the middle. The
+ * first and the last wagon have a darker cab at their outer end; every wagon but the last has a
+ * coupler to the one behind it. On a line that climbs by `slope` units for each unit of its
+ * length, the columns of the wagon shift by whole units: a turned box would lose its pixels.
+ * For gentle slopes only, as a leaning wagon gets longer.
  */
-export function tramContext(length: number, width: number): GraphicsContext {
+export function wagonContext(place: WagonPlace, length: number, width: number, slope = 0): GraphicsContext {
   const hl = Math.round(length / 2);
   const hw = Math.round(width / 2);
   const c = new GraphicsContext();
-  c.rect(-hl + 1, -hw + 2, length, width).fill({ color: COLORS.shadow, alpha: 0.25 });
-  c.rect(-hl, -hw, 2 * hl, 2 * hw).fill(TRAM_YELLOW).stroke({ width: 1, color: COLORS.outline });
-  // The cabs at both ends.
-  c.rect(-hl + 1, -hw + 1, 4, 2 * hw - 2).rect(hl - 5, -hw + 1, 4, 2 * hw - 2).fill(TRAM_DARK_YELLOW);
+  /** A box whose columns follow the slope: one rectangle for each run of columns at one height. */
+  const box = (x: number, y: number, w: number, h: number) => {
+    let from = x;
+    for (let at = x + 1; at <= x + w; at++) {
+      const shift = Math.round(from * slope);
+      if (at < x + w && Math.round(at * slope) === shift) continue;
+      c.rect(from, y + shift, at - from, h);
+      from = at;
+    }
+  };
+  box(-hl + 1, -hw + 2, 2 * hl, 2 * hw);
+  c.fill({ color: COLORS.shadow, alpha: 0.25 });
+  // The coupler reaches under both wagons, so that it stays closed on a bend. The outline is a
+  // filled box: a line would lie on half units.
+  if (place !== 'last') box(-hl - tuning.TRAM_GAP - 2, -4, tuning.TRAM_GAP + 4, 8);
+  box(-hl, -hw, 2 * hl, 2 * hw);
+  c.fill(COLORS.outline);
+  box(-hl + 1, -hw + 1, 2 * hl - 2, 2 * hw - 2);
+  c.fill(TRAM_YELLOW);
+  // The cab at the outer end, with its window.
+  if (place !== 'middle') {
+    box(place === 'first' ? hl - 5 : -hl + 1, -hw + 1, 4, 2 * hw - 2);
+    c.fill(TRAM_DARK_YELLOW);
+    box(place === 'first' ? hl - 2 : -hl + 1, -hw + 3, 1, 2 * hw - 6);
+    c.fill(TRAM_GLASS);
+  }
   // Windows along both sides, with a post between each pair.
-  for (let x = -hl + 6; x + 4 <= hl - 6; x += 5) c.rect(x, -hw + 2, 4, 2).rect(x, hw - 4, 4, 2);
+  for (let x = -hl + 6; x + 4 <= hl - 6; x += 5) {
+    box(x, -hw + 2, 4, 2);
+    box(x, hw - 4, 4, 2);
+  }
   c.fill(TRAM_GLASS);
-  // The roof line, and the front window of the cab that leads.
-  c.rect(-hl + 6, -1, 2 * hl - 12, 2).fill(COLORS.outline);
-  c.rect(hl - 2, -hw + 3, 1, 2 * hw - 6).fill(TRAM_GLASS);
+  // The roof line.
+  box(-hl + 6, -1, 2 * hl - 12, 2);
+  c.fill(COLORS.outline);
   return c;
 }
+export type WagonPlace = 'first' | 'middle' | 'last';
 const TRAM_YELLOW = 0xf2c418;
 const TRAM_DARK_YELLOW = 0xc99a12;
 const TRAM_GLASS = 0x2b3440;

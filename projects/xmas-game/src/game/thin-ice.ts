@@ -29,7 +29,7 @@ export const ICE_BROKEN = 255;
 export const ICE_SIDE = LEVEL_SIZE;
 const PIXELS = ICE_SIDE * ICE_SIDE;
 /** The most a pixel's time to break is moved by its hash, in seconds. */
-const BREAK_SPREAD = 0.3;
+const BREAK_SPREAD = 0.1;
 /** Codes from whole (2) to 0 health (201), as a step of 199 codes over the health. */
 const DAMAGE_CODES = ICE_THIN_MAX - ICE_THIN_MIN;
 const FALLING_CODES = ICE_FALLING_MAX - ICE_FALLING_MIN;
@@ -172,7 +172,9 @@ function drain(state: GameState, ice: IceLayer, dt: number): void {
   const y0 = Math.floor(p.y - r);
   const y1 = Math.floor(p.y + r);
   const under = icePixelAt(p.x, p.y);
-  const rate = (T.ICE_DRAIN * dt * DAMAGE_CODES) / T.ICE_HEALTH;
+  // Curled up she can charge a whole blast before the ice gives way.
+  const share = p.curled ? T.ICE_CURL_DRAIN : 1;
+  const rate = (T.ICE_DRAIN * share * dt * DAMAGE_CODES) / T.ICE_HEALTH;
   for (let y = y0; y <= y1; y++) {
     const dy = y + 0.5 - p.y;
     const py = wrapPixel(y);
@@ -246,6 +248,8 @@ function fallIn(state: GameState, ice: IceLayer): void {
   p.vx = 0;
   p.vy = 0;
   p.slideTimer = 0;
+  p.coastX = 0;
+  p.coastY = 0;
   state.protectionTimer = Math.max(state.protectionTimer, T.ICE_FALL_SAFE);
   const ox = p.x;
   const oy = p.y;

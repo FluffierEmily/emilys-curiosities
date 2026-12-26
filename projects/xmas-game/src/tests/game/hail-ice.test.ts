@@ -45,23 +45,23 @@ function enemyAt(s: GameState, x: number, y: number, health: number): Snowman {
 }
 
 describe('hail', () => {
-  it('is a shadow for 3 seconds that does nothing, then a gust that takes 5 health a second', () => {
+  it('is a shadow for 3 seconds that does nothing, then a gust that takes health every second', () => {
     const s = field();
     gust(s, 0, 0, 20, 3);
     run(s, 2.9);
     expect(s.player.health).toBe(s.player.maxHealth);
     run(s, 1);
-    expect(s.player.maxHealth - s.player.health).toBeGreaterThan(4.2);
-    expect(s.player.maxHealth - s.player.health).toBeLessThan(4.8);
+    expect(s.player.maxHealth - s.player.health).toBeGreaterThan(0.85 * tuning.HAIL_DPS);
+    expect(s.player.maxHealth - s.player.health).toBeLessThan(0.95 * tuning.HAIL_DPS);
   });
 
-  it('takes 5 health a second from an enemy inside, and a defeat counts for her', () => {
+  it('takes the same from an enemy inside, and a defeat counts for her', () => {
     const s = field();
     s.player.x = 300;
     gust(s, 0, 0, 30);
     const e = enemyAt(s, 0, 0, 1);
     run(s, 0.1);
-    expect(e.health).toBeCloseTo(1 - 0.5, 1);
+    expect(e.health).toBeCloseTo(1 - 0.1 * tuning.HAIL_DPS, 1);
     run(s, 0.4);
     expect(s.defeated).toBe(1);
     expect(s.enemies).toHaveLength(0);
@@ -71,7 +71,7 @@ describe('hail', () => {
     const s = field();
     gust(s, 0, 0, 20);
     run(s, 1, { curl: true });
-    expect(s.player.maxHealth - s.player.health).toBeCloseTo(5 * tuning.CURL_DAMAGE_TAKEN, 0);
+    expect(s.player.maxHealth - s.player.health).toBeCloseTo(tuning.HAIL_DPS * tuning.CURL_DAMAGE_TAKEN, 0);
   });
 
   it('hurts her once when gusts overlap', () => {
@@ -79,7 +79,7 @@ describe('hail', () => {
     gust(s, 0, 0, 20);
     gust(s, 5, 0, 20);
     run(s, 1);
-    expect(s.player.maxHealth - s.player.health).toBeCloseTo(5, 0);
+    expect(s.player.maxHealth - s.player.health).toBeCloseTo(tuning.HAIL_DPS, 0);
   });
 
   it('breaks a branch inside when the gust starts, not during the shadow', () => {
@@ -94,7 +94,7 @@ describe('hail', () => {
     expect(s.broken).toContain(b.id);
   });
 
-  it('lands a shadow within 160 units in the forest and the lake, and not elsewhere', () => {
+  it('lands a shadow in the forest and the lake, and not elsewhere', () => {
     for (const biome of ['forest', 'lake', 'dresden', 'suburb'] as Biome[]) {
       const s = field(biome);
       s.attackTimers.hail = 0.001;
@@ -108,23 +108,35 @@ describe('hail', () => {
       expect(z[0]!.warn).toBeGreaterThan(2.9);
       expect(z[0]!.radius).toBeGreaterThanOrEqual(10);
       expect(z[0]!.radius).toBeLessThanOrEqual(30);
-      expect(Math.hypot(z[0]!.x - s.player.x, z[0]!.y - s.player.y)).toBeLessThanOrEqual(160);
-      expect(s.attackTimers.hail).toBeCloseTo(20, 1);
+      expect(s.attackTimers.hail).toBeCloseTo(4, 1);
     }
   });
 
-  it('waits 14 seconds for the next gust halfway down to the 8 second mark', () => {
+  it('lands every whole circle inside the view, upright or on its side', () => {
+    for (const [viewHalfW, viewHalfH] of [[90, 195], [195, 90]] as const) {
+      const s = field();
+      for (let i = 0; i < 500; i++) {
+        s.zones.length = 0;
+        s.attackTimers.hail = 0.001;
+        run(s, DT, { viewHalfW, viewHalfH });
+        const z = hailZones(s)[0]!;
+        expect(Math.abs(z.x - s.player.x) + z.radius).toBeLessThanOrEqual(viewHalfW + 1e-9);
+        expect(Math.abs(z.y - s.player.y) + z.radius).toBeLessThanOrEqual(viewHalfH + 1e-9);
+      }
+    }
+  });
+
+  it('waits 3 seconds for the next gust halfway down to the 2 second mark', () => {
     const s = field();
     s.stageTime = 76.5;
     s.attackTimers.hail = 0.001;
     run(s, DT);
-    expect(s.attackTimers.hail).toBeCloseTo(14, 1);
+    expect(s.attackTimers.hail).toBeCloseTo(3, 1);
   });
 
   it('hunts from 85% of the stage: one shadow on her, the next where she stands then', () => {
     const s = field();
     s.stageTime = 153;
-    s.attackTimers.hail = 0.001;
     s.player.x = 40;
     s.player.y = 30;
     run(s, DT);
@@ -138,6 +150,10 @@ describe('hail', () => {
     const next = hailZones(s);
     expect(next).toHaveLength(1);
     expect([next[0]!.x, next[0]!.y]).toEqual([500, 30]);
+    // The random gusts go on beside the hunt.
+    s.attackTimers.hail = 0.001;
+    run(s, DT);
+    expect(hailZones(s)).toHaveLength(2);
   });
 
   it('is gone when the portal opens, and none starts', () => {
@@ -274,16 +290,20 @@ describe('ice', () => {
     expect(forest.player.vx).toBe(0);
   });
 
-  it('turns a dash into a slide of 216 units a second that fades to 0 over 108 units', () => {
+  it('turns a dash into a slide that fades from 216 to her walking speed over 100 units, then walks on', () => {
     const s = onIce();
     const x0 = s.player.x;
     run(s, DT, { dash: true });
     expect(s.player.vx).toBeGreaterThan(210);
     expect(s.player.dashTimer).toBe(0);
     run(s, 1.1);
-    expect(s.player.x - x0).toBeCloseTo(108, 0);
+    const walk = s.stats.moveSpeed;
+    // The slide takes (216 - walk) / 216 seconds at the mean of the two speeds. Then she walks.
+    const time = (tuning.SLIDE_SPEED - walk) / tuning.SLIDE_SPEED;
+    const slid = ((tuning.SLIDE_SPEED + walk) / 2) * time;
+    expect(s.player.x - x0).toBeCloseTo(slid + walk * (1.1 + DT - time), 5);
     expect(s.player.slideTimer).toBe(0);
-    expect(s.player.vx).toBe(0);
+    expect(s.player.vx).toBeCloseTo(walk, 5);
   });
 
   it('turns the slide by at most 60 degrees a second', () => {
@@ -312,7 +332,7 @@ describe('ice', () => {
     run(s, 4 / 60, {}, 4 / 60);
     expect(s.player.health).toBe(s.player.maxHealth);
     run(s, 4 / 60, {}, 4 / 60);
-    expect(s.player.maxHealth - s.player.health).toBeCloseTo(5 * (0.2 - 0.15), 2);
+    expect(s.player.maxHealth - s.player.health).toBeCloseTo(tuning.HAIL_DPS * (0.2 - 0.15), 2);
   });
 
   it('keeps her protected 0.15 seconds from a slide that a solid stops, and no longer', () => {
@@ -339,10 +359,14 @@ describe('ice', () => {
     s.player.facingX = 1;
     s.player.facingY = 0;
     run(s, DT, { dash: true });
-    run(s, 1.1);
+    for (let i = 0; i < 66 && s.player.slideTimer > 0; i++) run(s, DT);
     expect(s.player.slideTimer).toBe(0);
     expect(onSnow(s, s.player.x, s.player.y)).toBe(true);
     expect(s.player.x - p.x).toBeLessThan(80 + 4);
+    // On the snow she walks on.
+    const x = s.player.x;
+    run(s, DT);
+    expect(s.player.x - x).toBeCloseTo(s.stats.moveSpeed * DT, 5);
   });
 
   it('ends before a tall or low solid, and never inside its base', () => {

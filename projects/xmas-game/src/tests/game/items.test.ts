@@ -302,6 +302,8 @@ describe('chests', () => {
     s.spawnBudget = -1e9;
     const times: number[] = [];
     for (let i = 0; i < 200 * 60; i++) {
+      // She stands in the hail for longer than she can live.
+      s.player.health = s.player.maxHealth;
       step(s, idle, DT);
       if (s.events.some((e) => e.type === 'chestSpawned')) times.push(s.time);
       expect(s.chests.length).toBeLessThanOrEqual(tuning.CHEST_LIMIT);

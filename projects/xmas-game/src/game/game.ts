@@ -27,6 +27,8 @@ import {
   lapScale,
   newAttackTimers,
   openPortal,
+  powerDamage,
+  updateEnemyPower,
 } from './stages';
 import {
   clearThrow,
@@ -85,6 +87,8 @@ export function createGame(seed: number): GameState {
       vy: 0,
       slideTimer: 0,
       safeTimer: 0,
+      coastX: 0,
+      coastY: 0,
     },
     enemies: [],
     snowballs: [],
@@ -107,6 +111,7 @@ export function createGame(seed: number): GameState {
     lap: 1,
     stage: 0,
     stageTime: 0,
+    enemyPower: 0,
     portal: null,
     shots: [],
     zones: [],
@@ -200,7 +205,8 @@ function newEnemyHealth(state: GameState, kind: EnemyKind): number {
         : kind === 'wolf'
           ? T.WOLF_HEALTH
           : 1;
-  return base * share * lapScale(state);
+  const power = state.enemyPower >= 2 ? T.ENEMY_POWER_HEALTH : 1;
+  return base * share * lapScale(state) * power;
 }
 
 /** How many enemies are of one kind. */
@@ -319,9 +325,9 @@ function releaseCurl(state: GameState): void {
   player.curlCharge = 0;
 }
 
-/** Walking speed of a kind, given the snowman speed. */
-function kindSpeed(kind: EnemyKind, speed: number): number {
-  if (kind === 'form') return T.FORM_SPEED;
+/** Walking speed of a kind, given the snowman speed and the share of the first enemy power. */
+function kindSpeed(kind: EnemyKind, speed: number, faster: number): number {
+  if (kind === 'form') return T.FORM_SPEED * faster;
   if (kind === 'gingerbread') {
     return Math.min(T.GINGERBREAD_MAX_SPEED, speed * T.GINGERBREAD_SPEED);
   }
@@ -347,7 +353,7 @@ function throwShot(state: GameState, e: Snowman): void {
     radius: T.SHOT_RADIUS,
     vx: (dx / d) * T.SHOT_SPEED,
     vy: (dy / d) * T.SHOT_SPEED,
-    damage: T.SHOT_DAMAGE * lapScale(state),
+    damage: T.SHOT_DAMAGE * lapScale(state) * powerDamage(state),
     life: T.SHOT_LIFETIME,
   });
 }
@@ -369,6 +375,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   const healthAtStart = player.health;
   state.time += dt;
   state.stageTime += dt;
+  updateEnemyPower(state);
 
   // Dash charges return over time.
   if (player.dashCharges < stats.dashCharges) {
@@ -410,6 +417,8 @@ export function step(state: GameState, input: Input, dt: number): void {
     }
     player.dashCharges--;
     state.events.push({ type: 'dashed' });
+    player.coastX = 0;
+    player.coastY = 0;
     if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
       // A dash on ice replaces her speed with a slide along her facing. It crosses a hole first, if it lands on whole ground.
       crossHoleAhead(state);
@@ -447,6 +456,14 @@ export function step(state: GameState, input: Input, dt: number): void {
     mx = 0;
     my = 0;
   }
+  // With no input she walks on after a dash or a slide. An input or a curl ends that.
+  const steering = len > 1e-6;
+  if (steering || player.curled) {
+    player.coastX = 0;
+    player.coastY = 0;
+  }
+  // The time of this step for her walk.
+  let walkTime = dt;
   if (dashing) {
     const dashDt = Math.min(dt, player.dashTimer);
     const dashSpeed = T.DASH_DISTANCE / T.DASH_DURATION;
@@ -456,23 +473,46 @@ export function step(state: GameState, input: Input, dt: number): void {
       player.facingY * dashSpeed * dashDt,
       dashSpeed * player.dashTimer,
     );
-    player.dashTimer = stopped ? 0 : Math.max(0, player.dashTimer - dt);
+    // What is left of the last step of a dash goes to her walk. Rounding must not leave a still step.
+    walkTime = stopped ? 0 : dt - dashDt;
+    player.dashTimer = stopped || player.dashTimer - dt < 1e-9 ? 0 : player.dashTimer - dt;
+    if (player.dashTimer === 0 && state.biome === 'lake') {
+      // On the ice her walk starts from her speed, so the end of a dash gives her that of her walk.
+      const speed = stopped ? 0 : stats.moveSpeed * walkingShare(state);
+      player.vx = player.facingX * speed;
+      player.vy = player.facingY * speed;
+    }
+    if (player.dashTimer === 0 && !steering && !player.curled) {
+      player.coastX = player.facingX;
+      player.coastY = player.facingY;
+    }
   } else if (player.slideTimer > 0) {
-    slideStep(state, mx, my, dt);
-  } else if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
-    iceWalk(state, mx, my, stats.moveSpeed * walkingShare(state), dt);
-  } else {
-    const walk = stats.moveSpeed * walkingShare(state) * dt;
-    walkPlayer(state, mx * walk, my * walk);
-    // On snow in the lake she keeps her speed for the ice ahead.
-    if (state.biome === 'lake') {
-      player.vx = (mx * walk) / dt;
-      player.vy = (my * walk) / dt;
+    walkTime = slideStep(state, mx, my, stats.moveSpeed * walkingShare(state), dt);
+    if (steering || player.curled) {
+      player.coastX = 0;
+      player.coastY = 0;
     }
   }
-  if (len > 1e-6 && !dashing && !player.curled) {
-    player.facingX = mx / Math.min(len, 1);
-    player.facingY = my / Math.min(len, 1);
+  // Her walk goes by the input, or else the way she walks on.
+  const wx = steering ? mx : player.coastX;
+  const wy = steering ? my : player.coastY;
+  if (walkTime > 1e-9) {
+    if (state.biome === 'lake' && !onSnow(state, player.x, player.y)) {
+      iceWalk(state, wx, wy, stats.moveSpeed * walkingShare(state), walkTime);
+    } else {
+      const walk = stats.moveSpeed * walkingShare(state) * walkTime;
+      walkPlayer(state, wx * walk, wy * walk);
+      // On snow in the lake she keeps her speed for the ice ahead.
+      if (state.biome === 'lake') {
+        player.vx = (wx * walk) / walkTime;
+        player.vy = (wy * walk) / walkTime;
+      }
+    }
+  }
+  const moving = Math.hypot(wx, wy);
+  if (moving > 1e-6 && !dashing && !player.curled) {
+    player.facingX = wx / Math.min(moving, 1);
+    player.facingY = wy / Math.min(moving, 1);
     const f = Math.hypot(player.facingX, player.facingY);
     player.facingX /= f;
     player.facingY /= f;
@@ -568,7 +608,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   }
   balls.length = keep;
 
-  updateAttacks(state, dt, safeShare);
+  updateAttacks(state, dt, safeShare, input);
   updateCars(state, dt, dodging);
   updatePumps(state, dt, dodging);
 
@@ -587,9 +627,10 @@ export function step(state: GameState, input: Input, dt: number): void {
   updateTreats(state, dt);
 
   // Enemies walk toward the player.
+  const faster = state.enemyPower >= 1 ? T.ENEMY_POWER_SPEED : 1;
   const speed = Math.min(
     T.SNOWMAN_MAX_SPEED,
-    T.SNOWMAN_BASE_SPEED + T.SNOWMAN_SPEED_PER_SECOND * clock,
+    (T.SNOWMAN_BASE_SPEED + T.SNOWMAN_SPEED_PER_SECOND * clock) * faster,
   );
   state.enemySpeed = speed;
   let wolfBusy = wolvesBusy(state);
@@ -622,7 +663,7 @@ export function step(state: GameState, input: Input, dt: number): void {
         ? T.ELF_STAND_DISTANCE
         : player.radius + e.radius;
     if (d > stop) {
-      const move = Math.min(kindSpeed(e.kind, speed) * dt, d - stop);
+      const move = Math.min(kindSpeed(e.kind, speed, faster) * dt, d - stop);
       if (e.kind !== 'form' && d <= T.OBSTACLE_SIM_RANGE) {
         walkEnemy(state, e, e.facingX * move, e.facingY * move, dt);
       } else {
@@ -648,7 +689,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   // Each enemy that touches her adds its share of the contact damage.
   const lap = lapScale(state);
   // Only the CONTACT_LIMIT largest shares among the touching enemies count; the lap scale applies
-  // after the limit. `topShares` is made once, so the step makes no array.
+  // after the limit and after CONTACT_MAX_DPS. `topShares` is made once, so the step makes no array.
   topShares.fill(0);
   for (const e of state.enemies) {
     const share = contactShare(e.kind);
@@ -669,7 +710,8 @@ export function step(state: GameState, input: Input, dt: number): void {
     }
   }
   let touching = 0;
-  for (const share of topShares) touching += share * lap;
+  for (const share of topShares) touching += share;
+  const touchDps = Math.min(T.CONTACT_MAX_DPS, touching * T.SNOWMAN_CONTACT_DPS * powerDamage(state));
 
   // Contact damage. The dash dodges it and the curl cuts it.
   state.protectionTimer = Math.max(0, state.protectionTimer - dt);
@@ -677,7 +719,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     const taken = player.curled ? T.CURL_DAMAGE_TAKEN : 1;
     const lost = Math.min(
       player.health,
-      touching * T.SNOWMAN_CONTACT_DPS * taken * dt * (1 - safeShare),
+      touchDps * lap * taken * dt * (1 - safeShare),
     );
     player.health -= lost;
     state.damageTaken += lost;

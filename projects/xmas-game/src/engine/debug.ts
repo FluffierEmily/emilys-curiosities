@@ -97,7 +97,8 @@ export interface DebugSources {
   obstacles(): XmasGameObstacle[];
   snowPatches(): number;
   events(): GameEvent[];
-  itemRow(): { x: number; y: number };
+  timer(): string;
+  itemPopups(): ItemId[];
   scene(biome?: Biome): void;
   visit(biome: Biome, x: number, y: number): void;
   showcase(kind: XmasGameShowcase): void;
@@ -169,8 +170,10 @@ export interface XmasGameDebug {
   snowPatches(): number;
   /** The game events of every step since the last drawn frame that ran a step. */
   events(): GameEvent[];
-  /** The top-left corner of the row of held items, world units from the view's top-left. */
-  itemRow(): { x: number; y: number };
+  /** The time left in the stage, as the HUD shows it. */
+  timer(): string;
+  /** The items whose sprites show over her head. */
+  itemPopups(): ItemId[];
   /**
    * Stages one picture of `biome` (the forest by default) for a screenshot, held still for
    * 10 s: every M2 drawing (a chest on and one off the screen with its arrow, a treat, items,
@@ -260,7 +263,8 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     visit: (biome, x, y) => sources.visit(biome, x, y),
     showcase: (kind) => sources.showcase(kind),
     events: () => sources.events(),
-    itemRow: () => sources.itemRow(),
+    timer: () => sources.timer(),
+    itemPopups: () => sources.itemPopups(),
     stress: (n) => stress(state, n),
     pause: () => sources.pause(),
     lapOne: () => sources.lapOne(),

@@ -30,6 +30,7 @@ export type SoundId =
   | 'horn'
   | 'bell'
   | 'boom'
+  | 'enemyPower'
   | 'leapReady'
   | 'leap'
   | 'click';
@@ -147,6 +148,7 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
     { wave: 'noise', start: 9000, end: 5000, attack: 0.001, hold: 0.004, decay: 0.025 },
     { volume: 0.6, gap: 0.08, spread: 0.06 },
   ),
+  enemyPower: def({ wave: 'saw', start: 150, end: 420, attack: 0.05, hold: 0.2, decay: 0.25 }, WARN),
   creak: def({ wave: 'saw', start: 260, end: 90, attack: 0.05, hold: 0.25, decay: 0.15 }, WARN),
   splash: def({ wave: 'noise', start: 7000, end: 800, attack: 0.005, hold: 0.05, decay: 0.3 }),
   plop: def(

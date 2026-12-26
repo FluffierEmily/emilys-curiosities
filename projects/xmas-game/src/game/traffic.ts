@@ -4,7 +4,7 @@ import { random, randomBetween } from './random';
 import { lapScale } from './stages';
 import { levelOf, pushOutOfTrams } from './terrain';
 import * as T from './tuning';
-import type { Car, GameState, Route } from './types';
+import type { Car, GameState, Route, Tram } from './types';
 
 // ---------------------------------------------------------------------------
 // Routes: a road or a tram line, read as a path that repeats. A road that leaves the tile
@@ -253,6 +253,7 @@ export function startTrams(state: GameState): void {
       y: 0,
       dx: 1,
       dy: 0,
+      wagons: [],
       active: false,
       route: routeOf(g.shape.points),
       along: 0,
@@ -264,6 +265,44 @@ export function startTrams(state: GameState): void {
   }
 }
 
+/** Rolls the number of wagons of a pass. */
+function drawWagons(state: GameState, t: Tram): void {
+  const count = T.TRAM_WAGONS_MIN + Math.floor(random(state) * (T.TRAM_WAGONS_MAX - T.TRAM_WAGONS_MIN + 1));
+  while (t.wagons.length < count) t.wagons.push({ x: 0, y: 0, dx: 1, dy: 0 });
+  t.wagons.length = count;
+}
+
+/** From the middle of one wagon to the middle of the next. */
+const SPACING = T.TRAM_LENGTH + T.TRAM_GAP;
+
+/** Puts every wagon on the line, the first one at `along`. */
+function placeWagons(t: Tram): void {
+  for (let i = 0; i < t.wagons.length; i++) {
+    const w = t.wagons[i]!;
+    routePoint(t.route, t.along - i * SPACING, here);
+    w.x = here.x + t.offX;
+    w.y = here.y + t.offY;
+    w.dx = here.dx;
+    w.dy = here.dy;
+  }
+  const first = t.wagons[0]!;
+  t.x = first.x;
+  t.y = first.y;
+  t.dx = first.dx;
+  t.dy = first.dy;
+}
+
+/** Sets a tram on its line by hand, with its second wagon `s` along the line, for a staged scene. */
+export function stageTram(state: GameState, t: Tram, s: number, offX: number, offY: number): void {
+  t.active = true;
+  t.offX = offX;
+  t.offY = offY;
+  t.target = s;
+  t.along = s + SPACING;
+  drawWagons(state, t);
+  placeWagons(t);
+}
+
 /** Carries her and every snowman out of the active trams. */
 export function holdTrams(state: GameState): void {
   if (state.trams.length === 0) return;
@@ -273,7 +312,8 @@ export function holdTrams(state: GameState): void {
 
 /**
  * Moves the trams, then carries her and the snowmen out of them. A tram waits `TRAM_PAUSE` seconds after
- * a pass. A pass begins `TRAM_RANGE` before the place of its line nearest her and ends `TRAM_RANGE` past it.
+ * a pass. A pass begins with the first wagon `TRAM_RANGE` before the place of its line nearest her and ends
+ * when the last wagon is `TRAM_RANGE` past it.
  */
 export function updateTrams(state: GameState, dt: number): void {
   const trams = state.trams;
@@ -288,21 +328,20 @@ export function updateTrams(state: GameState, dt: number): void {
       t.target = near.s;
       t.along = near.s - T.TRAM_RANGE;
       t.active = true;
+      drawWagons(state, t);
       routePoint(t.route, t.along, here);
       state.events.push({ type: 'tramComing', x: here.x + t.offX, y: here.y + t.offY });
     } else {
       t.along += T.TRAM_SPEED * dt;
     }
-    if (t.along - t.target > T.TRAM_RANGE) {
+    // A tram that was set active by hand has no wagons yet.
+    if (t.wagons.length === 0) drawWagons(state, t);
+    if (t.along - (t.wagons.length - 1) * SPACING - t.target > T.TRAM_RANGE) {
       t.active = false;
       t.wait = T.TRAM_PAUSE;
       continue;
     }
-    routePoint(t.route, t.along, here);
-    t.x = here.x + t.offX;
-    t.y = here.y + t.offY;
-    t.dx = here.dx;
-    t.dy = here.dy;
+    placeWagons(t);
   }
   holdTrams(state);
 }

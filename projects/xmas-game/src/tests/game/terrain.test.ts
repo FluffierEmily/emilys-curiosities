@@ -341,7 +341,9 @@ describe('branches', () => {
     s.player.facingY = 0;
     run(s, 12, { ...idle, dash: true });
     expect(s.broken).toContain(o.id);
-    expect(s.player.x).toBeCloseTo(o.x - 20 + tuning.DASH_DISTANCE, 1);
+    // After the dash she walks on for the rest of the 12 steps.
+    const walked = (12 * DT - tuning.DASH_DURATION) * tuning.PLAYER_SPEED;
+    expect(s.player.x).toBeCloseTo(o.x - 20 + tuning.DASH_DISTANCE + walked, 1);
   });
 
   it('breaks every branch inside a gust of hail when it starts', () => {

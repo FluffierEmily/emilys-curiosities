@@ -56,6 +56,8 @@ export function soundOf(event: GameEvent): SoundId | null {
       return 'hail';
     case 'iceGivingWay':
       return 'creak';
+    case 'enemiesPowered':
+      return 'enemyPower';
     case 'leapReady':
       return 'leapReady';
     case 'leaped':

@@ -5,11 +5,14 @@ import {
   ENEMY_DRAWINGS,
   faceSide,
   lapTag,
+  partContext,
   pick,
   PORTAL_BANNER,
   SHOT_DRAWINGS,
+  wagonContext,
   ZONE_DRAWINGS,
 } from '../../engine/draw';
+import { GraphicsContext } from './pixi-stub';
 import { missingGlyphs, textPixels } from '../../engine/font';
 import type { EnemyKind } from '../../game';
 
@@ -39,4 +42,33 @@ test('every stage and portal banner has its glyphs and fits a portrait view 167 
     // The banner draws at twice the font size, with 2 units of padding on each side.
     expect(textPixels(text).width * 2 + 4, text).toBeLessThanOrEqual(167);
   }
+});
+
+test('the picture of a building covers its base and its rise, with the front on the lower edge of the base', () => {
+  const rects = vi.spyOn(GraphicsContext.prototype, 'rect');
+  partContext('cabin', 40, 20, 24);
+  const calls = rects.mock.calls as unknown as [number, number, number, number][];
+  expect(Math.min(...calls.map(([x]) => x))).toBe(-40);
+  expect(Math.max(...calls.map(([x, , w]) => x + w))).toBe(40);
+  expect(Math.min(...calls.map(([, y]) => y))).toBe(-44);
+  expect(Math.max(...calls.map(([, y, , h]) => y + h))).toBe(20);
+  // A picture, not the plain box of a few rectangles.
+  expect(calls.length).toBeGreaterThan(20);
+  rects.mockRestore();
+});
+
+test('a wagon leans with the slope of its rails, down to the right for a slope over 0', () => {
+  /** The highest unit of the wagon at its left end and at its right end. */
+  const ends = (slope: number) => {
+    const rects = vi.spyOn(GraphicsContext.prototype, 'rect');
+    wagonContext('last', 60, 14, slope);
+    const calls = rects.mock.calls as unknown as [number, number, number, number][];
+    rects.mockRestore();
+    const top = (at: number) => Math.min(...calls.filter(([x, , w]) => x <= at && at < x + w).map(([, y]) => y));
+    return [top(-30), top(29)];
+  };
+  expect(ends(0)).toEqual([-7, -7]);
+  const [left, right] = ends(0.125);
+  expect(right! - left!).toBeGreaterThanOrEqual(7);
+  expect(right! - left!).toBeLessThanOrEqual(8);
 });

@@ -161,6 +161,9 @@ const HOME: Record<HomeKind, { w: number; d: number; rise: number }> = {
   colonial: { w: COLONIAL_W, d: COLONIAL_D, rise: COLONIAL_RISE },
   ranch: { w: RANCH_W, d: RANCH_D, rise: RANCH_RISE },
 };
+/** The base of a home that shows its gable end: about as wide as deep, or its roof looks like a pencil. */
+const TURNED_W = 42;
+const TURNED_D = 46;
 /** How far a home stands back from the road edge (22, and 2 more for the bend of the road). */
 const SETBACK = 24;
 /** How far a fence stands behind the deepest home beside it, and how long it is. */
@@ -168,7 +171,7 @@ const FENCE_BACK = 32;
 const FENCE_LEN = 36;
 
 interface RowOptions {
-  /** A home turned a quarter: its width runs along the depth. */
+  /** A home turned a quarter, with its gable end at the front. */
   turned?: boolean;
   /** Space between two homes along the road. */
   gap?: number;
@@ -196,8 +199,8 @@ function row(path: Path, roadW: number, side: 1 | -1, s0: number, kinds: HomeKin
   let s = s0;
   kinds.forEach((kind) => {
     const h = HOME[kind];
-    const W = opts.turned ? h.d : h.w;
-    const D = opts.turned ? h.w : h.d;
+    const W = opts.turned ? TURNED_W : h.w;
+    const D = opts.turned ? TURNED_D : h.d;
     const probe = at(path, s + Math.max(W, D) / 2);
     const extT = Math.abs(probe.tx) * (W / 2) + Math.abs(probe.ty) * (D / 2);
     const sc = s + extT;
@@ -251,7 +254,7 @@ const LL_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 30), ['ranch', 'colonial']);
 // Lower right, along the main road, with the park behind them.
 const LR_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 650), ['colonial', 'ranch', 'colonial', 'ranch', 'colonial'], { fences: [1, 3] });
 // Lower right, three ranches turned to face the side street, between it and the park.
-const LR_SIDE = row(SIDE, SIDE_W, -1, sy(SIDE, 800), ['ranch', 'ranch', 'ranch'], { turned: true });
+const LR_SIDE = row(SIDE, SIDE_W, -1, sy(SIDE, 800), ['ranch', 'ranch', 'ranch'], { turned: true, gap: 70 });
 // Lower left, two colonials on the west side of the side street, near the bottom edge.
 const LL_SIDE = row(SIDE, SIDE_W, 1, sy(SIDE, 1020), ['colonial', 'colonial'], { gap: 36 });
 

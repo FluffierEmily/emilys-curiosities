@@ -12,6 +12,9 @@ export interface Input {
   dash: boolean;
   /** True in every step while the curl is held. */
   curl: boolean;
+  /** Half the width and half the height of the view round her, in units. Hail lands only inside it. */
+  viewHalfW?: number;
+  viewHalfH?: number;
 }
 
 interface Body {
@@ -23,6 +26,9 @@ interface Body {
 }
 
 export interface Player extends Body {
+  /** The direction in which she walks on after a dash with no input. A zero vector when she doesn't. */
+  coastX: number;
+  coastY: number;
   health: number;
   maxHealth: number;
   /** Unit vector of the last movement direction. */
@@ -295,7 +301,15 @@ export interface Route {
   dispY: number;
 }
 
-/** The tram of a street: a moving rectangle that blocks her and the snowmen and does no damage. */
+/** One wagon of a tram: its centre and the unit direction of its long side. */
+export interface TramWagon {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+}
+
+/** The tram of a street: moving rectangles that block her and the snowmen and do no damage. */
 export interface Tram {
   id: number;
   /** The centre. */
@@ -304,6 +318,8 @@ export interface Tram {
   /** The unit direction of the long side. */
   dx: number;
   dy: number;
+  /** The wagons, first one first. `x`, `y`, `dx`, and `dy` of the tram are those of the first. */
+  wagons: TramWagon[];
   /** False while it waits between passes: it blocks nothing then. */
   active: boolean;
   route: Route;
@@ -418,6 +434,8 @@ export type GameEvent =
   | { type: 'curlReleased' }
   | { type: 'gustStarted' }
   | { type: 'iceGivingWay' }
+  /** All enemies got stronger: 1 faster, 2 tougher, 3 hit harder. */
+  | { type: 'enemiesPowered'; level: 1 | 2 | 3 }
   | { type: 'leapReady' }
   | { type: 'leaped' };
 
@@ -466,6 +484,8 @@ export interface GameState {
   stage: number;
   /** Seconds in this stage. Spawn rate and enemy health grow with it. */
   stageTime: number;
+  /** Powers that all enemies have in this stage, 0 to 3. A new stage starts at 0. */
+  enemyPower: 0 | 1 | 2 | 3;
   /** The open portal of this stage, or null before it opens. */
   portal: Portal | null;
   /** What the elves have thrown. */

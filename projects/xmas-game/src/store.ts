@@ -20,6 +20,11 @@ export interface RunResult {
   lap: number;
 }
 
+/** How a run stands when it pauses: the result so far, and how many copies of each item she holds. */
+export interface RunStatus extends RunResult {
+  items: Record<ItemId, number>;
+}
+
 export interface GameStoreState {
   screen: Screen;
   /** Set only while `screen` is `playing`. The engine holds still while it is not null. */
@@ -29,6 +34,8 @@ export interface GameStoreState {
   lastRun: RunResult | null;
   /** True when the last run was longer than every run before it. */
   newBest: boolean;
+  /** How the run stands for the pause menu. Null when the engine gave nothing, and once the run goes on or ends. */
+  paused: RunStatus | null;
   /** Her best time when the run started, in seconds. 0 before the first run. */
   bestAtStart: number;
   /** Increases on every start, so each run mounts a fresh game view. */
@@ -50,6 +57,7 @@ function initial(): GameStoreState {
     ending: false,
     lastRun: null,
     newBest: false,
+    paused: null,
     bestAtStart: 0,
     runId: 0,
     endedAtPrompt: false,
@@ -90,6 +98,7 @@ export function startRun(): void {
     screen: 'playing',
     overlay: null,
     ending: false,
+    paused: null,
     endedAtPrompt: false,
     bestAtStart: state.save.best?.time ?? 0,
     runId: state.runId + 1,
@@ -105,22 +114,23 @@ export function endRun(result: RunResult): void {
     screen: 'over',
     overlay: null,
     ending: false,
+    paused: null,
     lastRun: result,
     newBest: result.time > state.bestAtStart,
   });
 }
 
 /** The engine asks for the pause menu: its button, a key, or a hidden page. */
-export function pauseRun(): void {
+export function pauseRun(status?: RunStatus): void {
   if (state.screen !== 'playing' || state.overlay !== null || state.ending) return;
-  set({ ...state, overlay: 'pause' });
+  set({ ...state, overlay: 'pause', paused: status ?? null });
 }
 
 /** The pause menu or the prompt lets the run go on. */
 export function resumeRun(): void {
   if (state.screen !== 'playing' || state.ending) return;
   if (state.overlay !== 'pause' && state.overlay !== 'prompt') return;
-  set({ ...state, overlay: null });
+  set({ ...state, overlay: null, paused: null });
 }
 
 /** The pause menu or the prompt ends the run. The game view tells the engine, which reports the result. */

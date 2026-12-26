@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { createGame, idleInput, levelOf, partsNear, startPumps, startTrams, step, tuning } from '../../game';
 import type { GameState, Pump, Tram } from '../../game';
+import type { TramWagon } from '../../game/types';
 import { LEVEL_SIZE, roadDistance } from '../../game/levels/level';
 
 const idle = idleInput();
@@ -96,8 +97,8 @@ const DT = 1 / 60;
   const HALF_L = tuning.TRAM_LENGTH / 2;
 
   /** A run in Dresden with nothing due. */
-  function dresden(): GameState {
-    const s = createGame(1);
+  function dresden(seed = 1): GameState {
+    const s = createGame(seed);
     s.biome = 'dresden';
     startTrams(s);
     s.spawnBudget = -1e9;
@@ -117,14 +118,112 @@ const DT = 1 / 60;
     t.offY = 0;
   }
 
-  /** Her place in the frame of the tram: along its long side, and across it. */
-  function frame(t: Tram, x: number, y: number): { u: number; v: number } {
+  /** Her place in the frame of the tram or of one wagon: along its long side, and across it. */
+  function frame(t: TramWagon, x: number, y: number): { u: number; v: number } {
     const rx = x - t.x;
     const ry = y - t.y;
     return { u: rx * t.dx + ry * t.dy, v: ry * t.dx - rx * t.dy };
   }
 
+  /** Units from a point to the rails of the tram, in any copy of the level. */
+  function railGap(t: Tram, x: number, y: number): number {
+    const { pts, dispX, dispY } = t.route;
+    let best = Infinity;
+    for (let k = -2; k <= 2; k++) {
+      const ox = t.offX + k * dispX;
+      const oy = t.offY + k * dispY;
+      for (let i = 2; i < pts.length; i += 2) {
+        const [ax, ay] = [pts[i - 2]! + ox, pts[i - 1]! + oy];
+        const [sx, sy] = [pts[i]! + ox - ax, pts[i + 1]! + oy - ay];
+        const u = Math.max(0, Math.min(1, ((x - ax) * sx + (y - ay) * sy) / (sx * sx + sy * sy)));
+        best = Math.min(best, Math.hypot(ax + sx * u - x, ay + sy * u - y));
+      }
+    }
+    return best;
+  }
+
+  /** True when her body touches a wagon of an active tram. */
+  function touches(s: GameState): boolean {
+    return s.trams.some(
+      (t) =>
+        t.active &&
+        t.wagons.some((w) => {
+          const { u, v } = frame(w, s.player.x, s.player.y);
+          return Math.abs(u) < HALF_L + s.player.radius && Math.abs(v) < HALF_W + s.player.radius;
+        }),
+    );
+  }
+
   describe('the tram of Dresden', () => {
+    test('a pass has 3 to 5 wagons, not always as many, and each lies on the rails', () => {
+      const counts = new Set<number>();
+      for (let seed = 1; seed <= 12; seed++) {
+        const s = dresden(seed);
+        step(s, idle, DT);
+        const t = s.trams[0]!;
+        counts.add(t.wagons.length);
+        for (const w of t.wagons) expect(railGap(t, w.x, w.y)).toBeLessThan(0.001);
+      }
+      expect(counts.size).toBeGreaterThan(1);
+      for (const n of counts) {
+        expect(n).toBeGreaterThanOrEqual(tuning.TRAM_WAGONS_MIN);
+        expect(n).toBeLessThanOrEqual(tuning.TRAM_WAGONS_MAX);
+      }
+    });
+
+    test('a middle wagon and the last one carry her aside', () => {
+      const s = dresden();
+      const t = s.trams[0]!;
+      hold(t);
+      step(s, idle, DT);
+      for (const i of [1, t.wagons.length - 1]) {
+        const w = t.wagons[i]!;
+        s.player.x = w.x - w.dy * 3;
+        s.player.y = w.y + w.dx * 3;
+        hold(t);
+        step(s, idle, DT);
+        expect(frame(w, s.player.x, s.player.y).v).toBeGreaterThanOrEqual(HALF_W + s.player.radius - 0.05);
+        expect(touches(s)).toBe(false);
+      }
+    });
+
+    test('from a gap between two wagons, also at a bend, she ends up outside every wagon', () => {
+      const s = dresden();
+      const t = s.trams[0]!;
+      const spacing = tuning.TRAM_LENGTH + tuning.TRAM_GAP;
+      for (let along = 0; along < t.route.length; along += 40) {
+        const place = () => {
+          hold(t);
+          t.along = along;
+          t.target = along;
+        };
+        place();
+        step(s, idle, DT);
+        const [a, b] = [t.wagons[0]!, t.wagons[1]!];
+        for (const v of [-6, 0, 6]) {
+          s.player.x = (a.x + b.x) / 2 - a.dy * v;
+          s.player.y = (a.y + b.y) / 2 + a.dx * v;
+          place();
+          step(s, idle, DT);
+          expect(Math.abs((s.player.x - a.x) * a.dx + (s.player.y - a.y) * a.dy)).toBeLessThan(spacing);
+          expect(touches(s)).toBe(false);
+        }
+      }
+    });
+
+    test('a pass ends when the last wagon is past its range', () => {
+      const s = dresden();
+      const t = s.trams[0]!;
+      step(s, idle, DT);
+      const tail = (t.wagons.length - 1) * (tuning.TRAM_LENGTH + tuning.TRAM_GAP);
+      t.along = t.target + tuning.TRAM_RANGE + tail - 5;
+      step(s, idle, DT);
+      expect(t.active).toBe(true);
+      t.along += 10;
+      step(s, idle, DT);
+      expect(t.active).toBe(false);
+    });
+
     test('it drives along its line at its speed, and tells the sound', () => {
       const s = dresden();
       const t = s.trams[0]!;

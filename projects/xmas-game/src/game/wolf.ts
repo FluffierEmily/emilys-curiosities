@@ -1,5 +1,5 @@
 import { hurtPlayer } from './attacks';
-import { lapScale } from './stages';
+import { lapScale, powerDamage } from './stages';
 import { leapEnemy, walkEnemy } from './terrain';
 import * as T from './tuning';
 import type { GameState, Snowman, WolfPhase } from './types';
@@ -37,7 +37,8 @@ export function stepWolf(
   const { player } = state;
   if (w.state === 'run') {
     if (d > T.WOLF_STAND_DISTANCE + 0.01) {
-      const move = Math.min(T.WOLF_SPEED * dt, d - T.WOLF_STAND_DISTANCE);
+      const speed = T.WOLF_SPEED * (state.enemyPower >= 1 ? T.ENEMY_POWER_SPEED : 1);
+      const move = Math.min(speed * dt, d - T.WOLF_STAND_DISTANCE);
       if (simulate) {
         walkEnemy(state, e, e.facingX * move, e.facingY * move, dt);
       } else {
@@ -84,7 +85,8 @@ export function stepWolf(
       if ((player.x - e.x) ** 2 + (player.y - e.y) ** 2 <= reach * reach) {
         // A leap that meets her while she is safe is dodged for the rest of the leap.
         const safe = dodging || state.protectionTimer > 0;
-        w.hit = hurtPlayer(state, T.WOLF_DAMAGE * lapScale(state), dodging) || safe;
+        const damage = T.WOLF_DAMAGE * lapScale(state) * powerDamage(state);
+        w.hit = hurtPlayer(state, damage, dodging) || safe;
       }
     }
     if (stopped || w.time >= T.WOLF_LEAP_TIME) {

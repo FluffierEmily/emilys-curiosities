@@ -193,6 +193,12 @@ export function tryRevive(state: GameState): boolean {
   if (stats.revivesLeft <= 0) return false;
   stats.revivesLeft--;
   player.health = player.maxHealth;
+  player.coastX = 0;
+  player.coastY = 0;
+  player.dashTimer = 0;
+  player.slideTimer = 0;
+  player.vx = 0;
+  player.vy = 0;
   state.protectionTimer = T.REVIVE_PROTECTION;
   for (const e of state.enemies) {
     const dx = e.x - player.x;

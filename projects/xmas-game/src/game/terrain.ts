@@ -3,7 +3,7 @@ import { LEVEL_SIZE, expandLevel, groundAt, shapeBounds } from './levels/level';
 import type { ExpandedLevel } from './levels/level';
 import { ICE_BROKEN, icePixelAt } from './thin-ice';
 import * as T from './tuning';
-import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch } from './types';
+import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch, Tram, TramWagon } from './types';
 
 /** Largest base radius of any obstacle. */
 const MAX_BASE = Math.max(T.TALL_RADIUS, T.LOW_RADIUS, T.BRANCH_RADIUS);
@@ -292,23 +292,32 @@ export function inWall(state: GameState, x: number, y: number, radius: number, c
 }
 
 // ---------------------------------------------------------------------------
-// The tram: a turned rectangle that blocks, and carries a body aside.
+// The tram: a row of wagons, each a turned rectangle that blocks, and carries a body aside.
 // ---------------------------------------------------------------------------
 
 const TRAM_HALF_L = T.TRAM_LENGTH / 2;
 const TRAM_HALF_W = T.TRAM_WIDTH / 2;
+
+/** The first wagon of the tram that a round body at the point touches, or null. */
+function wagonAt(t: Tram, x: number, y: number, radius: number): TramWagon | null {
+  const wagons = t.wagons;
+  for (let i = 0; i < wagons.length; i++) {
+    const w = wagons[i]!;
+    const rx = x - w.x;
+    const ry = y - w.y;
+    if (Math.abs(rx * w.dx + ry * w.dy) < TRAM_HALF_L + radius && Math.abs(ry * w.dx - rx * w.dy) < TRAM_HALF_W + radius) {
+      return w;
+    }
+  }
+  return null;
+}
 
 /** True when a round body at the point touches an active tram. */
 function tramAt(state: GameState, x: number, y: number, radius: number): boolean {
   const trams = state.trams;
   for (let i = 0; i < trams.length; i++) {
     const t = trams[i]!;
-    if (!t.active) continue;
-    const rx = x - t.x;
-    const ry = y - t.y;
-    if (Math.abs(rx * t.dx + ry * t.dy) < TRAM_HALF_L + radius && Math.abs(ry * t.dx - rx * t.dy) < TRAM_HALF_W + radius) {
-      return true;
-    }
+    if (t.active && wagonAt(t, x, y, radius) !== null) return true;
   }
   return false;
 }
@@ -320,29 +329,32 @@ function tramT(state: GameState, ax: number, ay: number, bx: number, by: number,
   for (let i = 0; i < trams.length; i++) {
     const t = trams[i]!;
     if (!t.active) continue;
-    // The segment in the frame of the tram: u along its long side, v across it.
-    const rax = ax - t.x;
-    const ray = ay - t.y;
-    const au = rax * t.dx + ray * t.dy;
-    const av = ray * t.dx - rax * t.dy;
-    const bu = (bx - t.x) * t.dx + (by - t.y) * t.dy;
-    const bv = (by - t.y) * t.dx - (bx - t.x) * t.dy;
-    let t0 = 0;
-    let t1 = 1;
-    for (let axis = 0; axis < 2 && t0 <= t1; axis++) {
-      const a = axis === 0 ? au : av;
-      const v = (axis === 0 ? bu : bv) - a;
-      const reach = (axis === 0 ? TRAM_HALF_L : TRAM_HALF_W) + radius;
-      if (Math.abs(v) < 1e-12) {
-        if (a < -reach || a > reach) t0 = 2;
-      } else {
-        const ta = (-reach - a) / v;
-        const tb = (reach - a) / v;
-        t0 = Math.max(t0, Math.min(ta, tb));
-        t1 = Math.min(t1, Math.max(ta, tb));
+    for (let j = 0; j < t.wagons.length; j++) {
+      const w = t.wagons[j]!;
+      // The segment in the frame of the wagon: u along its long side, v across it.
+      const rax = ax - w.x;
+      const ray = ay - w.y;
+      const au = rax * w.dx + ray * w.dy;
+      const av = ray * w.dx - rax * w.dy;
+      const bu = (bx - w.x) * w.dx + (by - w.y) * w.dy;
+      const bv = (by - w.y) * w.dx - (bx - w.x) * w.dy;
+      let t0 = 0;
+      let t1 = 1;
+      for (let axis = 0; axis < 2 && t0 <= t1; axis++) {
+        const a = axis === 0 ? au : av;
+        const v = (axis === 0 ? bu : bv) - a;
+        const reach = (axis === 0 ? TRAM_HALF_L : TRAM_HALF_W) + radius;
+        if (Math.abs(v) < 1e-12) {
+          if (a < -reach || a > reach) t0 = 2;
+        } else {
+          const ta = (-reach - a) / v;
+          const tb = (reach - a) / v;
+          t0 = Math.max(t0, Math.min(ta, tb));
+          t1 = Math.min(t1, Math.max(ta, tb));
+        }
       }
+      if (t0 <= t1 && t0 < best) best = t0;
     }
-    if (t0 <= t1 && t0 < best) best = t0;
   }
   return best;
 }
@@ -359,6 +371,28 @@ function blockedAt(state: GameState, x: number, y: number, radius: number): bool
   return false;
 }
 
+const aside = { x: 0, y: 0 };
+
+/**
+ * Puts in `aside` the place beside the tram, on one side of it, where a body at the point touches no
+ * wagon. At a bend or a gap the body can leave one wagon and still touch the next, so it goes on to
+ * the same side. Returns false if that place is a wall.
+ */
+function besideTram(state: GameState, t: Tram, x: number, y: number, radius: number, side: number): boolean {
+  const off = TRAM_HALF_W + radius + 0.01;
+  let w = wagonAt(t, x, y, radius);
+  for (let i = 0; w !== null && i < 2 * t.wagons.length; i++) {
+    const u = (x - w.x) * w.dx + (y - w.y) * w.dy;
+    // The normal of the long side is (-dy, dx).
+    x = w.x + w.dx * u - w.dy * off * side;
+    y = w.y + w.dy * u + w.dx * off * side;
+    w = wagonAt(t, x, y, radius);
+  }
+  aside.x = x;
+  aside.y = y;
+  return w === null && !blockedAt(state, x, y, radius);
+}
+
 /**
  * Carries a round body out of every active tram, across to the nearer long side. If that side
  * is a wall, to the other side. Returns true if the body moved.
@@ -366,30 +400,20 @@ function blockedAt(state: GameState, x: number, y: number, radius: number): bool
 export function pushOutOfTrams(state: GameState, body: Point, radius: number): boolean {
   const trams = state.trams;
   let moved = false;
-  for (let i = 0; i < trams.length; i++) {
-    const t = trams[i]!;
-    if (!t.active) continue;
-    const rx = body.x - t.x;
-    const ry = body.y - t.y;
-    const u = rx * t.dx + ry * t.dy;
-    const v = ry * t.dx - rx * t.dy;
-    if (Math.abs(u) >= TRAM_HALF_L + radius || Math.abs(v) >= TRAM_HALF_W + radius) continue;
-    const side = v >= 0 ? 1 : -1;
-    const off = TRAM_HALF_W + radius + 0.01;
-    // The normal of the long side is (-dy, dx).
-    let nx = t.x + t.dx * u - t.dy * off * side;
-    let ny = t.y + t.dy * u + t.dx * off * side;
-    if (blockedAt(state, nx, ny, radius)) {
-      const ox = t.x + t.dx * u + t.dy * off * side;
-      const oy = t.y + t.dy * u - t.dx * off * side;
+  // Twice: where two lines cross, leaving one tram can put the body in the other.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < trams.length; i++) {
+      const t = trams[i]!;
+      if (!t.active) continue;
+      const w = wagonAt(t, body.x, body.y, radius);
+      if (w === null) continue;
+      const side = (body.y - w.y) * w.dx - (body.x - w.x) * w.dy >= 0 ? 1 : -1;
       // Both sides are walls: the body stays where it is.
-      if (blockedAt(state, ox, oy, radius)) continue;
-      nx = ox;
-      ny = oy;
+      if (!besideTram(state, t, body.x, body.y, radius, side) && !besideTram(state, t, body.x, body.y, radius, -side)) continue;
+      body.x = aside.x;
+      body.y = aside.y;
+      moved = true;
     }
-    body.x = nx;
-    body.y = ny;
-    moved = true;
   }
   return moved;
 }

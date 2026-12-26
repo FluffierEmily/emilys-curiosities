@@ -175,6 +175,16 @@ export const REVIVE_PROTECTION = 1;
 
 /** Seconds of stage time until the portal opens. */
 export const STAGE_DURATION = 180;
+/** Stage times at which all enemies get stronger: 2:00, 1:00, and 0:30 left on the countdown. */
+export const ENEMY_POWER_TIMES = [60, 120, 150] as const;
+/** First power: walking speed, times this. The speed ceilings stay. */
+export const ENEMY_POWER_SPEED = 1.25;
+/** Second power: health of the enemies alive and of the new ones, times this. */
+export const ENEMY_POWER_HEALTH = 1.25;
+/** Third power: damage of a touch, a shot, a leap, and a form, times this. */
+export const ENEMY_POWER_DAMAGE = 1.2;
+/** Most health a second that all touching enemies take together, before lap scaling. */
+export const CONTACT_MAX_DPS = 10;
 /** Portal collision radius. */
 export const PORTAL_RADIUS = 10;
 /** Seconds without damage after she arrives in a new stage. */
@@ -338,15 +348,20 @@ export const CAR_DAMAGE = 15;
 /** A car picks among the roads that pass within this many units of her. */
 export const CAR_ROAD_RANGE = 400;
 
-/** Length of a tram, along its line, in units. */
+/** Length of one wagon of a tram, along its line, in units. */
 export const TRAM_LENGTH = 60;
 /** Width of a tram, across its line, in units. */
 export const TRAM_WIDTH = 14;
+/** Fewest and most wagons of a tram. Each pass draws the number. */
+export const TRAM_WAGONS_MIN = 3;
+export const TRAM_WAGONS_MAX = 5;
+/** Space between two wagons, in units. Less than her width, so that nobody stands in it. */
+export const TRAM_GAP = 3;
 /** Tram speed, units per second. */
 export const TRAM_SPEED = 70;
 /** Seconds that a tram waits after a pass before it comes again. */
 export const TRAM_PAUSE = 20;
-/** A pass starts this far before the place on the line nearest her, and ends this far past it. */
+/** The first wagon starts this far before the place on the line nearest her, and the last one ends this far past it. */
 export const TRAM_RANGE = 500;
 
 /** Snowballs that set a pump off. */
@@ -388,7 +403,7 @@ export const BRANCH_TOUCH_SLACK = 0.5;
 
 // Hail (forest and lake only).
 /** Health a second that a gust of hail takes from her and from every enemy inside. */
-export const HAIL_DPS = 5;
+export const HAIL_DPS = 3;
 /** Seconds of the shadow before a gust. It does nothing. */
 export const HAIL_WARN = 3;
 /** Seconds that a gust lasts after the shadow. */
@@ -397,13 +412,13 @@ export const HAIL_LIFE_MAX = 7;
 /** Radius of a gust, in units. */
 export const HAIL_RADIUS_MIN = 10;
 export const HAIL_RADIUS_MAX = 30;
-/** A random gust lands within this many units of her. */
-export const HAIL_RANGE = 160;
+/** Half the width and half the height around her in which a gust lands when the input names no view. */
+export const HAIL_VIEW_HALF = 90;
 /** Seconds between gusts at the start of a stage, and at stage time `HAIL_INTERVAL_END_TIME`. */
-export const HAIL_INTERVAL_START = 20;
-export const HAIL_INTERVAL_END = 8;
+export const HAIL_INTERVAL_START = 4;
+export const HAIL_INTERVAL_END = 2;
 export const HAIL_INTERVAL_END_TIME = 153;
-/** From this stage time (85% of the stage) the hunt starts: no random gust, one shadow on her. */
+/** From this stage time (85% of the stage) the hunt starts: one shadow at a time on her, on top of the random gusts. */
 export const HAIL_HUNT_START = 153;
 export const HAIL_HUNT_RADIUS = 20;
 
@@ -439,11 +454,13 @@ export const GROCERY_RISE = 36;
 /** Health of a cell of thin ice. */
 export const ICE_HEALTH = 100;
 /** Health a second that a thin cell under her loses. */
-export const ICE_DRAIN = 60;
+export const ICE_DRAIN = 400;
+/** Share of the drain while she is curled up. */
+export const ICE_CURL_DRAIN = 0.25;
 /** Units from her centre within which a pixel of thin ice drains: full under the centre, none at the radius. */
 export const ICE_DRAIN_RADIUS = 9;
 /** Seconds from 0 health until the cell falls apart. */
-export const ICE_BREAK_SECONDS = 2;
+export const ICE_BREAK_SECONDS = 0.6;
 /** Her health lost when the ice breaks under her. */
 export const ICE_FALL_DAMAGE = 15;
 /** Seconds that she takes no damage after a fall through the ice. */
