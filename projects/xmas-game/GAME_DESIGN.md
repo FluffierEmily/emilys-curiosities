@@ -35,7 +35,7 @@ Twin virtual joysticks, in portrait and in landscape. Both thumbs work at the sa
 - **Left half of the screen:** putting a thumb down shows the movement joystick, fixed at the bottom-left.
 - **Right half of the screen:** putting a thumb down shows the aim joystick, fixed at the bottom-right. While it's held, it aims her attacks.
 - **Firing:** attacks always fire. With no aim input, they target the nearest enemy, so she can play one-handed.
-- **Dash:** double-tap the left half. She dashes in the direction she last moved. Each dash uses a charge; charges refill over time. She starts with 1 charge.
+- **Dash:** double-tap the left half. She dashes in the direction she last moved. Each dash uses a charge; charges refill over time. She starts with 1 charge. After a dash she keeps walking in the same direction until she moves another way or curls.
 - **Curl:** a curl button. In landscape it sits in the upper-left corner. In portrait it sits above the move joystick. Hold to charge the shrimp curl, release to finish it.
 
 Desktop (keyboard and mouse):
@@ -92,6 +92,8 @@ The Christmas baddies (snowmen, gingerbread, elves, wolves) are the only enemy t
 ### Difficulty curve
 
 Gentle, so the cabin cutscene at the end of lap 1 is within reach. Spawn rate and enemy health rise steadily within each stage, and each new lap adds about 25% to enemy health and damage. These are tunable starting numbers.
+
+As the countdown of a stage gets closer to zero, all enemies get stronger at the same time: faster with 2:00 left, tougher with 1:00 left, and harder hits with 0:30 left. The powers add up, and a new stage starts without them.
 
 ## Biomes
 
@@ -155,7 +157,7 @@ Only in Dresden and in the suburb. The sizes and distances are starting points t
 - **The suburb:** homes stand along the roads, with back yards behind them. A home is a two-story colonial or a one-story ranch, and both look run-down. No sign shows a brand, a letter, or an address.
 - **A gas station:** the shop and the six pumps are solid. She walks under the roof over the pumps, and the roof turns see-through while she is under it.
 - **A pump explodes** after three of her snowballs, when a car touches it, or when the pump next to it goes off. The blast kills every enemy that it hits and takes 20 of her health. A dash dodges it.
-- **The tram** of Dresden drives along its rails. It is a moving wall: it carries her and the snowmen aside and does no damage.
+- **The tram** of Dresden drives along its rails. It has 3 to 5 wagons, and the number changes with each pass. It is a moving wall: it carries her and the snowmen aside and does no damage.
 - **Roads curve.** A road is a path, and the cars follow it.
 - **Roads:** the reckless cars drive on the roads. A road has no obstacles, so it is the fastest way and the most dangerous one. A yard is slower and safer from cars.
 - Trees, lampposts, mailboxes, and the other obstacles do not stand inside a building or on a road. Chests, portals, and treats never land inside a building.
@@ -166,8 +168,8 @@ Only in the frozen lake.
 
 - The whole lake is ice, and she slides: she speeds up and slows down gradually. Patches of snow on about a third of the ground give grip.
 - Snowmen walk normally.
-- A dash on ice replaces her momentum with a fast slide. The slide fades over about one second and covers about three normal dashes. She can steer it slightly. She is safe from damage only for the first 0.15 seconds. A patch of snow, a tree, or a boulder stops the slide.
-- **Thin ice** covers about 70% of the ice. Thin ice under her takes damage over time and shows it as cracks that grow. When it reaches 0, it falls apart 2 seconds later. Thick ice, snow, and the pier never break.
+- A dash on ice replaces her momentum with a fast slide. The slide fades over about one second and covers about three normal dashes. She can steer it slightly. When it is as slow as her walk, she walks on in the same direction. She is safe from damage only for the first 0.15 seconds. A patch of snow, a tree, or a boulder stops the slide.
+- **Thin ice** covers about 70% of the ice. Thin ice under her takes damage over time and shows it as cracks that grow. It breaks very quickly, so she has to keep moving: when she stands, the ice is at 0 after a quarter of a second and falls apart about 0.6 seconds later. It holds when she walks over it once, and curled up she can charge one whole curl on it. Thick ice, snow, and the pier never break.
 - The game keeps the state of the ice in a map layer with one color code for each pixel of the level: never breaks, thin with its damage, about to fall, and broken. Cracks show pixel by pixel as the damage under her grows, and a hole is round and crumbles at its edge. The drawing of the ice reads the same layer.
 - When the ice breaks under her, she loses 15 health and comes up on the nearest thick ice or snow, safe for 1 second. Broken ice is open water for the rest of the stage: it never freezes again, and it blocks her and the snowmen. Her dash crosses a hole when it lands on whole ground.
 - Snowmen do not crack the ice. A snowman on ice that breaks falls in and is gone.
@@ -176,10 +178,10 @@ Only in the frozen lake.
 
 Only in the winter forest and the frozen lake.
 
-- A gust is a circle on the ground. It does not block movement. It drains 5 health per second while she stands in it. It hurts snowmen at the same rate, and a snowman that it defeats counts for her. Branches inside it break. The damage cut of the curl applies.
+- A gust is a circle on the ground. It does not block movement. It drains 3 health per second while she stands in it. It hurts snowmen at the same rate, and a snowman that it defeats counts for her. Branches inside it break. The damage cut of the curl applies.
 - A shadow warns for 3 seconds before a gust starts. A gust lasts 5 to 7 seconds. Gusts vary in size, from 2 to 6 times her width across.
-- Gusts fall at random places. They come more often through the stage: from one every 20 seconds to one every 8 seconds.
-- In the final 15% of each stage, the hail hunts her: one gust at a time lands where she stands, and the next one follows as soon as the last one is gone.
+- Gusts fall often, at random places, and always inside the part of the level that she sees. They come more often through the stage: from one every 4 seconds to one every 2 seconds.
+- In the final 15% of each stage, the hail hunts her: one gust at a time lands where she stands, and the next one follows as soon as the last one is gone. The random gusts go on.
 - Hail stops when the portal opens.
 
 ## Ending
@@ -197,6 +199,7 @@ The cutscene may use joint sprites that show the two of them in one drawing, for
 - **Chests:** a chest appears every 20–30 seconds, one or two screens away from her. An arrow at the screen edge points to it. A chest looks like a wrapped Christmas present: a box in wrapping paper with a ribbon and a bow.
 - **Loot:** each chest gives one random item. A repeat of an item she already has, legendaries included, simply stacks. Items come in common, rare, and legendary tiers. The most meaningful relationship items are legendary.
 - **Portals:** each stage's portal also drops one guaranteed legendary item.
+- **HUD:** a countdown to the portal with a progress bar, her health, and her dashes. The items she holds show only in the pause menu. When she picks up an item, its sprite shows.
 - **Growth within a run:** chests only, with no experience or level-ups. Chests are free to open and give items that stack, like roguelike-shooter items. The relationship items are these items.
 - **Score:** survival time. Her best time is the headline number. Laps reached and enemies defeated show as small stats.
 - **Between runs:** a memory album. Finding an item for the first time unlocks its page, which shows the item, its name, and its effect. There's no backstory text. The album also holds the intro note and, once earned, the cabin cutscene.
@@ -319,3 +322,12 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-09 | Thin ice never freezes again. A pump blast kills every enemy that it hits. The tram drives as a moving wall with no damage. | Emily's call |
 | 2026-12-09 | The ice shows its state pixel by pixel from a map layer, not in square cells | Emily's look at the first build |
 | 2026-12-09 | A fourth enemy, the wolf: fast, it stops near her, gets ready for 1 second, and leaps. At most 4 at the same time. | Emily's call |
+| 2026-12-26 | The timer counts down to the portal, with a progress bar. The survival time stays the score | Emily's call, after the release |
+| 2026-12-26 | The sprite of an item shows at every pickup, and the items she holds show only in the pause menu for now | Emily's call, after the release |
+| 2026-12-26 | Thin ice breaks very quickly, so that she is always on the move | Emily's call, after the release |
+| 2026-12-26 | A dash keeps its momentum: she walks on in its direction until she changes it | Emily's call, after the release |
+| 2026-12-26 | A tram has 3 to 5 wagons, each as long as the tram was before | Emily's call, after the release |
+| 2026-12-26 | All enemies get stronger at several points of the countdown | Emily's call, after the release |
+| 2026-12-26 | The buildings and the wolf get sprites that look 3D | Emily's call, after the release |
+| 2026-12-26 | Hail comes often and lands only inside the view | Emily's call, after the release |
+| 2026-12-26 | The powers are speed with 2:00 left, health with 1:00 left, and damage with 0:30 left. Random gusts go on during the hunt | Project manager's starting choice, for Emily to tune by play |

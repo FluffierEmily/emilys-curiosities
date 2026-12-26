@@ -16,6 +16,7 @@ Run these from the repo root.
 | See the task graph of the plan in progress | The same dev server, at `http://localhost:5173/xmas-game/process/board/` |
 | Hear every sound | The same dev server, at `http://localhost:5173/xmas-game/process/sounds/` |
 | Write every sound as a WAV file and print its figures | `node projects/xmas-game/process/tools/render-sound.mjs <output folder>` |
+| Write every building at each of its sizes as a PNG | `node projects/xmas-game/process/tools/render-buildings.mjs <dresden\|homes> <output folder>` |
 | Check the types | `pnpm --filter @curiosities/xmas-game typecheck` |
 | Run all tests, in about 7 seconds | `pnpm --filter @curiosities/xmas-game test` |
 | Run one test file | `pnpm --filter @curiosities/xmas-game exec vitest run src/tests/game/terrain.test.ts` |

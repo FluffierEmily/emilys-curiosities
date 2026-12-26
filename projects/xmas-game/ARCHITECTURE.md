@@ -2,7 +2,7 @@
 
 The decisions here are the ones that the code does not explain by itself. Add a decision when a new developer would otherwise undo it by accident. Keep each one to a few lines.
 
-## The game logic knows nothing about the screen
+## The game logic knows only the size of the view
 
 `src/game/` has no import from PixiJS, React, or the browser. The whole game is `createGame(seed)` and `step(state, input, dt)`.
 
@@ -11,6 +11,8 @@ The decisions here are the ones that the code does not explain by itself. Add a 
 - Every balance number is in `tuning.ts`. The plan of an iteration lists the numbers, and a review compares the two.
 
 The engine in `src/engine/` reads the state and draws it. The engine never changes a rule.
+
+The hail falls only inside the screen, so the input of each step carries half the width and height of the view. That is all that the logic knows of the screen.
 
 ## Time moves in fixed steps
 
@@ -43,13 +45,23 @@ Each drawing is one `GraphicsContext` in `draw.ts`, built at the start. The engi
 
 - Pixel art sits on whole units. A rectangle at a half unit renders unevenly.
 - The lookup `pick` throws when a kind has no drawing, so a new enemy or zone can't stay invisible.
-- Every shape is a placeholder until the art track delivers sprites.
+- The buildings of a level are drawn when its stage starts, so none is drawn first in the middle of play.
+- A shape with no sprite yet is a simple drawing in `draw.ts`.
 
 ## Sprites are data
 
 A sprite is rows of characters with a palette (`src/art/sprite.ts`). It has no import, so the engine, the album in React, and the render script in Node all read the same file. `node process/tools/render-sprite.mjs` writes each sprite as a PNG.
 
 A sprite has no size of its own: the reader picks the size of a pixel. An item (`src/art/items/`) is 32 by 32 and is shown with pixels half as large as those of a character, so the items have finer detail than the rest of the game.
+
+## Buildings are pure functions
+
+A building has many sizes, so it is a function and not rows of characters. `src/art/buildings/` gives for each kind a function from width, depth, and rise to a picture (`src/art/canvas.ts`), with no import from the browser. The engine turns the picture into rectangles. `node process/tools/render-buildings.mjs` writes each building as a PNG.
+
+- The front stands on the lower edge of the base, and the roof lies above it. The base, which blocks her, is the lowest part of the picture.
+- A kind without a picture falls back to a plain box.
+
+## Icons
 
 `node process/tools/make-icons.mjs` writes the icons of the app and the favicon from the present sprite. Run it again when that sprite changes.
 
