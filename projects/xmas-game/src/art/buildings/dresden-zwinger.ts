@@ -19,7 +19,7 @@ import {
   wall,
   win,
 } from './dresden-kit.ts';
-import { pictureHeight, type BuildingDrawer, type BuildingSize } from './types.ts';
+import { pictureHeight, type BuildingDrawer } from './types.ts';
 
 const t = SAND;
 
@@ -62,8 +62,6 @@ function frontRail(art: PixelArt, d: number, w: number, posts: number[]): void {
   }
 }
 
-/** The rise of a gallery in the level. The piers of the crown gate stand in a row with galleries of this rise. */
-const GALLERY_RISE = 34;
 /** The dark of an open gateway. */
 const GATEWAY = mix(OUT, GLASS, 0.45);
 
@@ -78,55 +76,27 @@ function softSides(art: PixelArt, from: number): void {
   }
 }
 
-/**
- * A gallery of the Zwinger: a long low wing with a terrace on top. A wide one shows its long
- * front, and a deep one shows its end and the terrace that runs to the back.
- */
+/** A gallery of the Zwinger: a long low wing with a terrace on top. Other wings stand against its ends. */
 const zwingerWall: BuildingDrawer = (size) => {
   const { w, d, rise } = size;
   const art = createArt(w, pictureHeight(size));
-  const turned = w < d;
   rect(art, 0, 0, w, d, SNOW.base);
-  if (!turned) {
-    // The balustrade at the back, and its shadow on the snow.
-    hline(art, 0, 1, w, SNOW.hi);
-    rect(art, 0, 2, w, 2, balusters(t.base, t.dark));
-    hline(art, 0, 4, w, SNOW.dark);
-  } else {
-    // From the left: the lit rail and its shadow, the walk with trodden snow, the rail of the
-    // right side, and the upper edge of the right wall, which is in shade.
-    const walk = w - 8;
-    rect(art, 4, 0, walk, d, (px, py) => (px === 4 ? SNOW.shade : hash(px, py >> 2, 3) < 0.22 ? SNOW.hi : SNOW.base));
-    vline(art, 1, 0, d, t.hi);
-    vline(art, 2, 0, d, (_px, py) => (py % 3 === 0 ? t.dark : t.lit));
-    vline(art, 3, 0, d, SNOW.dark);
-    vline(art, w - 4, 0, d, (_px, py) => (py % 3 === 0 ? t.deep : t.base));
-    vline(art, w - 3, 0, d, t.dark);
-    vline(art, w - 2, 0, d, (_px, py) => (py % 15 > 8 ? mix(t.deep, OUT, 0.3) : t.deep));
-    // The balustrade at the back, and a post with snow now and then.
-    hline(art, 1, 1, w - 2, SNOW.hi);
-    hline(art, 1, 2, w - 2, balusters(t.base, t.dark));
-    hline(art, 4, 3, walk, SNOW.dark);
-    for (let y = 5; y < d - 12; y += 15) {
-      rect(art, 1, y, 3, 2, SNOW.hi);
-      rect(art, 1, y + 2, 3, 2, t.lit);
-      pixel(art, 4, y + 3, SNOW.dark);
-      rect(art, w - 4, y, 3, 2, SNOW.shade);
-      rect(art, w - 4, y + 2, 3, 2, t.deep);
-    }
-  }
+  // The balustrade at the back, and its shadow on the snow.
+  hline(art, 0, 1, w, SNOW.hi);
+  rect(art, 0, 2, w, 2, balusters(t.base, t.dark));
+  hline(art, 0, 4, w, SNOW.dark);
   const posts = gallery(art, d, w, rise);
   frontRail(art, d, w, posts);
   outline(art, OUT);
-  if (!turned) softSides(art, 1);
+  softSides(art, 1);
   return art;
 };
 
-/** The onion dome of the crown gate, from its neck to its foot. */
+/** Half the width of the onion dome of the crown gate, from its thin neck over its belly to its foot. */
 function onion(u: number): number {
-  if (u < 0.12) return 1.5 + u * 8;
-  if (u < 0.7) return 2.5 + 7 * Math.sin(((u - 0.12) / 0.58) * (Math.PI / 2));
-  return 9.5 - 3 * ((u - 0.7) / 0.3) ** 2;
+  if (u < 0.3) return 2.5 + 4 * (u / 0.3) ** 2;
+  if (u < 0.72) return 6.5 + 8.5 * Math.sin(((u - 0.3) / 0.42) * (Math.PI / 2));
+  return 15 - 4.5 * ((u - 0.72) / 0.28) ** 2;
 }
 
 /** Three lines that make a column: lit, plain, and dark. */
@@ -143,84 +113,64 @@ function ledge(art: PixelArt, x: number, y: number, w: number): void {
   hline(art, x + 1, y + 2, w - 2, t.deep);
 }
 
-/** The copper dome with its gold ribs and its snow, and the gold crown on it. `wide` is 1 for a pier. */
-function crownedDome(art: PixelArt, cx: number, foot: number, wide: number): void {
-  const shape = (u: number) => onion(u) * wide;
-  const y = foot - 22;
-  lathe(art, cx, y, 22, shape, COPPER);
-  for (const [u, gold] of [[0.4, GLOW], [0.68, GLOW_DARK]] as [number, number][]) latheBand(art, cx, y, 22, shape, 0.2, 0.75, u, u + 0.06 / wide, gold);
-  if (wide > 1) latheBand(art, cx, y, 22, shape, 0.2, 0.75, 0.54, 0.54 + 0.06 / wide, GLOW);
-  latheBand(art, cx, y, 22, shape, 0.15, 0.45, 0.08, 0.34, SNOW.hi);
-  latheBand(art, cx, y, 22, shape, 0.45, 0.55, 0.08, 0.22, SNOW.base);
-  // The crown: a band, four arches, and an orb.
-  const half = wide > 1 ? 5 : 4;
-  rect(art, cx - half, y - 4, half * 2, 4, GLOW);
-  rect(art, cx - half - 1, y - 7, half * 2 + 2, 3, GLOW);
-  rect(art, cx - 2, y - 9, 4, 3, GLOW);
+/** The rows of the onion dome of the crown gate. */
+const DOME_TALL = 25;
+
+/** The copper dome with its gold ribs and its snow, and the gold crown on it. */
+function crownedDome(art: PixelArt, cx: number, foot: number): void {
+  const y = foot - DOME_TALL;
+  lathe(art, cx, y, DOME_TALL, onion, COPPER);
+  for (const u of [0.28, 0.42, 0.56, 0.7]) latheBand(art, cx, y, DOME_TALL, onion, 0.3, 0.86, u, u + 0.04, u < 0.5 ? GLOW : GLOW_DARK);
+  latheBand(art, cx, y, DOME_TALL, onion, 0.3, 0.5, 0.08, 0.3, SNOW.hi);
+  latheBand(art, cx, y, DOME_TALL, onion, 0.5, 0.58, 0.08, 0.2, SNOW.base);
+  // The crown: a band, the arches that swing out over it, their top, and an orb.
+  rect(art, cx - 5, y - 3, 10, 5, GLOW);
+  rect(art, cx - 7, y - 8, 14, 5, GLOW);
+  rect(art, cx - 4, y - 10, 8, 2, GLOW);
+  rect(art, cx - 2, y - 13, 4, 3, GLOW);
 }
 
 /** The lights and the darks of the crown, which the outline does not touch. */
-function crownDetail(art: PixelArt, cx: number, foot: number, wide: number): void {
-  const y = foot - 22;
-  const half = wide > 1 ? 5 : 4;
-  hline(art, cx - half + 1, y - 1, half * 2 - 2, GLOW_DARK);
-  vline(art, cx + half - 2, y - 4, 3, GLOW_DARK);
-  vline(art, cx + half - 1, y - 6, 2, GLOW_DARK);
-  hline(art, cx - half + 1, y - 4, half * 2 - 3, GLOW_LIGHT);
-  pixel(art, cx - 2, y - 6, OUT);
-  pixel(art, cx + 1, y - 6, OUT);
-  if (wide > 1) {
-    pixel(art, cx - 4, y - 6, PALETTE.red);
-    pixel(art, cx + 3, y - 6, PALETTE.red);
-  }
-  pixel(art, cx - 1, y - 8, GLOW_LIGHT);
+function crownDetail(art: PixelArt, cx: number, foot: number): void {
+  const y = foot - DOME_TALL;
+  // The red cap shows between the arches.
+  for (const x of [cx - 4, cx + 2]) rect(art, x, y - 6, 2, 3, PALETTE.redDark);
+  rect(art, cx + 4, y - 7, 2, 3, GLOW_DARK);
+  vline(art, cx - 1, y - 9, 5, GLOW_LIGHT);
+  hline(art, cx - 6, y - 7, 2, GLOW_LIGHT);
+  // The band, with its stones.
+  hline(art, cx - 4, y - 3, 8, GLOW_LIGHT);
+  hline(art, cx - 4, y, 8, GLOW_DARK);
+  for (const x of [cx - 3, cx, cx + 3]) pixel(art, x, y - 1, PALETTE.red);
+  pixel(art, cx - 1, y - 12, GLOW_LIGHT);
 }
 
-/** A pier of the crown gate: two floors of sandstone, an onion dome of copper with gold ribs, and a crown. */
-function gatePier(size: BuildingSize): PixelArt {
-  const { w, d } = size;
-  const height = pictureHeight(size);
+/** The stone of the foot of the crown gate, and the rows of the foot. */
+const FOOT = { ...t, lit: t.base, base: t.shade, shade: t.dark };
+const FOOT_ROWS = 6;
+
+/**
+ * A pier of the crown gate: a plain block of the stone of its lower floor, with the same foot.
+ * The picture of the whole gate lies over the two piers, which show when it turns see-through.
+ */
+function gatePier(w: number, height: number): PixelArt {
   const art = createArt(w, height);
-  const cx = w / 2;
-  const low = height - 32;
-  const up = low - 24;
-
-  // The lower floor: a niche with a statue between two columns.
-  rect(art, 0, low, w, 32, wall(0, w, t));
-  opening(art, cx - 4, low + 6, 8, 20, t.dark, true, t.deep);
-  rect(art, cx - 1, low + 14, 2, 10, t.hi);
-  rect(art, cx - 1, low + 12, 2, 2, t.lit);
-  rect(art, 0, height - 6, w, 6, t.shade);
-  hline(art, 0, height - 6, w, t.hi);
-  // The upper floor: an open arch over a balustrade.
-  rect(art, 1, up, w - 2, 24, wall(1, w - 2, t));
-  opening(art, cx - 4, up + 4, 8, 16, GLASS, true, t.deep);
-  rect(art, cx - 4, low - 5, 8, 3, balusters(t.lit, t.deep));
-  hline(art, cx - 5, low - 6, 10, t.hi);
-  column(art, 1, low + 3, 23);
-  column(art, w - 4, low + 3, 23);
-  column(art, 2, up + 3, 19);
-  column(art, w - 5, up + 3, 19);
-  ledge(art, 0, low, w);
-  ledge(art, 0, up - 3, w);
-
-  crownedDome(art, cx, up - 3, 1);
+  rect(art, 0, 0, w, height - FOOT_ROWS, t.base);
+  rect(art, 0, height - FOOT_ROWS, w, FOOT_ROWS, FOOT.base);
+  hline(art, 0, height - FOOT_ROWS, w, t.hi);
   outline(art, OUT);
-  crownDetail(art, cx, up - 3, 1);
-  snowTop(art, 0, up - 3, w, 2, SNOW.hi);
-  snowTop(art, 0, low, 1, 2, SNOW.hi);
-  softSides(art, height - d - GALLERY_RISE);
   return art;
 }
 
 /**
- * The whole crown gate, for a part that spans the passage: a wide lower floor with the dark
- * gateway under a round arch, a narrower upper floor between two terraces, and over it the
- * onion dome with the crown.
+ * The crown gate: a wide lower floor with the dark gateway under a round arch, a narrower
+ * upper floor between two terraces, and over it the onion dome with the crown. A narrow part
+ * is one of the two piers that it stands on.
  */
-function crownGate(size: BuildingSize): PixelArt {
-  const { w, d } = size;
+const zwingerGate: BuildingDrawer = (size) => {
+  const { w } = size;
   const height = pictureHeight(size);
+  if (w < 48) return gatePier(w, height);
   const art = createArt(w, height);
   const cx = Math.round(w / 2);
   const low = height - 32;
@@ -230,8 +180,8 @@ function crownGate(size: BuildingSize): PixelArt {
 
   // The lower floor, with a niche and a statue on each side of the gateway.
   rect(art, 0, low, w, 32, wall(0, w, t));
-  rect(art, 0, height - 6, w, 6, wall(0, w, { ...t, lit: t.base, base: t.shade, shade: t.dark }));
-  hline(art, 0, height - 6, w, t.hi);
+  rect(art, 0, height - FOOT_ROWS, w, FOOT_ROWS, wall(0, w, FOOT));
+  hline(art, 0, height - FOOT_ROWS, w, t.hi);
   const side = cx - half - 2;
   for (const x of [0, w - side]) {
     const mid = x + Math.round(side / 2);
@@ -266,23 +216,23 @@ function crownGate(size: BuildingSize): PixelArt {
     hline(art, x, low - 6, tw, SNOW.hi);
     hline(art, x, low - 5, tw, t.lit);
     rect(art, x, low - 4, tw, 4, balusters(t.lit, t.deep));
-    // A vase on the outer corner.
-    const vx = x === 0 ? 1 : w - 4;
-    rect(art, vx, low - 12, 3, 6, t.lit);
-    vline(art, vx + 2, low - 11, 5, t.shade);
-    hline(art, vx, low - 13, 3, SNOW.hi);
   }
+  // A vase on each outer corner of the terraces, and on each corner of the upper floor.
+  const vases: [number, number][] = [
+    [0, low - 13],
+    [w - 4, low - 13],
+    [ux, up - 10],
+    [ux + wide - 4, up - 10],
+  ];
+  for (const [x, y] of vases) rect(art, x, y, 4, 8, (px) => (px < x + 2 ? t.lit : t.shade));
 
-  crownedDome(art, cx, up - 3, 1.4);
+  crownedDome(art, cx, up - 3);
   outline(art, OUT);
-  crownDetail(art, cx, up - 3, 1.4);
+  crownDetail(art, cx, up - 3);
   snowTop(art, ux - 1, up - 3, wide + 2, 2, SNOW.hi);
-  softSides(art, height - d - GALLERY_RISE);
+  for (const [x, y] of vases) hline(art, x + 1, y, 2, SNOW.hi);
   return art;
-}
-
-/** The crown gate. A narrow part is one of its two piers, and a wide part is the whole gate. */
-const zwingerGate: BuildingDrawer = (size) => (size.w >= 48 ? crownGate(size) : gatePier(size));
+};
 
 /** A pavilion of the Zwinger: two floors of sandstone with tall arches, under a hipped roof of green copper. */
 const pavilion: BuildingDrawer = (size) => {
@@ -290,14 +240,15 @@ const pavilion: BuildingDrawer = (size) => {
   const art = createArt(w, pictureHeight(size));
   const f = d;
   const cx = Math.round(w / 2);
-  roof(art, 0, 0, w, d, Math.min(w, d) / 2, { tiles: [COPPER], courses: 3, snow: 0.5, ragged: 0.07, seed: 5, hip: COPPER.hi, kink: 0.42 });
+  roof(art, 0, 0, w, d, Math.min(w, d) / 2, { tiles: [COPPER], courses: 3, snow: 0.5, ragged: 0.07, seed: 5, kink: 0.42 });
   // The lantern on the ridge, with a gold tip.
-  const cy = Math.round(w >= d ? d * 0.38 : d * 0.45);
-  rect(art, cx + 1, cy, 4, 2, SNOW.dark);
-  rect(art, cx - 2, cy - 2, 4, 4, COPPER.dark);
-  hline(art, cx - 2, cy - 2, 3, COPPER.lit);
-  rect(art, cx - 1, cy - 5, 2, 3, GLOW);
-  pixel(art, cx, cy - 4, GLOW_DARK);
+  const cy = Math.round(d * 0.38);
+  rect(art, cx + 3, cy, 4, 3, SNOW.dark);
+  rect(art, cx - 3, cy - 3, 6, 6, (px) => (px === cx - 3 ? COPPER.hi : px >= cx + 1 ? COPPER.dark : COPPER.base));
+  hline(art, cx - 3, cy - 3, 6, SNOW.hi);
+  hline(art, cx - 3, cy + 2, 6, COPPER.deep);
+  rect(art, cx - 1, cy - 7, 2, 4, GLOW);
+  vline(art, cx, cy - 6, 3, GLOW_DARK);
 
   rect(art, 0, f, w, rise, wall(0, w, t));
   for (let y = f + 37; y < f + rise - 4; y += 4) hline(art, 0, y, w, t.shade);

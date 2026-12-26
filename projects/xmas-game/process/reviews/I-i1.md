@@ -24,7 +24,7 @@ Three reviewers scored the iteration, the open issues were fixed, and three new 
 | R136 | Major | Code | A dash from the snow onto the ice stopped her for 0.6 seconds | The end of a dash gives her the speed of her walk. Test in `dash.test.ts` | Project manager | Closed |
 | R137 | Major | Balance | At 5 health a second, hail was the main killer in the forest | `HAIL_DPS` 3 | Project manager | Closed |
 | R138 | Major | Balance | The shadow of hail was faint | A darker fill and a dark blue rim | Project manager | Closed |
-| R139 | Major | Mechanics | On thin ice she fell before a curl was charged | `ICE_CURL_DRAIN` 0.25. Test in `dash.test.ts` | Project manager | Closed |
+| R139 | Major | Mechanics | On thin ice she fell before a curl was charged | `ICE_CURL_DRAIN` 0.25. Test in `dash.test.ts`. Emily then asked for less, see [I iteration 2](I-i2.md) | Project manager | Closed |
 | R140 | Major | Art | The wolf that gets ready read as a boar | New pose with ears and tail, and a light red blink | Pixel art | Closed |
 | R141 | Major | Art | Homes with the gable end in front looked like pencils | A new roof, and a base of 42 by 46 for them. The project manager closed this from a picture in the level, after the second round | Pixel art, project manager | Closed |
 | R142 | Major | Art | Woodpile, log, boat, fence, swing set, and bench were plain boxes | Drawings in `homes-yard.ts` | Pixel art | Closed |

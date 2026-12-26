@@ -1,5 +1,5 @@
 // The materials and the shared shapes of the buildings of Dresden.
-import { fitCount, getPixel, hash, hline, mix, pixel, rect, repeat, vline, type Paint, type PixelArt } from '../canvas.ts';
+import { getPixel, hash, hline, mix, pixel, rect, vline, type Paint, type PixelArt } from '../canvas.ts';
 import { PALETTE } from '../palette.ts';
 
 /** The tones of one material, from the lightest to the darkest. */
@@ -37,6 +37,9 @@ export const SAND_FAR = tones(0xab9a7c);
 export const OLD_STONE = 0x8a7a62;
 export const COPPER = tones(0x6a9f88);
 export const SLATE = tones(0x657080);
+/** The dark slate of a roof. Its lit slopes stay dark, so that they do not shine like glass. */
+const DARK = tones(0x555963);
+export const DARK_SLATE: Tones = { ...DARK, hi: DARK.lit, lit: mix(DARK.base, DARK.lit, 0.5) };
 export const BRONZE = tones(0x55695f);
 export const WOOD = tones(0xa98457);
 /** Red roof tiles. A block of houses mixes them. */
@@ -190,119 +193,72 @@ export interface RoofLook {
   seed: number;
   /** Where one house ends and the next begins, from left to right. */
   cuts?: number[];
-  /** The depth of a house on the left and the right side. 0 for one house. */
-  seg?: number;
   /** How uneven the edge of the snow is. */
   ragged?: number;
-  /** The color of the hips and the ridge. Snow when it is left out. */
-  hip?: number;
+  /**
+   * The snow lies along the ridge and has slid down from it: far on the back slope and on the
+   * left one, which are lit, and less on the other two, with an uneven lower edge. Without
+   * this the snow covers the same share of each slope.
+   */
+  drift?: boolean;
   /** Where a slope bends, as on a mansard roof: 0 at the eave to 1 at the ridge. A light line marks it. */
   kink?: number;
-  /** The first row of each wing that crosses the courtyard of a ring, from the left wing to the right. */
-  crosses?: number[];
 }
 
-// The tone of each slope: left, back, right, front. An inner slope falls to a courtyard.
-const OUTER: Tone[] = ['hi', 'lit', 'dark', 'base'];
-const INNER: Tone[] = ['dark', 'base', 'hi', 'lit'];
-const SNOW_OUTER = [SNOW.base, SNOW.hi, SNOW.dark, SNOW.shade];
-const SNOW_INNER = [SNOW.dark, SNOW.shade, SNOW.base, SNOW.hi];
+// The tone of each slope: left, back, right, front.
+const SLOPE: Tone[] = ['hi', 'lit', 'dark', 'base'];
+const SLOPE_SNOW = [SNOW.base, SNOW.hi, SNOW.dark, SNOW.shade];
+/** How much further the snow of a drift reaches down each slope. */
+const DRIFT = [1.2, 2, 0.55, 0.8];
 
 /**
- * A roof seen from above, with four slopes. The ridge lies `reach` pixels inside the eaves.
- * With a `reach` of half the shorter side it is a hipped roof. With less, the roof is a ring
- * round a courtyard, which this function leaves alone. A slope that falls away from the eye
- * looks shorter and one that falls toward it looks longer: so the ridge of the back wing lies
- * near the back, and its inner slope, which falls into the courtyard, is the long one.
+ * A hipped roof seen from above. The ridge lies `reach` pixels inside the eaves: half the
+ * shorter side. A slope that falls away from the eye looks shorter and one that falls toward
+ * it looks longer: so the ridge lies nearer to the back than to the front.
  */
 export function roof(art: PixelArt, x: number, y: number, w: number, h: number, reach: number, look: RoofLook): void {
   const cuts = look.cuts ?? [];
-  const seg = look.seg ?? 0;
   const far = reach * BACK;
   const near = reach * FRONT;
+  /** The slope that a pixel lies on, how far up it lies there (0 to 1), and how near the next slope is. */
+  const place = (px: number, py: number) => {
+    const t = py - y + 0.5;
+    const b = y + h - py - 0.5;
+    const ds = [px - x + 0.5, t <= far ? t / BACK : reach + (t - far) / FRONT, x + w - px - 0.5, b <= near ? b / FRONT : reach + (b - near) / BACK];
+    let side = 0;
+    for (let i = 1; i < 4; i++) if (ds[i]! < ds[side]!) side = i;
+    let next = Infinity;
+    for (let i = 0; i < 4; i++) if (i !== side && ds[i]! < next) next = ds[i]!;
+    return { side, m: ds[side]!, next };
+  };
+  const snowyAt = (px: number, py: number) => {
+    const { side, m } = place(px, py);
+    const along = side % 2 === 1 ? px : py;
+    // The edge of the snow goes in soft lumps of 4 pixels, on a slow wave where it has drifted.
+    let ragged = (hash(along >> 2, side, look.seed) - 0.5) * (look.ragged ?? 0.3);
+    if (look.drift === true) ragged += (hash(along >> 4, side + 4, look.seed) - 0.5) * 0.2;
+    return m / reach > 1 - look.snow * (look.drift === true ? DRIFT[side]! : 1) + ragged;
+  };
   for (let py = y; py < y + h; py++) {
     for (let px = x; px < x + w; px++) {
-      const t = py - y + 0.5;
-      const b = y + h - py - 0.5;
-      const ds = [px - x + 0.5, t <= far ? t / BACK : reach + (t - far) / FRONT, x + w - px - 0.5, b <= near ? b / FRONT : reach + (b - near) / BACK];
-      let side = 0;
-      for (let i = 1; i < 4; i++) if (ds[i]! < ds[side]!) side = i;
-      let m = ds[side]!;
-      let next = Infinity;
-      for (let i = 0; i < 4; i++) if (i !== side && ds[i]! < next) next = ds[i]!;
-      let inner = m > reach;
-      let up = inner ? 2 - m / reach : m / reach;
-      // Where two slopes meet: a hip on the outside, and a valley on the inside.
-      let seam = next - m < 0.8;
-      // A wing across the courtyard: it shows where it is higher than the inner slope.
-      let crossed = -1;
-      if (inner) {
-        (look.crosses ?? []).forEach((first, i) => {
-          const tc = py - first + 0.5;
-          if (tc <= 0 || tc >= reach * 2) return;
-          const upCross = (tc <= far ? tc / BACK : (reach * 2 - tc) / FRONT) / reach;
-          if (upCross <= up) return;
-          seam = up >= 0 && (upCross - up) * reach < 0.8;
-          crossed = i;
-          side = tc <= far ? 1 : 3;
-          inner = false;
-          up = upCross;
-          m = upCross * reach;
-        });
-      }
-      if (crossed < 0 && m > reach * 2) continue;
-      // A flat side has its eave from left to right.
+      const { side, m, next } = place(px, py);
+      // A flat side has its eave from left to right. An end slope has the tiles of the house at that end.
       const flat = side % 2 === 1;
-      const along = flat ? px - x : py - y;
-      const index = crossed >= 0 ? 200 + crossed : flat ? cuts.filter((c) => c <= px).length : seg > 0 ? 100 + Math.floor(along / seg) : 0;
-      const tile = look.tiles[Math.floor(hash(index, crossed >= 0 ? 1 : side, look.seed) * look.tiles.length)]!;
-      let tone = (inner ? INNER : OUTER)[side]!;
+      const index = flat ? cuts.filter((c) => c <= px).length : side === 0 ? 0 : cuts.length;
+      const tile = look.tiles[Math.floor(hash(index, look.seed) * look.tiles.length)]!;
+      let tone = SLOPE[side]!;
       if (look.courses > 0 && (flat ? py - y : px - x) % look.courses === 0) tone = DARKER[tone];
       let color = tile[tone];
-      const ragged = (hash(flat ? px >> 1 : py >> 1, side, look.seed) - 0.5) * (look.ragged ?? 0.3);
-      const snowy = up > 1 - look.snow + ragged;
-      if (snowy) color = (inner ? SNOW_INNER : SNOW_OUTER)[side]!;
-      else if (look.kink !== undefined && Math.abs(up - look.kink) * reach < 0.6) color = tile[LIGHTER[tone]];
+      const snowy = snowyAt(px, py);
+      if (snowy) color = SLOPE_SNOW[side]!;
+      else if (look.kink !== undefined && Math.abs(m / reach - look.kink) * reach < 0.6) color = tile[LIGHTER[tone]];
       // The wall between two houses stands a little above the tiles.
-      if (crossed < 0 && (flat ? cuts.includes(px) : seg > 0 && along > 0 && along % seg === 0)) color = snowy ? SNOW.dark : tile.deep;
-      if (seam) color = inner || crossed >= 0 ? tile.deep : (look.hip ?? SNOW.hi);
-      if (Math.abs(m - reach) < 0.55) color = look.hip ?? SNOW.hi;
-      if (side === 3 && !inner && (crossed >= 0 ? up * near < 1 : py === y + h - 1)) color = tile.deep;
-      pixel(art, px, py, color);
-    }
-  }
-}
-
-export interface GableLook {
-  /** The rows, or the columns, of a course of tiles. 0 for none. */
-  courses: number;
-  /** How much of each slope the snow covers, from the ridge down: 0 to 1. */
-  snow: number;
-  /** How uneven the edge of the snow is. */
-  ragged: number;
-  seed: number;
-}
-
-/**
- * A roof of two slopes, seen from above. With `cross` the ridge runs from left to right: a lit
- * back slope and a longer front slope, with a light left end and a shaded right end. Without
- * it the ridge runs from the back to the front: a lit left slope and a shaded right one.
- */
-export function gable(art: PixelArt, x: number, y: number, w: number, h: number, cross: boolean, tile: Tones, look: GableLook): void {
-  const reach = cross ? h / 2 : w / 2;
-  for (let py = y; py < y + h; py++) {
-    for (let px = x; px < x + w; px++) {
-      const a = cross ? (py - y + 0.5) / BACK : px - x + 0.5;
-      const b = cross ? (y + h - py - 0.5) / FRONT : x + w - px - 0.5;
-      const side = cross ? (a < b ? 1 : 3) : a <= b ? 0 : 2;
-      const m = Math.min(a, b);
-      let tone = OUTER[side]!;
-      if (look.courses > 0 && (cross ? py - y : px - x) % look.courses === 0) tone = DARKER[tone];
-      if (cross && px - x < 2) tone = LIGHTER[tone];
-      if (cross && x + w - px <= 3) tone = DARKER[tone];
-      const ragged = (hash(cross ? px >> 1 : py >> 1, side, look.seed) - 0.5) * look.ragged;
-      let color = m / reach > 1 - look.snow + ragged ? SNOW_OUTER[side]! : tile[tone];
-      if (Math.abs(m - reach) < 0.55) color = SNOW.hi;
+      if (flat && cuts.includes(px)) color = snowy ? SNOW.dark : tile.deep;
+      // Where two slopes meet, a hip or the ridge: snow in the snow, and light tiles below it.
+      if (next - m < 0.8 || Math.abs(m - reach) < 0.55) color = snowy ? SNOW.hi : tile.lit;
+      // The lower edge of the snow on the front slope is thick: its underside is dark.
+      else if (snowy && side === 3 && look.drift === true && !snowyAt(px, py + 1)) color = SNOW.dark;
+      if (side === 3 && py === y + h - 1) color = tile.deep;
       pixel(art, px, py, color);
     }
   }
@@ -326,51 +282,4 @@ export function chimney(art: PixelArt, x: number, y: number): void {
   hline(art, x, y, 3, SNOW.hi);
   vline(art, x + 2, y + 1, 4, 0x756c62);
   rect(art, x + 3, y + 3, 2, 2, snow ? SNOW.dark : TILES[1]!.deep);
-}
-
-/**
- * A courtyard seen from above: its ground with snow, and the wall of the wing behind it, which
- * is the only wall that shows. The light comes from the upper left, so the left wing and the
- * back wing throw their shadow into the yard, and the right part of the ground is bright.
- */
-export function court(art: PixelArt, x: number, y: number, w: number, h: number, t: Tones, seed: number): void {
-  const tall = Math.max(4, Math.min(Math.round(h * 0.5), 20));
-  rect(art, x, y, w, tall, (px) => (px - x < 6 ? t.dark : t.shade));
-  hline(art, x, y, w, t.deep);
-  hline(art, x, y + 1, w, t.deep);
-  hline(art, x, y + 2, w, t.dark);
-  repeat(x + 2, w - 4, 3, fitCount(w - 4, 3, 3), (left) => {
-    for (let wy = y + 4; wy + 5 <= y + tall; wy += 7) win(art, left, wy, 3, 4, t, { sill: false, lit: hash(left, wy, seed) < 0.3 });
-  });
-  const top = y + tall;
-  const deep = h - tall;
-  rect(art, x, top, w, deep, (px, py) => {
-    // The shadow lies along the left wing and along the foot of the wall.
-    const edge = Math.min((px - x) / 6, (py - top) / 3) + (hash(px >> 1, py >> 1, seed) - 0.5) * 0.3;
-    if (edge < 1) return SNOW.dark;
-    if (edge < 1.6) return SNOW.shade;
-    return px - x > w * 0.5 && py - top > deep * 0.35 ? SNOW.hi : SNOW.base;
-  });
-  // A door in the wall, and the path that feet have trodden from it.
-  if (tall >= 12 && w >= 14) {
-    const dx = x + Math.round(w * 0.28);
-    rect(art, dx, top - 5, 3, 5, DOOR_LIGHT);
-    hline(art, dx, top - 5, 3, t.deep);
-    vline(art, dx + 2, top - 4, 4, DOOR);
-    for (let py = top; py < y + h; py++) hline(art, dx + (hash(py >> 2, 7, seed) < 0.4 ? 1 : 0), py, 2, py - top < 3 ? SNOW.shade : SNOW.dark);
-  }
-  // A small fir in the yard, with snow on it.
-  if (w >= 18 && deep >= 13) {
-    const fx = x + Math.round(w * 0.56);
-    const fy = top + Math.round(deep * 0.42);
-    rect(art, fx + 3, fy + 4, 4, 2, SNOW.shade);
-    pixel(art, fx + 2, fy, SNOW.hi);
-    hline(art, fx + 1, fy + 1, 3, SNOW.hi);
-    hline(art, fx + 1, fy + 2, 3, PALETTE.pine);
-    pixel(art, fx + 1, fy + 2, SNOW.base);
-    hline(art, fx, fy + 3, 5, PALETTE.pine);
-    hline(art, fx, fy + 3, 2, PALETTE.pineLight);
-    hline(art, fx, fy + 4, 5, PALETTE.pineDark);
-    pixel(art, fx + 2, fy + 5, PALETTE.woodDark);
-  }
 }

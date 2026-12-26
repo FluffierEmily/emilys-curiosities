@@ -2,7 +2,7 @@
 
 - **Loop version in use.** [v15](loops/loop-v15.md), from M5 iteration 2.
 - **Current milestone.** I Improvements: nine changes from Emily after the release, on `feat/xmas-game-improvements`. The open checks of M6 Release on her phone still stand.
-- **Current iteration.** None. [I iteration 1](plans/I-i1.md) passed its [review](reviews/I-i1.md) and waits for Emily in a pull request. Emily also still checks the sound of M5 on her phone.
+- **Current iteration.** None. [I iteration 2](plans/I-i2.md), with Emily's feedback on iteration 1, passed its [review](reviews/I-i2.md) and waits for Emily in the same pull request. Emily also still checks the sound of M5 on her phone.
 
 ## History
 
@@ -34,6 +34,7 @@ Add one row when an iteration ends.
 | M5 | 1 | v14 | Passed by the rule of v14: Code 7, Sound 7. Not closed: R123 makes a phone silent | None critical. Major: R123 | [Plan](plans/M5-i1.md) | [Review](reviews/M5-i1.md) | [Feedback](feedback/M5-i1.md) |
 | M5 | 2 | v15 | Passed: Code 8, Sound 8. M5 closed. | None | [Plan](plans/M5-i2.md) | [Review](reviews/M5-i2.md) | [Feedback](feedback/M5-i2.md) |
 | I | 1 | v15 | Passed after one round of fixes: Mechanics 8, Balance 7, Art 7, Code 9. Emily plays before it closes. | None | [Plan](plans/I-i1.md) | [Review](reviews/I-i1.md) | [Feedback](feedback/I-i1.md) |
+| I | 2 | v15 | Passed after two rounds of fixes: Art 7, Code 8, Mechanics 6 before its last fix. Emily plays before it closes. | None | [Plan](plans/I-i2.md) | [Review](reviews/I-i2.md) | [Feedback](feedback/I-i2.md) |
 
 ## Limit alerts
 

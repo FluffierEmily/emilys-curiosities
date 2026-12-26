@@ -4,13 +4,10 @@ import { PALETTE } from '../palette.ts';
 import {
   BACK,
   chimney,
-  court,
+  DARK_SLATE,
   DARKER,
   door,
   dormer,
-  FRONT,
-  gable,
-  GLASS,
   GLOW,
   GLOW_DARK,
   GLOW_LIGHT,
@@ -63,90 +60,52 @@ function house(art: PixelArt, x: number, f: number, w: number, rise: number, t: 
   });
 }
 
-/** The roof tiles of a row of houses: the three of the kit, an old dark one, and a new light one. */
-const ROW_TILES = [...TILES, tones(0x7b4a40), tones(0xba7556)];
-/** The rows that show of the wall of a house that stands taller than the one in front of it. */
-const STEP = 7;
-
 /** Snow along an upper edge: a full row, and a broken row under it. */
 function snowEdge(art: PixelArt, x: number, y: number, w: number, seed: number): void {
   hline(art, x, y, w, SNOW.hi);
   for (let px = x; px < x + w; px++) if (hash(px >> 1, y, seed) < 0.45) pixel(art, px, y + 1, SNOW.base);
 }
 
-/**
- * The roofs of a narrow, deep block: several houses one behind the other, each about 30
- * pixels deep, with its own tiles. A ridge runs across the block or along it. Some houses stand
- * taller than the house in front of them and show a strip of their wall over its roof. The
- * house at the front has its eave over the front of the block.
- */
-function rowRoofs(art: PixelArt, w: number, d: number, seed: number): void {
-  const n = Math.max(2, Math.round(d / 30));
-  const ys = [0];
-  for (let i = 1; i < n; i++) ys.push(Math.round((d * i) / n + (hash(i, seed, 21) - 0.5) * 6));
-  ys.push(d);
-  let lastTile = -1;
-  let lastAlong = false;
-  let stepped = false;
-  for (let k = 0; k < n; k++) {
-    const y0 = ys[k]!;
-    const front = k === n - 1;
-    // A ridge along the block ends in a gable, which shows over the next roof.
-    const along: boolean = !front && !lastAlong && hash(k, seed, 22) < 0.55;
-    const step = !front && (along || hash(k, seed, 23) < 0.4) ? STEP : 0;
-    const h = ys[k + 1]! - y0 - step;
-    let pick = Math.floor(hash(k, seed, 24) * ROW_TILES.length);
-    if (pick === lastTile) pick = (pick + 1) % ROW_TILES.length;
-    const tile = ROW_TILES[pick]!;
-    lastTile = pick;
-    lastAlong = along;
-    gable(art, 0, y0, w, h, !along, tile, { courses: 4, snow: along ? 0.36 : 0.3, ragged: 0.16, seed: seed + k });
-    hline(art, 0, y0 + h - 1, w, tile.deep);
-    // Snow lies on the upper edge of a roof that stands lower than the house behind it.
-    if (stepped) snowEdge(art, 0, y0, w, seed + k);
-    stepped = step > 0;
+/** Half the width of a cross gable, and the rows of its wall below the gable. */
+const GABLE_HALF = 9;
+const GABLE_BODY = 7;
 
-    const t = PLASTER[Math.floor(hash(k, seed, 25) * PLASTER.length)]!;
-    const mid = Math.round(w / 2);
-    if (along) {
-      chimney(art, mid - 1, y0 + 5 + Math.floor(hash(k, seed, 26) * Math.max(1, h - 22)));
-    } else {
-      const ridge = y0 + Math.round((h / 2) * BACK);
-      chimney(art, 3 + Math.floor(hash(k, seed, 26) * (w - 10)), ridge - 4);
-      if (!front && y0 + h - ridge >= 15) {
-        repeat(0, w, 5, hash(k, seed, 27) < 0.5 || w < 40 ? 1 : 2, (left) => dormer(art, left, y0 + h - 10, t, tile));
-      }
-    }
-    if (step > 0) {
-      const sy = y0 + h;
-      rect(art, 0, sy, w, step, wall(0, w, t));
-      if (along) {
-        // The gable: the wall rises to the ridge, under the snow of the two edges of the roof.
-        const peak = Math.min(Math.round(w * 0.24), h - 12);
-        for (let j = 1; j <= peak; j++) {
-          const half = Math.round(((peak - j) / peak) * (w / 2 - 1));
-          hline(art, mid - half, sy - j, half * 2, wall(0, w, t));
-          hline(art, mid - half - 2, sy - j, 2, SNOW.hi);
-          hline(art, mid + half, sy - j, 2, SNOW.shade);
-        }
-        hline(art, mid - 1, sy - peak - 1, 2, SNOW.hi);
-        if (peak >= 6) rect(art, mid - 1, sy - Math.round(peak / 2), 2, 2, GLASS);
-      } else {
-        hline(art, 0, sy, w, t.deep);
-      }
-      repeat(0, w, 3, Math.max(1, fitCount(w, 3, 5)), (left) => {
-        rect(art, left, sy + 2, 3, 4, hash(left, k, seed) < 0.35 ? GLOW : GLASS);
-        hline(art, left, sy + 2, 3, t.deep);
-        hline(art, left - 1, sy + 6, 5, t.hi);
-      });
+/**
+ * A cross gable in the front slope of a roof, round the column `cx`: a wall with a window that
+ * stands in the plane of the front and ends in a gable, and behind it a small roof with its
+ * ridge from back to front, which begins at the row `top` near the ridge of the block.
+ */
+function crossGable(art: PixelArt, cx: number, top: number, d: number, t: Tones, tile: Tones, lit: boolean): void {
+  const half = GABLE_HALF;
+  const eave = d - GABLE_BODY;
+  const peak = Math.round(half * 0.8);
+  for (let py = top; py < eave; py++) {
+    // The roof meets the slope behind it in two valleys, so it is pointed at the back.
+    const reach = Math.min(half + 1, Math.round((py - top + 1) * 1.3));
+    for (let k = 0; k < reach; k++) {
+      const valley = reach <= half && k === reach - 1;
+      const snowy = k < 1 + (hash(py >> 2, cx) < 0.5 ? 1 : 0);
+      pixel(art, cx - 1 - k, py, valley ? tile.deep : snowy ? (k === 0 ? SNOW.hi : SNOW.base) : tile[k % 4 === 3 ? 'lit' : 'hi']);
+      pixel(art, cx + k, py, valley ? tile.deep : snowy ? SNOW.dark : tile[k % 4 === 3 ? 'deep' : 'dark']);
     }
   }
+  // The wall, and the gable under the snow of the two edges of the roof.
+  rect(art, cx - half, eave, half * 2, GABLE_BODY + 2, wall(cx - half, half * 2, t));
+  for (let j = 1; j <= peak; j++) {
+    const wide = Math.round(((peak - j) / peak) * half);
+    hline(art, cx - wide, eave - j, wide * 2, wall(cx - half, half * 2, t));
+    hline(art, cx - wide - 1, eave - j, 2, SNOW.hi);
+    hline(art, cx + wide - 1, eave - j, 2, SNOW.shade);
+  }
+  hline(art, cx - half - 1, eave, 2, SNOW.hi);
+  hline(art, cx + half - 1, eave, 2, SNOW.shade);
+  win(art, cx - 2, eave - 1, 4, 6, t, { lit });
 }
 
 /**
- * A block of town houses. A wide front is several houses, each with its own plaster. A large
- * block has a ring of roofs round a courtyard, a small one has a hipped roof, and a narrow,
- * deep one has a row of roofs. A hash of the size chooses the colors, so that blocks differ.
+ * A block of town houses under one hipped roof. A wide front is several houses, each with its
+ * own plaster. A hash of the size chooses the colors and the roof, so that blocks differ: a
+ * plain roof of red tiles, one with a cross gable over one house, or a roof of dark slate.
  */
 const townHouse: BuildingDrawer = (size) => {
   const { w, d, rise } = size;
@@ -157,58 +116,38 @@ const townHouse: BuildingDrawer = (size) => {
   for (let i = 1; i < count; i++) cuts.push(Math.round((w * i) / count + (hash(i, seed, 3) - 0.5) * 8));
   const edges = [0, ...cuts, w];
 
-  const ring = w >= 60 && d >= 70;
-  const row = !ring && d >= w * 1.25;
-  // The ridge that the chimneys of the front stand on. None for a row of roofs.
-  let ridge = -1;
-  if (row) {
-    rowRoofs(art, w, d, seed);
-  } else {
-    const reach = ring ? Math.max(10, Math.min(14, Math.round(Math.min(w, d) * 0.15))) : Math.min(w, d) / 2;
-    const crosses: number[] = [];
-    if (ring) {
-      const left = reach * 2 - 1;
-      const top = reach * 2 - 1;
-      const bottom = d - reach * 2 + 1;
-      const yard = (from: number, to: number, k: number) => {
-        court(art, left, from, w - left * 2, to - from, PLASTER[(seed + k * 3) % PLASTER.length]!, seed + k);
-      };
-      if (bottom - top >= 68) {
-        // A long courtyard has a wing across it, so that it is two yards.
-        const first = Math.round(d / 2 - reach + (hash(seed, 31) - 0.5) * 8);
-        crosses.push(first);
-        yard(top, first + 1, 0);
-        yard(first + reach * 2 - 1, bottom, 1);
-      } else {
-        yard(top, bottom, 0);
-      }
-    }
-    roof(art, 0, 0, w, d, reach, { tiles: TILES, courses: 4, snow: 0.4, ragged: 0.16, seed, cuts, seg: 27, crosses });
-    ridge = ring ? d - Math.round(reach * FRONT) : Math.round(d * 0.38);
-    for (const first of crosses) chimney(art, Math.round(w * 0.5) + 2, first + Math.round(reach * BACK) - 4);
-    if (ring) {
-      // Chimneys on the two side wings, where one house ends.
-      for (let y = 27; y < d - reach * 2 - 8; y += 27) {
-        if (y > reach * 2 && hash(y, seed, 32) < 0.7) chimney(art, hash(y, seed, 33) < 0.5 ? reach - 2 : w - reach - 2, y + 2);
-      }
-    }
-  }
+  const pick = hash(seed, 40);
+  const slate = pick < 0.22;
+  // A cross gable stands over the middle of one house, clear of the hips.
+  const clear = (i: number) => {
+    const cx = Math.round((edges[i]! + edges[i + 1]!) / 2);
+    return edges[i + 1]! - edges[i]! >= GABLE_HALF * 2 + 4 && cx >= GABLE_HALF + 14 && cx <= w - GABLE_HALF - 14;
+  };
+  const gabled = !slate && pick < 0.62 ? [Math.floor(count / 2), ...edges.keys()].find((i) => i < count && clear(i)) ?? -1 : -1;
+  const tiles = slate ? [DARK_SLATE] : TILES;
+  const reach = Math.min(w, d) / 2;
+  roof(art, 0, 0, w, d, reach, { tiles, courses: 4, snow: 0.3 + hash(seed, 41) * 0.14, ragged: 0.14, seed, cuts, drift: true });
+  // The ridge that the chimneys stand on.
+  const ridge = Math.round(reach * BACK);
 
   let last = -1;
   for (let i = 0; i < count; i++) {
     const x0 = edges[i]!;
     const hw = edges[i + 1]! - x0;
-    let pick = Math.floor(hash(i, seed, 5) * PLASTER.length);
-    if (pick === last) pick = (pick + 1) % PLASTER.length;
-    last = pick;
-    const t = PLASTER[pick]!;
+    let plaster = Math.floor(hash(i, seed, 5) * PLASTER.length);
+    if (plaster === last) plaster = (plaster + 1) % PLASTER.length;
+    last = plaster;
+    const t = PLASTER[plaster]!;
     house(art, x0, d, hw, rise, t, seed + i * 13);
-    // A hipped roof leaves no room for a dormer near its corners.
-    const inset = row ? 3 : 9;
-    repeat(x0, hw, 5, Math.max(1, Math.floor(hw / 13)), (left) => {
-      if (left >= inset && left + 5 <= w - inset) dormer(art, left, d - 9, t, TILES[0]!);
-    });
-    if (i > 0 && ridge > 4) chimney(art, x0 + 1, ridge - 4);
+    if (i === gabled) {
+      crossGable(art, x0 + Math.round(hw / 2), ridge + 3, d, t, tiles[Math.floor(hash(i, seed) * tiles.length)]!, hash(i, seed, 42) < 0.5);
+    } else {
+      // A hipped roof leaves no room for a dormer near its corners.
+      repeat(x0, hw, 5, Math.max(1, Math.floor(hw / 13)), (left) => {
+        if (left >= 9 && left + 5 <= w - 9) dormer(art, left, d - 9, t, tiles[0]!);
+      });
+    }
+    if (i > 0) chimney(art, x0 + 1, ridge - 4);
   }
   outline(art, OUT);
   // Snow on the upper edge: the block stands clear in front of what lies behind it.

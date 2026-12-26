@@ -150,15 +150,14 @@ export function spriteContext(sprite: Sprite, c = new GraphicsContext()): Graphi
   return c;
 }
 
-/** Draws a picture with its upper left corner at (left, top): one fill for each color. */
-function artContext(art: PixelArt, left: number, top: number): GraphicsContext {
+/** Draws a picture with its upper left corner at (left, top), over what `c` holds: one fill for each color. */
+function artContext(art: PixelArt, left: number, top: number, c = new GraphicsContext()): GraphicsContext {
   const byColor = new Map<number, ArtRect[]>();
   for (const rect of artRects(art)) {
     const rects = byColor.get(rect.color);
     if (rects) rects.push(rect);
     else byColor.set(rect.color, [rect]);
   }
-  const c = new GraphicsContext();
   for (const [color, rects] of byColor) {
     for (const r of rects) c.rect(left + r.x, top + r.y, r.width, r.height);
     c.fill(color);
@@ -851,7 +850,18 @@ export function partContext(kind: PartKind, halfW: number, halfH: number, rise: 
   const drawer = BUILDING_ART[kind];
   if (drawer) {
     const size = { w: Math.round(halfW * 2), d: Math.round(halfH * 2), rise: Math.round(rise) };
-    return artContext(drawer(size), -Math.round(halfW), Math.round(halfH) - size.d - size.rise);
+    const left = -Math.round(halfW);
+    const foot = Math.round(halfH);
+    const c = new GraphicsContext();
+    // The light comes from the upper left: a shadow on the ground at the foot and at the right side.
+    // The roof over the pumps stands on thin posts and has none.
+    if (kind !== 'gasRoof') {
+      const reach = Math.min(4, Math.ceil(size.rise / 8));
+      const side = Math.min(size.d, 4 * reach);
+      c.rect(left + 1, foot, size.w - 1 + reach, reach - 1).rect(left + size.w, foot - side, reach, side);
+      c.fill({ color: COLORS.shadow, alpha: 0.2 });
+    }
+    return artContext(drawer(size), left, foot - size.d - size.rise, c);
   }
   const [dark, light] = pick(PART_COLORS, kind);
   const c = new GraphicsContext();

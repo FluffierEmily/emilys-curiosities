@@ -832,10 +832,40 @@ export function walkEnemy(
   wearTouched(state, e, scan(state, e.x, e.y, e.radius + MAX_BASE), dt);
 }
 
+/** The most parts in line that count as one wall. */
+const WALL_CHAIN = 8;
+/** Faces that are out of line by no more than this are still one wall. */
+const WALL_STEP = 2;
+/** Seconds that an enemy goes on round a wall the same way after an inner corner. */
+const CORNER_MEMORY = 4;
+/** Whether the end that `wallEnd` found last is open. False when another part closes it: an inner corner. */
+let endOpen = true;
+
+/**
+ * The end of a wall in the direction `dir` (1 or -1), from the end `from` of one part of it. Parts
+ * that touch with their faces in line are one wall. The wall runs along x at y `face` when
+ * `across` is true, else along y at x `face`, and the open ground is on the side `out` (1 or -1).
+ */
+function wallEnd(state: GameState, across: boolean, face: number, out: number, from: number, dir: number, radius: number): number {
+  let end = from;
+  for (let i = 0; i < WALL_CHAIN; i++) {
+    const past = end + dir;
+    const beside = face + out * (radius + WALL_STEP + 0.5);
+    endOpen = (across ? solidPartAt(state, past, beside, radius) : solidPartAt(state, beside, past, radius)) === null;
+    if (!endOpen) return end;
+    const inside = face - out * (WALL_STEP + 1);
+    const next = across ? solidPartAt(state, past, inside, 0.5) : solidPartAt(state, inside, past, 0.5);
+    if (next === null) return end;
+    end = across ? next.x + dir * next.halfW : next.y + dir * next.halfH;
+  }
+  return end;
+}
+
 /**
  * An enemy that its walk to (nx, ny) would put into a part slides along the wall that it
- * meets, by the length of the walk, toward the end of that wall that is nearer to her. It keeps
- * that direction past the end, so that it never turns back at a corner.
+ * meets, by the length of the walk, toward the end of that wall that is nearer to her. In an
+ * inner corner it turns onto the other wall, and for a while it then follows every wall the same
+ * way round. Without that it would come back to the corner for ever.
  */
 function slideAlongWall(
   state: GameState,
@@ -845,6 +875,7 @@ function slideAlongWall(
   ny: number,
   move: number,
 ): void {
+  // The part is a shared object that the next search changes, so its numbers are read first.
   const cx = p.x;
   const cy = p.y;
   const hw = p.halfW;
@@ -857,22 +888,39 @@ function slideAlongWall(
     ex = (nx - cx) / hw;
     ey = (ny - cy) / hh;
   }
-  const player = state.player;
-  if (Math.abs(ex) >= Math.abs(ey)) {
-    // A wall that runs up and down: slide along y toward the nearer of its two ends.
-    const wallX = cx + (ex >= 0 ? hw : -hw);
-    const up = (player.x - wallX) ** 2 + (player.y - (cy - hh)) ** 2;
-    const down = (player.x - wallX) ** 2 + (player.y - (cy + hh)) ** 2;
-    const goal = up < down ? cy - hh : up > down ? cy + hh : e.id % 2 === 0 ? cy - hh : cy + hh;
-    e.y += (goal >= cy ? 1 : -1) * move;
-  } else {
-    // A wall that runs across: slide along x.
-    const wallY = cy + (ey >= 0 ? hh : -hh);
-    const left = (player.x - (cx - hw)) ** 2 + (player.y - wallY) ** 2;
-    const right = (player.x - (cx + hw)) ** 2 + (player.y - wallY) ** 2;
-    const goal = left < right ? cx - hw : left > right ? cx + hw : e.id % 2 === 0 ? cx - hw : cx + hw;
-    e.x += (goal >= cx ? 1 : -1) * move;
+  // A wall that runs across is slid along x, one that runs up and down along y.
+  const across = Math.abs(ex) < Math.abs(ey);
+  const out = (across ? ey : ex) >= 0 ? 1 : -1;
+  const face = across ? cy + out * hh : cx + out * hw;
+  const centre = across ? cx : cy;
+  const half = across ? hw : hh;
+  const low = wallEnd(state, across, face, out, centre - half, -1, e.radius);
+  const lowOpen = endOpen;
+  const high = wallEnd(state, across, face, out, centre + half, 1, e.radius);
+  const highOpen = endOpen;
+  // Both ends are at the same distance from her across the wall, so only the way along it counts.
+  const her = across ? state.player.x : state.player.y;
+  const toLow = Math.abs(her - low);
+  const toHigh = Math.abs(her - high);
+  let dir = toLow < toHigh ? -1 : toLow > toHigh ? 1 : e.id % 2 === 0 ? -1 : 1;
+  // The way round, 1 or -1, is the same number on every side of a building.
+  const turn = across ? -out : out;
+  const remembers = e.cornerUntil !== undefined && state.time < e.cornerUntil;
+  if (remembers) dir = e.cornerWay! * turn;
+  else if (lowOpen !== highOpen && dir < 0 !== lowOpen) {
+    dir = -dir;
+    e.cornerWay = dir * turn;
+    e.cornerUntil = state.time + CORNER_MEMORY;
   }
+  const here = across ? e.x : e.y;
+  const inCorner = dir < 0 ? !lowOpen && here - low < e.radius + 1 : !highOpen && high - here < e.radius + 1;
+  if (inCorner) {
+    e.cornerWay = dir * turn;
+    e.cornerUntil = state.time + CORNER_MEMORY;
+    if (across) e.y += out * move;
+    else e.x += out * move;
+  } else if (across) e.x += dir * move;
+  else e.y += dir * move;
 }
 
 /** An enemy beside a branch touches it, and a touch wears it. */

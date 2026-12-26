@@ -1,0 +1,95 @@
+// Renders the whole tile of a level to a PNG: the ground, the buildings in their order from back
+// to front, and the obstacles as marks. For the design of a level, where the game shows one view.
+//
+// Run from projects/xmas-game:
+//   node process/tools/render-scene.mjs <forest|lake|dresden|suburb> <output file> [left top width height scale]
+//
+// The defaults are the whole tile, 1200 by 1200, at 1 picture pixel a unit. The base of each
+// building, which blocks her, has a red outline with the word `bases` as the last argument.
+import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { canvas, drawArt, drawSprite, paint, png } from './png.mjs';
+
+// An older Node 22 loads .ts files only with a flag: the script then starts itself again with it.
+if (!process.features.typescript && !process.execArgv.includes('--experimental-strip-types')) {
+  const args = ['--experimental-strip-types', '--no-warnings', fileURLToPath(import.meta.url), ...process.argv.slice(2)];
+  process.exit(spawnSync(process.execPath, args, { stdio: 'inherit' }).status ?? 1);
+}
+
+const ROOT = new URL('../../', import.meta.url);
+const load = (path) => import(new URL(path, ROOT).href);
+const { LEVELS } = await load('src/game/levels/index.ts');
+const { expandLevel, inShape, LEVEL_SIZE } = await load('src/game/levels/level.ts');
+const { BUILDING_ART } = await load('src/art/buildings/index.ts');
+const { SPRITES } = await load('src/art/sprites/index.ts');
+
+/** The colors of `GROUND_COLORS` in src/engine/draw.ts, which needs a browser. */
+const GROUND = {
+  snow: 0xeef3f6, path: 0xd6cdbd, road: 0x5a5d63, square: 0xcfc6b8, ice: 0xcde6f6, wood: 0x9a6a3e, stone: 0x8e959c,
+  grass: 0x9fbf7f, parking: 0x7a7d82, water: 0x5f9bd0, cobble: 0xa8a092, tram: 0x5a5d63, thinIce: 0x8aa6b8, lawn: 0x8fa68a,
+};
+const MARK = { tall: 0x2f6d3a, low: 0x8e6a4a, branch: 0xb98a4e };
+
+const args = process.argv.slice(2);
+const bases = args[args.length - 1] === 'bases' && args.pop() === 'bases';
+const [biome, file, left = 0, top = 0, width = LEVEL_SIZE, height = LEVEL_SIZE, scale = 1] = args.map((a, i) => (i < 2 ? a : Number(a)));
+if (!LEVELS[biome] || !file) {
+  console.error('Give the level and the output file.');
+  process.exit(1);
+}
+
+const level = expandLevel(LEVELS[biome]);
+const c = canvas(width, height, GROUND[level.base]);
+for (const g of level.ground) {
+  // A shape can cross an edge of the tile, so its copies count too.
+  for (const ox of [-LEVEL_SIZE, 0, LEVEL_SIZE]) {
+    for (const oy of [-LEVEL_SIZE, 0, LEVEL_SIZE]) {
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (inShape(g.shape, left + x + 0.5 - ox, top + y + 0.5 - oy)) paint(c, x, y, GROUND[g.kind]);
+        }
+      }
+    }
+  }
+}
+
+/** Everything that stands, from back to front. */
+const things = [];
+for (const p of level.parts) {
+  const size = { w: Math.round(p.halfW * 2), d: Math.round(p.halfH * 2), rise: Math.round(p.rise) };
+  const x = Math.round(p.x) - Math.round(p.halfW) - left;
+  const foot = Math.round(p.y) + Math.round(p.halfH) - top;
+  things.push({
+    // A roof that she can walk under hangs over everything.
+    y: p.kind === 'gasRoof' ? Infinity : p.y + p.halfH,
+    draw: () => {
+      if (BUILDING_ART[p.kind]) drawArt(c, BUILDING_ART[p.kind](size), x, foot - size.d - size.rise);
+      if (!bases) return;
+      for (let i = 0; i < size.w; i++) for (const y of [foot - size.d, foot - 1]) paint(c, x + i, y, 0xff0000);
+      for (let i = 0; i < size.d; i++) for (const at of [x, x + size.w - 1]) paint(c, at, foot - 1 - i, 0xff0000);
+    },
+  });
+}
+for (const o of level.obstacles) {
+  things.push({
+    y: o.y,
+    draw: () => {
+      const tree = SPRITES.tree;
+      if (o.look === 'tree' || (biome === 'forest' && o.kind === 'tall')) {
+        drawSprite(c, tree, Math.round(o.x - left) - tree.anchorX, Math.round(o.y - top) - tree.anchorY);
+        return;
+      }
+      const r = Math.round(o.radius);
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) paint(c, Math.round(o.x - left) + x, Math.round(o.y - top) + y, MARK[o.kind]);
+    },
+  });
+}
+things.sort((a, b) => a.y - b.y).forEach((t) => t.draw());
+for (const [spot, name] of [[level.arrive, 'player'], [level.portal, 'present']]) {
+  const s = SPRITES[name];
+  drawSprite(c, s, Math.round(spot.x - left) - s.anchorX, Math.round(spot.y - top) - s.anchorY);
+}
+writeFileSync(resolve(file), png(c, scale));
+console.log(`${file}: ${width * scale} x ${height * scale} pixels`);

@@ -10,11 +10,10 @@
 // A kind without a drawing is left out.
 //
 // Node loads the .ts files directly, because they hold only TypeScript that Node can erase.
-// No dependency: the PNG is written with node:zlib.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { crc32, deflateSync } from 'node:zlib';
+import { canvas, drawArt, drawSprite, paint, png } from './png.mjs';
 
 // An older Node 22 loads .ts files only with a flag: the script then starts itself again with it.
 if (!process.features.typescript && !process.execArgv.includes('--experimental-strip-types')) {
@@ -28,7 +27,6 @@ const { LEVELS } = await load('src/game/levels/index.ts');
 const { DRESDEN_ART } = await load('src/art/buildings/dresden.ts');
 const { HOMES_ART } = await load('src/art/buildings/homes.ts');
 const { SPRITES } = await load('src/art/sprites/index.ts');
-const { spriteRuns } = await load('src/art/sprite.ts');
 
 const SETS = { dresden: DRESDEN_ART, homes: HOMES_ART };
 /** The ground of each level, as the engine paints it. */
@@ -54,68 +52,6 @@ function sizes(art) {
     }
   }
   return [...found.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.size.w - b.size.w || a.size.d - b.size.d);
-}
-
-/** A picture of `width` by `height` units, filled with `color`. */
-function canvas(width, height, color) {
-  return { width, height, pixels: new Int32Array(width * height).fill(color) };
-}
-
-function paint(c, x, y, color) {
-  if (x >= 0 && y >= 0 && x < c.width && y < c.height) c.pixels[y * c.width + x] = color;
-}
-
-/** Paints a building with its upper left corner at `left` and `top`. See-through pixels are left out. */
-function drawArt(c, art, left, top) {
-  for (let y = 0; y < art.height; y++) {
-    for (let x = 0; x < art.width; x++) {
-      const color = art.pixels[y * art.width + x];
-      if (color >= 0) paint(c, left + x, top + y, color);
-    }
-  }
-}
-
-/** Paints a sprite at one unit a pixel, with its upper left corner at `left` and `top`. */
-function drawSprite(c, sprite, left, top) {
-  for (const run of spriteRuns(sprite)) {
-    for (let i = 0; i < run.width; i++) paint(c, left + run.x + i, top + run.y, run.color);
-  }
-}
-
-/** One chunk of a PNG file: its length, its type, its data, and the checksum of type and data. */
-function chunk(type, data) {
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const sum = Buffer.alloc(4);
-  sum.writeUInt32BE(crc32(body));
-  return Buffer.concat([length, body, sum]);
-}
-
-/** The picture as a PNG file, each pixel `scale` times as large. */
-function png(c, scale) {
-  const width = c.width * scale;
-  const height = c.height * scale;
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  // 8 bits for each of red, green, and blue. No compression choice, no filter choice, no interlace.
-  header.set([8, 2, 0, 0, 0], 8);
-  // Each line starts with one byte for its filter: 0, which is no filter.
-  const lines = Buffer.alloc((width * 3 + 1) * height);
-  for (let y = 0; y < height; y++) {
-    const line = y * (width * 3 + 1) + 1;
-    const from = Math.floor(y / scale) * c.width;
-    for (let x = 0; x < width; x++) {
-      lines.writeUIntBE(c.pixels[from + Math.floor(x / scale)], line + x * 3, 3);
-    }
-  }
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(lines)),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
 }
 
 const [set, outPath = 'process/art/I-i1'] = process.argv.slice(2);

@@ -1117,7 +1117,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const used = [0, 0, 0];
     for (let i = 0; i < list.length; i++) {
       const src = list[i];
-      const at = src.solid ? (src.rise > 0 ? 1 : 0) : 2;
+      // The roof over the pumps hangs over everything. The crown gate stands among the bodies:
+      // it turns see-through like a building when somebody is in its passage or behind it.
+      const at = src.kind === 'gasRoof' ? 2 : src.rise > 0 ? 1 : 0;
       const g = partGroups[at];
       const slot = (g.parts[used[at]] ??= { ...src });
       used[at]++;

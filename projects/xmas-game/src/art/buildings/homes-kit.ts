@@ -17,6 +17,9 @@ export const SNOW = {
   deep: 0x8fa2bc,
 } as const;
 
+/** The snow on a roof with two slopes: blue-grey, light on the back slope and dark on the front slope. */
+export const ROOF_SNOW = { back: 0xdbe5f1, backStreak: 0xcbd8e8, front: 0xa2b2c9, frontStreak: 0x94a5be, ridge: 0x74889f } as const;
+
 /** An icicle. */
 export const ICE = 0xcfeaf7;
 
@@ -43,7 +46,7 @@ export const TRIM = 0xd3cfc2;
 const LIT: Tones = { hi: PALETTE.goldLight, base: PALETTE.gold, lo: PALETTE.goldDark, dark: PALETTE.goldDark };
 
 /** The roof of the homes: the houses stand this much in from each end of it. */
-export const WALL_INSET = 2;
+export const WALL_INSET = 1;
 
 /** Pulls each painted pixel of a region toward a color. */
 export function tint(art: PixelArt, x: number, y: number, width: number, height: number, toward: number, amount: number): void {
@@ -170,135 +173,38 @@ export interface RoofLook {
 
 /**
  * A gable roof from above with its ridge from left to right, at row `ridge`. The back slope
- * lies in the light and the front slope in shade. The snow has slid off above the eave.
+ * lies in the light and the front slope in shade, with a bright crest and a dark line between
+ * them. The snow has slid off above the front eave, in an uneven line, and a little at the back.
  */
 export function ridgeRoof(art: PixelArt, w: number, d: number, ridge: number, look: RoofLook): void {
   const { shingle: s, bare, seed } = look;
   const eave = d - 2;
-  rect(art, 0, 0, w, ridge, snowPaint(SNOW.top, SNOW.mid, seed));
-  hline(art, 0, ridge - 1, w, SNOW.lit);
-  rect(art, 0, ridge, w, eave - ridge, (px, py) => {
-    const edge = eave - bare + Math.floor(hash(px >> 2, seed) * 3) - 1;
-    if (py === ridge) return SNOW.dark;
-    if (py < edge) return hash(px >> 3, py, seed) < 0.07 ? SNOW.mid : SNOW.shade;
-    if (py === edge) return SNOW.deep;
-    const k = eave - 1 - py;
-    const c = sideTone(s, px / w);
+  /** A bare shingle, `k` rows from an eave. */
+  const shingleAt = (px: number, k: number, c: number) => {
     if (k % 3 === 2) return mix(c, s.dark, 0.6);
     return (px + (Math.floor(k / 3) % 2) * 2) % 4 === 0 ? mix(c, s.dark, 0.35) : c;
+  };
+  rect(art, 0, 0, w, ridge, (px, py) => {
+    const edge = 2 + (hash(px >> 2, seed + 7) < 0.4 ? 1 : 0);
+    if (py < edge) return shingleAt(px, py + 1, mix(s.base, s.hi, 0.6));
+    if (py >= ridge - 2) return SNOW.lit;
+    return hash(px >> 3, py, seed) < 0.07 ? ROOF_SNOW.backStreak : ROOF_SNOW.back;
+  });
+  rect(art, 0, ridge, w, eave - ridge, (px, py) => {
+    // The edge of the snow goes in lumps of 4 pixels on a slow wave.
+    const lump = Math.floor(hash(px >> 2, seed) * 3) + (hash(px >> 4, seed + 3) < 0.5 ? 0 : 2) - 2;
+    const edge = Math.max(ridge + 3, eave - bare + lump);
+    if (py === ridge) return ROOF_SNOW.ridge;
+    if (py < edge) return hash(px >> 3, py, seed) < 0.07 ? ROOF_SNOW.frontStreak : ROOF_SNOW.front;
+    if (py === edge) return SNOW.deep;
+    return shingleAt(px, eave - 1 - py, sideTone(s, px / w));
   });
   hline(art, 0, eave, w, look.trim);
   hline(art, 0, eave + 1, w, shade(look.trim, -0.3));
-  vline(art, 1, 1, eave - 1, SNOW.lit);
-  shadow(art, w - 3, 1, 2, eave - 1, 0.2);
-}
-
-/** A place on a roof where the snow has slid off, down to the shingles. */
-export interface Slide {
-  left: boolean;
-  /** Where it begins and ends along the ridge, as shares of the length of the roof. */
-  from: number;
-  to: number;
-  /** How far it reaches from the eave toward the ridge, as a share of the slope. */
-  reach: number;
-}
-
-/** How many rows the ridge of `peakRoof` lies above its eaves: it rises 1 row each `run` columns. */
-export function peakHeight(w: number, run: number): number {
-  return Math.ceil(Math.floor((w - 1) / 2) / run);
-}
-
-/** How many rows a roof of `peakRoof` lies lower at the column `px` than at its ridge. */
-export function peakDrop(w: number, run: number, px: number): number {
-  return Math.ceil(Math.floor(Math.abs(px + 0.5 - w / 2)) / run);
-}
-
-/**
- * Paints a box that lies on a slope of `peakRoof`, `row` rows from the back edge of the roof:
- * each column begins as much lower as the roof does there. `paint` gets the place in the box.
- */
-export function onSlope(
-  art: PixelArt,
-  w: number,
-  run: number,
-  x: number,
-  row: number,
-  width: number,
-  height: number,
-  paint: (i: number, j: number) => number,
-): void {
-  for (let i = 0; i < width; i++) {
-    const top = row + peakDrop(w, run, x + i);
-    for (let j = 0; j < height; j++) pixel(art, x + i, top + j, paint(i, j));
-  }
-}
-
-/**
- * A gable roof from above with its ridge from back to front: two slopes that meet at the
- * ridge, the left one in the light and the right one in shade. The back and the front edge
- * follow the gable, which is `peakHeight` high, and so does each line across a slope. The
- * corners at the top of the picture stay see-through, and the wall below the front edge must
- * be painted before.
- */
-export function peakRoof(art: PixelArt, w: number, d: number, run: number, look: RoofLook & { slides?: Slide[] }): void {
-  const { shingle: s, bare, seed } = look;
-  const g = peakHeight(w, run);
-  const long = d - g;
-  const lit = Math.ceil(w / 2) - 1;
-  const slope = lit + 1;
-  const slides = look.slides ?? [];
-  /** How many columns of shingles lie bare above the gutter, at a row of a slope. */
-  const bareAt = (left: boolean, v: number): number => {
-    let b = bare + (hash(v >> 3, seed, left ? 1 : 2) < 0.4 ? 1 : 0);
-    for (const sl of slides) {
-      const from = Math.round(sl.from * long);
-      const to = Math.round(sl.to * long);
-      if (sl.left !== left || v < from || v >= to) continue;
-      // The corners of a slide are round, and its side wanders a little.
-      const corner = v === from || v === to - 1 ? 2 : v === from + 1 || v === to - 2 ? 1 : 0;
-      b = Math.max(b, Math.round(sl.reach * slope) - corner - (hash(v >> 1, seed, 5) < 0.3 ? 1 : 0));
-    }
-    return b;
-  };
-  for (let px = 0; px < w; px++) {
-    const drop = peakDrop(w, run, px);
-    const left = px <= lit;
-    const k = left ? px : w - 1 - px;
-    const trim = left ? look.trim : shade(look.trim, -0.3);
-    for (let v = 0; v < long; v++) {
-      const edge = 2 + bareAt(left, v);
-      let c: number;
-      if (v >= long - 2) {
-        // The board along the front edge of the gable.
-        c = v === long - 1 ? mix(trim, INK, 0.55) : trim;
-      } else if (v < 2) {
-        // The back edge: the ends of the shingles, so that no snow lies at the outline.
-        c = left ? s.lo : s.dark;
-      } else if (k < 2) {
-        c = trim;
-      } else if (px === lit) {
-        c = SNOW.lit;
-      } else if (px === lit + 1) {
-        c = SNOW.deep;
-      } else if (k < edge) {
-        const tone = left ? mix(s.base, s.hi, 0.45) : mix(s.base, s.lo, 0.6);
-        // The cut face of the snow that lies behind a bare place.
-        if (v > 2 && 2 + bareAt(left, v - 1) <= k) c = SNOW.deep;
-        else if ((k - 2) % 3 === 2) c = mix(tone, s.dark, 0.6);
-        else c = (v + (Math.floor((k - 2) / 3) % 2) * 2) % 4 === 0 ? mix(tone, s.dark, 0.35) : tone;
-      } else if (k === edge) {
-        c = left ? SNOW.lit : SNOW.deep;
-      } else {
-        const streak = hash(px >> 2, v, seed) < 0.06;
-        if (left) c = streak ? SNOW.mid : px >= lit - 2 ? SNOW.lit : SNOW.top;
-        else c = streak ? SNOW.shade : px <= lit + 3 ? mix(SNOW.dark, SNOW.deep, 0.4) : SNOW.dark;
-      }
-      pixel(art, px, drop + v, c);
-    }
-    // The shadow of the front edge on the gable wall.
-    shadow(art, px, drop + long, 1, 1, 0.55);
-    shadow(art, px, drop + long + 1, 1, 1, 0.28);
-  }
+  // The boards along the two gable ends.
+  vline(art, 1, 1, eave - 1, look.trim);
+  vline(art, w - 2, 1, eave - 1, shade(look.trim, -0.3));
+  shadow(art, w - 4, 1, 2, eave - 1, 0.2);
 }
 
 /**

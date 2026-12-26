@@ -4,6 +4,7 @@ import {
   balusters,
   BRONZE,
   COPPER,
+  DARK_SLATE,
   DARKER,
   door,
   dormer,
@@ -181,12 +182,15 @@ function ogee(radius: number): (u: number) => number {
   return (u) => (u < 0.3 ? 1.5 + u * 5 : 3 + (radius - 3) * Math.sin(((u - 0.3) / 0.7) * (Math.PI / 2)));
 }
 
-/** The tower of the Kreuzkirche: a shaft with a clock, a room for the bells, a lantern, and a copper hood. */
+/**
+ * The tower of the Kreuzkirche: a shaft, a room for the bells with a clock over its opening, a
+ * lantern, and a copper hood. The nave stands in front of the shaft, so the clock is high up.
+ */
 function kreuzTower(w: number, height: number): PixelArt {
   const art = createArt(w, height);
   const cx = w / 2;
-  const shaft = height - 70;
-  const bells = shaft - 36;
+  const shaft = height - 63;
+  const bells = shaft - 43;
   const lantern = bells - 24;
 
   // The hood, its tip, and a gold ball.
@@ -205,33 +209,34 @@ function kreuzTower(w: number, height: number): PixelArt {
 
   // The room of the bells, with a ledge of snow on top.
   rect(art, cx - 12, bells - 3, 24, 3, (px) => (px < cx + 6 ? SNOW.hi : SNOW.shade));
-  rect(art, cx - 12, bells, 24, 33, wall(cx - 12, 24, t));
-  opening(art, cx - 5, bells + 7, 10, 21, GLASS, true, t.deep);
-  for (let y = bells + 11; y < bells + 27; y += 3) hline(art, cx - 4, y, 9, GLASS_SHINE);
-  pilaster(art, cx - 10, bells + 3, 29);
-  pilaster(art, cx + 8, bells + 3, 29);
+  rect(art, cx - 12, bells, 24, 40, wall(cx - 12, 24, t));
+  opening(art, cx - 5, bells + 20, 10, 18, GLASS, true, t.deep);
+  for (let y = bells + 24; y < bells + 37; y += 3) hline(art, cx - 4, y, 9, GLASS_SHINE);
+  pilaster(art, cx - 10, bells + 3, 36);
+  pilaster(art, cx + 8, bells + 3, 36);
   cornice(art, cx - 13, bells, 26);
+  // The clock with its two hands.
+  circle(art, cx - 6, bells + 5, 12, GLOW_DARK);
+  circle(art, cx - 5, bells + 6, 10, 0xe9e2cf);
+  vline(art, cx - 1, bells + 7, 5, OUT);
+  hline(art, cx - 1, bells + 11, 4, OUT);
 
   // The gallery round the foot of the room of the bells.
   rect(art, 0, shaft - 5, w, 2, (px) => (px < cx + 9 ? SNOW.hi : SNOW.shade));
   hline(art, 0, shaft - 3, w, t.lit);
   rect(art, 0, shaft - 2, w, 2, balusters(t.lit, t.deep));
 
-  // The shaft: a clock with two hands, a tall window, and the door.
-  rect(art, 0, shaft, w, 70, wall(0, w, t));
+  // The shaft: a tall window, and the door.
+  rect(art, 0, shaft, w, 63, wall(0, w, t));
   for (const x of [1, w - 4]) {
-    vline(art, x, shaft + 3, 67, t.hi);
-    vline(art, x + 1, shaft + 3, 67, t.lit);
-    vline(art, x + 2, shaft + 3, 67, t.dark);
+    vline(art, x, shaft + 3, 60, t.hi);
+    vline(art, x + 1, shaft + 3, 60, t.lit);
+    vline(art, x + 2, shaft + 3, 60, t.dark);
   }
   cornice(art, 0, shaft, w);
-  circle(art, cx - 6, shaft + 7, 12, GLOW_DARK);
-  circle(art, cx - 5, shaft + 8, 10, 0xe9e2cf);
-  vline(art, cx - 1, shaft + 9, 5, OUT);
-  hline(art, cx - 1, shaft + 13, 4, OUT);
-  win(art, cx - 4, shaft + 25, 8, 22, t, { arch: true });
-  hline(art, cx - 8, shaft + 50, 16, t.hi);
-  hline(art, cx - 8, shaft + 51, 16, t.deep);
+  win(art, cx - 4, shaft + 9, 8, 22, t, { arch: true });
+  hline(art, cx - 8, shaft + 36, 16, t.hi);
+  hline(art, cx - 8, shaft + 37, 16, t.deep);
   door(art, cx - 5, height - 17, 10, 16, t);
   rect(art, 0, height - 5, cx - 6, 5, t.shade);
   rect(art, cx + 6, height - 5, cx - 6, 5, t.dark);
@@ -244,8 +249,8 @@ function kreuzTower(w: number, height: number): PixelArt {
 function kreuzNave(w: number, d: number, rise: number): PixelArt {
   const art = createArt(w, d + rise);
   const f = d;
-  roof(art, 0, 0, w, d, w / 2, { tiles: [SLATE], courses: 4, snow: 0.45, ragged: 0.14, seed: 3 });
-  for (const x of [Math.round(w / 2) - 10, Math.round(w / 2) + 5]) dormer(art, x, d - 12, t, SLATE);
+  roof(art, 0, 0, w, d, Math.min(w, d) / 2, { tiles: [DARK_SLATE], courses: 4, snow: 0.4, ragged: 0.14, seed: 3, drift: true });
+  for (const x of [Math.round(w / 2) - 10, Math.round(w / 2) + 5]) dormer(art, x, d - 12, t, DARK_SLATE);
 
   rect(art, 0, f, w, rise, wall(0, w, t));
   rect(art, 0, f + rise - 8, w, 8, wall(0, w, { ...t, lit: t.base, base: t.shade, shade: t.dark }));

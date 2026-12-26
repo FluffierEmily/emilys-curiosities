@@ -1,11 +1,11 @@
 // The drawings of the small things that stand in a yard, in the forest, and on the lake: the
 // woodpile, a fallen log, the rowing boat, a picket fence, the swing set, and a park bench.
-// The log, the boat, the fence, and the bench lie either way: along the wider side of the base.
+// The log, the fence, and the bench lie from left to right. The boat lies from back to front.
 import type { PartKind } from '../../game/types.ts';
 import { CLEAR, createArt, ellipse, getPixel, hash, hline, line, mix, outline, pixel, rect, shade, vline, type PixelArt } from '../canvas.ts';
 import { PALETTE } from '../palette.ts';
 import { CUT, INK, METAL, SNOW, shadow, tones } from './homes-kit.ts';
-import { frontTop, pictureHeight, type BuildingDrawer, type BuildingSize } from './types.ts';
+import { frontTop, pictureHeight, type BuildingDrawer } from './types.ts';
 
 const BARK = tones(PALETTE.wood);
 /** The dark between two logs, and inside a boat. */
@@ -80,11 +80,15 @@ const woodpile: BuildingDrawer = (size) => {
   const rows = Math.max(1, Math.floor((rise - 2) / 6));
   const top = base - 1 - rows * 6;
   for (let r = 0; r < rows; r++) {
-    for (let x = r % 2 === 1 ? -2 : 1; x < w - 1; x += 6) logEnd(art, x, top + r * 6, x * 7 + r * 13);
+    const y = top + r * 6;
+    // Each second row begins with a thin split piece, so that no round end is cut off.
+    if (r % 2 === 1) rect(art, 1, y, 2, 5, (_px, py) => (py === y ? CUT.hi : CUT.lo));
+    let x = r % 2 === 1 ? 4 : 1;
+    for (; x + 5 < w; x += 6) logEnd(art, x, y, x * 7 + r * 13);
+    if (x < w - 2) rect(art, x, y, w - 1 - x, 5, (_px, py) => (py === y ? CUT.base : CUT.dark));
   }
 
   // The top: the logs from above, and the snow on them with a groove between two logs.
-  const joint = Math.round(d * 0.5);
   for (let px = 0; px < w; px++) {
     const i = logOf(px);
     const k = px - leftOf(i);
@@ -95,10 +99,9 @@ const woodpile: BuildingDrawer = (size) => {
       let c: number;
       if (py < end) c = k >= wide && py > 2 && hash(i, py >> 2, 6) < 0.75 ? SNOW.shade : snowAt(px, py, 1, 1, w - 3, 5);
       else if (py === end) c = SNOW.deep;
-      else if (k >= wide || py === joint) c = GAP;
-      else if (py === f || py === joint - 1) c = BARK.dark;
-      else if (hash(px >> 1, py, 9) < 0.05) c = SNOW.top;
-      else c = barkAt(k / wide, hash(px, py >> 2, 7));
+      else if (k >= wide) c = GAP;
+      else if (py === f) c = BARK.dark;
+      else c = barkAt(k / wide, 1);
       pixel(art, px, py, c);
     }
     shadow(art, px, end + 1, 1, 1, 0.4);
@@ -126,7 +129,7 @@ function stub(art: PixelArt, x: number, y: number): void {
 }
 
 /** The trunk lies from left to right. Its cut end is on the left, and snow lies along its top. */
-function logAcross(size: BuildingSize): PixelArt {
+const log: BuildingDrawer = (size) => {
   const { w } = size;
   const h = pictureHeight(size);
   const art = createArt(w, h);
@@ -160,54 +163,7 @@ function logAcross(size: BuildingSize): PixelArt {
 
   outline(art, INK);
   return art;
-}
-
-/** The trunk lies from back to front. Its cut end faces her, and snow lies along its top. */
-function logAlong(size: BuildingSize): PixelArt {
-  const { w, d, rise } = size;
-  const h = pictureHeight(size);
-  const art = createArt(w, h);
-  const faceH = Math.min(Math.round(h / 2), rise + Math.round(w * 0.3));
-  const faceY = h - faceH;
-  /** How much of the snow is left: little where most of it has fallen off, and none near the cut end. */
-  const left = (py: number) => Math.min(1, Math.max(0.35, Math.abs(py - d * 0.46) / 5), Math.max(0, (d * 0.94 - py) / 4));
-
-  for (let py = 0; py < h - Math.floor(faceH / 2); py++) {
-    const round = py === 0 ? 4 : py === 1 ? 2 : py === 2 ? 1 : 0;
-    const inset = (py < d * 0.4 ? 1 : 0) + round;
-    const wide = w - 2 * inset;
-    // The snow lies along the top of the trunk: a strip that is as wide as there is snow left.
-    const mid = inset + wide * 0.44 + 0.5 * Math.sin(py * 0.4);
-    const half = py > round ? left(py) * (wide * 0.24 + 0.6 * Math.sin(py * 0.9) + (hash(py >> 1, 3) < 0.35 ? 0.5 : 0)) : 0;
-    const from = Math.round(mid - half);
-    const to = Math.round(mid + half);
-    for (let px = inset; px < w - inset; px++) {
-      if (px >= from && px < to) pixel(art, px, py, px === from ? SNOW.lit : px === to - 1 && to - from > 2 ? SNOW.shade : SNOW.top);
-      else pixel(art, px, py, barkAt((px - inset) / wide, hash(px, py >> 2, 3)));
-    }
-    if (to > from) shadow(art, to, py, 1, 1, 0.3);
-  }
-  stub(art, w - 7, Math.round(d * 0.24));
-
-  // The cut end: the bark round it, the rings, the heart, and a crack.
-  const cx = Math.floor(w / 2);
-  const cy = faceY + Math.floor(faceH / 2);
-  ellipse(art, 0, faceY, w, faceH, BARK.dark);
-  ellipse(art, 1, faceY + 1, w - 2, faceH - 2, BARK.lo);
-  ellipse(art, 2, faceY + 2, w - 4, faceH - 4, CUT.base);
-  ellipse(art, 2, faceY + 2, w - 6, faceH - 6, CUT.hi);
-  ellipse(art, 3, faceY + 3, w - 6, faceH - 6, CUT.base);
-  ellipse(art, 4, faceY + 4, w - 8, faceH - 8, CUT.lo);
-  ellipse(art, 5, faceY + 5, w - 10, faceH - 10, CUT.base);
-  pixel(art, cx, cy, CUT.dark);
-  line(art, cx + 1, cy + 1, cx + 3, cy + 3, CUT.dark);
-  hline(art, Math.round(w * 0.25), faceY + 1, Math.round(w * 0.4), SNOW.lit);
-
-  outline(art, INK);
-  return art;
-}
-
-const log: BuildingDrawer = (size) => (size.w >= size.d ? logAcross(size) : logAlong(size));
+};
 
 // ---------------------------------------------------------------------------------------------
 // The rowing boat in the ice.
@@ -219,7 +175,7 @@ function hullShare(t: number): number {
 }
 
 /** The bow points to the back. The stern board is the front of the picture. */
-function boatAlong(size: BuildingSize): PixelArt {
+const boat: BuildingDrawer = (size) => {
   const { w, d, rise } = size;
   const h = pictureHeight(size);
   const art = createArt(w, h);
@@ -276,48 +232,13 @@ function boatAlong(size: BuildingSize): PixelArt {
   outline(art, INK);
   drift(art, h - 1, 2);
   return art;
-}
-
-/** The bow points to the left. The side of the hull is the front of the picture. */
-function boatAcross(size: BuildingSize): PixelArt {
-  const { w, d, rise } = size;
-  const h = pictureHeight(size);
-  const art = createArt(w, h);
-  const benches = [Math.round(w * 0.34), Math.round(w * 0.56), Math.round(w * 0.78)];
-
-  for (let px = 0; px < w; px++) {
-    const half = Math.max(1, Math.round((d / 2) * hullShare(px / w)));
-    const top = Math.round(d / 2) - half;
-    const bottom = Math.round(d / 2) + half;
-    const bench = benches.some((b) => px >= b && px < b + 3);
-    for (let py = top; py < bottom; py++) {
-      const e = Math.min(py - top, bottom - 1 - py);
-      let c: number;
-      if (px >= w - 3 || e <= 2) c = py < d / 2 ? (e === 2 ? RIM.base : RIM.hi) : e === 2 ? RIM.lo : RIM.base;
-      else if (bench) c = CUT.base;
-      else if ((py - top) / (bottom - top) < 0.55 + 0.08 * Math.sin(px * 0.3)) c = e === 3 ? SNOW.dark : snowAt(px, py, -1, -1, w - 4, 6);
-      else c = px % 5 === 2 ? FLOOR.lo : FLOOR.base;
-      pixel(art, px, py, c);
-    }
-    // The side of the hull: red boards with a white line below the rim.
-    for (let j = 0; j < rise; j++) {
-      const c = px > w * 0.7 ? HULL.lo : HULL.base;
-      pixel(art, px, bottom + j, j === 1 ? HULL_LINE : j === 0 ? shade(c, 0.15) : j % 3 === 0 ? mix(c, HULL.dark, 0.6) : c);
-    }
-  }
-
-  outline(art, INK);
-  drift(art, h - 1, 2);
-  return art;
-}
-
-const boat: BuildingDrawer = (size) => (size.w > size.d ? boatAcross(size) : boatAlong(size));
+};
 
 // ---------------------------------------------------------------------------------------------
 // A picket fence.
 
 /** The fence runs from left to right: pointed boards with snow on each, and two rails behind them. */
-function fenceAcross(size: BuildingSize): PixelArt {
+const fence: BuildingDrawer = (size) => {
   const { w } = size;
   const h = pictureHeight(size);
   const art = createArt(w, h);
@@ -350,35 +271,7 @@ function fenceAcross(size: BuildingSize): PixelArt {
 
   outline(art, INK);
   return art;
-}
-
-/** The fence runs from back to front: the top of each board with its snow, and the last board from the front. */
-function fenceAlong(size: BuildingSize): PixelArt {
-  const { w, d } = size;
-  const h = pictureHeight(size);
-  const art = createArt(w, h);
-  const tone = (px: number, t: { hi: number; base: number; lo: number }) => (px <= 1 ? t.hi : px >= w - 2 ? t.lo : t.base);
-
-  rect(art, 0, 0, w, d, (px, py) => {
-    const k = (d - 1 - py) % 5;
-    if (k === 0) return INK;
-    if (k <= 2) return k === 1 ? tone(px, { hi: FENCE.base, base: FENCE.lo, lo: FENCE.dark }) : tone(px, { hi: FENCE.hi, base: FENCE.base, lo: FENCE.lo });
-    return k === 4 ? tone(px, { hi: SNOW.lit, base: SNOW.lit, lo: SNOW.top }) : tone(px, { hi: SNOW.top, base: SNOW.top, lo: SNOW.shade });
-  });
-  // The last board, from the front: its snow, and the ends of the two rails.
-  rect(art, 0, d, w, h - d, (px, py) => {
-    const j = py - d;
-    if (j === 0) return tone(px, { hi: SNOW.lit, base: SNOW.lit, lo: SNOW.top });
-    if (j === 1) return tone(px, { hi: SNOW.top, base: SNOW.top, lo: SNOW.shade });
-    if (j === 2) return mix(FENCE.base, FENCE.dark, 0.5);
-    return tone(px, FENCE);
-  });
-
-  outline(art, INK);
-  return art;
-}
-
-const fence: BuildingDrawer = (size) => (size.w >= size.d ? fenceAcross(size) : fenceAlong(size));
+};
 
 // ---------------------------------------------------------------------------------------------
 // The swing set of the playground. It has no outline pass: each tube is drawn with its dark edge.
@@ -438,7 +331,7 @@ const swingSet: BuildingDrawer = (size) => {
 // A park bench without a back.
 
 /** The bench stands from left to right: slats from above, an iron frame at each end, and snow on its left. */
-function benchAcross(size: BuildingSize): PixelArt {
+const bench: BuildingDrawer = (size) => {
   const { w, d } = size;
   const h = pictureHeight(size);
   const art = createArt(w, h);
@@ -463,33 +356,6 @@ function benchAcross(size: BuildingSize): PixelArt {
 
   outline(art, INK);
   return art;
-}
-
-/** The bench stands from back to front: slats from above, snow on its back half, and its end with two legs. */
-function benchAlong(size: BuildingSize): PixelArt {
-  const { w, d } = size;
-  const h = pictureHeight(size);
-  const art = createArt(w, h);
-
-  rect(art, 0, 0, w, d + 1, (px, py) => {
-    if (py === 1 || py === d - 1) return METAL.dark;
-    if (py === d) return BENCH.dark;
-    const k = (px - 1) % 2;
-    if (px === w - 2) return BENCH.lo;
-    return k === 0 ? (px === 1 ? BENCH.hi : BENCH.base) : BENCH.dark;
-  });
-  const from = Math.round(d * 0.14);
-  for (let px = 1; px < w - 2; px++) {
-    const end = Math.round(d * 0.58 + 1.2 * Math.sin(px * 1.7)) + (hash(px, 2) < 0.4 ? 1 : 0);
-    for (let py = from; py < end; py++) pixel(art, px, py, py === end - 1 ? SNOW.shade : snowAt(px, py, 1, from, w - 3, 4));
-    shadow(art, px, end, 1, 1, 0.3);
-  }
-  for (const x of [0, w - 2]) rect(art, x, d + 1, 2, h - d - 1, INK);
-
-  outline(art, INK);
-  return art;
-}
-
-const bench: BuildingDrawer = (size) => (size.w >= size.d ? benchAcross(size) : benchAlong(size));
+};
 
 export const YARD_ART: Partial<Record<PartKind, BuildingDrawer>> = { woodpile, log, boat, fence, swingSet, bench };

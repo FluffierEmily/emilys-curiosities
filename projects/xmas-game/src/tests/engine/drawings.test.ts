@@ -49,9 +49,13 @@ test('the picture of a building covers its base and its rise, with the front on 
   partContext('cabin', 40, 20, 24);
   const calls = rects.mock.calls as unknown as [number, number, number, number][];
   expect(Math.min(...calls.map(([x]) => x))).toBe(-40);
-  expect(Math.max(...calls.map(([x, , w]) => x + w))).toBe(40);
   expect(Math.min(...calls.map(([, y]) => y))).toBe(-44);
-  expect(Math.max(...calls.map(([, y, , h]) => y + h))).toBe(20);
+  // The first two rectangles are the shadow on the ground, past the right side and the foot.
+  const [foot, side, ...picture] = calls;
+  expect(foot![1]).toBe(20);
+  expect(side![0]).toBe(40);
+  expect(Math.max(...picture.map(([x, , w]) => x + w))).toBe(40);
+  expect(Math.max(...picture.map(([, y, , h]) => y + h))).toBe(20);
   // A picture, not the plain box of a few rectangles.
   expect(calls.length).toBeGreaterThan(20);
   rects.mockRestore();

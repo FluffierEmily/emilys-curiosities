@@ -56,7 +56,7 @@ A sprite has no size of its own: the reader picks the size of a pixel. An item (
 
 ## Buildings are pure functions
 
-A building has many sizes, so it is a function and not rows of characters. `src/art/buildings/` gives for each kind a function from width, depth, and rise to a picture (`src/art/canvas.ts`), with no import from the browser. The engine turns the picture into rectangles. `node process/tools/render-buildings.mjs` writes each building as a PNG.
+A building has many sizes, so it is a function and not rows of characters. `src/art/buildings/` gives for each kind a function from width, depth, and rise to a picture (`src/art/canvas.ts`), with no import from the browser. The engine turns the picture into rectangles. `node process/tools/render-buildings.mjs` writes each building as a PNG. The engine adds a shadow on the ground. The camera sees the front and the roof, so a base in a level is wider than deep: a deep one shows only roof. The four styles of a home differ by their width.
 
 - The front stands on the lower edge of the base, and the roof lies above it. The base, which blocks her, is the lowest part of the picture.
 - A kind without a picture falls back to a plain box.
@@ -82,6 +82,7 @@ Each biome has one designed level of 1200 by 1200 units, written as data in `src
 - **The last ground area at a point decides.** A bridge is a ground area that lies on the river, later in the list. Water ground and solid parts block.
 - **Maps of cells are built once** for each level (water, snow), because a point query scans every ground area. Don't call `groundAt` in the step.
 - `node process/tools/render-level.mjs <name>` writes the map picture `process/levels/<name>.png`. With no name it writes all four. Emily approves a level from this picture.
+- `node process/tools/render-scene.mjs <name> <output file>` draws the level as it looks, with the drawings of its buildings. Use it to place them.
 
 ## Names that differ from what you see
 

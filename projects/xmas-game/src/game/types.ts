@@ -142,7 +142,7 @@ export interface Part {
   halfH: number;
   /** How far the drawing reaches above the base, in units. */
   rise: number;
-  /** False only for the roof of a gas station. */
+  /** False for the roof of a gas station and for the picture of the crown gate, which stands on two solid piers. */
   solid: boolean;
 }
 
@@ -185,6 +185,10 @@ export interface Snowman extends Body {
   facingY: number;
   /** Seconds left of the hit flash. */
   hitTimer: number;
+  /** After an inner corner of two walls: the way round, 1 or -1, in which it follows walls. */
+  cornerWay?: number;
+  /** The time of the run until which it keeps that way. */
+  cornerUntil?: number;
   /** The state of a wolf. Unset on every other kind. */
   wolf?: WolfPhase;
 }

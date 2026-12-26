@@ -131,15 +131,24 @@ test('thin ice under her breaks within 1 second when she stands', async () => {
   expect(h.state.player.health).toBe(h.state.player.maxHealth - tuning.ICE_FALL_DAMAGE);
 });
 
-test('thin ice holds while she charges one whole curl', async () => {
+test.each([
+  ['from a stand', 0],
+  ['after a walk', 1],
+])('whole thin ice breaks under a held curl after 2 to 3 seconds, %s', async (_name, seconds) => {
   const h = await startHarness();
-  onLake(h, 'thinIce', 12);
+  onLake(h, 'thinIce', 75);
   const p = h.state.player;
+  if (seconds > 0) {
+    p.vx = tuning.PLAYER_SPEED;
+    h.walk(1, 0, seconds);
+  }
   const b = h.curlButton();
   h.touchDown(1, b.x, b.y);
-  h.advance(tuning.CURL_CHARGE_TIME + 0.05);
-  expect(p.curlCharge).toBe(1);
+  h.advance(2);
+  expect(p.curled).toBe(true);
   expect(p.health).toBe(p.maxHealth);
+  h.advance(1);
+  expect(p.health).toBeLessThan(p.maxHealth);
   h.touchUp(1, b.x, b.y);
 });
 

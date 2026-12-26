@@ -172,7 +172,7 @@ function drain(state: GameState, ice: IceLayer, dt: number): void {
   const y0 = Math.floor(p.y - r);
   const y1 = Math.floor(p.y + r);
   const under = icePixelAt(p.x, p.y);
-  // Curled up she can charge a whole blast before the ice gives way.
+  // Curled up she is lighter on the ice: whole ice holds for 2 to 3 seconds.
   const share = p.curled ? T.ICE_CURL_DRAIN : 1;
   const rate = (T.ICE_DRAIN * share * dt * DAMAGE_CODES) / T.ICE_HEALTH;
   for (let y = y0; y <= y1; y++) {

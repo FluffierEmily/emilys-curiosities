@@ -10,6 +10,7 @@ import {
   ICE,
   INK,
   METAL,
+  ROOF_SNOW,
   SNOW,
   TRIM,
   WALL_INSET,
@@ -18,29 +19,28 @@ import {
   doorAt,
   eaveShadow,
   hood,
-  onSlope,
-  peakDrop,
-  peakHeight,
-  peakRoof,
   ridgeRoof,
   shadow,
   sideTone,
   snowPaint,
   tint,
   tones,
-  trashCan,
   wallPaint,
   windowAt,
   type Tones,
 } from './homes-kit.ts';
-import { frontTop, pictureHeight, type BuildingDrawer, type BuildingSize } from './types.ts';
+import { frontTop, pictureHeight, type BuildingDrawer } from './types.ts';
 
 const LOG = tones(PALETTE.wood);
 const STONE = tones(0x8b9098);
-/** The faded cream siding of the colonial, and the faded sage siding of the ranch. */
-const CREAM_SIDING = tones(0xbfb394);
-const SAGE_SIDING = tones(0x98a691);
-const SHUTTER = tones(0x4d605c);
+/** The faded sidings of the homes. */
+const CREAM = tones(0xbfb394);
+const SAGE = tones(0x98a691);
+const BLUE = tones(0x8499ad);
+const CEDAR = tones(0x8d7c68);
+const ROSE = tones(0xb79a8d);
+const TAN = tones(0xbba67c);
+const BARN = tones(0xa07a6c);
 const SLATE = tones(0x5b5f6b);
 const BROWN_ROOF = tones(0x6a5548);
 const TARP = tones(0x4f78a0);
@@ -95,10 +95,7 @@ const cabin: BuildingDrawer = (size) => {
   hood(art, mid, doorY - 8, 9, 6, LOG.dark);
   doorAt(art, mid - 5, doorY, 10, 17, DOOR_RED, LOG.dark);
   shadow(art, mid - 5, doorY, 10, 2, 0.3);
-  circle(art, mid - 3, doorY + 3, 6, PALETTE.pine);
-  circle(art, mid - 1, doorY + 5, 2, shade(DOOR_RED, -0.2));
-  pixel(art, mid - 2, doorY + 4, PALETTE.pineLight);
-  pixel(art, mid, doorY + 8, PALETTE.red);
+  wreath(art, mid - 3, doorY + 3, DOOR_RED);
   for (const x of [mid - 9, mid + 7]) {
     rect(art, x, doorY - 1, 2, 17, LOG.lo);
     vline(art, x, doorY - 1, 17, LOG.hi);
@@ -113,12 +110,14 @@ const cabin: BuildingDrawer = (size) => {
 
   // The roof: thick snow, the back slope in the light and the front slope in shade.
   const ridge = Math.round(d * 0.36);
-  rect(art, 0, 0, w, ridge, snowPaint(SNOW.top, SNOW.mid, 2));
-  hline(art, 0, ridge - 1, w, SNOW.lit);
+  rect(art, 0, 0, w, ridge, snowPaint(ROOF_SNOW.back, ROOF_SNOW.backStreak, 2));
+  rect(art, 0, 0, w, 3, LOG.lo);
+  rect(art, 0, ridge - 2, w, 2, SNOW.lit);
   rect(art, 0, ridge, w, d - ridge, (px, py) => {
-    if (py === ridge) return SNOW.dark;
-    if (py >= d - 6) return SNOW.mid;
-    return hash(px >> 3, py, 4) < 0.07 ? SNOW.mid : SNOW.shade;
+    if (py === ridge) return ROOF_SNOW.ridge;
+    // The snow curls over the eave, into the light.
+    if (py >= d - 5) return SNOW.shade;
+    return hash(px >> 3, py, 4) < 0.07 ? ROOF_SNOW.frontStreak : ROOF_SNOW.front;
   });
   // The snow hangs over the eave in lumps, with a dark underside, a shadow, and icicles.
   for (let px = 0; px < w; px++) {
@@ -129,7 +128,7 @@ const cabin: BuildingDrawer = (size) => {
     shadow(art, px, lip + 1, 1, 1, 0.28);
     if (hash(px, 9) < 0.14 && Math.abs(px - mid) > 12) vline(art, px, lip, 1 + Math.floor(hash(px, 5) * 3), ICE);
   }
-  vline(art, 1, 1, d, SNOW.lit);
+  vline(art, 1, 3, d - 3, SNOW.lit);
   shadow(art, w - 3, 1, 2, d, 0.18);
 
   chimney(art, w - 21, 4, 9, 19, STONE, 3);
@@ -163,7 +162,7 @@ const iceHut: BuildingDrawer = (size) => {
   windowAt(art, 18, f + 7, 4, 5, { trim: TRIM, lit: true, bars: 'none' });
   eaveShadow(art, 1, f, w - 2);
 
-  ridgeRoof(art, w, d, Math.round(d * 0.36), { shingle: tones(0x4c515c), trim: LOG.lo, bare: 3, seed: 8 });
+  ridgeRoof(art, w, d, Math.round(d * 0.36), { shingle: tones(0x4c515c), trim: LOG.lo, bare: 5, seed: 8 });
 
   // The stove pipe with its cap.
   const px = w - 8;
@@ -189,7 +188,7 @@ type Shutter = 'on' | 'gone' | 'loose';
  * A shutter of 2 by `height` pixels. One that is gone leaves a strip of fresh paint and two
  * holes. A loose one hangs lower, and its lower half leans to the side `lean`.
  */
-function shutter(art: PixelArt, x: number, y: number, height: number, state: Shutter, wall: Tones, lean: number): void {
+function shutter(art: PixelArt, x: number, y: number, height: number, state: Shutter, wall: Tones, paint: Tones, lean: number): void {
   if (state !== 'on') {
     rect(art, x, y, 2, height, mix(wall.base, wall.hi, 0.8));
     pixel(art, x, y + 1, wall.dark);
@@ -199,8 +198,8 @@ function shutter(art: PixelArt, x: number, y: number, height: number, state: Shu
   const top = state === 'loose' ? y + 2 : y;
   for (let i = 0; i < height; i++) {
     const sx = state === 'loose' && i >= height / 2 ? x + lean : x;
-    pixel(art, sx, top + i, i % 2 === 1 ? SHUTTER.dark : SHUTTER.hi);
-    pixel(art, sx + 1, top + i, i % 2 === 1 ? SHUTTER.dark : SHUTTER.base);
+    pixel(art, sx, top + i, i % 2 === 1 ? paint.dark : paint.hi);
+    pixel(art, sx + 1, top + i, i % 2 === 1 ? paint.dark : paint.base);
   }
 }
 
@@ -211,10 +210,12 @@ interface HouseWindow {
   boarded?: boolean;
 }
 
-/** A window of 6 by 8 pixels with two shutters, and the dirt that runs down below its sill. */
-function houseWindow(art: PixelArt, x: number, y: number, look: HouseWindow, wall: Tones): void {
-  shutter(art, x - 3, y - 1, 10, look.left ?? 'on', wall, -1);
-  shutter(art, x + 7, y - 1, 10, look.right ?? 'on', wall, 1);
+/** A window of 6 by 8 pixels, with two shutters when `paint` is given, and the dirt that runs down below its sill. */
+function houseWindow(art: PixelArt, x: number, y: number, look: HouseWindow, wall: Tones, paint?: Tones): void {
+  if (paint) {
+    shutter(art, x - 3, y - 1, 10, look.left ?? 'on', wall, paint, -1);
+    shutter(art, x + 7, y - 1, 10, look.right ?? 'on', wall, paint, 1);
+  }
   windowAt(art, x, y, 6, 8, { trim: TRIM, lit: look.lit === true, bars: 'rail' });
   if (look.boarded === true) {
     rect(art, x, y + 5, 6, 3, CUT.base);
@@ -226,11 +227,11 @@ function houseWindow(art: PixelArt, x: number, y: number, look: HouseWindow, wal
   shadow(art, x + 6, y + 10, 1, 3, 0.16);
 }
 
-/** The front wall of a home: siding with dirt, and a footing. It begins `g` rows higher for a gable. */
-function houseWall(art: PixelArt, w: number, f: number, rise: number, g: number, t: Tones, seed: number): void {
+/** The front wall of a home: siding with dirt, and a footing. */
+function houseWall(art: PixelArt, w: number, f: number, rise: number, t: Tones, seed: number): void {
   const left = WALL_INSET;
   const wide = w - 2 * WALL_INSET;
-  rect(art, left, f - g, wide, rise + g, wallPaint(left, f, wide, t, 3));
+  rect(art, left, f, wide, rise, wallPaint(left, f, wide, t, 3));
   for (let px = left + 2; px < left + wide - 2; px++) {
     if (hash(px, seed) < 0.16) shadow(art, px, f + 2, 1, 3 + Math.floor(hash(px, seed + 1) * rise * 0.5), 0.12);
   }
@@ -243,7 +244,7 @@ function houseWall(art: PixelArt, w: number, f: number, rise: number, g: number,
   // The damp at the foot of the wall.
   tint(art, left, f + rise - 7, wide, 4, 0x56634e, 0.16);
   rect(art, left, f + rise - 3, wide, 3, (px, py) => (py === f + rise - 3 ? CONCRETE.hi : px % 6 === 0 ? CONCRETE.lo : CONCRETE.base));
-  vline(art, left + 1, f - g, rise + g, t.hi);
+  vline(art, left + 1, f, rise, t.hi);
 }
 
 /** A front door of 8 by 14 pixels round `cx`, under a small gable on two posts, on a stoop. */
@@ -274,17 +275,12 @@ function tarp(art: PixelArt, x: number, y: number, width: number, height: number
   rect(art, x + width - 2, y + height - 2, 2, 2, BRICK.lo);
 }
 
-/**
- * A patch of newer shingles in the bare strip of a roof. Its courses run across, or upright
- * on a roof with its ridge from back to front. `phase` fits their lines to those of the roof.
- */
-function patch(art: PixelArt, x: number, y: number, width: number, height: number, upright: boolean, phase: number): void {
+/** A patch of newer shingles in the bare strip of a roof, 5 rows down to the eave. */
+function patch(art: PixelArt, x: number, y: number, width: number, height: number): void {
   const t = tones(0x94664a);
   rect(art, x, y, width, height, (px, py) => {
-    const along = upright ? py - y : px - x;
-    const across = upright ? px - x : py - y;
-    if (across % 3 === phase) return t.dark;
-    return (along + Math.floor(across / 3) * 2) % 4 === 0 ? t.lo : t.base;
+    if ((py - y) % 3 === 2) return t.dark;
+    return (px - x + Math.floor((py - y) / 3) * 2) % 4 === 0 ? t.lo : t.base;
   });
 }
 
@@ -319,179 +315,298 @@ function antenna(art: PixelArt, x: number, y: number): void {
   hline(art, x - 2, y + 3, 5, INK);
 }
 
-// ---------------------------------------------------------------------------------------------
-// The two-story colonial.
+/** A wreath on a door, 6 pixels wide, with a red bow. */
+function wreath(art: PixelArt, x: number, y: number, door: number): void {
+  circle(art, x, y, 6, PALETTE.pine);
+  circle(art, x + 2, y + 2, 2, shade(door, -0.2));
+  pixel(art, x + 1, y + 1, PALETTE.pineLight);
+  pixel(art, x + 3, y + 5, PALETTE.red);
+}
 
-/** Its long side faces her: the ridge runs from left to right. */
-function colonialWide(size: BuildingSize): PixelArt {
+const BULBS = [PALETTE.red, PALETTE.gold, PALETTE.pineLight, 0x6fa3cf];
+
+/** A string of Christmas lights below an eave: a bulb each 3 pixels, each second one lower. */
+function lights(art: PixelArt, x: number, y: number, width: number): void {
+  for (let i = 0; x + 1 + i * 3 < x + width - 1; i++) pixel(art, x + 1 + i * 3, y + (i % 2), BULBS[i % BULBS.length]!);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The two-story colonial. Its long side faces her: the ridge runs from left to right.
+
+interface ColonialLook {
+  siding: Tones;
+  roof: Tones;
+  /** None for a home that never had shutters. */
+  shutter?: Tones;
+  door: number;
+  /** How wide the strip of bare shingles above the eave is. */
+  bare: number;
+  seed: number;
+  chimney: 'left' | 'right';
+  /** The windows: upper left, upper middle, upper right, lower left, lower right. */
+  windows: [HouseWindow, HouseWindow, HouseWindow, HouseWindow, HouseWindow];
+  /** What lies on the roof at the end away from the chimney. */
+  onRoof?: 'tarp' | 'patch' | 'antenna';
+  wreath?: boolean;
+  lights?: boolean;
+  bushes?: boolean;
+}
+
+/** The four colonials, by style: the width of a base chooses one. */
+const COLONIALS: ColonialLook[] = [
+  {
+    // Faded cream with green shutters: a tarp on the roof and a board over a window.
+    siding: CREAM,
+    roof: SLATE,
+    shutter: tones(0x4d605c),
+    door: DOOR_RED,
+    bare: 10,
+    seed: 21,
+    chimney: 'right',
+    windows: [{}, { boarded: true, left: 'loose' }, {}, {}, { lit: true, right: 'gone' }],
+    onRoof: 'tarp',
+  },
+  {
+    // Weathered blue without shutters: a wreath, and two bushes.
+    siding: BLUE,
+    roof: BROWN_ROOF,
+    door: 0x9a7b3c,
+    bare: 8,
+    seed: 41,
+    chimney: 'left',
+    windows: [{ lit: true }, {}, {}, { lit: true }, {}],
+    wreath: true,
+    bushes: true,
+  },
+  {
+    // Dark weathered cedar with pale shutters: a string of lights, and an antenna.
+    siding: CEDAR,
+    roof: tones(0x4c5654),
+    shutter: tones(0xb9b3a1),
+    door: 0x7d3a32,
+    bare: 9,
+    seed: 57,
+    chimney: 'right',
+    windows: [{}, { lit: true }, { left: 'loose' }, { lit: true }, {}],
+    onRoof: 'antenna',
+    lights: true,
+  },
+  {
+    // Dusty rose with brown shutters: a patched roof, a dark house with one board.
+    siding: ROSE,
+    roof: tones(0x5c5450),
+    shutter: tones(0x64463e),
+    door: 0x42604c,
+    bare: 8,
+    seed: 73,
+    chimney: 'left',
+    windows: [{ left: 'gone' }, {}, { lit: true }, { boarded: true }, {}],
+    onRoof: 'patch',
+  },
+];
+
+/** The style of a home: the levels make each style 2 wider than the one before. */
+function styleOf(w: number, first: number, count: number): number {
+  return ((Math.round((w - first) / 2) % count) + count) % count;
+}
+
+const colonial: BuildingDrawer = (size) => {
   const { w, d, rise } = size;
+  const look = COLONIALS[styleOf(w, 48, COLONIALS.length)]!;
   const art = createArt(w, pictureHeight(size));
   const f = frontTop(size);
   const base = f + rise;
   const mid = Math.round(w / 2);
+  const wall = look.siding;
 
-  houseWall(art, w, f, rise, 0, CREAM_SIDING, 21);
-  houseWindow(art, 6, f + 5, {}, CREAM_SIDING);
-  houseWindow(art, mid - 3, f + 5, { boarded: true, left: 'loose' }, CREAM_SIDING);
-  houseWindow(art, w - 12, f + 5, {}, CREAM_SIDING);
-  houseWindow(art, 6, f + 22, {}, CREAM_SIDING);
-  houseWindow(art, w - 12, f + 22, { lit: true, right: 'gone' }, CREAM_SIDING);
-  entry(art, mid, base, 7, DOOR_RED);
+  houseWall(art, w, f, rise, wall, look.seed);
+  const places: [number, number][] = [
+    [6, f + 5],
+    [mid - 3, f + 5],
+    [w - 12, f + 5],
+    [6, f + 22],
+    [w - 12, f + 22],
+  ];
+  places.forEach(([x, y], i) => houseWindow(art, x, y, look.windows[i]!, wall, look.shutter));
+  entry(art, mid, base, 7, look.door);
+  if (look.wreath === true) wreath(art, mid - 3, base - 14, look.door);
+  if (look.bushes === true) {
+    bush(art, 4, base - 5, 10, 4);
+    bush(art, w - 14, base - 5, 10, 4);
+  }
   eaveShadow(art, WALL_INSET, f, w - 2 * WALL_INSET);
+  if (look.lights === true) lights(art, WALL_INSET, f + 2, w - 2 * WALL_INSET);
 
-  ridgeRoof(art, w, d, Math.round(d * 0.36), { shingle: SLATE, trim: TRIM, bare: 10, seed: 5 });
-  tarp(art, 8, d - 13, 12, 8);
-  chimney(art, w - 14, 3, 6, 14, BRICK, 2);
-
-  outline(art, INK);
-  return art;
-}
-
-/** A tarp that lies on a slope of a roof with its ridge from back to front, `row` rows from the back edge. */
-function slopeTarp(art: PixelArt, w: number, run: number, x: number, row: number, width: number, height: number): void {
-  onSlope(art, w, run, x, row, width, height, (i, j) => {
-    if (i < 2 && j < 2) return BRICK.base;
-    if (i >= width - 2 && j >= height - 2) return BRICK.lo;
-    if (j === height - 1) return i % 4 < 2 ? TARP.dark : TARP.lo;
-    if (j === 0 || i === 0) return TARP.hi;
-    if (i === width - 1) return TARP.lo;
-    // Two creases run down the cloth.
-    return i - j === 1 ? TARP.hi : i - j === -2 ? TARP.lo : TARP.base;
-  });
-  for (let i = 0; i < width; i++) shadow(art, x + i, row + peakDrop(w, run, x + i) + height, 1, 1, 0.3);
-}
-
-/** Its gable end faces her: the ridge runs from back to front. */
-function colonialTurned(size: BuildingSize): PixelArt {
-  const { w, d, rise } = size;
-  const art = createArt(w, pictureHeight(size));
-  const f = frontTop(size);
-  const base = f + rise;
-  const run = 2;
-  const g = peakHeight(w, run);
-
-  houseWall(art, w, f, rise, g, CREAM_SIDING, 23);
-  houseWindow(art, 6, f + 5, {}, CREAM_SIDING);
-  houseWindow(art, w - 12, f + 5, { right: 'loose' }, CREAM_SIDING);
-  houseWindow(art, w - 12, f + 22, { lit: true, right: 'gone' }, CREAM_SIDING);
-  entry(art, 8, base, 5, DOOR_RED);
-  // The vent of the attic.
-  rect(art, w / 2 - 2, f - 3, 4, 3, shade(TRIM, -0.1));
-  hline(art, w / 2 - 2, f - 2, 4, GLASS.dark);
-
-  peakRoof(art, w, d, run, {
-    shingle: SLATE,
-    trim: TRIM,
-    bare: 3,
-    seed: 5,
-    slides: [{ left: false, from: 0.6, to: 0.88, reach: 0.55 }],
-  });
-  slopeTarp(art, w, run, 3, Math.round((d - g) * 0.46), 8, 10);
-  chimney(art, w - 12, Math.round(d * 0.2), 6, 13, BRICK, 2);
+  ridgeRoof(art, w, d, Math.round(d * 0.36), { shingle: look.roof, trim: TRIM, bare: look.bare, seed: look.seed });
+  const right = look.chimney === 'right';
+  chimney(art, right ? w - 14 : 8, 3, 6, 14, BRICK, 2);
+  // The far end of the roof from the chimney.
+  const far = right ? 8 : w - 20;
+  if (look.onRoof === 'tarp') tarp(art, far, d - 13, 12, 8);
+  if (look.onRoof === 'patch') patch(art, far + 2, d - 7, 9, 5);
+  if (look.onRoof === 'antenna') antenna(art, far + 4, 2);
 
   outline(art, INK);
   return art;
-}
-
-const colonial: BuildingDrawer = (size) => (size.w >= size.d ? colonialWide(size) : colonialTurned(size));
+};
 
 // ---------------------------------------------------------------------------------------------
 // The one-story ranch.
 
-function ranchWide(size: BuildingSize): PixelArt {
+interface RanchLook {
+  siding: Tones;
+  roof: Tones;
+  /** The low wall below the windows: brick or stone. */
+  foot: Tones;
+  door: number;
+  bare: number;
+  seed: number;
+  /** The end that the garage is at. The door and the window follow. */
+  garage: 'left' | 'right';
+  lit?: boolean;
+  /** A board over one pane of the picture window. */
+  boarded?: boolean;
+  /** The gutter has come off at the end away from the garage. */
+  sag?: boolean;
+  onRoof?: 'tarp' | 'patch';
+  antenna?: boolean;
+  wreath?: boolean;
+  lights?: boolean;
+  bushes: number;
+}
+
+/** The four ranches, by style. */
+const RANCHES: RanchLook[] = [
+  {
+    // Faded sage: a patched roof, an antenna, and a gutter that hangs down.
+    siding: SAGE,
+    roof: BROWN_ROOF,
+    foot: BRICK,
+    door: DOOR_TEAL,
+    bare: 7,
+    seed: 31,
+    garage: 'left',
+    sag: true,
+    onRoof: 'patch',
+    antenna: true,
+    bushes: 2,
+  },
+  {
+    // Sun-bleached tan with the garage on the right: a lit window and a string of lights.
+    siding: TAN,
+    roof: SLATE,
+    foot: STONE,
+    door: DOOR_RED,
+    bare: 6,
+    seed: 47,
+    garage: 'right',
+    lit: true,
+    lights: true,
+    bushes: 1,
+  },
+  {
+    // Faded barn red: a tarp on the roof, a board in the window, and a wreath.
+    siding: BARN,
+    roof: tones(0x4c5654),
+    foot: tones(0x8f8a80),
+    door: 0xc9c2ae,
+    bare: 7,
+    seed: 63,
+    garage: 'left',
+    boarded: true,
+    onRoof: 'tarp',
+    wreath: true,
+    bushes: 1,
+  },
+  {
+    // Weathered blue with the garage on the right: an antenna, and two bushes.
+    siding: BLUE,
+    roof: tones(0x5c5450),
+    foot: BRICK,
+    door: 0x9a7b3c,
+    bare: 6,
+    seed: 79,
+    garage: 'right',
+    antenna: true,
+    bushes: 2,
+  },
+];
+
+const ranch: BuildingDrawer = (size) => {
   const { w, d, rise } = size;
+  const look = RANCHES[styleOf(w, 68, RANCHES.length)]!;
   const art = createArt(w, pictureHeight(size));
   const f = frontTop(size);
   const base = f + rise;
-  const right = w - WALL_INSET;
+  const mirror = look.garage === 'right';
+  /** The left edge of a thing that is `width` wide and `u` from the end with the garage. */
+  const X = (u: number, width: number) => (mirror ? w - u - width : u);
 
-  houseWall(art, w, f, rise, 0, SAGE_SIDING, 31);
-  rect(art, 25, base - 6, right - 25, 6, brickPaint(25, right - 25, BRICK));
-  hline(art, 25, base - 6, right - 25, BRICK.hi);
-  garageDoor(art, 5, base - 1 - 12, 18, 12);
+  houseWall(art, w, f, rise, look.siding, look.seed);
+  const footW = w - WALL_INSET - 25;
+  const footX = X(25, footW);
+  rect(art, footX, base - 6, footW, 6, brickPaint(footX, footW, look.foot));
+  hline(art, footX, base - 6, footW, look.foot.hi);
+  garageDoor(art, X(5, 18), base - 1 - 12, 18, 12);
 
   // The front door, its lamp, and a step.
-  doorAt(art, 28, base - 2 - 14, 8, 14, DOOR_TEAL, TRIM);
-  rect(art, 26, base - 2, 12, 2, CONCRETE.hi);
-  hline(art, 26, base - 2, 5, SNOW.top);
-  pixel(art, 38, f + 8, INK);
-  pixel(art, 38, f + 9, PALETTE.gold);
+  const doorX = X(28, 8);
+  doorAt(art, doorX, base - 2 - 14, 8, 14, look.door, TRIM);
+  if (look.wreath === true) wreath(art, doorX + 1, base - 14, look.door);
+  rect(art, doorX - 2, base - 2, 12, 2, CONCRETE.hi);
+  hline(art, doorX - 2, base - 2, 5, SNOW.top);
+  pixel(art, X(38, 1), f + 8, INK);
+  pixel(art, X(38, 1), f + 9, PALETTE.gold);
 
-  // The picture window: a large pane between two narrow ones, with a curtain on the left.
-  const wx = 42;
+  // The picture window: a large pane between two narrow ones, with a curtain on the left. It
+  // stands in the middle of the wall between the door and the far end.
+  const wx = X(Math.floor((36 + w) / 2 - 9.5), 19);
   const wy = f + 8;
-  windowAt(art, wx, wy, 19, 8, { trim: TRIM, lit: false, bars: 'none' });
+  windowAt(art, wx, wy, 19, 8, { trim: TRIM, lit: look.lit === true, bars: 'none' });
   vline(art, wx + 3, wy, 8, TRIM);
   vline(art, wx + 15, wy, 8, TRIM);
-  rect(art, wx + 4, wy + 1, 3, 7, 0x9c9a8c);
-  rect(art, wx + 7, wy + 1, 1, 4, 0x9c9a8c);
-  line(art, wx + 13, wy + 2, wx + 10, wy + 5, GLASS.hi);
-  bush(art, 44, base - 5, 7, 4);
-  bush(art, 54, base - 5, 7, 4);
+  if (look.lit === true) {
+    rect(art, wx + 4, wy + 1, 2, 7, PALETTE.goldDark);
+  } else {
+    rect(art, wx + 4, wy + 1, 3, 7, 0x9c9a8c);
+    rect(art, wx + 7, wy + 1, 1, 4, 0x9c9a8c);
+    line(art, wx + 13, wy + 2, wx + 10, wy + 5, GLASS.hi);
+  }
+  if (look.boarded === true) {
+    rect(art, wx + 16, wy, 3, 8, CUT.base);
+    hline(art, wx + 16, wy + 3, 3, CUT.dark);
+    vline(art, wx + 16, wy, 8, CUT.lo);
+  }
+  if (look.bushes >= 1) bush(art, wx + 1, base - 5, 7, 4);
+  if (look.bushes >= 2) bush(art, wx + 11, base - 5, 7, 4);
   eaveShadow(art, WALL_INSET, f, w - 2 * WALL_INSET);
+  if (look.lights === true) lights(art, WALL_INSET, f + 2, w - 2 * WALL_INSET);
 
-  const ridge = Math.round(d * 0.36);
-  ridgeRoof(art, w, d, ridge, { shingle: BROWN_ROOF, trim: TRIM, bare: 6, seed: 9 });
-  patch(art, 24, d - 7, 8, 5, false, 2);
-  chimney(art, 46, 2, 7, 11, BRICK, 2);
-  antenna(art, 14, 2);
-  for (let px = 3; px < 38; px++) {
-    if (hash(px, 13) < 0.12) vline(art, px, d, 1 + Math.floor(hash(px, 14) * 3), ICE);
+  ridgeRoof(art, w, d, Math.round(d * 0.36), { shingle: look.roof, trim: TRIM, bare: look.bare, seed: look.seed });
+  if (look.onRoof === 'patch') patch(art, X(24, 8), d - 7, 8, 5);
+  if (look.onRoof === 'tarp') tarp(art, X(55, 12), d - 12, 12, 8);
+  chimney(art, X(46, 7), 2, 7, 11, BRICK, 2);
+  if (look.antenna === true) antenna(art, X(14, 1), 2);
+  // Icicles hang over the garage and the door.
+  for (let u = 3; u < 38; u++) {
+    if (hash(u, look.seed) < 0.12) vline(art, X(u, 1), d, 1 + Math.floor(hash(u, look.seed + 1) * 3), ICE);
   }
 
-  // The gutter has come off on the right: it sags across the front, and the bare board shows.
-  const from = 40;
-  rect(art, from, d - 2, w - from, 2, LOG.dark);
-  for (let px = from; px < right; px++) {
-    const y = d - 2 + Math.round(((px - from) * 7) / (right - 1 - from));
-    pixel(art, px, y, TRIM);
-    pixel(art, px, y + 1, shade(TRIM, -0.3));
-    shadow(art, px, y + 2, 1, 1, 0.4);
+  if (look.sag === true) {
+    // The gutter sags across the front, down toward the far end, and the bare board shows.
+    const from = 40;
+    const last = w - WALL_INSET - 1;
+    rect(art, X(from, w - from), d - 2, w - from, 2, LOG.dark);
+    for (let u = from; u <= last; u++) {
+      const y = d - 2 + Math.round(((u - from) * 7) / (last - from));
+      pixel(art, X(u, 1), y, TRIM);
+      pixel(art, X(u, 1), y + 1, shade(TRIM, -0.3));
+      shadow(art, X(u, 1), y + 2, 1, 1, 0.4);
+    }
   }
 
   outline(art, INK);
   return art;
-}
-
-function ranchTurned(size: BuildingSize): PixelArt {
-  const { w, d, rise } = size;
-  const art = createArt(w, pictureHeight(size));
-  const f = frontTop(size);
-  const base = f + rise;
-  const run = 2;
-  const g = peakHeight(w, run);
-  const long = d - g;
-
-  houseWall(art, w, f, rise, g, SAGE_SIDING, 33);
-  garageDoor(art, 4, base - 1 - 12, 14, 12);
-  trashCan(art, 19, base - 7);
-  pixel(art, 10, f + 4, INK);
-  pixel(art, 10, f + 5, PALETTE.gold);
-  rect(art, w / 2 - 2, f - 3, 4, 3, shade(TRIM, -0.1));
-  hline(art, w / 2 - 2, f - 2, 4, GLASS.dark);
-  // A pipe of the gutter hangs loose at the corner.
-  line(art, w - 4, f + 2, w - 6, f + 11, shade(TRIM, -0.1));
-
-  peakRoof(art, w, d, run, {
-    shingle: BROWN_ROOF,
-    trim: TRIM,
-    bare: 1,
-    seed: 9,
-    slides: [
-      { left: true, from: 0.5, to: 0.74, reach: 0.62 },
-      { left: false, from: 0.72, to: 0.92, reach: 0.5 },
-    ],
-  });
-  // A patch of newer shingles where the snow has slid off.
-  const newer = tones(0x94664a);
-  onSlope(art, w, run, 3, Math.round(long * 0.56), 4, 8, (i, j) => (i % 3 === 2 ? newer.dark : (j + i) % 4 === 0 ? newer.lo : newer.base));
-  chimney(art, w - 11, Math.round(d * 0.3), 6, 11, BRICK, 2);
-  antenna(art, 7, Math.round(d * 0.12));
-
-  outline(art, INK);
-  return art;
-}
-
-const ranch: BuildingDrawer = (size) => (size.w >= size.d ? ranchWide(size) : ranchTurned(size));
+};
 
 export const HOUSES_ART: Partial<Record<PartKind, BuildingDrawer>> = { cabin, iceHut, colonial, ranch };

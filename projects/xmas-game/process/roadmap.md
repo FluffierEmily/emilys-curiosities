@@ -153,7 +153,9 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The wolf is a placeholder shape | [Review M5 iteration 1](reviews/M5-i1.md) | Note | Closed in I |
 | The tests take 8.7 seconds of their 10. Let test files share a worker when the time passes 9.5 | [Feedback M5 iteration 1](feedback/M5-i1.md) | Note | M6 |
 | R147: after a dash on a phone, only a drag or a curl stops her. A tap could stop her too | [Review I iteration 1](reviews/I-i1.md) | Minor | Emily |
-| R148: the trams, the fence seen from its end, and the bridge don't look 3D | [Review I iteration 1](reviews/I-i1.md) | Minor | A |
+| R148: the trams and the bridge don't look 3D | [Review I iteration 1](reviews/I-i1.md) | Minor | A |
 | R149: in landscape the item banner covers part of the field above her | [Review I iteration 1](reviews/I-i1.md) | Minor | Emily |
+| R159: a curl right after a dash holds for 3.2 to 3.5 seconds on thin ice | [Review I iteration 2](reviews/I-i2.md) | Minor | Emily |
+| R160: snowmen get stuck behind water, at rows of parked cars, and at mailboxes | [Review I iteration 2](reviews/I-i2.md) | Minor | Next iteration |
 | Whether the last 15 seconds in Dresden are too hard | [Review I iteration 1](reviews/I-i1.md) | Note | Emily |
 | `agent-cost.mjs` has no prices for Sonnet 5.6 and Opus 5.6 | [Feedback I iteration 1](feedback/I-i1.md) | Note | Next iteration |
