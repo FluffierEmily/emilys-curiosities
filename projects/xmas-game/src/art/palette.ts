@@ -116,5 +116,30 @@ export const ITEM_KEY: Record<string, number> = {
   Z: ITEM_PALETTE.blueDark,
 };
 
+/**
+ * The colors that only the wolf uses: its fur, from the back in the light to the belly in
+ * the shade. A cool grey, so that it stands out on snow, on cobblestone, and on asphalt.
+ * Its eye is `gold`, its nose is `hair`, its teeth are `white`, and its tongue is `pink`.
+ */
+export const WOLF_PALETTE = {
+  furLight: 0xdbe2ea,
+  fur: 0x8c97a8,
+  furShade: 0x5f6a7c,
+  /** The belly, and the two legs of the far side. */
+  furDark: 0x3f4857,
+} as const;
+
+/**
+ * The character of each color in the rows of a wolf sprite: the key of the forest set, and
+ * one more character for each color of `WOLF_PALETTE`.
+ */
+export const WOLF_KEY: Record<string, number> = {
+  ...SPRITE_KEY,
+  F: WOLF_PALETTE.furLight,
+  f: WOLF_PALETTE.fur,
+  V: WOLF_PALETTE.furShade,
+  v: WOLF_PALETTE.furDark,
+};
+
 /** The ground of the winter forest, for a picture of a sprite on snow. */
 export const FOREST_GROUND = { base: PALETTE.snow, speck: PALETTE.speck, drift: PALETTE.drift } as const;
