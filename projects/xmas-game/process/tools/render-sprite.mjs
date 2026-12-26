@@ -3,11 +3,12 @@
 // Run from projects/xmas-game:
 //   node process/tools/render-sprite.mjs [output folder]
 //   node process/tools/render-sprite.mjs items [output folder]
+//   node process/tools/render-sprite.mjs wolf [output folder]
 //
-// Without `items`, the script renders the forest set. The output folder is process/art/A-i1
+// Without `items` or `wolf`, the script renders the forest set. The output folder is process/art/A-i1
 // when none is given. The script writes:
-//   <name>.png  each sprite of src/art/sprites/index.ts at 8 times its size, on the snow of the forest
-//   sheet.png   every sprite on one ground line at 3 times its size, which is what a phone shows,
+//   <name>.png  each sprite of src/art/sprites/index.ts but the wolf, at 8 times its size, on the snow of the forest
+//   sheet.png   every one of these sprites on one ground line at 3 times its size, which is what a phone shows,
 //               with a few more snowmen and a second tree behind them
 //
 // With `items`, the script renders the item sprites. The output folder is process/art/A-i2
@@ -18,10 +19,26 @@
 //               at 3 picture pixels for each item pixel, next to her at 6 picture pixels for
 //               each of her pixels: the two pixel sizes side by side.
 //
+// With `wolf`, the script renders the poses of the wolf. The output folder is process/art/I-i1
+// when none is given. The script writes:
+//   <name>.png      each pose at 8 times its size, on the snow of the forest
+//   wolf-sheet.png  three bands of ground: the snow of the forest, the cobblestone of Dresden,
+//                   and the asphalt of a road. In each band, she, a snowman, and every pose
+//                   stand in two rows: at 3 picture pixels for each sprite pixel, which is
+//                   what a phone shows, and at 6.
+//
 // Node loads the .ts files directly, because they hold only TypeScript that Node can erase.
 // No dependency: the PNG is written with node:zlib.
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
+
+// An older Node 22 loads .ts files only with a flag: the script then starts itself again with it.
+if (!process.features.typescript && !process.execArgv.includes('--experimental-strip-types')) {
+  const args = ['--experimental-strip-types', '--no-warnings', fileURLToPath(import.meta.url), ...process.argv.slice(2)];
+  process.exit(spawnSync(process.execPath, args, { stdio: 'inherit' }).status ?? 1);
+}
 
 const ROOT = new URL('../../', import.meta.url);
 const { SPRITES } = await import(new URL('src/art/sprites/index.ts', ROOT).href);
@@ -61,6 +78,24 @@ const MENU_NAVY = 0x0f172a;
  * more items, each band wraps into more rows, and she stands in the first row of snow.
  */
 const ITEM_SHEET = { album: 6, hud: 3, her: 6, cell: 40, perRow: 5, snowHeight: 34, ground: 27 };
+
+/** Whether a sprite of the index is a pose of the wolf, which has a sheet of its own. */
+const isWolf = (name) => name.startsWith('wolf');
+/**
+ * The sheet of the wolf. `grounds` are the colors of its bands: the snow, and `cobble` and
+ * `road` of `GROUND_COLORS` in src/engine/draw.ts. `scales` are the picture pixels for each
+ * sprite pixel in the two rows of a band. `rowHeight`, `ground`, and `gap` are the height of
+ * a row, its ground line, and the space between two sprites, in sprite pixels. `shadow` is
+ * half the width of the shadow under the wolf, which lies under its anchor in every pose.
+ */
+const WOLF_SHEET = {
+  grounds: [FOREST_GROUND.base, 0xa8a092, 0x5a5d63],
+  scales: [3, 6],
+  rowHeight: 25,
+  ground: 22,
+  gap: 4,
+  shadow: 8,
+};
 
 /** A picture of `width` by `height` pixels, filled with `color`. */
 function canvas(width, height, color) {
@@ -111,13 +146,13 @@ function baseSpan(sprite) {
 
 /**
  * Draws a sprite that stands at `x` on the ground line `ground`: its anchor column is at `x`,
- * and its lowest row lies on the line. A soft shadow lies on the ground under its base.
+ * and its lowest row lies on the line. A soft shadow lies on the ground under its base, or
+ * under the columns from `span.left` to `span.right` when a span is given.
  * Each sprite pixel is `scale` picture pixels large.
  */
-function stand(c, sprite, x, ground, scale = 1) {
+function stand(c, sprite, x, ground, scale = 1, span = baseSpan(sprite)) {
   const left = x - sprite.anchorX * scale;
   const top = ground - sprite.rows.length * scale;
-  const span = baseSpan(sprite);
   // The shadow, in sprite pixels from the left of the sprite and from the ground line.
   const cx = (span.left + span.right + 1) / 2;
   const rx = (span.right - span.left + 1) / 2 + 1;
@@ -220,7 +255,7 @@ function folder(path) {
 
 /** The forest set: a picture of each sprite on snow, and the sheet with all of them. */
 function renderForest(outDir) {
-  const names = Object.keys(SPRITES);
+  const names = Object.keys(SPRITES).filter((name) => !isWolf(name));
   check(SPRITES);
 
   for (const name of names) {
@@ -301,6 +336,52 @@ function renderItems(outDir) {
   console.log(`sheet.png: ${sheet.width} x ${sheet.height} pixels`);
 }
 
+/** The wolf: a picture of each pose on snow, and the sheet with all of them on three grounds. */
+function renderWolf(outDir) {
+  const names = Object.keys(SPRITES).filter(isWolf);
+  check(SPRITES);
+  // The shadow stays under the anchor, also when the paws are off the ground.
+  const shadowOf = (sprite) => ({
+    left: sprite.anchorX - WOLF_SHEET.shadow,
+    right: sprite.anchorX + WOLF_SHEET.shadow - 1,
+  });
+
+  for (const name of names) {
+    const sprite = SPRITES[name];
+    const width = sprite.rows[0].length;
+    const c = canvas(width + 2 * MARGIN, sprite.rows.length + 2 * MARGIN, FOREST_GROUND.base);
+    stand(c, sprite, MARGIN + sprite.anchorX, MARGIN + sprite.rows.length, 1, shadowOf(sprite));
+    writeFileSync(new URL(`${name}.png`, outDir), png(c, SINGLE_SCALE));
+    console.log(`${name}.png: ${width} x ${sprite.rows.length} pixels`);
+  }
+
+  // The sheet is built in picture pixels, because its rows have two sizes of pixel.
+  const { grounds, scales, rowHeight, ground, gap } = WOLF_SHEET;
+  const line = ['player', 'snowman', ...names];
+  const unitWidth = line.reduce((sum, name) => sum + SPRITES[name].rows[0].length + gap, gap);
+  const bandHeight = scales.reduce((sum, scale) => sum + rowHeight * scale, 0);
+  const sheet = canvas(unitWidth * Math.max(...scales), bandHeight * grounds.length, grounds[0]);
+  grounds.forEach((color, band) => {
+    let top = band * bandHeight;
+    for (let y = top; y < top + bandHeight; y++) {
+      for (let x = 0; x < sheet.width; x++) paint(sheet, x, y, color);
+    }
+    for (const scale of scales) {
+      let x = gap;
+      for (const name of line) {
+        const sprite = SPRITES[name];
+        const span = isWolf(name) ? shadowOf(sprite) : undefined;
+        stand(sheet, sprite, (x + sprite.anchorX) * scale, top + ground * scale, scale, span);
+        x += sprite.rows[0].length + gap;
+      }
+      top += rowHeight * scale;
+    }
+  });
+  writeFileSync(new URL('wolf-sheet.png', outDir), png(sheet, 1));
+  console.log(`wolf-sheet.png: ${sheet.width} x ${sheet.height} pixels`);
+}
+
 const [first, second] = process.argv.slice(2);
 if (first === 'items') renderItems(folder(second ?? 'process/art/A-i2'));
+else if (first === 'wolf') renderWolf(folder(second ?? 'process/art/I-i1'));
 else renderForest(folder(first ?? 'process/art/A-i1'));

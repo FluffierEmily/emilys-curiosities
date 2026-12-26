@@ -1,52 +1,60 @@
-// Where the M2 HUD sits: the item row and the item banner in each orientation, and the blink
-// of her protection after a revive.
+// The HUD: the time left in the stage, the item banner in each orientation, the sprite of a
+// pickup, and the blink of her protection after a revive.
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
-import { CURL_BUTTON, STICK } from '../../engine/draw';
 import { ITEM_IDS, ITEMS, tuning } from '../../game';
 import { LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
 
-for (const [name, screen, row] of [
-  ['portrait', PORTRAIT, { x: 5, y: 15 }],
-  ['landscape', LANDSCAPE, { x: 29, y: 15 }],
+for (const [name, screen] of [
+  ['portrait', PORTRAIT],
+  ['landscape', LANDSCAPE],
 ] as const) {
-  test(`in ${name} the item row sits at the top, clear of the curl button and both joysticks, and the banner sits above her`, async () => {
+  test(`in ${name} the item banner lies inside the view and above her, and the names queue`, async () => {
     const h = await startHarness({ screen });
     // Let the banner of the first biome pass.
     h.advance(2.05);
     h.giveItem('mocha');
-    h.giveItem('mocha');
     h.giveItem('necklace');
     h.advance(STEP);
     const { viewWidth, viewHeight } = h.debug.state();
-    expect(h.debug.itemRow()).toEqual(row);
-    const b = h.debug.curlButton();
-    const sticksTop = viewHeight - 1 - STICK.bottom - STICK.base;
-    // One row of icons is 5 units tall.
-    expect(row.y + 5).toBeLessThan(sticksTop);
-    if (name === 'landscape') expect(row.x).toBeGreaterThan(b.x + CURL_BUTTON.radius);
-    else expect(row.y + 5).toBeLessThan(b.y - b.radius);
-
-    // The banner shows the first item found, inside the view, just under the item row and above her head.
     const banner = h.debug.banner();
     expect(banner).toMatchObject({ text: ITEMS.mocha.name, visible: true });
     expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 6);
     expect(banner.x).toBeGreaterThanOrEqual(1);
     expect(banner.x + banner.width).toBeLessThanOrEqual(viewWidth - 1);
-    expect(banner.y).toBeGreaterThan(row.y + 5);
-    expect(banner.y).toBeLessThan(row.y + 5 + 6);
-    // The names queue, one for each copy found: each shows for about 2 s.
-    h.advance(2.05);
-    expect(h.debug.banner()).toMatchObject({ text: ITEMS.mocha.name, visible: true });
     h.advance(2.05);
     expect(h.debug.banner()).toMatchObject({ text: ITEMS.necklace.name, visible: true });
     h.advance(2.1);
     expect(h.debug.banner().visible).toBe(false);
   });
 }
+
+test('a pickup shows its sprite at once, also while another banner is up, and then it goes', async () => {
+  const h = await startHarness();
+  h.giveItem('mocha');
+  h.giveItem('necklace');
+  h.advance(STEP);
+  expect(h.debug.banner().text).not.toBe(ITEMS.mocha.name);
+  expect(h.debug.itemPopups()).toEqual(['mocha', 'necklace']);
+  h.advance(1.3);
+  expect(h.debug.itemPopups()).toEqual([]);
+});
+
+test('the timer shows the time left in the stage, and 0:00 while the portal is open', async () => {
+  const h = await startHarness();
+  h.advance(1);
+  expect(h.debug.timer()).toBe('2:59');
+  h.state.stageTime = 100;
+  h.advance(STEP);
+  expect(h.debug.timer()).toBe('1:20');
+  h.state.stageTime = tuning.STAGE_DURATION;
+  h.advance(1);
+  expect(h.debug.state().portalOpen).toBe(true);
+  expect(h.debug.timer()).toBe('0:00');
+});
 
 test('she blinks while the revive protects her, and stops blinking after it', async () => {
   const h = await startHarness();
@@ -74,6 +82,6 @@ test('the longest item name with its tag fits a portrait view 167 units wide', a
   const banner = h.debug.banner();
   expect(banner.text).toBe(ITEMS[longest].name);
   expect(banner.width).toBeLessThanOrEqual(167 - 2);
-  // Twice the font size: two lines of 10 units and the padding.
-  expect(banner.height).toBe(26);
+  // The name on two lines, the tag, and the padding.
+  expect(banner.height).toBe(38);
 });

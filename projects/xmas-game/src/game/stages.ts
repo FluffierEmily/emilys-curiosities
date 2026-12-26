@@ -63,6 +63,30 @@ export function lapScale(state: GameState): number {
   return 1 + T.LAP_SCALING * (state.lap - 1);
 }
 
+/** Gives all enemies each power whose stage time has come. The second one also toughens the enemies alive. */
+export function updateEnemyPower(state: GameState): void {
+  const times: readonly number[] = T.ENEMY_POWER_TIMES;
+  while (
+    state.enemyPower < times.length &&
+    state.stageTime >= times[state.enemyPower]!
+  ) {
+    const level = (state.enemyPower + 1) as 1 | 2 | 3;
+    state.enemyPower = level;
+    state.events.push({ type: 'enemiesPowered', level });
+    if (level !== 2) continue;
+    for (const e of state.enemies) {
+      if (e.kind === 'form') continue;
+      e.health *= T.ENEMY_POWER_HEALTH;
+      e.maxHealth *= T.ENEMY_POWER_HEALTH;
+    }
+  }
+}
+
+/** Share that enemy damage grows by with the third power. */
+export function powerDamage(state: GameState): number {
+  return state.enemyPower >= 3 ? T.ENEMY_POWER_DAMAGE : 1;
+}
+
 /** Opens the portal when the stage time is up, at the designed spot of the level, at its copy nearest her. */
 export function openPortal(state: GameState): void {
   if (state.portal || state.stageTime < T.STAGE_DURATION) return;
@@ -98,10 +122,15 @@ export function enterPortal(state: GameState): void {
   state.lap = Math.floor(state.stage / BIOMES.length) + 1;
   state.biome = BIOMES[state.stage % BIOMES.length]!;
   state.stageTime = 0;
+  state.enemyPower = 0;
   // She leaves the ice: no speed carries over into the next stage.
   state.player.vx = 0;
   state.player.vy = 0;
   state.player.slideTimer = 0;
+  // Nor does a dash or her walking on.
+  state.player.dashTimer = 0;
+  state.player.coastX = 0;
+  state.player.coastY = 0;
   startAttackTimers(state);
   state.portal = null;
   // The layout is whole again.

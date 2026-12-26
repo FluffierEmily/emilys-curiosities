@@ -15,6 +15,8 @@ test('walking into the open portal starts the frozen lake on an empty field, wit
   expect(h.debug.banner()).toMatchObject({ text: 'WINTER FOREST', visible: true });
   h.advance(1.95);
   h.state.stageTime = tuning.STAGE_DURATION - 0.05;
+  // The enemies got their three powers before that.
+  h.state.enemyPower = 3;
   h.advance(0.1);
   expect(h.debug.state()).toMatchObject({ portalOpen: true, biome: 'forest' });
   expect(h.debug.banner()).toMatchObject({ text: 'PORTAL OPEN', visible: true });

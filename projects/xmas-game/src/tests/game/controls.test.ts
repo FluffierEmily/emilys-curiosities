@@ -56,7 +56,7 @@ describe('dash', () => {
     const y0 = s.player.y;
     step(s, { ...idle, dash: true }, DT);
     expect(s.player.dashTimer).toBeGreaterThan(0);
-    run(s, idle, tuning.DASH_DURATION);
+    run(s, idle, tuning.DASH_DURATION - DT);
     expect(s.player.x).toBeCloseTo(0);
     expect(y0 - s.player.y).toBeCloseTo(tuning.DASH_DISTANCE, 0);
     expect(s.player.dashTimer).toBe(0);
@@ -66,7 +66,7 @@ describe('dash', () => {
     const s = quiet();
     step(s, { ...idle, moveX: 1 }, DT);
     step(s, { ...idle, moveX: 0, moveY: 1, dash: true }, DT);
-    run(s, { ...idle, moveY: 1 }, tuning.DASH_DURATION);
+    run(s, { ...idle, moveY: 1 }, tuning.DASH_DURATION - DT);
     expect(Math.abs(s.player.y)).toBeLessThan(1);
   });
 

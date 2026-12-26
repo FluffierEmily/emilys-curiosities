@@ -32,7 +32,9 @@ test('Space dashes once along her facing, however long it is held', async () => 
   h.keyDown('Space');
   h.advance(1);
   expect(h.state.player.dashCharges).toBe(0);
-  expect(h.state.player.x - x).toBeCloseTo(tuning.DASH_DISTANCE, 5);
+  // One dash, and then she walks on.
+  const walked = (1 - tuning.DASH_DURATION) * tuning.PLAYER_SPEED;
+  expect(h.state.player.x - x).toBeCloseTo(tuning.DASH_DISTANCE + walked, 5);
   h.keyUp('Space');
 });
 

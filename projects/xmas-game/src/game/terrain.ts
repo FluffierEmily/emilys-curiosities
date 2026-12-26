@@ -3,7 +3,7 @@ import { LEVEL_SIZE, expandLevel, groundAt, shapeBounds } from './levels/level';
 import type { ExpandedLevel } from './levels/level';
 import { ICE_BROKEN, icePixelAt } from './thin-ice';
 import * as T from './tuning';
-import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch } from './types';
+import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch, Tram, TramWagon } from './types';
 
 /** Largest base radius of any obstacle. */
 const MAX_BASE = Math.max(T.TALL_RADIUS, T.LOW_RADIUS, T.BRANCH_RADIUS);
@@ -292,23 +292,32 @@ export function inWall(state: GameState, x: number, y: number, radius: number, c
 }
 
 // ---------------------------------------------------------------------------
-// The tram: a turned rectangle that blocks, and carries a body aside.
+// The tram: a row of wagons, each a turned rectangle that blocks, and carries a body aside.
 // ---------------------------------------------------------------------------
 
 const TRAM_HALF_L = T.TRAM_LENGTH / 2;
 const TRAM_HALF_W = T.TRAM_WIDTH / 2;
+
+/** The first wagon of the tram that a round body at the point touches, or null. */
+function wagonAt(t: Tram, x: number, y: number, radius: number): TramWagon | null {
+  const wagons = t.wagons;
+  for (let i = 0; i < wagons.length; i++) {
+    const w = wagons[i]!;
+    const rx = x - w.x;
+    const ry = y - w.y;
+    if (Math.abs(rx * w.dx + ry * w.dy) < TRAM_HALF_L + radius && Math.abs(ry * w.dx - rx * w.dy) < TRAM_HALF_W + radius) {
+      return w;
+    }
+  }
+  return null;
+}
 
 /** True when a round body at the point touches an active tram. */
 function tramAt(state: GameState, x: number, y: number, radius: number): boolean {
   const trams = state.trams;
   for (let i = 0; i < trams.length; i++) {
     const t = trams[i]!;
-    if (!t.active) continue;
-    const rx = x - t.x;
-    const ry = y - t.y;
-    if (Math.abs(rx * t.dx + ry * t.dy) < TRAM_HALF_L + radius && Math.abs(ry * t.dx - rx * t.dy) < TRAM_HALF_W + radius) {
-      return true;
-    }
+    if (t.active && wagonAt(t, x, y, radius) !== null) return true;
   }
   return false;
 }
@@ -320,29 +329,32 @@ function tramT(state: GameState, ax: number, ay: number, bx: number, by: number,
   for (let i = 0; i < trams.length; i++) {
     const t = trams[i]!;
     if (!t.active) continue;
-    // The segment in the frame of the tram: u along its long side, v across it.
-    const rax = ax - t.x;
-    const ray = ay - t.y;
-    const au = rax * t.dx + ray * t.dy;
-    const av = ray * t.dx - rax * t.dy;
-    const bu = (bx - t.x) * t.dx + (by - t.y) * t.dy;
-    const bv = (by - t.y) * t.dx - (bx - t.x) * t.dy;
-    let t0 = 0;
-    let t1 = 1;
-    for (let axis = 0; axis < 2 && t0 <= t1; axis++) {
-      const a = axis === 0 ? au : av;
-      const v = (axis === 0 ? bu : bv) - a;
-      const reach = (axis === 0 ? TRAM_HALF_L : TRAM_HALF_W) + radius;
-      if (Math.abs(v) < 1e-12) {
-        if (a < -reach || a > reach) t0 = 2;
-      } else {
-        const ta = (-reach - a) / v;
-        const tb = (reach - a) / v;
-        t0 = Math.max(t0, Math.min(ta, tb));
-        t1 = Math.min(t1, Math.max(ta, tb));
+    for (let j = 0; j < t.wagons.length; j++) {
+      const w = t.wagons[j]!;
+      // The segment in the frame of the wagon: u along its long side, v across it.
+      const rax = ax - w.x;
+      const ray = ay - w.y;
+      const au = rax * w.dx + ray * w.dy;
+      const av = ray * w.dx - rax * w.dy;
+      const bu = (bx - w.x) * w.dx + (by - w.y) * w.dy;
+      const bv = (by - w.y) * w.dx - (bx - w.x) * w.dy;
+      let t0 = 0;
+      let t1 = 1;
+      for (let axis = 0; axis < 2 && t0 <= t1; axis++) {
+        const a = axis === 0 ? au : av;
+        const v = (axis === 0 ? bu : bv) - a;
+        const reach = (axis === 0 ? TRAM_HALF_L : TRAM_HALF_W) + radius;
+        if (Math.abs(v) < 1e-12) {
+          if (a < -reach || a > reach) t0 = 2;
+        } else {
+          const ta = (-reach - a) / v;
+          const tb = (reach - a) / v;
+          t0 = Math.max(t0, Math.min(ta, tb));
+          t1 = Math.min(t1, Math.max(ta, tb));
+        }
       }
+      if (t0 <= t1 && t0 < best) best = t0;
     }
-    if (t0 <= t1 && t0 < best) best = t0;
   }
   return best;
 }
@@ -359,6 +371,28 @@ function blockedAt(state: GameState, x: number, y: number, radius: number): bool
   return false;
 }
 
+const aside = { x: 0, y: 0 };
+
+/**
+ * Puts in `aside` the place beside the tram, on one side of it, where a body at the point touches no
+ * wagon. At a bend or a gap the body can leave one wagon and still touch the next, so it goes on to
+ * the same side. Returns false if that place is a wall.
+ */
+function besideTram(state: GameState, t: Tram, x: number, y: number, radius: number, side: number): boolean {
+  const off = TRAM_HALF_W + radius + 0.01;
+  let w = wagonAt(t, x, y, radius);
+  for (let i = 0; w !== null && i < 2 * t.wagons.length; i++) {
+    const u = (x - w.x) * w.dx + (y - w.y) * w.dy;
+    // The normal of the long side is (-dy, dx).
+    x = w.x + w.dx * u - w.dy * off * side;
+    y = w.y + w.dy * u + w.dx * off * side;
+    w = wagonAt(t, x, y, radius);
+  }
+  aside.x = x;
+  aside.y = y;
+  return w === null && !blockedAt(state, x, y, radius);
+}
+
 /**
  * Carries a round body out of every active tram, across to the nearer long side. If that side
  * is a wall, to the other side. Returns true if the body moved.
@@ -366,30 +400,20 @@ function blockedAt(state: GameState, x: number, y: number, radius: number): bool
 export function pushOutOfTrams(state: GameState, body: Point, radius: number): boolean {
   const trams = state.trams;
   let moved = false;
-  for (let i = 0; i < trams.length; i++) {
-    const t = trams[i]!;
-    if (!t.active) continue;
-    const rx = body.x - t.x;
-    const ry = body.y - t.y;
-    const u = rx * t.dx + ry * t.dy;
-    const v = ry * t.dx - rx * t.dy;
-    if (Math.abs(u) >= TRAM_HALF_L + radius || Math.abs(v) >= TRAM_HALF_W + radius) continue;
-    const side = v >= 0 ? 1 : -1;
-    const off = TRAM_HALF_W + radius + 0.01;
-    // The normal of the long side is (-dy, dx).
-    let nx = t.x + t.dx * u - t.dy * off * side;
-    let ny = t.y + t.dy * u + t.dx * off * side;
-    if (blockedAt(state, nx, ny, radius)) {
-      const ox = t.x + t.dx * u + t.dy * off * side;
-      const oy = t.y + t.dy * u - t.dx * off * side;
+  // Twice: where two lines cross, leaving one tram can put the body in the other.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < trams.length; i++) {
+      const t = trams[i]!;
+      if (!t.active) continue;
+      const w = wagonAt(t, body.x, body.y, radius);
+      if (w === null) continue;
+      const side = (body.y - w.y) * w.dx - (body.x - w.x) * w.dy >= 0 ? 1 : -1;
       // Both sides are walls: the body stays where it is.
-      if (blockedAt(state, ox, oy, radius)) continue;
-      nx = ox;
-      ny = oy;
+      if (!besideTram(state, t, body.x, body.y, radius, side) && !besideTram(state, t, body.x, body.y, radius, -side)) continue;
+      body.x = aside.x;
+      body.y = aside.y;
+      moved = true;
     }
-    body.x = nx;
-    body.y = ny;
-    moved = true;
   }
   return moved;
 }
@@ -808,10 +832,40 @@ export function walkEnemy(
   wearTouched(state, e, scan(state, e.x, e.y, e.radius + MAX_BASE), dt);
 }
 
+/** The most parts in line that count as one wall. */
+const WALL_CHAIN = 8;
+/** Faces that are out of line by no more than this are still one wall. */
+const WALL_STEP = 2;
+/** Seconds that an enemy goes on round a wall the same way after an inner corner. */
+const CORNER_MEMORY = 4;
+/** Whether the end that `wallEnd` found last is open. False when another part closes it: an inner corner. */
+let endOpen = true;
+
+/**
+ * The end of a wall in the direction `dir` (1 or -1), from the end `from` of one part of it. Parts
+ * that touch with their faces in line are one wall. The wall runs along x at y `face` when
+ * `across` is true, else along y at x `face`, and the open ground is on the side `out` (1 or -1).
+ */
+function wallEnd(state: GameState, across: boolean, face: number, out: number, from: number, dir: number, radius: number): number {
+  let end = from;
+  for (let i = 0; i < WALL_CHAIN; i++) {
+    const past = end + dir;
+    const beside = face + out * (radius + WALL_STEP + 0.5);
+    endOpen = (across ? solidPartAt(state, past, beside, radius) : solidPartAt(state, beside, past, radius)) === null;
+    if (!endOpen) return end;
+    const inside = face - out * (WALL_STEP + 1);
+    const next = across ? solidPartAt(state, past, inside, 0.5) : solidPartAt(state, inside, past, 0.5);
+    if (next === null) return end;
+    end = across ? next.x + dir * next.halfW : next.y + dir * next.halfH;
+  }
+  return end;
+}
+
 /**
  * An enemy that its walk to (nx, ny) would put into a part slides along the wall that it
- * meets, by the length of the walk, toward the end of that wall that is nearer to her. It keeps
- * that direction past the end, so that it never turns back at a corner.
+ * meets, by the length of the walk, toward the end of that wall that is nearer to her. In an
+ * inner corner it turns onto the other wall, and for a while it then follows every wall the same
+ * way round. Without that it would come back to the corner for ever.
  */
 function slideAlongWall(
   state: GameState,
@@ -821,6 +875,7 @@ function slideAlongWall(
   ny: number,
   move: number,
 ): void {
+  // The part is a shared object that the next search changes, so its numbers are read first.
   const cx = p.x;
   const cy = p.y;
   const hw = p.halfW;
@@ -833,22 +888,39 @@ function slideAlongWall(
     ex = (nx - cx) / hw;
     ey = (ny - cy) / hh;
   }
-  const player = state.player;
-  if (Math.abs(ex) >= Math.abs(ey)) {
-    // A wall that runs up and down: slide along y toward the nearer of its two ends.
-    const wallX = cx + (ex >= 0 ? hw : -hw);
-    const up = (player.x - wallX) ** 2 + (player.y - (cy - hh)) ** 2;
-    const down = (player.x - wallX) ** 2 + (player.y - (cy + hh)) ** 2;
-    const goal = up < down ? cy - hh : up > down ? cy + hh : e.id % 2 === 0 ? cy - hh : cy + hh;
-    e.y += (goal >= cy ? 1 : -1) * move;
-  } else {
-    // A wall that runs across: slide along x.
-    const wallY = cy + (ey >= 0 ? hh : -hh);
-    const left = (player.x - (cx - hw)) ** 2 + (player.y - wallY) ** 2;
-    const right = (player.x - (cx + hw)) ** 2 + (player.y - wallY) ** 2;
-    const goal = left < right ? cx - hw : left > right ? cx + hw : e.id % 2 === 0 ? cx - hw : cx + hw;
-    e.x += (goal >= cx ? 1 : -1) * move;
+  // A wall that runs across is slid along x, one that runs up and down along y.
+  const across = Math.abs(ex) < Math.abs(ey);
+  const out = (across ? ey : ex) >= 0 ? 1 : -1;
+  const face = across ? cy + out * hh : cx + out * hw;
+  const centre = across ? cx : cy;
+  const half = across ? hw : hh;
+  const low = wallEnd(state, across, face, out, centre - half, -1, e.radius);
+  const lowOpen = endOpen;
+  const high = wallEnd(state, across, face, out, centre + half, 1, e.radius);
+  const highOpen = endOpen;
+  // Both ends are at the same distance from her across the wall, so only the way along it counts.
+  const her = across ? state.player.x : state.player.y;
+  const toLow = Math.abs(her - low);
+  const toHigh = Math.abs(her - high);
+  let dir = toLow < toHigh ? -1 : toLow > toHigh ? 1 : e.id % 2 === 0 ? -1 : 1;
+  // The way round, 1 or -1, is the same number on every side of a building.
+  const turn = across ? -out : out;
+  const remembers = e.cornerUntil !== undefined && state.time < e.cornerUntil;
+  if (remembers) dir = e.cornerWay! * turn;
+  else if (lowOpen !== highOpen && dir < 0 !== lowOpen) {
+    dir = -dir;
+    e.cornerWay = dir * turn;
+    e.cornerUntil = state.time + CORNER_MEMORY;
   }
+  const here = across ? e.x : e.y;
+  const inCorner = dir < 0 ? !lowOpen && here - low < e.radius + 1 : !highOpen && high - here < e.radius + 1;
+  if (inCorner) {
+    e.cornerWay = dir * turn;
+    e.cornerUntil = state.time + CORNER_MEMORY;
+    if (across) e.y += out * move;
+    else e.x += out * move;
+  } else if (across) e.x += dir * move;
+  else e.y += dir * move;
 }
 
 /** An enemy beside a branch touches it, and a touch wears it. */

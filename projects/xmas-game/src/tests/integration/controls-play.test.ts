@@ -171,7 +171,8 @@ test('a dash through a shot takes no damage, and a shot that she walks into take
   h.touchDown(2, 100, 500);
   h.advance(0.3);
   h.touchUp(2, 100, 500);
-  expect(p.y).toBeCloseTo(tuning.DASH_DISTANCE, 5);
+  // She is past the shot, and walks on.
+  expect(p.y).toBeGreaterThan(tuning.DASH_DISTANCE);
   expect(p.health).toBe(p.maxHealth);
   expect(h.state.shots).toHaveLength(1);
 

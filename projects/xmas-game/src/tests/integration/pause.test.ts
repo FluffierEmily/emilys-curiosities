@@ -1,5 +1,5 @@
 // G1: the pause holds the run still, a resume does not play the paused time, and the pause
-// button and its keys ask for the pause menu.
+// button and its keys ask for the pause menu, with how the run stands.
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import { startHarness, stopHarness, type Harness } from './harness';
@@ -44,6 +44,18 @@ test('a thumb that lifts during the pause does not walk her after it', async () 
   h.advance(0.5);
   expect(h.state.player.x).toBeCloseTo(x, 5);
   expect(h.debug.input().moveX).toBe(0);
+});
+
+test('a pause reports the time and a copy of the items', async () => {
+  const onPause = vi.fn();
+  const h = await startHarness({ callbacks: { onPause } });
+  h.giveItem('mocha');
+  h.advance(1);
+  h.keyDown('Escape');
+  const run = onPause.mock.calls[0][0];
+  expect(run).toMatchObject({ time: h.state.time, items: { mocha: 1, necklace: 0 } });
+  h.giveItem('mocha');
+  expect(run.items.mocha).toBe(1);
 });
 
 test('the pause button, Escape, and P ask for the pause; while paused no key or touch does', async () => {

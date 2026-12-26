@@ -135,7 +135,7 @@ export function line(width: number, ...points: [number, number][]): Shape {
 /** A part as a designer writes it. The id is given when the level is expanded. */
 export type PartSpec = Omit<Part, 'id'>;
 
-/** A part by its centre and its full width and depth. `solid` is false only for a roof she walks under. */
+/** A part by its centre and its full width and depth. `solid` is false for one she walks under. */
 export function part(kind: PartKind, x: number, y: number, w: number, h: number, rise: number, solid = true): PartSpec {
   return { kind, x, y, halfW: w / 2, halfH: h / 2, rise, solid };
 }

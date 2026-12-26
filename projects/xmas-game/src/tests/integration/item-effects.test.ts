@@ -110,8 +110,9 @@ test('dash charges: with matcha latte two double taps in a row give two dashes',
     }
     return h.state.player.y;
   };
-  expect(await dashed(null)).toBeCloseTo(tuning.DASH_DISTANCE, 5);
-  expect(await dashed('matcha')).toBeCloseTo(2 * tuning.DASH_DISTANCE, 5);
+  // She walks on after a dash, so a second dash wins its distance less the walk of the same time.
+  const gain = tuning.DASH_DISTANCE - tuning.DASH_DURATION * tuning.PLAYER_SPEED;
+  expect((await dashed('matcha')) - (await dashed(null))).toBeCloseTo(gain, 5);
 });
 
 test('pierce: with tostones one snowball hits two snowmen in a line', async () => {

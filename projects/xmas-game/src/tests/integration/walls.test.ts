@@ -177,6 +177,22 @@ test('the roof of a gas station blocks nothing', async () => {
   expect(p.x).toBeGreaterThan(roof.x + roof.halfW);
 });
 
+test('she walks through the passage of the crown gate, and its piers stop her', async () => {
+  const h = await onLevel('dresden');
+  const p = h.state.player;
+  const gate = partOf(h.state, 'zwingerGate');
+  const front = gate.y + gate.halfH;
+  p.x = gate.x;
+  p.y = front + 20;
+  h.walk(0, -1, 1.2);
+  expect(p.y).toBeLessThan(gate.y - gate.halfH);
+  p.x = gate.x + gate.halfW - 10;
+  p.y = front + 20;
+  p.vx = p.vy = 0;
+  h.walk(0, -1, 1.2);
+  expect(p.y).toBeGreaterThan(front);
+});
+
 test('a chest or a treat never lands in a part', async () => {
   const h = await onLevel();
   const cabin = partOf(h.state, 'cabin');

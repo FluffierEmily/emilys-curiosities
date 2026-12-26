@@ -11,6 +11,8 @@ import {
 } from 'pixi.js';
 import { audio, type Audio } from '../audio/audio.ts';
 import { soundOf } from '../audio/events.ts';
+import { ITEM_SPRITES } from '../art/item-icons';
+import { SPRITES } from '../art/sprites/index.ts';
 import {
   createGame,
   giveItem,
@@ -25,6 +27,7 @@ import {
   retire,
   snowPatchesNear,
   startPumps,
+  stageTram,
   startTrams,
   step,
   tuning,
@@ -55,7 +58,7 @@ import {
   startBreak,
   updateIce,
 } from '../game/thin-ice';
-import type { RunResult } from '../store';
+import type { RunResult, RunStatus } from '../store';
 import { STEP } from './clock';
 import {
   installDebug,
@@ -78,7 +81,7 @@ import {
   hailGustContext,
   hailShadowContext,
   ICE_LAYER_COLORS,
-  ITEM_ICONS,
+  ITEM_TAGS,
   LOOK_DRAWINGS,
   OBSTACLE_DRAWINGS,
   partContext,
@@ -90,12 +93,15 @@ import {
   scorchContext,
   SHOT_DRAWINGS,
   snowballContext,
+  spriteContext,
   STICK,
   ZONE_DRAWINGS,
   stickBaseContext,
   stickRingContext,
   stickKnobContext,
-  tramContext,
+  wagonContext,
+  type WagonPlace,
+  WOLF_DRAWINGS,
   treatContext,
 } from './draw';
 import { GLYPH_HEIGHT, textPixels } from './font';
@@ -146,7 +152,7 @@ const CURL_ICON = [
   '#.#.....#',
   '#.######.',
 ];
-/** Space between the item row and the banner under it, base pixels. */
+/** Space between the progress bar and the banner under it, base pixels. */
 const BANNER_GAP = 3;
 /** Size of one banner font pixel in base pixels, in portrait; landscape uses the normal size. */
 const BANNER_SCALE = 2;
@@ -158,8 +164,20 @@ const SCENE_SECONDS = 10;
 const REVIVE_FLASH = 0.4;
 /** The tip of an edge arrow stays this far in from the safe edges, base pixels. */
 const ARROW_INSET = 3;
-/** Side of one item icon in the HUD row, base pixels. */
-const ICON = 5;
+/** The progress bar of the stage: its top under the safe edge, below the pause button, and its height, base pixels. */
+const PROGRESS_Y = HUD_MARGIN + PAUSE_RADIUS * 2 + 2;
+const PROGRESS_H = 4;
+/** Side of an item sprite in its own pixels, and the units of one of its pixels over her head. */
+const ITEM_SIDE = 32;
+const POPUP_SCALE = 0.5;
+/** Seconds that an item sprite shows over her head, the units it rises, and the seconds of the rise. */
+const POPUP_SECONDS = 1.2;
+const POPUP_RISE = 6;
+const POPUP_RISE_SECONDS = 0.6;
+/** Seconds that all enemies flash when they get a new power. */
+const POWER_FLASH = 0.5;
+/** The tag of the banner for each enemy power. */
+const POWER_TAGS = { 1: 'FASTER', 2: 'TOUGHER', 3: 'HIT HARDER' } as const;
 /** Seconds that the flash of a bursting clock shows. */
 const CLOCK_FLASH = 0.3;
 /** Width of a car's warning line, base pixels. */
@@ -174,8 +192,10 @@ const SPLASH_SECONDS = 0.5;
 const BLAST_SECONDS = 0.4;
 /** Blasts that can flash at once: a chain of all six pumps, and some to spare. */
 const BLAST_POOL = 8;
-/** The tram's drawing turns in steps of this angle. */
-const TRAM_TURN_STEP = Math.PI / 8;
+/** The drawing of a wagon leans in this many steps for each unit of slope. */
+const WAGON_SLOPE_STEPS = 32;
+/** Times each second that a running wolf changes between its two poses. */
+const WOLF_RUN_RATE = 8;
 /** The obstacles and snow patches in view are looked up again when she crosses a block of this side. */
 const TERRAIN_BLOCK = 32;
 /** Extra reach of that lookup past the view's half size: the block, and the height of a tall drawing. */
@@ -205,12 +225,12 @@ interface BannerEntry {
   title: string;
   tag: string;
   seconds: number;
-  /** True for the banner of an item: only these make room when the queue is full. */
-  item?: boolean;
+  /** Set for the banner of an item, which shows its sprite. Only these make room when the queue is full. */
+  item?: ItemId;
 }
 
 function itemBanner(item: ItemId, seconds: number): BannerEntry {
-  return { title: ITEMS[item].name, tag: ITEM_ICONS[item].tag, seconds, item: true };
+  return { title: ITEMS[item].name, tag: ITEM_TAGS[item], seconds, item };
 }
 
 /** The dash hint, for a touch screen or for keys. */
@@ -232,7 +252,7 @@ export interface EngineOptions {
   /** Called once in a run: a moment after her health reaches zero, or at once by `end`. */
   onOver: (result: RunResult) => void;
   /** The player asks for the pause: the pause button, Escape or P, or a hidden page. */
-  onPause?: () => void;
+  onPause?: (run: RunStatus) => void;
   /** Called once in a run, in the frame in which she finishes lap 1. The engine holds still. */
   onLapOne?: () => void;
   /** Called for every item she finds. */
@@ -304,11 +324,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     stickBase: stickBaseContext(),
     stickRing: stickRingContext(),
     stickKnob: stickKnobContext(),
-    tram: tramContext(tuning.TRAM_LENGTH, tuning.TRAM_WIDTH),
     scorch: scorchContext(),
   };
   const enemyContexts = build(ENEMY_DRAWINGS);
+  const wolfContexts = build(WOLF_DRAWINGS);
   const shotContexts = build(SHOT_DRAWINGS);
+  const itemContexts = {} as Record<ItemId, GraphicsContext>;
+  for (const id of ITEM_IDS) itemContexts[id] = spriteContext(ITEM_SPRITES[id]);
+  // The units from her centre to the top of her head.
+  const herTop = pick(SPRITES, 'player').anchorY;
   const lookContexts = build(LOOK_DRAWINGS);
   const obstacleContexts = {} as Record<Biome, Record<ObstacleKind, GraphicsContext>>;
   for (const b of Object.keys(BIOME_NAMES) as Biome[]) obstacleContexts[b] = build(pick(OBSTACLE_DRAWINGS, b));
@@ -319,6 +343,17 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const key = `${kind}:${r}`;
     let c = sized.get(key);
     if (!c) sized.set(key, (c = make(r)));
+    return c;
+  }
+  // The wagons, made on first use, keyed by their place in the tram and the slope of the rails.
+  const wagonContexts = new Map<string, GraphicsContext>();
+  function wagonDrawing(place: WagonPlace, slopeStep: number): GraphicsContext {
+    const key = `${place}:${slopeStep}`;
+    let c = wagonContexts.get(key);
+    if (!c) {
+      c = wagonContext(place, tuning.TRAM_LENGTH, tuning.TRAM_WIDTH, slopeStep / WAGON_SLOPE_STEPS);
+      wagonContexts.set(key, c);
+    }
     return c;
   }
   // The ground of the level: one texture of the whole tile, repeated and scrolled with the camera.
@@ -550,6 +585,22 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     return c;
   }
 
+  /** Draws every building of the biome ahead of time, so that none is drawn first in the middle of play. */
+  function prepareParts(biome: Biome): void {
+    levelOf({ biome }).parts.forEach(contextOfPart);
+  }
+  prepareParts(state.biome);
+
+  /** The drawing of an enemy: a wolf by what it does, any other by its kind. */
+  function enemyContext(e: GameState['enemies'][number]): GraphicsContext {
+    if (!e.wolf) return pick(enemyContexts, e.kind);
+    const w = e.wolf;
+    // A wolf that gets ready blinks, faster toward the leap.
+    if (w.state === 'ready') return Math.floor(w.time * (6 + 14 * w.time) * 2) % 2 === 0 ? wolfContexts.warns : wolfContexts.ready;
+    if (w.state !== 'run') return wolfContexts[w.state];
+    return Math.floor(state.time * WOLF_RUN_RATE + e.id / 2) % 2 === 0 ? wolfContexts.runA : wolfContexts.runB;
+  }
+
   const health = new Graphics();
   const pips = new Graphics();
   const curlButton = new Graphics();
@@ -558,11 +609,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const fpsTag = new Graphics();
   // Two bars in a ring, drawn once; `layout` places it.
   const pauseButton = new Graphics();
-  pauseButton.circle(0, 0, PAUSE_RADIUS).fill({ color: COLORS.outline, alpha: 0.2 });
+  pauseButton.circle(0, 0, PAUSE_RADIUS).fill({ color: COLORS.banner, alpha: 0.8 });
   pauseButton.circle(0, 0, PAUSE_RADIUS).stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
-  pauseButton.rect(-2, -2, 1, 5).rect(1, -2, 1, 5).fill(COLORS.outline);
-  const itemRow = new Graphics();
+  pauseButton.rect(-2, -2, 1, 5).rect(1, -2, 1, 5).fill(COLORS.white);
+  const progress = new Graphics();
   const banner = new Graphics({ visible: false });
+  const bannerIcon = banner.addChild(new Graphics({ context: itemContexts.mocha, visible: false }));
+  // The sprites of the items just picked up, over her head; it lies in the world, centred on her.
+  const popups = world.addChild(new Container());
+  const popupPool: Graphics[] = [];
   const arrows = new Container();
   const arrowPool: Graphics[] = [];
   const portalArrow = arrows.addChild(new Graphics({ context: contexts.portalArrow, visible: false }));
@@ -585,7 +640,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     timer,
     fpsTag,
     pauseButton,
-    itemRow,
+    progress,
     banner,
     moveRing,
     aimRing,
@@ -594,7 +649,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, timer, fpsTag, pauseButton, itemRow, banner].map(
+  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, timer, fpsTag, pauseButton, progress, banner].map(
     (g) => g.context,
   );
 
@@ -636,7 +691,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** Until this clock time, ms, the staged scene holds still: no step runs. */
   let heldUntil = -Infinity;
   function update(steps: number): void {
-    const held = controls.read();
+    // Half the view goes with every step, so hail lands inside the screen. Rounded down, less 1 for the
+    // rounding of what is drawn.
+    const held = { ...controls.read(), viewHalfW: Math.floor(viewW / 2) - 1, viewHalfH: Math.floor(viewH / 2) - 1 };
     takeEvents();
     if (performance.now() < heldUntil) {
       snapshot();
@@ -684,6 +741,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     return { time: state.time, defeated: state.defeated, lap: state.lap };
   }
 
+  /** How the run stands, for the pause menu. */
+  function status(): RunStatus {
+    return { ...result(), items: { ...state.items } };
+  }
+
   /** Reports the end of the run, once. */
   function report(): void {
     if (reported) return;
@@ -705,7 +767,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const playing = state.phase === 'playing';
     if (playing) setPaused(true);
     options.onProgress?.(result());
-    if (playing) options.onPause?.();
+    if (playing) options.onPause?.(status());
   }
 
   const showFps = new URLSearchParams(window.location.search).get('fps') === '1';
@@ -726,7 +788,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let shownCurl = '';
   let trailShown = false;
   let burstShown = false;
-  let shownItems = '';
+  let shownProgress = '';
+  /** The items whose sprites show over her head, with the game time of each pickup. */
+  let popupList: { item: ItemId; at: number }[] = [];
+  /** Game time of the last new enemy power, for the flash. */
+  let poweredAt = -Infinity;
   let shownShield = '';
   let marksShown = false;
   /** Clocks that burst, with the game time of the burst, while their flash shows. */
@@ -755,10 +821,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let bannerUntil = 0;
   let bannerWidth = 0;
   let bannerHeight = 0;
-  /** Font pixel size the banner was last drawn at; it follows the orientation. */
-  let bannerScale = 0;
-  /** Height of the item rows as last drawn, base pixels. */
-  let itemRowHeight = ICON;
+  /** The item of the banner on show, or undefined. */
+  let bannerItem: ItemId | undefined;
+  /** Font and sprite pixel sizes that the banner was last drawn at; they follow the view. */
+  let bannerSizes = '';
   /** Game time of the last revive, for its flash ring. */
   let revivedAt = -Infinity;
   /** True while the push ring on show is a Ricky & Blue blast. */
@@ -810,6 +876,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     iceBlink.visible = iceShown !== null && iceShown.breaking > 0 && Math.floor(state.time * 8) % 2 === 0;
     place(player, cx, cy);
     place(burst, cx, cy);
+    place(popups, cx, cy);
 
     if (refresh) {
       readEvents();
@@ -827,9 +894,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       player.alpha = state.protectionTimer > 0 && Math.floor(state.time * 10) % 2 === 0 ? 0.5 : 1;
       drawBurst();
       drawShield();
-      if (groundBiome !== state.biome) setGround(state.biome);
+      if (groundBiome !== state.biome) {
+        setGround(state.biome);
+        prepareParts(state.biome);
+      }
       uploadIce();
-      fillKinds(enemyPool, bodies, state.enemies, (e) => pick(enemyContexts, e.kind));
+      fillKinds(enemyPool, bodies, state.enemies, enemyContext);
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
       drawPuffs();
@@ -870,6 +940,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       });
       drawHud();
       drawBanner();
+      drawPopups();
     }
     changed = drawArrows(cx, cy, halfW, halfH) || changed;
 
@@ -881,12 +952,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         g.scale.x = e.facingX < 0 ? -1 : 1;
         g.zIndex = e.y;
         g.tint = e.hitTimer > 0 ? COLORS.hit : 0xffffff;
-        // A wolf that gets ready crouches and flashes, faster toward the leap; one that rests looks spent.
-        const w = e.wolf;
-        const ready = w?.state === 'ready';
-        g.scale.y = ready ? 0.7 : 1;
-        g.alpha = w?.state === 'rest' ? 0.55 : 1;
-        if (w && ready && e.hitTimer <= 0 && Math.floor(w.time * (6 + 14 * w.time) * 2) % 2 === 0) g.tint = COLORS.warn;
+        if (e.hitTimer <= 0 && state.time - poweredAt < POWER_FLASH) g.tint = COLORS.warn;
       }
     });
     state.snowballs.forEach((b, i) => {
@@ -947,7 +1013,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    */
   function queueBanner(entry: BannerEntry, front: boolean): void {
     if (bannerQueue.length >= BANNER_QUEUE_MAX) {
-      const oldest = bannerQueue.findIndex((b) => b.item === true);
+      const oldest = bannerQueue.findIndex((b) => b.item !== undefined);
       if (oldest >= 0) bannerQueue.splice(oldest, 1);
       else if (entry.item) return;
       else bannerQueue.shift();
@@ -956,28 +1022,38 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     else bannerQueue.push(entry);
   }
 
+  /** An item that she picks up: its banner waits its turn, and its sprite shows at once. */
+  function pickUp(item: ItemId): void {
+    queueBanner(itemBanner(item, BANNER_SECONDS), false);
+    popupList.push({ item, at: state.time });
+  }
+
   /** Takes the events of the steps since the last draw. */
   function readEvents(): void {
     lastEvents = frameEvents.splice(0);
-    // A new biome and an open portal jump ahead of the item banners that wait; the banner on
+    // A new biome, an open portal, and a new enemy power jump ahead of the item banners that wait; the banner on
     // show finishes first. The name of the biome goes before the item that the portal gave.
     const first: BannerEntry[] = [];
     for (const e of lastEvents) {
       if (e.type === 'stageStarted') {
         first.push({ title: pick(BIOME_NAMES, e.biome), tag: lapTag(e.lap), seconds: BANNER_SECONDS });
       } else if (e.type === 'portalOpened') first.push({ ...PORTAL_BANNER, seconds: BANNER_SECONDS });
+      else if (e.type === 'enemiesPowered') {
+        first.push({ title: 'ENEMIES', tag: POWER_TAGS[e.level], seconds: BANNER_SECONDS });
+        poweredAt = state.time;
+      }
     }
     for (let i = first.length - 1; i >= 0; i--) queueBanner(first[i], true);
     for (const e of lastEvents) {
       const sound = soundOf(e);
       if (sound) sounds.play(sound);
       if (e.type === 'itemFound') {
-        queueBanner(itemBanner(e.item, BANNER_SECONDS), false);
+        pickUp(e.item);
         options.onItem?.(e.item);
       } else if (e.type === 'stageStarted') {
         // Giving the item may already have sent `itemFound`; its banner shows once.
         const found = lastEvents.some((f) => f.type === 'itemFound' && f.item === e.item);
-        if (!found) queueBanner(itemBanner(e.item, BANNER_SECONDS), false);
+        if (!found) pickUp(e.item);
       } else if (e.type === 'clockBurst') clockFlashes.push({ x: e.x, y: e.y, radius: e.radius, at: state.time });
       else if (e.type === 'revived') revivedAt = state.time;
       else if (e.type === 'obstacleBroken') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 0 });
@@ -1041,7 +1117,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const used = [0, 0, 0];
     for (let i = 0; i < list.length; i++) {
       const src = list[i];
-      const at = src.solid ? (src.rise > 0 ? 1 : 0) : 2;
+      // The roof over the pumps hangs over everything. The crown gate stands among the bodies:
+      // it turns see-through like a building when somebody is in its passage or behind it.
+      const at = src.kind === 'gasRoof' ? 2 : src.rise > 0 ? 1 : 0;
       const g = partGroups[at];
       const slot = (g.parts[used[at]] ??= { ...src });
       used[at]++;
@@ -1132,22 +1210,29 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /**
-   * The trams that drive, as long boxes turned along their rails and sorted with the bodies. A
-   * tram turns half see-through while she stands behind it.
+   * The wagons of the trams that drive, sorted with the bodies. Each is turned to the nearest
+   * quarter, and its drawing leans by what is left, so its pixels stay whole along the rails. A wagon turns half see-through while she stands behind it.
    */
   function drawTrams(): void {
-    const trams = state.trams;
-    fillPool(tramPool, bodies, contexts.tram, trams.length);
+    const wagons = state.trams.flatMap((t) =>
+      t.active
+        ? t.wagons.map((wagon, i) => {
+            const angle = Math.atan2(wagon.dy, wagon.dx);
+            const quarter = Math.round(angle / (Math.PI / 2)) * (Math.PI / 2);
+            const slopeStep = Math.round(Math.tan(angle - quarter) * WAGON_SLOPE_STEPS);
+            const place = i === 0 ? 'first' : i === t.wagons.length - 1 ? 'last' : 'middle';
+            return { wagon, quarter, context: wagonDrawing(place, slopeStep) };
+          })
+        : [],
+    );
+    fillKinds(tramPool, bodies, wagons, (w) => w.context);
     const p = state.player;
-    for (let i = 0; i < trams.length; i++) {
-      const t = trams[i];
+    for (let i = 0; i < wagons.length; i++) {
+      const t = wagons[i].wagon;
       const g = tramPool[i];
-      g.visible = t.active;
-      if (!t.active) continue;
       place(g, t.x, t.y);
-      // Turned in steps of 1/16 of a turn, so that the pixel box stays crisp along a line that is close to straight.
-      g.rotation = Math.round(Math.atan2(t.dy, t.dx) / TRAM_TURN_STEP) * TRAM_TURN_STEP;
-      // Half the box round the turned tram.
+      g.rotation = wagons[i].quarter;
+      // Half the box round the turned wagon.
       const ex = (Math.abs(t.dx) * tuning.TRAM_LENGTH + Math.abs(t.dy) * tuning.TRAM_WIDTH) / 2;
       const ey = (Math.abs(t.dy) * tuning.TRAM_LENGTH + Math.abs(t.dx) * tuning.TRAM_WIDTH) / 2;
       g.zIndex = t.y + ey;
@@ -1380,7 +1465,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /**
    * The name of the item she just found at twice the font size, with a tag for its effect
-   * under it, just below the item row, for `BANNER_SECONDS`. Up there it covers nothing near her.
+   * under it, just below the progress bar, for `BANNER_SECONDS`. Up there it covers nothing near her.
    */
   function drawBanner(): void {
     if (bannerText !== '' && state.time >= bannerUntil) bannerText = '';
@@ -1389,35 +1474,73 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const next = bannerQueue.shift()!;
       bannerText = next.title;
       bannerTag = next.tag;
+      bannerItem = next.item;
       bannerUntil = state.time + next.seconds;
       fresh = true;
     }
     // In landscape the banner covers part of the field above her: normal size, half see-through.
     const portrait = viewH > viewW;
     const scale = portrait ? BANNER_SCALE : 1;
-    if (bannerText !== '' && (fresh || scale !== bannerScale)) {
-      bannerScale = scale;
-      const name = textPixels(bannerText.toUpperCase());
+    const top = safe.top + PROGRESS_Y + PROGRESS_H + BANNER_GAP;
+    // The sprite is half as large where it would cover her in landscape.
+    const spriteScale = !portrait && top + ITEM_SIDE + 4 > Math.floor(viewH / 2) - herTop ? 0.5 : 1;
+    const sizes = `${scale},${spriteScale}`;
+    if (bannerText !== '' && (fresh || sizes !== bannerSizes)) {
+      bannerSizes = sizes;
+      const side = bannerItem ? ITEM_SIDE * spriteScale : 0;
+      const title = bannerText.toUpperCase();
       const tag = textPixels(bannerTag);
-      bannerWidth = Math.max(name.width, tag.width) * scale + 4;
-      // Padding, the name, a gap, the tag, and padding.
-      bannerHeight = 2 + GLYPH_HEIGHT * scale + 2 + GLYPH_HEIGHT * scale + 2;
+      let names = [textPixels(title)];
+      // A name that is too wide beside its sprite goes on two lines.
+      const space = title.lastIndexOf(' ');
+      if (space > 0 && names[0].width * scale + side + 7 > viewW - 2) {
+        names = [textPixels(title.slice(0, space)), textPixels(title.slice(space + 1))];
+      }
+      const textW = Math.max(...names.map((n) => n.width), tag.width) * scale;
+      // The name and the tag, with a gap after each line.
+      const lineH = GLYPH_HEIGHT * scale + 2;
+      const textH = lineH * (names.length + 1) - 2;
+      const innerH = Math.max(textH, side);
+      // The sprite sits left of the text.
+      const textX = bannerItem ? 2 + side + 3 : 2;
+      const textY = 2 + Math.floor((innerH - textH) / 2);
+      bannerWidth = textX + textW + 2;
+      bannerHeight = innerH + 4;
       banner.clear();
       banner.rect(0, 0, bannerWidth, bannerHeight).fill({ color: COLORS.banner, alpha: 0.8 });
-      const line = (text: typeof name, y: number, color: number) => {
-        const x = Math.floor((bannerWidth - text.width * scale) / 2);
+      const line = (text: typeof tag, y: number, color: number) => {
+        const x = textX + Math.floor((textW - text.width * scale) / 2);
         for (const [px, py] of text.pixels) banner.rect(x + px * scale, y + py * scale, scale, scale);
         banner.fill(color);
       };
-      line(name, 2, COLORS.white);
-      line(tag, 2 + GLYPH_HEIGHT * scale + 2, COLORS.gold);
+      names.forEach((n, i) => line(n, textY + i * lineH, COLORS.white));
+      line(tag, textY + names.length * lineH, COLORS.gold);
+      bannerIcon.visible = bannerItem !== undefined;
+      if (bannerItem) {
+        bannerIcon.context = itemContexts[bannerItem];
+        bannerIcon.scale.x = bannerIcon.scale.y = spriteScale;
+        // The anchor of an item is its middle.
+        bannerIcon.position.set(2 + side / 2, bannerHeight / 2);
+      }
     }
     banner.alpha = portrait ? 1 : BANNER_LANDSCAPE_ALPHA;
     banner.visible = bannerText !== '';
-    banner.position.set(
-      Math.round(viewW / 2 - bannerWidth / 2),
-      itemRow.y + itemRowHeight + BANNER_GAP,
-    );
+    banner.position.set(Math.round(viewW / 2 - bannerWidth / 2), top);
+  }
+
+  /** The sprites over her head, side by side: each rises a little and is gone after `POPUP_SECONDS`. */
+  function drawPopups(): void {
+    if (popupList.length > 0 && state.time - popupList[0].at >= POPUP_SECONDS) {
+      popupList = popupList.filter((q) => state.time - q.at < POPUP_SECONDS);
+    }
+    fillKinds(popupPool, popups, popupList, (q) => itemContexts[q.item]);
+    const side = ITEM_SIDE * POPUP_SCALE;
+    popupList.forEach((q, i) => {
+      const g = popupPool[i];
+      g.scale.x = g.scale.y = POPUP_SCALE;
+      const rise = POPUP_RISE * Math.min(1, (state.time - q.at) / POPUP_RISE_SECONDS);
+      place(g, (i - (popupList.length - 1) / 2) * (side + 1), -herTop - side / 2 - 1 - rise);
+    });
   }
 
   /**
@@ -1559,6 +1682,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.protectionTimer = SCENE_SECONDS;
     bannerQueue.length = 0;
     bannerText = '';
+    popupList = [];
     bannerQueue.push(itemBanner('rickyBlue', SCENE_SECONDS));
     heldUntil = performance.now() + SCENE_SECONDS * 1000;
     snapshot();
@@ -1585,6 +1709,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.player.health = state.player.maxHealth;
     state.protectionTimer = SCENE_SECONDS;
     puffList = [];
+    popupList = [];
     heldUntil = performance.now() + SCENE_SECONDS * 1000;
     snapshot();
     dirty = true;
@@ -1659,12 +1784,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
           if (d >= best) continue;
           best = d;
           for (const other of state.trams) other.active = false;
-          Object.assign(t, { x, y, dx: sx / len, dy: sy / len, active: true, offX: ox, offY: oy });
-          t.along = t.target = cum[k / 2] + u;
+          stageTram(state, t, cum[k / 2] + u, ox, oy);
         }
       }
       // She stands just in front of it, on the side down the screen.
-      const t = state.trams.find((q) => q.active);
+      const t = state.trams.find((q) => q.active)?.wagons[1];
       if (t) {
         const side = t.dx >= 0 ? 1 : -1;
         p.x = t.x - t.dy * side * (tuning.TRAM_WIDTH / 2 + p.radius + 2);
@@ -1778,61 +1902,26 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     return changed;
   }
 
-  /** The items she holds: an icon and a count each, in rows that wrap. */
-  function drawItems(): void {
+  /** The bar of the stage under the health bar, with a mark at each new enemy power. A reached mark is gold. */
+  function drawProgress(): void {
     const portrait = viewH > viewW;
     const x0 = portrait ? safe.left + HUD_MARGIN : curlX + CURL_BUTTON.radius + CURL_BUTTON.reach + 2;
-    itemRow.position.set(x0, safe.top + HUD_MARGIN + BAR_H + 4);
-    const held = ITEM_IDS.filter((id) => state.items[id] > 0);
-    const key = `${viewW},${x0},${held.map((id) => `${id}${state.items[id]}`).join()}`;
-    if (key === shownItems) return;
-    shownItems = key;
-    itemRow.clear();
-    const maxW = viewW - safe.right - HUD_MARGIN - x0;
-    let x = 0;
-    let y = 0;
-    for (const id of held) {
-      const { pixels, width } = textPixels(String(state.items[id]));
-      const w = ICON + 1 + width;
-      if (x > 0 && x + w > maxW) {
-        x = 0;
-        y += ICON + 2;
-      }
-      drawIcon(id, x, y);
-      for (const [px, py] of pixels) itemRow.rect(x + ICON + 1 + px, y + py, 1, 1);
-      itemRow.fill(COLORS.outline);
-      x += w + 3;
-    }
-    itemRowHeight = y + ICON;
-  }
-
-  function drawIcon(id: ItemId, x: number, y: number): void {
-    const { color, shape } = ITEM_ICONS[id];
-    const edge = ITEMS[id].tier === 'legendary' ? COLORS.gold : COLORS.outline;
-    const g = itemRow;
-    const poly = (points: number[]) => g.poly(points.map((v, i) => v + (i % 2 === 0 ? x : y)));
-    if (shape === 'ring' || shape === 'frame') {
-      // Hollow shapes: a thick line in the item's colour, with a thin edge outside it.
-      if (shape === 'ring') g.circle(x + 2.5, y + 2.5, 2.5);
-      else g.rect(x, y, ICON, ICON);
-      g.stroke({ width: 1, color: edge });
-      if (shape === 'ring') g.circle(x + 2.5, y + 2.5, 1.75);
-      else g.rect(x + 0.75, y + 0.75, ICON - 1.5, ICON - 1.5);
-      g.stroke({ width: 1.5, color });
-      return;
-    }
-    if (shape === 'cup') g.rect(x, y + 1, 4, 4).rect(x + 4, y + 2, 1, 2);
-    else if (shape === 'circle') g.circle(x + 2.5, y + 2.5, 2.5);
-    else if (shape === 'diamond') poly([2.5, 0, 5, 2.5, 2.5, 5, 0, 2.5]);
-    else if (shape === 'square') g.rect(x, y, ICON, ICON);
-    else if (shape === 'bowl') poly([0, 1, 5, 1, 4, 5, 1, 5]);
-    else if (shape === 'bar') g.rect(x, y + 1.5, ICON, 2).rect(x, y, 1.5, 5).rect(x + 3.5, y, 1.5, 5);
-    else if (shape === 'triangle') poly([2.5, 0, 5, 5, 0, 5]);
-    else if (shape === 'plus') g.rect(x + 1.5, y, 2, 5).rect(x, y + 1.5, 5, 2);
-    else if (shape === 'tall') g.rect(x + 1, y, 3, 5);
-    else if (shape === 'heart') poly([2.5, 5, 0, 2, 0.5, 0.5, 2.5, 1.5, 4.5, 0.5, 5, 2]);
-    else g.circle(x + 1.25, y + 2.5, 1.25).circle(x + 3.75, y + 2.5, 1.25);
-    itemRow.fill(color).stroke({ width: 1, color: edge });
+    progress.position.set(x0, safe.top + PROGRESS_Y);
+    const w = viewW - safe.right - HUD_MARGIN - x0 - 2;
+    // The portal is open at the end of the time, so the bar is full with it.
+    const filled = Math.floor(w * (state.portal ? 1 : Math.min(1, state.stageTime / tuning.STAGE_DURATION)));
+    const reached = tuning.ENEMY_POWER_TIMES.filter((t) => state.stageTime >= t).length;
+    const key = `${w},${filled},${reached}`;
+    if (key === shownProgress) return;
+    shownProgress = key;
+    progress.clear();
+    progress.rect(0, 0, w + 2, PROGRESS_H).fill(COLORS.outline);
+    progress.rect(1, 1, w, PROGRESS_H - 2).fill(COLORS.healthEmpty);
+    if (filled > 0) progress.rect(1, 1, filled, PROGRESS_H - 2).fill(COLORS.red);
+    tuning.ENEMY_POWER_TIMES.forEach((t, i) => {
+      const x = 1 + Math.floor((w * t) / tuning.STAGE_DURATION);
+      progress.rect(x, -1, 1, PROGRESS_H + 2).fill(i < reached ? COLORS.gold : COLORS.outline);
+    });
   }
 
   function drawHud(): void {
@@ -1901,27 +1990,31 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       }
     }
     curlButton.position.set(curlX, curlY);
-    drawItems();
-    const time = formatTime(state.time);
+    drawProgress();
+    // The time left in the stage; the survival time is the score, and the menus show it.
+    const time = formatTime(state.portal ? 0 : Math.ceil(tuning.STAGE_DURATION - state.stageTime));
     if (time !== shownTime) {
       shownTime = time;
       const { pixels, width } = textPixels(time);
+      const tagWidth = speedTag === '' ? 0 : textPixels(speedTag).width + 3;
+      timerWidth = (tagWidth + width) * FONT_SCALE;
       timer.clear();
+      // A dark plate, so that the time shows over trees and roofs.
+      timer.rect(-2, -2, timerWidth + 4, GLYPH_HEIGHT * FONT_SCALE + 4).fill({ color: COLORS.banner, alpha: 0.8 });
       // While the clock runs at another speed, a red tag such as X2 sits left of the time.
       let x0 = 0;
       if (speedTag !== '') {
         const tag = textPixels(speedTag);
         for (const [x, y] of tag.pixels) timer.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
         timer.fill(COLORS.red);
-        x0 = tag.width + 3;
+        x0 = tagWidth;
       }
       for (const [x, y] of pixels) timer.rect((x0 + x) * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
-      timer.fill(COLORS.outline);
-      timerWidth = (x0 + width) * FONT_SCALE;
+      timer.fill(COLORS.white);
     }
     // Left of the pause button, its middle level with the health bar's.
     timer.position.set(
-      pauseX - PAUSE_RADIUS - PAUSE_GAP - timerWidth,
+      pauseX - PAUSE_RADIUS - PAUSE_GAP - 2 - timerWidth,
       safe.top + HUD_MARGIN + 3 - (GLYPH_HEIGHT * FONT_SCALE) / 2,
     );
     fpsTag.position.set(timer.x - fpsWidth - 8, timer.y);
@@ -2044,7 +2137,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     });
     // Redraw now, in the same task as the resize, so no stretched or blank frame shows.
     shownHealth = '';
-    shownItems = '';
+    shownProgress = '';
     shownTime = '';
     shownPips = '';
     shownCurl = '';
@@ -2072,7 +2165,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     OVER_DELAY_MS,
     speed,
   );
-  const requestPause = () => options.onPause?.();
+  const requestPause = () => options.onPause?.(status());
   controls.onPause = requestPause;
   document.addEventListener('visibilitychange', onVisibility);
   const removeDebug = import.meta.env.DEV
@@ -2102,7 +2195,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         showcase,
         speed: () => speed,
         events: () => [...lastEvents],
-        itemRow: () => ({ x: itemRow.x, y: itemRow.y }),
+        timer: () => shownTime,
+        itemPopups: () => popupList.map((q) => q.item),
         pause: requestPause,
         lapOne: reachLapOne,
       })
@@ -2132,11 +2226,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       controls.destroy();
       probe.remove();
       app.destroy({ removeView: true }, { children: true });
-      for (const table of [contexts, enemyContexts, shotContexts, lookContexts, ...Object.values(obstacleContexts)]) {
+      for (const table of [contexts, enemyContexts, wolfContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }
       for (const c of sized.values()) c.destroy();
       for (const c of partContexts.values()) c.destroy();
+      for (const c of wagonContexts.values()) c.destroy();
       groundTexture?.destroy(true);
       iceTexture?.destroy(true);
       blinkTexture?.destroy(true);

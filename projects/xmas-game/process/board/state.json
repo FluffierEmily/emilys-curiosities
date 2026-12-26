@@ -1,5 +1,7 @@
 {
-  "current": [],
+  "current": [
+    "I-i2"
+  ],
   "tasks": {
     "M4-i1": {
       "S": "done",
@@ -102,6 +104,26 @@
       "Z2": "done",
       "Z3": "done",
       "E": "done"
+    },
+    "I-i1": {
+      "S": "done",
+      "T0": "done",
+      "K1": "done",
+      "K3": "done",
+      "A0": "done",
+      "M1": "done",
+      "A3": "done",
+      "K2": "done",
+      "G1": "done",
+      "A1": "done",
+      "A2": "done",
+      "G2": "done",
+      "E": "done"
+    },
+    "I-i2": {
+      "K1": "done",
+      "L1": "done",
+      "A1": "done"
     }
   },
   "left": {

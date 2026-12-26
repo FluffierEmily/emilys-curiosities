@@ -150,11 +150,11 @@ const ground: GroundArea[] = [
 const parts: PartSpec[] = [
   // The cabin, with the woodpile against its right wall.
   box('cabin', CABIN.x - CABIN.w / 2, CABIN.y - CABIN.h / 2, CABIN.x + CABIN.w / 2, CABIN.y + CABIN.h / 2, CABIN.rise),
-  box('woodpile', CABIN.x + CABIN.w / 2, CABIN.y - 14, CABIN.x + CABIN.w / 2 + 14, CABIN.y + 16, 14),
+  box('woodpile', CABIN.x + CABIN.w / 2, CABIN.y + 8, CABIN.x + CABIN.w / 2 + 26, CABIN.y + 18, 14),
   // The fallen log in the upper right, where the right path and the south lane meet.
   box('log', 1120, 64, 1180, 78, 8),
   // A second fallen log across the open ground of the lower left, beside the boulder ring.
-  box('log', 360, 980, 374, 1044, 8),
+  box('log', 350, 1000, 414, 1014, 8),
 ];
 
 /** Places where the generator plants no tree: the clearings and the glade. */

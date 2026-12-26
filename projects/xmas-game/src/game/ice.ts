@@ -65,16 +65,19 @@ export function crossHoleAhead(state: GameState): boolean {
 
 /**
  * One step of a slide. The input turns it by at most `SLIDE_STEER_DEGREES` a second. The
- * speed fades in a straight line, so the distance of the step is exact for any `dt`.
+ * speed fades in a straight line, so the distance of the step is exact for any `dt`. The slide
+ * ends when it is as slow as her walk (`walk`), and hands that velocity over. It ends also where
+ * something stops it. Its direction at the end goes to `coast`. Returns the time of the step
+ * that is left for her walk.
  */
-export function slideStep(state: GameState, mx: number, my: number, dt: number): void {
+export function slideStep(state: GameState, mx: number, my: number, walk: number, dt: number): number {
   const p = state.player;
   const speed = Math.hypot(p.vx, p.vy);
   if (speed < 1e-9) {
     p.vx = 0;
     p.vy = 0;
     p.slideTimer = 0;
-    return;
+    return dt;
   }
   let angle = Math.atan2(p.vy, p.vx);
   if (Math.hypot(mx, my) > 1e-6) {
@@ -83,18 +86,21 @@ export function slideStep(state: GameState, mx: number, my: number, dt: number):
     const most = ((T.SLIDE_STEER_DEGREES * Math.PI) / 180) * dt;
     angle += Math.max(-most, Math.min(most, diff));
   }
-  const used = Math.min(dt, p.slideTimer);
+  // The time left on the slide when it is down to her walking speed.
+  const least = (walk / T.SLIDE_SPEED) * T.SLIDE_TIME;
+  const used = Math.max(0, Math.min(dt, p.slideTimer - least));
   const before = p.slideTimer / T.SLIDE_TIME;
-  p.slideTimer = Math.max(0, p.slideTimer - dt);
+  p.slideTimer -= used;
   const after = p.slideTimer / T.SLIDE_TIME;
   const dist = T.SLIDE_SPEED * used * ((before + after) / 2);
   const ended = slidePlayer(state, Math.cos(angle) * dist, Math.sin(angle) * dist);
-  if (ended || p.slideTimer <= 0) {
-    p.vx = 0;
-    p.vy = 0;
-    p.slideTimer = 0;
-  } else {
-    p.vx = Math.cos(angle) * T.SLIDE_SPEED * after;
-    p.vy = Math.sin(angle) * T.SLIDE_SPEED * after;
-  }
+  const faded = p.slideTimer - least < 1e-9;
+  const left = ended ? 0 : T.SLIDE_SPEED * after;
+  p.vx = Math.cos(angle) * left;
+  p.vy = Math.sin(angle) * left;
+  if (!ended && !faded) return 0;
+  p.slideTimer = 0;
+  p.coastX = Math.cos(angle);
+  p.coastY = Math.sin(angle);
+  return ended ? 0 : dt - used;
 }

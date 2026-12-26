@@ -1,8 +1,8 @@
 import { random, randomBetween } from './random';
-import { lapScale } from './stages';
+import { lapScale, powerDamage } from './stages';
 import { breakBranchesIn } from './terrain';
 import * as T from './tuning';
-import type { GameState, Snowman, Zone } from './types';
+import type { GameState, Input, Snowman, Zone } from './types';
 
 /**
  * Damage to her from an attack. The dash and the protection stop it, and the
@@ -51,16 +51,23 @@ function addZone(
   state.zones.push(zone);
 }
 
-/** A random gust of hail within reach of her: a shadow now, a gust after it. */
-function dropHail(state: GameState): void {
-  const angle = random(state) * Math.PI * 2;
-  const distance = Math.sqrt(random(state)) * T.HAIL_RANGE;
+/** Half a side of the view, or the fallback when the input names none. */
+function viewHalf(half: number | undefined): number {
+  return half !== undefined && Number.isFinite(half) && half > 0 ? half : T.HAIL_VIEW_HALF;
+}
+
+/** A random gust of hail with its whole circle inside the view round her: a shadow now, a gust after it. */
+function dropHail(state: GameState, input: Input): void {
+  const radius = randomBetween(state, T.HAIL_RADIUS_MIN, T.HAIL_RADIUS_MAX);
+  // A view smaller than the circle leaves only its middle.
+  const reachX = Math.max(0, viewHalf(input.viewHalfW) - radius);
+  const reachY = Math.max(0, viewHalf(input.viewHalfH) - radius);
   addZone(
     state,
     'hail',
-    state.player.x + Math.cos(angle) * distance,
-    state.player.y + Math.sin(angle) * distance,
-    randomBetween(state, T.HAIL_RADIUS_MIN, T.HAIL_RADIUS_MAX),
+    state.player.x + randomBetween(state, -reachX, reachX),
+    state.player.y + randomBetween(state, -reachY, reachY),
+    radius,
     T.HAIL_WARN,
     randomBetween(state, T.HAIL_LIFE_MIN, T.HAIL_LIFE_MAX),
   );
@@ -177,6 +184,7 @@ export function updateAttacks(
   state: GameState,
   dt: number,
   safeShare: number,
+  input: Input,
 ): void {
   // Damage over time counts for the part of the step after her safe time; a hit counts
   // as dodged when most of the step is safe.
@@ -301,13 +309,12 @@ export function updateAttacks(
   if (hailOnHer > 0) hurtPlayer(state, T.HAIL_DPS * hailOnHer * unsafe, safeShare >= 1);
 
   if (hailBiome && !state.portal) {
-    if (!hunting) {
-      timers.hail -= dt;
-      if (timers.hail <= 0) {
-        dropHail(state);
-        timers.hail = hailInterval(state.stageTime);
-      }
-    } else if (!state.zones.some((z) => z.hunt)) {
+    timers.hail -= dt;
+    if (timers.hail <= 0) {
+      dropHail(state, input);
+      timers.hail = hailInterval(state.stageTime);
+    }
+    if (hunting && !state.zones.some((z) => z.hunt)) {
       // The hunt: one shadow where she stands, and the next when its gust is gone.
       addZone(state, 'hail', player.x, player.y, T.HAIL_HUNT_RADIUS, T.HAIL_WARN,
         randomBetween(state, T.HAIL_LIFE_MIN, T.HAIL_LIFE_MAX), true);
@@ -327,7 +334,7 @@ export function formContacts(state: GameState, dashing: boolean): void {
       e.kind === 'form' &&
       overlaps(e.x, e.y, e.radius, player.x, player.y, player.radius + 0.001)
     ) {
-      hurtPlayer(state, T.FORM_DAMAGE * lap, dashing);
+      hurtPlayer(state, T.FORM_DAMAGE * lap * powerDamage(state), dashing);
       continue;
     }
     enemies[kept++] = e;

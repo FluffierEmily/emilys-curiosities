@@ -26,7 +26,7 @@ export type {
   Zone,
 } from './types';
 export { startPumps } from './pumps';
-export { startTrams } from './traffic';
+export { stageTram, startTrams } from './traffic';
 export { groundKindAt, levelOf, obstaclesNear, onSnow, partsNear, snowPatchesNear } from './terrain';
 export {
   CRACK_TILE,

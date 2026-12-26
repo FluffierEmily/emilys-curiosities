@@ -17,6 +17,11 @@ const browser = spawn(EDGE, [
   `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${outDir}/edge-profile`,
   '--no-first-run',
+  // A new profile signs in with the account of Windows, gets its extensions, and opens their welcome
+  // page in front. The game is then hidden, and it pauses.
+  '--disable-sync',
+  '--disable-extensions',
+  '--disable-features=msImplicitSignin',
   'about:blank',
 ]);
 

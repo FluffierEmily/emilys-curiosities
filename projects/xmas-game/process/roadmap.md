@@ -2,7 +2,7 @@
 
 The scope of each milestone comes from [GAME_DESIGN.md](../GAME_DESIGN.md).
 
-The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1, M2, M3, T, M4, L, and M5 are closed too.
+The first priority is a working MVP. Milestone M0 is the MVP, and it is closed. Milestones M1, M2, M3, T, M4, L, and M5 are closed too. Milestone I holds the changes that Emily asked for after the release.
 
 ## Milestone order
 
@@ -16,6 +16,7 @@ flowchart TD
     M4 --> L[L Levels]
     L --> M5[M5 Sound and tuning]
     M5 --> M6[M6 Release]
+    M6 --> I[I Improvements]
     M0 --> A[A Art track]
     A --> M5
 ```
@@ -33,6 +34,7 @@ flowchart TD
 | L | Levels | Fixed, designed levels in place of the endless maps: one level of about 1200 by 1200 units for each biome that wraps around, buildings and roads, the three landmarks of Dresden, the suburb, and a portal at a designed spot. Emily approves a picture of each map before it is built. See "Levels" in [GAME_DESIGN.md](../GAME_DESIGN.md). |
 | M5 | Sound and tuning | Sound effects, the mute button, balance, and phone performance |
 | M6 | Release | The full site build, the deploy, Emily's phone playtest, and Emily's rewrite of the intro note |
+| I | Improvements | Emily's nine changes after the release: the countdown, item sprites at a pickup, quick thin ice, the dash that keeps its momentum, items in the pause menu only, longer trams, enemy powers, 3D sprites for the buildings and the wolf, and frequent hail inside the view. See [the plan](plans/I-i1.md). |
 | A | Art track | A script that renders a sprite to a PNG, her sprite, the enemies for each biome, the 13 items, the chest, the portal, the ground of each biome, Emily's sprite, and the cabin |
 
 The art track runs beside M1 to M4 because sprite files and code files have different owners. Milestones use placeholder shapes until their sprites arrive.
@@ -148,5 +150,12 @@ Open major and minor issues from closed milestones go here, with a link to the r
 | The limiter makes every sound about 1.5 times louder than the volumes in `sounds.ts` say. Lower the game volume if she finds the game loud | [Review M5 iteration 2](reviews/M5-i2.md) | Note | Emily, by ear |
 | The first touch renders all 29 sounds at once. Render in idle time if her phone stutters there | [Review M5 iteration 1](reviews/M5-i1.md) | Note | M6 |
 | For Emily's play on the wolf: whether 1 second is enough, 12 health a leap, one wolf every 30 seconds, and whether the red line should show earlier than 0.3 seconds before the leap | [Review M5 iteration 1](reviews/M5-i1.md) | Note | Emily |
-| The wolf is a placeholder shape | [Review M5 iteration 1](reviews/M5-i1.md) | Note | A |
+| The wolf is a placeholder shape | [Review M5 iteration 1](reviews/M5-i1.md) | Note | Closed in I |
 | The tests take 8.7 seconds of their 10. Let test files share a worker when the time passes 9.5 | [Feedback M5 iteration 1](feedback/M5-i1.md) | Note | M6 |
+| R147: after a dash on a phone, only a drag or a curl stops her. A tap could stop her too | [Review I iteration 1](reviews/I-i1.md) | Minor | Emily |
+| R148: the trams and the bridge don't look 3D | [Review I iteration 1](reviews/I-i1.md) | Minor | A |
+| R149: in landscape the item banner covers part of the field above her | [Review I iteration 1](reviews/I-i1.md) | Minor | Emily |
+| R159: a curl right after a dash holds for 3.2 to 3.5 seconds on thin ice | [Review I iteration 2](reviews/I-i2.md) | Minor | Emily |
+| R160: snowmen get stuck behind water, at rows of parked cars, and at mailboxes | [Review I iteration 2](reviews/I-i2.md) | Minor | Next iteration |
+| Whether the last 15 seconds in Dresden are too hard | [Review I iteration 1](reviews/I-i1.md) | Note | Emily |
+| `agent-cost.mjs` has no prices for Sonnet 5.6 and Opus 5.6 | [Feedback I iteration 1](feedback/I-i1.md) | Note | Next iteration |
