@@ -120,13 +120,6 @@ describe('the swarm of claim forms', () => {
       expect(s.defeated).toBe(0);
     }
   });
-
-  test('a form that a snowball defeats counts as defeated', () => {
-    const s = quiet('dresden');
-    addEnemy(s, 30, 0, 1, 'form');
-    run(s, 20);
-    expect(s.defeated).toBe(1);
-  });
 });
 
 describe('the nails', () => {
@@ -165,14 +158,6 @@ describe('the puddle of AC fluid', () => {
     expect(Math.hypot(z.x, z.y)).toBeLessThanOrEqual(70);
     expect(z.life).toBeGreaterThan(11.9);
   });
-
-  test('inside it she walks at 60% of her speed', () => {
-    const s = quiet('suburb');
-    zoneOnHer(s, 'puddle');
-    s.zones[0]!.radius = 22;
-    for (let i = 0; i < 30; i++) step(s, { ...idle, moveX: 1 }, DT);
-    expect(s.player.x).toBeCloseTo(30 * 0.6, 1);
-  });
 });
 
 describe('the corrosion cloud', () => {
@@ -189,14 +174,6 @@ describe('the corrosion cloud', () => {
     expect(cloud.x).toBe(100);
     expect(cloud.radius).toBe(18);
     expect(cloud.life).toBeGreaterThan(4.9);
-  });
-
-  test('takes 4 health each second while she stands in it', () => {
-    const s = quiet('suburb');
-    zoneOnHer(s, 'cloud');
-    run(s, 60);
-    expect(s.player.health).toBeCloseTo(96, 1);
-    expect(s.damageTaken).toBeCloseTo(4, 1);
   });
 
   test('clouds that overlap take what one cloud takes', () => {

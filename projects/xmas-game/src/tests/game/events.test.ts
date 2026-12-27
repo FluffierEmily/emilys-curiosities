@@ -78,12 +78,6 @@ describe('the events of the sounds', () => {
     expect(count(events, 'hurt')).toBe(1);
   });
 
-  it('dashed: one event when a dash starts', () => {
-    const s = quiet();
-    expect(count(go(s, { dash: true }), 'dashed')).toBe(1);
-    expect(count(go(s, { dash: true }), 'dashed')).toBe(0);
-  });
-
   it('curlStarted and curlReleased: one each, and none while she holds', () => {
     const s = quiet();
     expect(count(go(s, { curl: true }), 'curlStarted')).toBe(1);

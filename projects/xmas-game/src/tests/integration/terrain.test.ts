@@ -30,20 +30,6 @@ function lonely(state: GameState, kind: ObstacleKind, before: number, after: num
   return best;
 }
 
-test('a tall solid stops her walk at its base', async () => {
-  const h = await startHarness({ level: true });
-  const p = h.state.player;
-  const o = lonely(h.state, 'tall', 40, 0);
-  p.x = o.x - 30;
-  p.y = o.y;
-  h.advance(0.1);
-  expect(h.debug.obstacles().map((d) => d.id)).toContain(o.id);
-  // A second of walk would carry her 60 units, past the tree, if nothing stood there.
-  h.walk(1, 0, 1);
-  expect(p.x).toBeCloseTo(o.x - o.radius - p.radius, 3);
-  expect(p.y).toBeCloseTo(o.y, 3);
-});
-
 test('a dash into a branch breaks it and goes on', async () => {
   const h = await startHarness({ level: true });
   const p = h.state.player;

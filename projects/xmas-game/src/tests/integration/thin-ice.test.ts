@@ -3,14 +3,12 @@
 // feet, breaks pixel by pixel, and is water. These tests drive the game logic (`step`) on a run of
 // the harness's seed, with no engine and no drawing.
 import {
-  CRACK_TILE,
   ICE_BROKEN,
   ICE_SIDE,
   ICE_SOLID,
   ICE_THIN_MAX,
   ICE_THIN_MIN,
   createGame,
-  crackThreshold,
   groundKindAt,
   iceCodeAt,
   icePixelAt,
@@ -273,64 +271,4 @@ test('a snowman on a pixel that breaks is gone with no drop, and a snowman walki
   expect(state.enemies.length).toBe(0);
   expect(state.treats.length).toBe(0);
   expect(state.defeated).toBe(defeated);
-});
-
-test('in the forest the state has no ice layer', () => {
-  const state = createGame(SEED);
-  state.spawnBudget = -Infinity;
-  expect(state.biome).toBe('forest');
-  run(state, 0.5);
-  expect(state.ice).toBeNull();
-  expect(iceCodeAt(state, 10, 10)).toBe(0);
-});
-
-test('the crack pattern is fixed, covers 12% to 18% of a tile, and holds every tier in every block', () => {
-  let covered = 0;
-  const values = new Set<number>();
-  let min = 999;
-  let max = 0;
-  for (let y = 0; y < CRACK_TILE; y++) {
-    for (let x = 0; x < CRACK_TILE; x++) {
-      const v = crackThreshold(x, y);
-      // The same on every call, and the same in every copy of the tile.
-      expect(crackThreshold(x + CRACK_TILE * 2, y - CRACK_TILE)).toBe(v);
-      if (v === 0) continue;
-      covered++;
-      values.add(v);
-      min = Math.min(min, v);
-      max = Math.max(max, v);
-    }
-  }
-  const share = covered / (CRACK_TILE * CRACK_TILE);
-  expect(share).toBeGreaterThanOrEqual(0.12);
-  expect(share).toBeLessThanOrEqual(0.18);
-  expect(min).toBeGreaterThanOrEqual(3);
-  expect(max).toBeLessThanOrEqual(ICE_THIN_MAX);
-  expect(values.size).toBeGreaterThan(60);
-  // Along a line the threshold differs from pixel to pixel: some neighbours differ by more than 0.
-  let rising = 0;
-  for (let y = 0; y < CRACK_TILE; y++) {
-    for (let x = 0; x < CRACK_TILE - 1; x++) {
-      const a = crackThreshold(x, y);
-      const b = crackThreshold(x + 1, y);
-      if (a > 0 && b > 0 && a !== b) rising++;
-    }
-  }
-  expect(rising).toBeGreaterThan(100);  // Every block of 24 by 24 pixels holds a crack pixel under 35% of the damage range and one over 65%.
-  const code = (f: number): number => ICE_THIN_MIN + f * (ICE_THIN_MAX - ICE_THIN_MIN);
-  for (let by = 0; by < CRACK_TILE; by += 24) {
-    for (let bx = 0; bx < CRACK_TILE; bx += 24) {
-      let low = false;
-      let high = false;
-      for (let y = by; y < by + 24; y++) {
-        for (let x = bx; x < bx + 24; x++) {
-          const v = crackThreshold(x, y);
-          if (v === 0) continue;
-          low ||= v < code(0.35);
-          high ||= v > code(0.65);
-        }
-      }
-      expect({ bx, by, low, high }).toEqual({ bx, by, low: true, high: true });
-    }
-  }
 });

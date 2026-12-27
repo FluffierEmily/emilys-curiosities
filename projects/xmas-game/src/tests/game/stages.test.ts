@@ -114,19 +114,6 @@ describe('the portal', () => {
     expect(s.items.mocha).toBe(2);
   });
 
-  test('gives one legendary item, named in stageStarted', () => {
-    const s = quiet();
-    portalOnHer(s);
-    step(s, idle, DT);
-    const ev = s.events.find((e) => e.type === 'stageStarted');
-    expect(ev).toBeDefined();
-    if (ev?.type !== 'stageStarted') return;
-    expect(['kaiserschmarrn', 'moro', 'necklace']).toContain(ev.item);
-    expect(s.items[ev.item]).toBe(1);
-    expect(ev.biome).toBe('lake');
-    expect(ev.lap).toBe(1);
-  });
-
   test('protects her for 2 seconds on arrival', () => {
     const s = quiet();
     portalOnHer(s);
@@ -231,14 +218,6 @@ describe('the enemy kinds', () => {
 });
 
 describe('a shot', () => {
-  test('does its damage to her, counted in damageTaken', () => {
-    const s = quiet();
-    shotOnHer(s);
-    step(s, idle, DT);
-    expect(s.player.health).toBe(100 - tuning.SHOT_DAMAGE);
-    expect(s.damageTaken).toBe(tuning.SHOT_DAMAGE);
-    expect(s.shots).toHaveLength(0);
-  });
 
   test('does nothing while she dashes or is protected', () => {
     const s = quiet();

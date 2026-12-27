@@ -109,7 +109,11 @@ test('dash charges: with matcha latte two double taps in a row give two dashes',
       h.advance(0.25);
       h.touchUp(id + 1, 100, 500);
     }
-    return h.state.player.y;
+    const { y } = h.state.player;
+    // Every charge comes back, also the one of the item.
+    h.advance(2 * tuning.DASH_RECHARGE);
+    expect(h.state.player.dashCharges).toBe(item ? 2 : 1);
+    return y;
   };
   // She walks on after a dash, so a second dash wins its distance less the walk of the same time.
   const gain = tuning.DASH_DISTANCE - tuning.DASH_DURATION * tuning.PLAYER_SPEED;
@@ -134,7 +138,12 @@ test('health regeneration: with Christmas PJs she regains health over time', asy
     const h = await runWith(item);
     h.state.player.health = 50;
     h.advance(2);
-    return h.state.player.health - 50;
+    const gained = h.state.player.health - 50;
+    // Full health stays full: it never goes over the maximum.
+    h.state.player.health = h.state.player.maxHealth;
+    h.advance(1);
+    expect(h.state.player.health).toBe(h.state.player.maxHealth);
+    return gained;
   };
   expect(await healed(null)).toBe(0);
   expect(await healed('pjs')).toBeCloseTo(2 * tuning.PJS_REGEN, 1);

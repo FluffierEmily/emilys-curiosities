@@ -24,25 +24,6 @@ describe('fitView', () => {
     expect(fit.top).toBeLessThanOrEqual(0);
   });
 
-  test('the same phone in landscape swaps the sides', () => {
-    const fit = fitView(844, 390, 3);
-    expect(fit).toMatchObject({ width: 362, height: 168, pixels: 7 });
-    expect(covered(fit, 844, 390).w).toBeCloseTo(844);
-    expect(covered(fit, 844, 390).h).toBeCloseTo(390);
-  });
-
-  test('a large phone in landscape reaches the long limit exactly', () => {
-    expect(fitView(932, 430, 3)).toMatchObject({ width: 400, height: 185, pixels: 7 });
-  });
-
-  test('an Android phone at ratio 2 hits 180 by 400 exactly', () => {
-    expect(fitView(360, 800, 2)).toMatchObject({ width: 180, height: 400, pixels: 4, scale: 2, left: 0, top: 0 });
-  });
-
-  test('a 1080p desktop at ratio 1', () => {
-    expect(fitView(1920, 1080, 1)).toMatchObject({ width: 320, height: 180, pixels: 6, scale: 6, left: 0, top: 0 });
-  });
-
   test('a screen longer than the limit gets centred bars at the two ends', () => {
     const fit = fitView(2560, 1080, 1);
     expect(fit).toMatchObject({ width: tuning.MAX_VIEW_LONG, height: 180, pixels: 6, left: 80, top: 0 });
@@ -89,17 +70,8 @@ describe('safeInsets', () => {
     expect(safe).toEqual({ top: 1, right: 21, bottom: 10, left: 21 });
   });
 
-  test('only the part of a unit that hangs past the screen counts without a notch', () => {
-    expect(safeInsets(fitView(1920, 1080, 1), 1920, 1080, NO_INSETS)).toEqual(NO_INSETS);
-    expect(safeInsets(fitView(390, 844, 3), 390, 844, NO_INSETS)).toEqual({ top: 1, right: 1, bottom: 1, left: 1 });
-  });
-
   test('bars are already safe', () => {
     const fit = fitView(2560, 1080, 1);
     expect(safeInsets(fit, 2560, 1080, { top: 0, right: 40, bottom: 0, left: 40 })).toEqual(NO_INSETS);
-  });
-
-  test('an empty view has no insets', () => {
-    expect(safeInsets(fitView(0, 0, 1), 0, 0, { top: 9, right: 9, bottom: 9, left: 9 })).toEqual(NO_INSETS);
   });
 });

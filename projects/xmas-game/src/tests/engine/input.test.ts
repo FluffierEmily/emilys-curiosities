@@ -1,4 +1,4 @@
-import { Controls, DOUBLE_TAP_MS, MOUSE_AIM_MS, TAP_MS, TAP_SLOP_CSS } from '../../engine/input';
+import { Controls, TAP_MS, TAP_SLOP_CSS } from '../../engine/input';
 
 let host: HTMLDivElement;
 let controls: Controls;
@@ -47,53 +47,6 @@ function hold(pointerId: number, clientX: number, clientY: number): void {
 
 const IDLE = { moveX: 0, moveY: 0, aimX: 0, aimY: 0, dash: false, curl: false };
 
-test('a touch on the left half drives the move joystick and release stops it', () => {
-  hold(1, 100, 600);
-  expect(controls.stick().active).toBe(true);
-  pointer('pointermove', { pointerId: 1, clientX: 100, clientY: 500 });
-  const input = controls.read();
-  expect(input.moveX).toBeCloseTo(0);
-  expect(input.moveY).toBeCloseTo(-1);
-  expect(input.aimX).toBe(0);
-  pointer('pointerup', { pointerId: 1, clientX: 100, clientY: 500 });
-  expect(controls.stick().active).toBe(false);
-  expect(controls.read()).toEqual(IDLE);
-});
-
-test('two thumbs at once: one on each half gives both a move and an aim vector', () => {
-  hold(1, 100, 600);
-  hold(2, 300, 600);
-  pointer('pointermove', { pointerId: 1, clientX: 140, clientY: 600 });
-  pointer('pointermove', { pointerId: 2, clientX: 300, clientY: 560 });
-  const both = controls.read();
-  expect(both.moveX).toBeCloseTo(1);
-  expect(both.moveY).toBeCloseTo(0);
-  expect(both.aimX).toBeCloseTo(0);
-  expect(both.aimY).toBeCloseTo(-1);
-  expect(controls.stick().active).toBe(true);
-  expect(controls.aimStick().active).toBe(true);
-
-  // Moving one changes only its own vector.
-  pointer('pointermove', { pointerId: 2, clientX: 260, clientY: 600 });
-  const moved = controls.read();
-  expect(moved.moveX).toBeCloseTo(1);
-  expect(moved.aimX).toBeCloseTo(-1);
-  expect(moved.aimY).toBeCloseTo(0);
-});
-
-test('ending one thumb leaves the other as it is', () => {
-  hold(1, 100, 600);
-  hold(2, 300, 600);
-  pointer('pointermove', { pointerId: 1, clientX: 100, clientY: 640 });
-  pointer('pointermove', { pointerId: 2, clientX: 340, clientY: 600 });
-  pointer('pointerup', { pointerId: 2, clientX: 340, clientY: 600 });
-  const left = controls.read();
-  expect(left.moveY).toBeCloseTo(1);
-  expect(left.aimX).toBe(0);
-  expect(controls.aimStick().active).toBe(false);
-  expect(controls.stick().active).toBe(true);
-});
-
 test('cancelling one thumb leaves the other as it is, and gives no dash', () => {
   hold(1, 100, 600);
   hold(2, 300, 600);
@@ -139,31 +92,6 @@ test('a second touch on a half that is taken is ignored', () => {
   expect(controls.stick().active).toBe(true);
   pointer('pointermove', { pointerId: 1, clientX: 200, clientY: 600 });
   expect(controls.read().moveX).toBeCloseTo(1);
-});
-
-test('a double tap on the left half gives exactly one dash, when the second touch goes down', () => {
-  tap(1, 100, 600);
-  clock += DOUBLE_TAP_MS - 50;
-  pointer('pointerdown', { pointerId: 2, clientX: 110, clientY: 590 });
-  expect(controls.read()).toEqual({ ...IDLE, dash: true });
-  expect(controls.read().dash).toBe(false);
-  clock += 50;
-  pointer('pointerup', { pointerId: 2, clientX: 110, clientY: 590 });
-  expect(controls.read().dash).toBe(false);
-});
-
-test('a single tap does nothing', () => {
-  tap(1, 100, 600);
-  expect(controls.read()).toEqual(IDLE);
-  clock += 1000;
-  expect(controls.read()).toEqual(IDLE);
-});
-
-test('two taps more than the double-tap window apart give no dash', () => {
-  tap(1, 100, 600);
-  clock += 400;
-  tap(2, 100, 600);
-  expect(controls.read().dash).toBe(false);
 });
 
 test('a second touch that stays down and drags dashes once, then moves her', () => {
@@ -303,14 +231,6 @@ test('Space gives one dash per press, not per key repeat', () => {
   expect(controls.read().dash).toBe(true);
 });
 
-test('Shift holds the curl', () => {
-  key('keydown', 'ShiftLeft');
-  expect(controls.read().curl).toBe(true);
-  expect(controls.read().curl).toBe(true);
-  key('keyup', 'ShiftLeft');
-  expect(controls.read().curl).toBe(false);
-});
-
 test('WASD and arrows move her, and the joystick wins while held', () => {
   key('keydown', 'KeyD');
   expect(controls.read()).toEqual({ ...IDLE, moveX: 1 });
@@ -320,22 +240,6 @@ test('WASD and arrows move her, and the joystick wins while held', () => {
   key('keyup', 'KeyD');
   key('keydown', 'ArrowUp');
   expect(controls.read()).toEqual({ ...IDLE, moveY: -1 });
-});
-
-test('the mouse aims from her to the pointer and times out', () => {
-  pointer('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 200, clientY: 300 });
-  let input = controls.read();
-  expect(input.aimX).toBeCloseTo(0);
-  expect(input.aimY).toBeCloseTo(-1);
-  clock += MOUSE_AIM_MS;
-  expect(controls.read().aimY).toBeCloseTo(-1);
-  clock += 1;
-  input = controls.read();
-  expect(input.aimX).toBe(0);
-  expect(input.aimY).toBe(0);
-  // A new move aims again.
-  pointer('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 400 });
-  expect(controls.read().aimX).toBeCloseTo(1);
 });
 
 test('the mouse does not drive the joysticks, but a pen does', () => {

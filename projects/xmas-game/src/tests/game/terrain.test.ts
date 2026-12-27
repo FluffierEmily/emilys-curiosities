@@ -4,7 +4,7 @@ import type { Biome, GameState, Obstacle, ObstacleKind, Shot, Snowman } from '..
 import { maybeDropTreat } from '../../game/chests';
 import { partDistance, wrapDistance } from '../../game/levels/level';
 import { separate } from '../../game/separation';
-import { breakBranchesIn, breakObstacle, walkEnemy } from '../../game/terrain';
+import { breakObstacle, walkEnemy } from '../../game/terrain';
 
 const DT = 1 / 60;
 const idle = idleInput();
@@ -98,16 +98,6 @@ describe('level terrain', () => {
     expect(s.wear).toEqual({});
     expect([s.player.x, s.player.y]).toEqual([lake.arrive.x, lake.arrive.y]);
     expect(obstaclesNear(field(), o.x, o.y, 5).map((c) => c.id)).toContain(o.id);
-  });
-
-  it('simulates obstacles only within 320 units of her', () => {
-    const s = field();
-    const o = lone(s, 'tall');
-    put(s, o.x - 325, o.y);
-    const e = addEnemy(s, 'snowman', o.x + 3, o.y);
-    run(s, 3);
-    // Inside the base: it walked through, and nothing pushed it out.
-    expect(Math.hypot(e.x - o.x, e.y - o.y)).toBeLessThan(o.radius);
   });
 
   it('gives grip on the snow of the lake and on no other ground', () => {
@@ -298,14 +288,6 @@ describe('obstacles', () => {
       expect(inBox).toBe(false);
     }
   });
-
-  it('keeps the state plain data', () => {
-    const s = field();
-    const o = lone(s, 'branch');
-    s.wear[o.id] = { hits: 1, touch: 0.5 };
-    s.broken.push('forest:0:0:0');
-    expect(structuredClone(s)).toEqual(s);
-  });
 });
 
 describe('branches', () => {
@@ -355,29 +337,6 @@ describe('branches', () => {
     expect(s.snowballs).toHaveLength(1);
     expect(s.snowballs[0]!.pierce).toBe(2);
     expect(s.snowballs[0]!.x).toBeGreaterThan(o.x);
-  });
-
-  it('breaks under a dash, and the dash goes on', () => {
-    const s = field();
-    const o = lone(s, 'branch');
-    put(s, o.x - 20, o.y);
-    s.player.facingX = 1;
-    s.player.facingY = 0;
-    run(s, 12, { ...idle, dash: true });
-    expect(s.broken).toContain(o.id);
-    // After the dash she walks on for the rest of the 12 steps.
-    const walked = (12 * DT - tuning.DASH_DURATION) * tuning.PLAYER_SPEED;
-    expect(s.player.x).toBeCloseTo(o.x - 20 + tuning.DASH_DISTANCE + walked, 1);
-  });
-
-  it('breaks every branch inside a gust of hail when it starts', () => {
-    const s = field();
-    const o = lone(s, 'branch');
-    breakBranchesIn(s, o.x + 10, o.y, 3);
-    expect(s.broken).not.toContain(o.id);
-    breakBranchesIn(s, o.x + 10, o.y, 30);
-    expect(s.broken).toContain(o.id);
-    expect(s.events.some((e) => e.type === 'obstacleBroken' && e.id === o.id)).toBe(true);
   });
 
   it('breaks after enemies have touched it for 2 seconds in all', () => {

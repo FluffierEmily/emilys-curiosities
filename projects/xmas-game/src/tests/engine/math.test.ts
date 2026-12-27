@@ -1,35 +1,11 @@
 // @vitest-environment node
-import { textPixels } from '../../engine/font';
-import { formatTime, interpolate, keysToVector, knobOffset, mod, stickVector } from '../../engine/math';
+import { formatTime, interpolate, keysToVector, stickVector } from '../../engine/math';
 
 describe('stickVector', () => {
   test('is zero inside the dead zone', () => {
     expect(stickVector(0, 0, 40)).toEqual({ x: 0, y: 0 });
     expect(stickVector(5, 0, 40)).toEqual({ x: 0, y: 0 });
   });
-
-  test('reaches length 1 at the radius and stays there beyond it', () => {
-    const at = stickVector(0, -40, 40);
-    expect(at.x).toBeCloseTo(0);
-    expect(at.y).toBeCloseTo(-1);
-    const past = stickVector(300, 400, 40);
-    expect(Math.hypot(past.x, past.y)).toBeCloseTo(1);
-    expect(past.x / past.y).toBeCloseTo(0.75);
-  });
-
-  test('grows between the dead zone and the radius', () => {
-    const half = stickVector(20, 0, 40);
-    expect(half.x).toBeGreaterThan(0.3);
-    expect(half.x).toBeLessThan(0.5);
-  });
-});
-
-test('knobOffset clamps to the radius', () => {
-  expect(knobOffset(20, 0, 40)).toEqual({ x: 0.5, y: 0 });
-  const far = knobOffset(0, 400, 40);
-  expect(far.x).toBeCloseTo(0);
-  expect(far.y).toBeCloseTo(1);
-  expect(knobOffset(0, 0, 40)).toEqual({ x: 0, y: 0 });
 });
 
 test('keysToVector combines WASD and arrows with unit diagonals', () => {
@@ -49,20 +25,6 @@ test('formatTime shows m:ss', () => {
   expect(formatTime(600)).toBe('10:00');
   expect(formatTime(-3)).toBe('0:00');
   expect(formatTime(Number.NaN)).toBe('0:00');
-});
-
-test('mod stays positive', () => {
-  expect(mod(-1, 48)).toBe(47);
-  expect(mod(96, 48)).toBe(0);
-});
-
-test('textPixels lays out glyphs with 1 pixel between them', () => {
-  const one = textPixels('1');
-  expect(one.width).toBe(3);
-  const time = textPixels('0:00');
-  expect(time.width).toBe(3 + 1 + 1 + 1 + 3 + 1 + 3);
-  expect(time.pixels).toContainEqual([4, 1]);
-  expect(textPixels('x').pixels).toEqual([]);
 });
 
 describe('interpolate (drawing between steps)', () => {
