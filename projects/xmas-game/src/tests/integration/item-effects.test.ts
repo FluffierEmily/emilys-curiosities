@@ -1,6 +1,7 @@
 // Mechanic 11: each kind of item effect, from the pickup to the changed behavior. Each test
 // runs the same play twice, without and with the item, and compares.
 import { vi } from 'vitest';
+import { STEP } from '../../engine/clock';
 import { DOUBLE_TAP_MS } from '../../engine/input';
 import { rollItem, tuning, type ItemId } from '../../game';
 import { startHarness, stopHarness, type Harness } from './harness';
@@ -137,4 +138,97 @@ test('health regeneration: with Christmas PJs she regains health over time', asy
   };
   expect(await healed(null)).toBe(0);
   expect(await healed('pjs')).toBeCloseTo(2 * tuning.PJS_REGEN, 1);
+});
+
+for (const [name, item, time, share] of [
+  ['burn: with the air fryer', 'airFryer', tuning.BURN_TIME, tuning.BURN_DAMAGE],
+  ["bleed: with the women's razor", 'razor', tuning.BLEED_TIME, tuning.BLEED_DAMAGE],
+] as const) {
+  test(`${name} one hit goes on hurting for ${time} seconds, more with each copy, and then it stops`, async () => {
+    const lost = async (copies: number) => {
+      const h = await runWith(null);
+      for (let i = 0; i < copies; i++) h.giveItem(item);
+      const s = h.placeSnowman(0, 40);
+      // One throw only.
+      h.advance(0.1);
+      h.state.fireTimer = Infinity;
+      h.advance(time + 1);
+      const after = s.health;
+      h.advance(1);
+      expect(s.health).toBe(after);
+      return 1000 - after;
+    };
+    const one = 1 + time * share;
+    expect(await lost(1)).toBeCloseTo(one, 5);
+    expect(await lost(2)).toBeCloseTo(1 + 2 * time * share, 5);
+  });
+}
+
+test('burn: a snowman that burns to nothing counts as defeated', async () => {
+  const h = await runWith('airFryer');
+  h.placeSnowman(0, 40, 2);
+  h.advance(0.1);
+  h.state.fireTimer = Infinity;
+  h.advance(1);
+  expect(h.state.defeated).toBe(0);
+  h.advance(1);
+  expect(h.state.defeated).toBe(1);
+});
+
+test('lint roller: each copy adds a snowball to a throw, on either side of the aim, and each one burns', async () => {
+  const h = await runWith('airFryer');
+  h.giveItem('lintRoller');
+  h.giveItem('lintRoller');
+  const angle = (tuning.LINT_ROLLER_ANGLE * Math.PI) / 180;
+  const at = (turn: number) => h.placeSnowman(Math.sin(turn) * 70, Math.cos(turn) * 70);
+  const snowmen = [at(0), at(-angle * 1.5), at(angle * 1.5)];
+  aimDown(h);
+  h.advance(0.1);
+  h.state.fireTimer = Infinity;
+  expect(h.state.snowballs).toHaveLength(3);
+  h.advance(0.5);
+  for (const s of snowmen) expect(s.burn).toBeDefined();
+});
+
+test('burn: a second hit starts the 3 seconds again and does not add to them', async () => {
+  const h = await runWith('airFryer');
+  const s = h.placeSnowman(0, 40);
+  /** One throw, up to the step in which it hits. */
+  const hit = () => {
+    const before = s.burn?.time ?? 0;
+    h.state.fireTimer = 0;
+    h.advance(STEP);
+    h.state.fireTimer = Infinity;
+    for (let i = 0; i < 60 && (s.burn?.time ?? 0) <= before; i++) h.advance(STEP);
+  };
+  hit();
+  const { dps } = s.burn!;
+  h.advance(1);
+  expect(s.burn!.time).toBeLessThan(tuning.BURN_TIME - 0.9);
+  hit();
+  expect(s.burn!.time).toBeGreaterThan(tuning.BURN_TIME - 0.1);
+  expect(s.burn!.time).toBeLessThanOrEqual(tuning.BURN_TIME);
+  expect(s.burn!.dps).toBe(dps);
+});
+
+test('a wounded snowman that she leaves far behind comes back without its wounds', async () => {
+  const h = await runWith('airFryer');
+  h.giveItem('razor');
+  const s = h.placeSnowman(0, 40);
+  h.advance(0.6);
+  h.state.fireTimer = Infinity;
+  expect([s.burn, s.bleed]).not.toContain(undefined);
+  s.x = tuning.DESPAWN_RADIUS + 50;
+  h.advance(STEP);
+  expect([s.burn, s.bleed]).toEqual([undefined, undefined]);
+});
+
+test('bleed: a snowman with just as much health as one hit and its bleed take falls', async () => {
+  const h = await runWith('razor');
+  // 1 for the hit, and 5 seconds of 0.4.
+  h.placeSnowman(0, 40, 1 + tuning.BLEED_TIME * tuning.BLEED_DAMAGE);
+  h.advance(0.1);
+  h.state.fireTimer = Infinity;
+  h.advance(tuning.BLEED_TIME + 1);
+  expect(h.state.defeated).toBe(1);
 });

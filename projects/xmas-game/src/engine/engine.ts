@@ -12,7 +12,7 @@ import {
 import { audio, type Audio } from '../audio/audio.ts';
 import { soundOf } from '../audio/events.ts';
 import { ITEM_SPRITES } from '../art/item-icons';
-import { SPRITES } from '../art/sprites/index.ts';
+import { PLAYER_TURNS } from '../art/sprites/player.ts';
 import {
   createGame,
   giveItem,
@@ -76,7 +76,7 @@ import {
   CURL_BUTTON,
   curledContext,
   ENEMY_DRAWINGS,
-  faceSide,
+  FACE_TURN,
   groundTileContext,
   hailGustContext,
   hailShadowContext,
@@ -98,16 +98,21 @@ import {
   ZONE_DRAWINGS,
   stickBaseContext,
   stickRingContext,
+  TIER_COLORS,
+  turnOf,
+  turnStep,
   stickKnobContext,
   wagonContext,
   type WagonPlace,
   WOLF_DRAWINGS,
   treatContext,
 } from './draw';
+import { createEffects } from './effects';
 import { GLYPH_HEIGHT, textPixels } from './font';
 import { Controls, type StickView } from './input';
 import { startLoop } from './loop';
 import { formatTime, interpolate, mod } from './math';
+import { fillKinds, fillPool, place } from './pool';
 import { fitView, NO_INSETS, safeInsets, type Insets } from './view';
 
 /** Pause on her last frame before the end screen, ms. */
@@ -126,10 +131,14 @@ const BAR_MAX_W = 80;
 const BAR_H = 6;
 /** Side of one dash charge pip, base pixels. */
 const PIP = 6;
+/** Space between the health bar and the row of pips, base pixels. */
+const PIP_GAP = 3;
 /** Space between the move joystick's base and the curl button's touch area in portrait, base pixels. */
 const CURL_GAP = 4;
 /** Seconds that the banner with an item's name shows. */
 const BANNER_SECONDS = 2;
+/** Seconds that an item's banner shows at least. It leaves then when another one waits, to give the field back sooner. */
+const BANNER_SHORT = 1.2;
 /** Seconds that the dash hint shows. */
 const HINT_SECONDS = 3;
 /** Most banners that wait. */
@@ -138,7 +147,7 @@ const BANNER_QUEUE_MAX = 4;
 const PAUSE_RADIUS = 6;
 /** Radius of its touch area: 10 units is 46 CSS px across on a phone 390 px wide. */
 const PAUSE_REACH = 10;
-/** Space between the timer and the pause button, base pixels. */
+/** Space between the countdown and what is beside it, base pixels. */
 const PAUSE_GAP = 3;
 /** The curl button's icon, one base pixel for each `#`. */
 const CURL_ICON = [
@@ -152,24 +161,35 @@ const CURL_ICON = [
   '#.#.....#',
   '#.######.',
 ];
-/** Space between the progress bar and the banner under it, base pixels. */
+/** Space between the countdown and the banner, and between the sprite of a banner and its name, base pixels. */
 const BANNER_GAP = 3;
-/** Size of one banner font pixel in base pixels, in portrait; landscape uses the normal size. */
-const BANNER_SCALE = 2;
-/** Opacity of the banner in landscape, where it covers part of the field above her. */
-const BANNER_LANDSCAPE_ALPHA = 0.5;
+/** The empty edge inside a banner, and the edge of the light card round its sprite, base pixels. */
+const BANNER_PAD = 5;
+const BANNER_CARD_PAD = 1;
+/** Units of one pixel of the sprite in a banner. */
+const BANNER_SPRITE_SCALE = 2;
 /** Seconds that the banner and her protection last in the staged scene, for a screenshot. */
 const SCENE_SECONDS = 10;
 /** Seconds that the flash ring of a revive grows. */
 const REVIVE_FLASH = 0.4;
 /** The tip of an edge arrow stays this far in from the safe edges, base pixels. */
 const ARROW_INSET = 3;
-/** The progress bar of the stage: its top under the safe edge, below the pause button, and its height, base pixels. */
-const PROGRESS_Y = HUD_MARGIN + PAUSE_RADIUS * 2 + 2;
-const PROGRESS_H = 4;
+/** The plate of the countdown, base pixels: its top under the safe edge, its inner edge, its height, and its width in landscape. */
+const STAGE_Y = 2;
+const STAGE_PAD = 3;
+/** The height of the bar under the time. */
+const PROGRESS_H = 5;
+const STAGE_H = STAGE_PAD * 2 + GLYPH_HEIGHT * FONT_SCALE + 3 + PROGRESS_H;
+const STAGE_LANDSCAPE_W = 80;
+const STAGE_PORTRAIT_W = 50;
 /** Side of an item sprite in its own pixels, and the units of one of its pixels over her head. */
 const ITEM_SIDE = 32;
 const POPUP_SCALE = 0.5;
+/** Height of an item's banner with its large sprite and a name on two lines. */
+const BANNER_ITEM_H =
+  2 * BANNER_PAD + ITEM_SIDE * BANNER_SPRITE_SCALE + 2 * BANNER_CARD_PAD + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
+/** Seconds that she takes for each 30 degrees of a turn. */
+const TURN_SECONDS = 0.025;
 /** Seconds that an item sprite shows over her head, the units it rises, and the seconds of the rise. */
 const POPUP_SECONDS = 1.2;
 const POPUP_RISE = 6;
@@ -313,8 +333,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const controls = new Controls(host);
 
   // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
+  const turnContexts = PLAYER_TURNS.map(playerContext);
   const contexts = {
-    player: playerContext(),
     curled: curledContext(),
     snowball: snowballContext(tuning.SNOWBALL_RADIUS),
     chest: chestContext(),
@@ -332,7 +352,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const itemContexts = {} as Record<ItemId, GraphicsContext>;
   for (const id of ITEM_IDS) itemContexts[id] = spriteContext(ITEM_SPRITES[id]);
   // The units from her centre to the top of her head.
-  const herTop = pick(SPRITES, 'player').anchorY;
+  const herTop = Math.max(...PLAYER_TURNS.map((s) => s.anchorY));
   const lookContexts = build(LOOK_DRAWINGS);
   const obstacleContexts = {} as Record<Biome, Record<ObstacleKind, GraphicsContext>>;
   for (const b of Object.keys(BIOME_NAMES) as Biome[]) obstacleContexts[b] = build(pick(OBSTACLE_DRAWINGS, b));
@@ -553,8 +573,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // lights of hit pumps over the roofs.
   const scorches = new Container();
   const flashes = new Graphics();
-  world.addChild(patches, iceSprite, iceBlink, scorches, trail, burst, portals, zones, marks, treats, bodies, roofs, flashes, puffs, balls, shots, shield);
-  const player = new Graphics(contexts.player);
+  const effects = createEffects(state, bodies);
+  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, burst, portals, zones, marks, treats, bodies, roofs, flashes, puffs, balls, shots, shield, effects.air);
+  const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
   const ballPool: Graphics[] = [];
@@ -604,15 +625,19 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const health = new Graphics();
   const pips = new Graphics();
   const curlButton = new Graphics();
-  const timer = new Graphics();
-  // `?fps=1`: the frame rate and the longest frame of the last second, left of the timer.
+  // The countdown and the bar of the stage.
+  const stage = new Graphics();
+  // `?fps=1`: the frame rate and the longest frame of the last second, under the countdown.
   const fpsTag = new Graphics();
   // Two bars in a ring, drawn once; `layout` places it.
   const pauseButton = new Graphics();
   pauseButton.circle(0, 0, PAUSE_RADIUS).fill({ color: COLORS.banner, alpha: 0.8 });
   pauseButton.circle(0, 0, PAUSE_RADIUS).stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
   pauseButton.rect(-2, -2, 1, 5).rect(1, -2, 1, 5).fill(COLORS.white);
-  const progress = new Graphics();
+  // The red over the field after a heavy hit, under the HUD. It multiplies, like a red filter.
+  const redScreen = new Graphics({ visible: false });
+  redScreen.rect(0, 0, tuning.MAX_VIEW_LONG, tuning.MAX_VIEW_LONG).fill(COLORS.warn);
+  redScreen.blendMode = 'multiply';
   const banner = new Graphics({ visible: false });
   const bannerIcon = banner.addChild(new Graphics({ context: itemContexts.mocha, visible: false }));
   // The sprites of the items just picked up, over her head; it lies in the world, centred on her.
@@ -633,14 +658,14 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   app.stage.addChild(
     ground,
     world,
+    redScreen,
     arrows,
     health,
     pips,
     curlButton,
-    timer,
+    stage,
     fpsTag,
     pauseButton,
-    progress,
     banner,
     moveRing,
     aimRing,
@@ -649,7 +674,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, timer, fpsTag, pauseButton, progress, banner].map(
+  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, stage, fpsTag, pauseButton, redScreen, banner].map(
     (g) => g.context,
   );
 
@@ -735,6 +760,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     paused = next;
     controls.setPaused(next);
     loop.hold(next);
+    // No frame comes in a pause, so this one shows the field at rest, without the banner.
+    if (next) {
+      dirty = true;
+      draw(lastAlpha, 0, performance.now());
+    }
   }
 
   function result(): RunResult {
@@ -775,12 +805,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let fpsLast = 0;
   let fpsFrames = 0;
   let fpsLongest = 0;
-  let fpsWidth = 0;
   let drawing = false;
   let dirty = true;
   let shownHealth = '';
   let shownTime = '';
-  let timerWidth = 0;
   const speedTag = speed === 1 ? '' : `X${Number(speed.toFixed(2))}`;
   let shownStick = '';
   let shownAim = '';
@@ -788,7 +816,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let shownCurl = '';
   let trailShown = false;
   let burstShown = false;
-  let shownProgress = '';
+  let shownStage = '';
   /** The items whose sprites show over her head, with the game time of each pickup. */
   let popupList: { item: ItemId; at: number }[] = [];
   /** Game time of the last new enemy power, for the flash. */
@@ -818,6 +846,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   if (options.hints) bannerQueue.push(hintBanner());
   let bannerText = '';
   let bannerTag = '';
+  let bannerSince = 0;
   let bannerUntil = 0;
   let bannerWidth = 0;
   let bannerHeight = 0;
@@ -830,13 +859,19 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** True while the push ring on show is a Ricky & Blue blast. */
   let blastOn = false;
   const shownArrows: XmasGameArrow[] = [];
-  let facing = 1;
+  /** The side that she faces curled up, 1 right and -1 left, and the entry of `PLAYER_TURNS` that shows, with the time it came. */
+  let side = 1;
+  let turn = turnOf(-1, state.player.facingX, state.player.facingY);
+  let turnedAt = 0;
   // The curl button's centre, base pixels; `layout` sets it.
   let curlX = 0;
   let curlY = 0;
   // The pause button's centre, base pixels; `layout` sets it.
   let pauseX = 0;
   let pauseY = 0;
+  // The left edge and the width of the countdown, base pixels; `layout` sets them.
+  let stageX = 0;
+  let stageW = 0;
   let lastAlpha = 0;
   const renderTimes: number[] = [];
   const workAt: number[] = [];
@@ -864,12 +899,23 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     // Whole half sizes, so the world and the ground pattern round the same way.
     const halfW = Math.floor(viewW / 2);
     const halfH = Math.floor(viewH / 2);
-    changed = place(world, halfW - cx, halfH - cy) || changed;
-    ground.tilePosition.x = -mod(cx - halfW, LEVEL_SIZE);
-    ground.tilePosition.y = -mod(cy - halfH, LEVEL_SIZE);
+    // The corner of the view in the world. A heavy hit shakes it, and the HUD stands still.
+    if (refresh) readEvents(now);
+    // A pause stops the clock of the frames, so it would hold a shake or the red.
+    const hit = paused ? { x: 0, y: 0, red: 0 } : effects.hit(now);
+    const left = cx - halfW + hit.x;
+    const top = cy - halfH + hit.y;
+    changed = place(world, -left, -top) || changed;
+    ground.tilePosition.x = -mod(left, LEVEL_SIZE);
+    ground.tilePosition.y = -mod(top, LEVEL_SIZE);
+    if (redScreen.alpha !== hit.red) {
+      redScreen.alpha = hit.red;
+      redScreen.visible = hit.red > 0;
+      changed = true;
+    }
     // The ice lies in the world over the snow patches, held still on the screen like the ground.
-    iceSprite.position.set(cx - halfW, cy - halfH);
-    iceBlink.position.set(cx - halfW, cy - halfH);
+    iceSprite.position.set(left, top);
+    iceBlink.position.set(left, top);
     iceSprite.tilePosition.x = iceBlink.tilePosition.x = ground.tilePosition.x;
     iceSprite.tilePosition.y = iceBlink.tilePosition.y = ground.tilePosition.y;
     // Pixels that count down blink 4 times a second, by the visibility of their own texture.
@@ -879,13 +925,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     place(popups, cx, cy);
 
     if (refresh) {
-      readEvents();
-      facing = faceSide(facing, p.facingX);
-      const pose = p.curled ? contexts.curled : contexts.player;
+      turnHer();
+      const pose = p.curled ? contexts.curled : turnContexts[turn]!;
       if (player.context !== pose) player.context = pose;
       // A dash stretches her along the ground.
       const dashing = p.dashTimer > 0;
-      player.scale.x = facing * (dashing ? 1.25 : 1);
+      player.scale.x = (p.curled ? side : 1) * (dashing ? 1.25 : 1);
       player.scale.y = dashing ? 0.85 : 1;
       player.zIndex = p.y;
       // Flicker red while she takes damage.
@@ -900,6 +945,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       }
       uploadIce();
       fillKinds(enemyPool, bodies, state.enemies, enemyContext);
+      effects.refresh();
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
       drawPuffs();
@@ -931,7 +977,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawMarks();
       drawTrams();
       drawPumps();
-      fillPool(ballPool, balls, contexts.snowball, state.snowballs.length);
+      fillKinds(ballPool, balls, state.snowballs, (b) => effects.ballContext(b.id, state.time) ?? contexts.snowball);
       fillPool(chestPool, bodies, contexts.chest, state.chests.length);
       fillPool(treatPool, treats, contexts.treat, state.treats.length);
       state.chests.forEach((c, i) => {
@@ -948,6 +994,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const g = enemyPool[i];
       const pos = lerp(e.id, e.x, e.y, alpha);
       changed = place(g, pos.x, pos.y) || changed;
+      changed = effects.follow(i, pos.x, pos.y) || changed;
       if (refresh) {
         g.scale.x = e.facingX < 0 ? -1 : 1;
         g.zIndex = e.y;
@@ -1028,9 +1075,21 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     popupList.push({ item, at: state.time });
   }
 
+  /** Turns her by at most one drawing at a time toward where she faces, the short way round. */
+  function turnHer(): void {
+    const p = state.player;
+    const goal = turnOf(turn, p.facingX, p.facingY);
+    if (p.facingX > FACE_TURN) side = 1;
+    else if (p.facingX < -FACE_TURN) side = -1;
+    if (goal === turn || state.time - turnedAt < TURN_SECONDS) return;
+    turn = turnStep(turn, goal);
+    turnedAt = state.time;
+  }
+
   /** Takes the events of the steps since the last draw. */
-  function readEvents(): void {
+  function readEvents(now: number): void {
     lastEvents = frameEvents.splice(0);
+    effects.read(lastEvents, now);
     // A new biome, an open portal, and a new enemy power jump ahead of the item banners that wait; the banner on
     // show finishes first. The name of the biome goes before the item that the portal gave.
     const first: BannerEntry[] = [];
@@ -1464,52 +1523,59 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /**
-   * The name of the item she just found at twice the font size, with a tag for its effect
-   * under it, just below the progress bar, for `BANNER_SECONDS`. Up there it covers nothing near her.
+   * The banner, for the seconds of its entry. An item shows its sprite on a light card, with the
+   * name and the tag of its effect centred under it. In portrait the banner hangs under the
+   * countdown. In landscape an item has no room above her, so its banner sits at the right, beside
+   * the pause button.
    */
   function drawBanner(): void {
-    if (bannerText !== '' && state.time >= bannerUntil) bannerText = '';
+    const waits = bannerItem !== undefined && bannerQueue.length > 0;
+    if (bannerText !== '' && state.time >= (waits ? Math.min(bannerUntil, bannerSince + BANNER_SHORT) : bannerUntil)) bannerText = '';
     let fresh = false;
     if (bannerText === '' && bannerQueue.length > 0) {
       const next = bannerQueue.shift()!;
       bannerText = next.title;
       bannerTag = next.tag;
       bannerItem = next.item;
+      bannerSince = state.time;
       bannerUntil = state.time + next.seconds;
       fresh = true;
     }
-    // In landscape the banner covers part of the field above her: normal size, half see-through.
-    const portrait = viewH > viewW;
-    const scale = portrait ? BANNER_SCALE : 1;
-    const top = safe.top + PROGRESS_Y + PROGRESS_H + BANNER_GAP;
-    // The sprite is half as large where it would cover her in landscape.
-    const spriteScale = !portrait && top + ITEM_SIDE + 4 > Math.floor(viewH / 2) - herTop ? 0.5 : 1;
-    const sizes = `${scale},${spriteScale}`;
+    const beside = bannerItem !== undefined && viewW > viewH;
+    const under = safe.top + STAGE_Y + STAGE_H + BANNER_GAP;
+    const top = beside ? safe.top + STAGE_Y : under;
+    const right = beside ? pauseX - PAUSE_RADIUS - PAUSE_GAP : viewW - 1;
+    const room = beside ? right - (stageX + stageW + BANNER_GAP) : viewW - 2;
+    // The sprite is half as large where it would cover her.
+    const spriteScale = !beside && under + BANNER_ITEM_H > Math.floor(viewH / 2) - herTop ? 1 : BANNER_SPRITE_SCALE;
+    const sizes = `${spriteScale},${room}`;
     if (bannerText !== '' && (fresh || sizes !== bannerSizes)) {
       bannerSizes = sizes;
-      const side = bannerItem ? ITEM_SIDE * spriteScale : 0;
+      const pad = BANNER_PAD;
       const title = bannerText.toUpperCase();
-      const tag = textPixels(bannerTag);
+      // In landscape a banner without an item hangs close above her, so its letters are small.
+      let scale = bannerItem === undefined && viewW > viewH ? 1 : FONT_SCALE;
+      const fits = (line: { width: number }) => line.width * scale + 2 * pad <= room;
       let names = [textPixels(title)];
-      // A name that is too wide beside its sprite goes on two lines.
+      // A name that is too wide goes on two lines, and one that is still too wide gets small letters.
       const space = title.lastIndexOf(' ');
-      if (space > 0 && names[0].width * scale + side + 7 > viewW - 2) {
-        names = [textPixels(title.slice(0, space)), textPixels(title.slice(space + 1))];
-      }
-      const textW = Math.max(...names.map((n) => n.width), tag.width) * scale;
-      // The name and the tag, with a gap after each line.
+      if (space > 0 && !fits(names[0])) names = [textPixels(title.slice(0, space)), textPixels(title.slice(space + 1))];
+      const tag = textPixels(bannerTag);
+      if (![...names, tag].every(fits)) scale = 1;
+      const card = bannerItem ? ITEM_SIDE * spriteScale + 2 * BANNER_CARD_PAD : 0;
       const lineH = GLYPH_HEIGHT * scale + 2;
-      const textH = lineH * (names.length + 1) - 2;
-      const innerH = Math.max(textH, side);
-      // The sprite sits left of the text.
-      const textX = bannerItem ? 2 + side + 3 : 2;
-      const textY = 2 + Math.floor((innerH - textH) / 2);
-      bannerWidth = textX + textW + 2;
-      bannerHeight = innerH + 4;
+      bannerWidth = 2 * pad + Math.max(card, ...[...names, tag].map((n) => n.width * scale));
+      // The width is odd or even as the card is, so that the middle of both is the same.
+      if (bannerItem && (bannerWidth - card) % 2 !== 0) bannerWidth++;
+      const textY = pad + (bannerItem ? card + BANNER_GAP : 0);
+      bannerHeight = textY + lineH * (names.length + 1) - 2 + pad;
+      const edge = bannerItem ? pick(TIER_COLORS, ITEMS[bannerItem].tier) : COLORS.white;
       banner.clear();
-      banner.rect(0, 0, bannerWidth, bannerHeight).fill({ color: COLORS.banner, alpha: 0.8 });
+      banner.rect(0, 0, bannerWidth, bannerHeight).fill(COLORS.outline);
+      banner.rect(1, 1, bannerWidth - 2, bannerHeight - 2).fill(edge);
+      banner.rect(2, 2, bannerWidth - 4, bannerHeight - 4).fill(COLORS.bannerDark);
       const line = (text: typeof tag, y: number, color: number) => {
-        const x = textX + Math.floor((textW - text.width * scale) / 2);
+        const x = Math.floor((bannerWidth - text.width * scale) / 2);
         for (const [px, py] of text.pixels) banner.rect(x + px * scale, y + py * scale, scale, scale);
         banner.fill(color);
       };
@@ -1517,15 +1583,17 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       line(tag, textY + names.length * lineH, COLORS.gold);
       bannerIcon.visible = bannerItem !== undefined;
       if (bannerItem) {
+        const x = (bannerWidth - card) / 2;
+        banner.rect(x, pad, card, card).fill(COLORS.drift);
         bannerIcon.context = itemContexts[bannerItem];
         bannerIcon.scale.x = bannerIcon.scale.y = spriteScale;
         // The anchor of an item is its middle.
-        bannerIcon.position.set(2 + side / 2, bannerHeight / 2);
+        bannerIcon.position.set(x + card / 2, pad + card / 2);
       }
     }
-    banner.alpha = portrait ? 1 : BANNER_LANDSCAPE_ALPHA;
-    banner.visible = bannerText !== '';
-    banner.position.set(Math.round(viewW / 2 - bannerWidth / 2), top);
+    // The pause menu lies over the field, and a banner would show through its text.
+    banner.visible = bannerText !== '' && !paused;
+    banner.position.set(beside ? right - bannerWidth : Math.round(viewW / 2 - bannerWidth / 2), top);
   }
 
   /** The sprites over her head, side by side: each rises a little and is gone after `POPUP_SECONDS`. */
@@ -1559,6 +1627,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.clearX = 1e6;
     state.clearY = 1e6;
     puffList = [];
+    effects.clear();
     const spot = sceneSpot(biome);
     if (spot) {
       p.x = spot.x;
@@ -1597,8 +1666,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     // The snowman stands behind the tall solid, which turns half see-through.
     if (spot) enemy('snowman', spot.tall.x - p.x, spot.tall.y - 14 - p.y, tuning.SNOWMAN_RADIUS);
     else enemy('snowman', -60, -30, tuning.SNOWMAN_RADIUS);
+    // The gingerbread burns, and the elf bleeds, with the trail of its way behind it.
     enemy('gingerbread', 55, 35, tuning.SNOWMAN_RADIUS);
+    state.enemies[state.enemies.length - 1]!.burn = { time: tuning.BURN_TIME, dps: 0 };
     enemy('elf', -20, 60, tuning.SNOWMAN_RADIUS);
+    state.enemies[state.enemies.length - 1]!.bleed = { time: tuning.BLEED_TIME, dps: 0 };
+    for (let k = 1; k <= 6; k++) effects.addSpot(p.x - 20 - k * 7, p.y + 66 + (k % 3) * 2);
     // One wolf in the last 0.3 seconds of getting ready, with the line of its leap through her.
     enemy('wolf', 40, 0, tuning.SNOWMAN_RADIUS);
     const wolf = state.enemies[state.enemies.length - 1]!;
@@ -1710,6 +1783,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.protectionTimer = SCENE_SECONDS;
     puffList = [];
     popupList = [];
+    effects.clear();
     heldUntil = performance.now() + SCENE_SECONDS * 1000;
     snapshot();
     dirty = true;
@@ -1902,25 +1976,43 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     return changed;
   }
 
-  /** The bar of the stage under the health bar, with a mark at each new enemy power. A reached mark is gold. */
-  function drawProgress(): void {
-    const portrait = viewH > viewW;
-    const x0 = portrait ? safe.left + HUD_MARGIN : curlX + CURL_BUTTON.radius + CURL_BUTTON.reach + 2;
-    progress.position.set(x0, safe.top + PROGRESS_Y);
-    const w = viewW - safe.right - HUD_MARGIN - x0 - 2;
+  /**
+   * The countdown: one dark plate with the time left, and the bar of the stage right under it. The
+   * bar fills up to the portal, in the color of the portal. Each mark is a new enemy power, and a
+   * reached one is gold.
+   */
+  function drawStage(): void {
+    const time = formatTime(state.portal ? 0 : Math.ceil(tuning.STAGE_DURATION - state.stageTime));
+    const w = stageW - 2 * STAGE_PAD - 2;
     // The portal is open at the end of the time, so the bar is full with it.
     const filled = Math.floor(w * (state.portal ? 1 : Math.min(1, state.stageTime / tuning.STAGE_DURATION)));
     const reached = tuning.ENEMY_POWER_TIMES.filter((t) => state.stageTime >= t).length;
-    const key = `${w},${filled},${reached}`;
-    if (key === shownProgress) return;
-    shownProgress = key;
-    progress.clear();
-    progress.rect(0, 0, w + 2, PROGRESS_H).fill(COLORS.outline);
-    progress.rect(1, 1, w, PROGRESS_H - 2).fill(COLORS.healthEmpty);
-    if (filled > 0) progress.rect(1, 1, filled, PROGRESS_H - 2).fill(COLORS.red);
+    stage.position.set(stageX, safe.top + STAGE_Y);
+    const key = `${time},${w},${filled},${reached}`;
+    if (key === shownStage) return;
+    shownStage = key;
+    shownTime = time;
+    stage.clear();
+    stage.rect(0, 0, stageW, STAGE_H).fill({ color: COLORS.bannerDark, alpha: 0.85 });
+    const clock = textPixels(time);
+    // While the clock runs at another speed, a red tag such as X2 sits left of the time.
+    const tag = textPixels(speedTag);
+    const tagW = speedTag === '' ? 0 : tag.width + 3;
+    let x0 = Math.round((stageW - (tagW + clock.width) * FONT_SCALE) / 2);
+    const text = (line: typeof tag, color: number) => {
+      for (const [x, y] of line.pixels) stage.rect(x0 + x * FONT_SCALE, STAGE_PAD + y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
+      stage.fill(color);
+    };
+    if (speedTag !== '') text(tag, COLORS.red);
+    x0 += tagW * FONT_SCALE;
+    text(clock, COLORS.white);
+    const y = STAGE_H - STAGE_PAD - PROGRESS_H;
+    stage.rect(STAGE_PAD, y, w + 2, PROGRESS_H).fill(COLORS.outline);
+    stage.rect(STAGE_PAD + 1, y + 1, w, PROGRESS_H - 2).fill(COLORS.healthEmpty);
+    if (filled > 0) stage.rect(STAGE_PAD + 1, y + 1, filled, PROGRESS_H - 2).fill(COLORS.portalGlow);
     tuning.ENEMY_POWER_TIMES.forEach((t, i) => {
-      const x = 1 + Math.floor((w * t) / tuning.STAGE_DURATION);
-      progress.rect(x, -1, 1, PROGRESS_H + 2).fill(i < reached ? COLORS.gold : COLORS.outline);
+      const x = STAGE_PAD + 1 + Math.floor((w * t) / tuning.STAGE_DURATION);
+      stage.rect(x, y - 1, 1, PROGRESS_H + 2).fill(i < reached ? COLORS.gold : COLORS.white);
     });
   }
 
@@ -1940,15 +2032,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     health.position.set(safe.left + HUD_MARGIN, safe.top + HUD_MARGIN);
 
-    // Dash pips right of the health bar. The next charge fills from the bottom as it returns.
+    // Dash pips under the health bar. The next charge fills from the bottom as it returns.
     const partial =
       p.dashCharges < p.maxDashCharges
         ? Math.floor((PIP - 2) * (1 - p.dashRecharge / tuning.DASH_RECHARGE))
         : 0;
-    // When the row of pips would reach the timer, one pip and the number of charges show.
-    const pipsX = safe.left + HUD_MARGIN + w + 2 + 3;
-    const timerX = pauseX - PAUSE_RADIUS - PAUSE_GAP - timerWidth;
-    const compact = pipsX + p.maxDashCharges * (PIP + 2) - 2 + 3 > timerX;
+    // When the row of pips would be longer than the longest health bar, one pip and the number of charges show.
+    const compact = p.maxDashCharges * (PIP + 2) - 2 > BAR_MAX_W + 2;
     const pipKey = `${p.dashCharges},${p.maxDashCharges},${partial},${compact}`;
     if (pipKey !== shownPips) {
       shownPips = pipKey;
@@ -1968,7 +2058,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         pips.fill(COLORS.outline);
       }
     }
-    pips.position.set(pipsX, safe.top + HUD_MARGIN);
+    pips.position.set(safe.left + HUD_MARGIN, safe.top + HUD_MARGIN + BAR_H + PIP_GAP);
 
     // The curl button: darker while held, with a red ring that fills with the charge.
     const held = p.curled || controls.curlPressed();
@@ -1990,34 +2080,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       }
     }
     curlButton.position.set(curlX, curlY);
-    drawProgress();
     // The time left in the stage; the survival time is the score, and the menus show it.
-    const time = formatTime(state.portal ? 0 : Math.ceil(tuning.STAGE_DURATION - state.stageTime));
-    if (time !== shownTime) {
-      shownTime = time;
-      const { pixels, width } = textPixels(time);
-      const tagWidth = speedTag === '' ? 0 : textPixels(speedTag).width + 3;
-      timerWidth = (tagWidth + width) * FONT_SCALE;
-      timer.clear();
-      // A dark plate, so that the time shows over trees and roofs.
-      timer.rect(-2, -2, timerWidth + 4, GLYPH_HEIGHT * FONT_SCALE + 4).fill({ color: COLORS.banner, alpha: 0.8 });
-      // While the clock runs at another speed, a red tag such as X2 sits left of the time.
-      let x0 = 0;
-      if (speedTag !== '') {
-        const tag = textPixels(speedTag);
-        for (const [x, y] of tag.pixels) timer.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
-        timer.fill(COLORS.red);
-        x0 = tagWidth;
-      }
-      for (const [x, y] of pixels) timer.rect((x0 + x) * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
-      timer.fill(COLORS.white);
-    }
-    // Left of the pause button, its middle level with the health bar's.
-    timer.position.set(
-      pauseX - PAUSE_RADIUS - PAUSE_GAP - 2 - timerWidth,
-      safe.top + HUD_MARGIN + 3 - (GLYPH_HEIGHT * FONT_SCALE) / 2,
-    );
-    fpsTag.position.set(timer.x - fpsWidth - 8, timer.y);
+    drawStage();
+    fpsTag.position.set(stageX, safe.top + STAGE_Y + STAGE_H + 3);
   }
 
   /** Counts the frame, and once a second redraws the readout: frames per second and the longest frame, ms. */
@@ -2027,12 +2092,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     fpsFrames++;
     if (fpsSince === 0) fpsSince = now;
     if (now - fpsSince < 1000) return;
-    const { pixels, width } = textPixels(`${Math.round((fpsFrames * 1000) / (now - fpsSince))} ${Math.round(fpsLongest)}MS`);
+    const { pixels } = textPixels(`${Math.round((fpsFrames * 1000) / (now - fpsSince))} ${Math.round(fpsLongest)}MS`);
     fpsTag.clear();
     for (const [x, y] of pixels) fpsTag.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
     fpsTag.fill(COLORS.red);
-    fpsWidth = width * FONT_SCALE;
-    fpsTag.position.set(timer.x - fpsWidth - 8, timer.y);
     fpsSince = now;
     fpsFrames = 0;
     fpsLongest = 0;
@@ -2116,14 +2179,25 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       curlX = safe.left + STICK.side;
       curlY = stickY - STICK.base - CURL_GAP - CURL_BUTTON.reach - CURL_BUTTON.radius;
     } else {
-      // Landscape: the upper-left corner, below the health bar.
+      // Landscape: the upper-left corner, below the health bar and the dash pips.
       curlX = safe.left + HUD_MARGIN + CURL_BUTTON.radius;
-      curlY = safe.top + HUD_MARGIN + BAR_H + 4 + CURL_BUTTON.radius;
+      curlY = safe.top + HUD_MARGIN + BAR_H + PIP_GAP + PIP + 4 + CURL_BUTTON.radius;
     }
     // The upper-right corner, its top level with the health bar's.
     pauseX = viewW - safe.right - HUD_MARGIN - PAUSE_RADIUS;
     pauseY = safe.top + HUD_MARGIN + PAUSE_RADIUS;
     pauseButton.position.set(pauseX, pauseY);
+    // The countdown: in the middle in landscape, and in portrait in the middle of the room between the
+    // longest health bar and the pause button.
+    if (viewW > viewH) {
+      stageW = STAGE_LANDSCAPE_W;
+      stageX = Math.floor(viewW / 2) - stageW / 2;
+    } else {
+      const from = safe.left + HUD_MARGIN + BAR_MAX_W + 2;
+      const room = pauseX - PAUSE_RADIUS - from;
+      stageW = Math.min(STAGE_PORTRAIT_W, room - 2 * PAUSE_GAP);
+      stageX = from + Math.floor((room - stageW) / 2);
+    }
     // Her centre and the curl button in CSS px, for mouse aim and the button's touch area.
     controls.setLayout({
       centerX: fit.left + Math.floor(viewW / 2) * fit.scale,
@@ -2137,8 +2211,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     });
     // Redraw now, in the same task as the resize, so no stretched or blank frame shows.
     shownHealth = '';
-    shownProgress = '';
-    shownTime = '';
+    shownStage = '';
     shownPips = '';
     shownCurl = '';
     dirty = true;
@@ -2197,6 +2270,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         events: () => [...lastEvents],
         timer: () => shownTime,
         itemPopups: () => popupList.map((q) => q.item),
+        effects: effects.counts,
+        turn: () => turn,
+        shaken: () => effects.hit(performance.now()),
         pause: requestPause,
         lapOne: reachLapOne,
       })
@@ -2226,6 +2302,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       controls.destroy();
       probe.remove();
       app.destroy({ removeView: true }, { children: true });
+      effects.destroy();
+      for (const c of turnContexts) c.destroy();
       for (const table of [contexts, enemyContexts, wolfContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }
@@ -2280,15 +2358,6 @@ function nearestCopy(v: number, near: number): number {
   return v + Math.round((near - v) / LEVEL_SIZE) * LEVEL_SIZE;
 }
 
-/** Moves `c` to the rounded position. Returns whether it moved. */
-function place(c: Container, x: number, y: number): boolean {
-  const nx = Math.round(x);
-  const ny = Math.round(y);
-  if (c.x === nx && c.y === ny) return false;
-  c.position.set(nx, ny);
-  return true;
-}
-
 /**
  * Moves a joystick knob to its offset and its ring under the thumb's start point.
  * Returns a key that changes when the overlay does.
@@ -2307,23 +2376,4 @@ function stickKey(
   const ry = Math.round((s.start.y - fit.top) / fit.scale);
   ring.position.set(rx, ry);
   return `${kx},${ky},${rx},${ry}`;
-}
-
-/**
- * Grows `pool` to at least one graphic for each of `items` in `parent`, gives each the drawing
- * of its item, and shows only the first `items.length`.
- */
-function fillKinds<T>(pool: Graphics[], parent: Container, items: T[], contextOf: (item: T) => GraphicsContext): void {
-  items.forEach((item, i) => {
-    const c = contextOf(item);
-    if (i === pool.length) pool.push(parent.addChild(new Graphics(c)));
-    else if (pool[i].context !== c) pool[i].context = c;
-  });
-  for (let i = 0; i < pool.length; i++) pool[i].visible = i < items.length;
-}
-
-/** Grows `pool` to at least `count` graphics in `parent`, and shows only the first `count`. */
-function fillPool(pool: Graphics[], parent: Container, context: GraphicsContext, count: number): void {
-  while (pool.length < count) pool.push(parent.addChild(new Graphics(context)));
-  for (let i = 0; i < pool.length; i++) pool[i].visible = i < count;
 }

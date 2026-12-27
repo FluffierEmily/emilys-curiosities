@@ -61,8 +61,8 @@ function shoot(items: [ItemId, number][], x = 20, steps = 20) {
 }
 
 describe('the item table', () => {
-  test('has the 13 ids, each with a name, a tier and an effect', () => {
-    expect(ITEM_IDS).toHaveLength(13);
+  test('has the 16 ids, each with a name, a tier and an effect', () => {
+    expect(ITEM_IDS).toHaveLength(16);
     for (const id of ITEM_IDS) {
       expect(ITEMS[id].id).toBe(id);
       expect(ITEMS[id].name.length).toBeGreaterThan(0);

@@ -16,6 +16,9 @@ export const ITEM_SPRITES: Record<ItemId, Sprite> = {
   moro: ITEM_ART.moro,
   tostones: ITEM_ART.tostones,
   pjs: ITEM_ART.pjs,
+  airFryer: ITEM_ART.airFryer,
+  razor: ITEM_ART.razor,
+  lintRoller: ITEM_ART.lintRoller,
   necklace: ITEM_ART.necklace,
   rickyBlue: ITEM_ART.rickyBlue,
 };

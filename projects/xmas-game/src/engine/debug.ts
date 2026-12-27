@@ -10,6 +10,7 @@ import {
   type ObstacleKind,
   type Stats,
 } from '../game';
+import type { EffectCounts, HitLook } from './effects';
 
 export interface XmasGameSnapshot {
   phase: GameState['phase'];
@@ -99,6 +100,9 @@ export interface DebugSources {
   events(): GameEvent[];
   timer(): string;
   itemPopups(): ItemId[];
+  effects(): EffectCounts;
+  turn(): number;
+  shaken(): HitLook;
   scene(biome?: Biome): void;
   visit(biome: Biome, x: number, y: number): void;
   showcase(kind: XmasGameShowcase): void;
@@ -174,6 +178,12 @@ export interface XmasGameDebug {
   timer(): string;
   /** The items whose sprites show over her head. */
   itemPopups(): ItemId[];
+  /** How many enemies show a flame and how many bleed, the spots of blood and the sparks on show, and the heavy hits so far. */
+  effects(): EffectCounts;
+  /** Which of her 12 drawings shows: 0 faces right, 3 down, 6 left, and 9 up. */
+  turn(): number;
+  /** How far the last heavy hit moves the screen now, and the opacity of the red over it. */
+  shaken(): HitLook;
   /**
    * Stages one picture of `biome` (the forest by default) for a screenshot, held still for
    * 10 s: every M2 drawing (a chest on and one off the screen with its arrow, a treat, items,
@@ -265,6 +275,9 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     events: () => sources.events(),
     timer: () => sources.timer(),
     itemPopups: () => sources.itemPopups(),
+    effects: () => sources.effects(),
+    turn: () => sources.turn(),
+    shaken: () => sources.shaken(),
     stress: (n) => stress(state, n),
     pause: () => sources.pause(),
     lapOne: () => sources.lapOne(),

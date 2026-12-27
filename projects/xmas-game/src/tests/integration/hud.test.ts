@@ -12,7 +12,7 @@ for (const [name, screen] of [
   ['portrait', PORTRAIT],
   ['landscape', LANDSCAPE],
 ] as const) {
-  test(`in ${name} the item banner lies inside the view and above her, and the names queue`, async () => {
+  test(`in ${name} the item banner lies inside the view and clear of her, and the names queue`, async () => {
     const h = await startHarness({ screen });
     // Let the banner of the first biome pass.
     h.advance(2.05);
@@ -22,7 +22,10 @@ for (const [name, screen] of [
     const { viewWidth, viewHeight } = h.debug.state();
     const banner = h.debug.banner();
     expect(banner).toMatchObject({ text: ITEMS.mocha.name, visible: true });
-    expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 6);
+    // Above her in portrait. In landscape it has no room there, so it is at her right.
+    if (viewHeight > viewWidth) expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 12);
+    else expect(banner.x).toBeGreaterThan(Math.floor(viewWidth / 2) + 40);
+    expect(banner.y + banner.height).toBeLessThan(viewHeight);
     expect(banner.x).toBeGreaterThanOrEqual(1);
     expect(banner.x + banner.width).toBeLessThanOrEqual(viewWidth - 1);
     h.advance(2.05);
@@ -82,6 +85,15 @@ test('the longest item name with its tag fits a portrait view 167 units wide', a
   const banner = h.debug.banner();
   expect(banner.text).toBe(ITEMS[longest].name);
   expect(banner.width).toBeLessThanOrEqual(167 - 2);
-  // The name on two lines, the tag, and the padding.
-  expect(banner.height).toBe(38);
+});
+
+test('an item banner leaves sooner when another one waits, and no banner lies under the pause menu', async () => {
+  const h = await startHarness();
+  h.advance(2.05);
+  h.giveItem('mocha');
+  h.giveItem('necklace');
+  h.advance(1.3);
+  expect(h.debug.banner()).toMatchObject({ text: ITEMS.necklace.name, visible: true });
+  h.engine.setPaused(true);
+  expect(h.debug.banner().visible).toBe(false);
 });

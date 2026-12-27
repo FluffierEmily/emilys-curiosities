@@ -1,6 +1,10 @@
 // Pixi needs WebGL, which happy-dom lacks, so a stand-in records what the engine asks of it.
 // A test file uses it with `vi.mock('pixi.js', () => import('./pixi-stub'))`.
 
+interface DestroyOptions {
+  children?: boolean;
+}
+
 export class Container {
   x = 0;
   y = 0;
@@ -24,7 +28,10 @@ export class Container {
     this.children.push(...children);
     return children[0];
   }
-  destroy() {}
+  destroy(options?: DestroyOptions) {
+    if (options?.children) for (const child of this.children) child.destroy(options);
+    this.children = [];
+  }
 }
 
 export class Graphics extends Container {
@@ -35,6 +42,12 @@ export class Graphics extends Container {
     super(options);
     this.owned = !options.context;
     this.context = options.context ?? new GraphicsContext();
+  }
+  /** As in Pixi, a destroyed graphic lets go of its context, and with options it does not free one of its own. */
+  override destroy(options?: DestroyOptions) {
+    if (this.owned && !options) this.context.destroy();
+    (this as { context: GraphicsContext | null }).context = null;
+    super.destroy(options);
   }
   clear() {
     return this;
@@ -77,15 +90,26 @@ export class Rectangle {
   ) {}
 }
 
+/** Every texture made over a buffer since the last reset. */
+export const textures: Texture[] = [];
+
 export class Texture {
   static EMPTY = new Texture();
   source: { scaleMode: string } = { scaleMode: 'linear' };
   constructor(options?: { source?: { scaleMode: string } }) {
-    if (options?.source) this.source = options.source;
+    if (!options?.source) return;
+    this.source = options.source;
+    textures.push(this);
   }
   destroyed = false;
   destroy() {
     this.destroyed = true;
+  }
+}
+
+export class Sprite extends Container {
+  constructor(public texture = new Texture()) {
+    super();
   }
 }
 
@@ -184,7 +208,8 @@ export class Application {
   render() {
     this.renders++;
   }
-  destroy() {
+  destroy(_renderer?: unknown, options?: DestroyOptions) {
+    this.stage.destroy(options);
     this.canvas.remove();
   }
 }
@@ -193,4 +218,5 @@ export class Application {
 export function resetPixi(): void {
   apps.length = 0;
   contexts.length = 0;
+  textures.length = 0;
 }

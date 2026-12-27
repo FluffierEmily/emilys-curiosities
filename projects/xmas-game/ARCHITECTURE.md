@@ -54,6 +54,18 @@ A sprite is rows of characters with a palette (`src/art/sprite.ts`). It has no i
 
 A sprite has no size of its own: the reader picks the size of a pixel. An item (`src/art/items/`) is 32 by 32 and is shown with pixels half as large as those of a character, so the items have finer detail than the rest of the game.
 
+## Effects read the game, and the game does not know them
+
+`src/engine/effects.ts` draws what only pleases the eye: the flame and the blood of a wounded enemy, the sparks of a pickup, and the look of a heavy hit. The burn and the bleed themselves are rules in `src/game/wounds.ts`.
+
+- The shake moves the corner of the view, never a body, so aim and touch don't shift.
+- The red has a limit of 3 flashes a second, which is a safety limit for people who react to flashing light. Don't raise it.
+- Her 12 drawings are `PLAYER_TURNS`. `turnOf` in `draw.ts` picks one, and she passes through the ones in between.
+
+## The ending is data
+
+`src/art/cabin/` gives each scene of the ending as pictures, animated layers, lights, and boxes of snow (`types.ts`). `cutscene.ts` plays any such scene and knows nothing of what it shows. `node process/tools/render-cabin.mjs` writes the scenes as PNG. What matters lies within 176 by 170 pixels round the centre, because both orientations show that part. On a tall phone the picture then grows slowly until 130 by 190 pixels fill it: the browser scales the finished canvas, and at the end each pixel is whole again. The room is drawn while the screen is black between the two scenes, because it takes a moment on a phone.
+
 ## Buildings are pure functions
 
 A building has many sizes, so it is a function and not rows of characters. `src/art/buildings/` gives for each kind a function from width, depth, and rise to a picture (`src/art/canvas.ts`), with no import from the browser. The engine turns the picture into rectangles. `node process/tools/render-buildings.mjs` writes each building as a PNG. The engine adds a shadow on the ground. The camera sees the front and the roof, so a base in a level is wider than deep: a deep one shows only roof. The four styles of a home differ by their width.
