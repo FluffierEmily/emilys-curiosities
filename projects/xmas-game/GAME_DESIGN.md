@@ -105,7 +105,7 @@ A hunter is a rare enemy that keeps up with her. Each one comes at its own mark 
 | 0:45 | **Krampus**, with horns, a chain, and a basket on his back | He walks at 95% of her speed and smashes branches and trees. Every 5 seconds he throws his chain in a straight line. It pulls her to him, and his touch hurts twice as much as that of a snowman. | A building, a tree, or a boulder stops the chain, and a dash dodges it or breaks the pull. He leaves when the portal opens. |
 
 - A red arrow, a banner, and a sound of its own announce a hunter 2 seconds before it arrives.
-- Its speed is a share of her own walking speed with all her items. While it is far from her, it sprints at 130%, so she can't just walk away from it. The enemy power at 2:00 does not make it faster.
+- Its speed is a share of her own walking speed with all her items. When it falls far behind, it sprints at 130% until it has caught up, and its pounce or chain reaches farther as she gets faster. So she can't just walk away from it. A hunter that water or walls hold back for 5 seconds starts again from the edge. The enemy power at 2:00 does not make it faster.
 - A defeated hunter leaves a present.
 - Krampus does not come in the first stage of a run.
 

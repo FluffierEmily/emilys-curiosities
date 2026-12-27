@@ -12,6 +12,10 @@ const DT = 1 / 60;
 
 // A wall, a boulder, and a tree in Dresden, each far from the others and from where most tests stand.
 LEVELS.dresden.parts.push({ kind: 'townHouse', x: 0, y: 300, halfW: 100, halfH: 20, rise: 30, solid: true });
+// A closed yard, 40 units wide inside.
+for (const [x, y, halfW, halfH] of [[-780, -30, 40, 10], [-780, 30, 40, 10], [-810, 0, 10, 40], [-750, 0, 10, 40]] as const) {
+  LEVELS.dresden.parts.push({ kind: 'townHouse', x: x + 1200, y: y + 900, halfW, halfH, rise: 30, solid: true });
+}
 LEVELS.dresden.obstacles.push({ kind: 'low', x: 330, y: 0 }, { kind: 'tall', x: 330, y: 600 });
 
 function quiet(): GameState {
@@ -102,13 +106,29 @@ describe('the marks of the countdown', () => {
 });
 
 describe('the chase', () => {
-  it.each(['tinselSnake', 'yuleCat', 'krampus'] as const)('%s stays near her when she walks away with five mochas', (kind) => {
+  const cases = (['tinselSnake', 'yuleCat', 'krampus'] as const).flatMap((kind) => [0, 5].map((mochas) => [kind, mochas] as const));
+  it.each(cases)('%s catches and hurts her when she walks straight away with %i mochas', (kind, mochas) => {
     const s = quiet();
-    for (let i = 0; i < 5; i++) giveItem(s, 'mocha');
-    s.player.health = s.player.maxHealth = 1e9;
-    const e = add(s, kind, -tuning.SPAWN_RADIUS, 0);
-    run(s, 15, { moveX: 1 });
-    expect(Math.hypot(e.x - s.player.x, e.y - s.player.y)).toBeLessThan(tuning.HUNTER_SPRINT_DISTANCE + 60);
+    for (let i = 0; i < mochas; i++) giveItem(s, 'mocha');
+    add(s, kind, -tuning.SPAWN_RADIUS, 0);
+    run(s, 20, { moveX: 1 });
+    expect(s.damageTaken).toBeGreaterThan(0);
+  });
+
+  it('a hunter that walls hold back starts again on the ring with the health it had', () => {
+    const s = inDresden(-600, 900);
+    // Inside the closed yard of the level.
+    const e = add(s, 'krampus', -780, 900);
+    e.health = 7;
+    run(s, 4);
+    expect(e.x).toBeLessThan(-740);
+    let farthest = 0;
+    for (let i = 0; i < 120; i++) {
+      run(s, DT);
+      farthest = Math.max(farthest, Math.hypot(e.x - s.player.x, e.y - s.player.y));
+    }
+    expect(farthest).toBeGreaterThan(tuning.SPAWN_RADIUS - 10);
+    expect(e.health).toBe(7);
   });
 
   it('a defeated hunter leaves a chest, also when the field holds the most', () => {

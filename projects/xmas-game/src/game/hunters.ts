@@ -16,7 +16,7 @@ export function isHunter(kind: EnemyKind): kind is HunterKind {
 
 /** A new hunter walks. Krampus waits for his first throw. */
 export function newHunt(): HunterPhase {
-  return { state: 'stalk', time: 0, dirX: 0, dirY: 0, aimed: false, hit: false, reach: 0, lift: 0, wait: T.KRAMPUS_CHAIN_FIRST };
+  return { state: 'stalk', time: 0, dirX: 0, dirY: 0, aimed: false, hit: false, reach: 0, lift: 0, sprint: false, nearest: Infinity, lost: 0, wait: T.KRAMPUS_CHAIN_FIRST };
 }
 
 /** Announces a hunter: an arrow shows its place on the ring until it arrives. */
@@ -88,19 +88,42 @@ function enter(h: HunterPhase, next: HunterPhase['state']): void {
   h.time = 0;
 }
 
-/** Units that a hunter moves in this step: a share of her speed, and a sprint while it is far behind. */
-function stride(state: GameState, share: number, d: number, dt: number): number {
-  return state.stats.moveSpeed * (d > T.HUNTER_SPRINT_DISTANCE ? T.HUNTER_SPRINT : share) * dt;
+/** Units that a hunter moves in this step: a share of her speed, or a sprint until it has caught up. */
+function stride(state: GameState, h: HunterPhase, share: number, dt: number): number {
+  return state.stats.moveSpeed * (h.sprint ? T.HUNTER_SPRINT : share) * dt;
 }
 
-/** One step of a hunter at distance `d` from her. Its facing already points at her. */
-export function stepHunter(state: GameState, e: Snowman, d: number, dt: number, dodging: boolean): void {
+/** The length or the speed of an attack, which grows with her speed as the hunters do. */
+export function withHerSpeed(state: GameState, base: number): number {
+  return (base * state.stats.moveSpeed) / T.PLAYER_SPEED;
+}
+
+/** Counts the time in which a hunter comes no closer. Returns true when water or a wall holds it back for too long. */
+function isLost(h: HunterPhase, d: number, dt: number): boolean {
+  if (h.state !== 'stalk' || d <= T.HUNTER_LOST_DISTANCE || d < h.nearest - 5) {
+    h.nearest = d;
+    h.lost = 0;
+    return false;
+  }
+  h.lost += dt;
+  return h.lost >= T.HUNTER_LOST_TIME;
+}
+
+/**
+ * One step of a hunter at distance `d` from her. Its facing already points at her. Returns true
+ * when it can't get to her, and has to start again on the spawn ring.
+ */
+export function stepHunter(state: GameState, e: Snowman, d: number, dt: number, dodging: boolean): boolean {
   const h = e.hunt;
-  if (!h) return;
+  if (!h) return false;
+  if (isLost(h, d, dt)) return true;
+  if (d > T.HUNTER_SPRINT_DISTANCE) h.sprint = true;
+  else if (h.state !== 'stalk' || d <= T.HUNTER_SPRINT_END[e.kind as HunterKind]) h.sprint = false;
   h.time += dt;
   if (e.kind === 'tinselSnake') stepSnake(state, e, h, d, dt, dodging);
   else if (e.kind === 'yuleCat') stepCat(state, e, h, d, dt, dodging);
   else stepKrampus(state, e, h, d, dt, dodging);
+  return false;
 }
 
 /** It winds toward her and wraps round her when it touches her. A dash or a slide breaks the wrap. */
@@ -121,19 +144,21 @@ function stepSnake(state: GameState, e: Snowman, h: HunterPhase, d: number, dt: 
     return;
   }
   const reach = player.radius + e.radius;
-  if (d <= reach + 0.5) {
-    if (hurtPlayer(state, T.SNAKE_DAMAGE * lapScale(state) * powerDamage(state), dodging)) {
-      enter(h, 'wrap');
-      state.events.push({ type: 'wrapped' });
-    }
-    return;
+  if (d > reach) {
+    // The curve fades near her, so that it meets her.
+    const swing = T.SNAKE_SWING * Math.min(1, (d - reach) / 40) * Math.sin(h.time * T.SNAKE_SWING_RATE);
+    const cos = Math.cos(swing);
+    const sin = Math.sin(swing);
+    // The swing comes on top of its way toward her, so that it does not slow it.
+    const move = Math.min(stride(state, h, T.SNAKE_SPEED, dt), d - reach) / cos;
+    walkEnemy(state, e, (e.facingX * cos - e.facingY * sin) * move, (e.facingX * sin + e.facingY * cos) * move, dt);
   }
-  const move = Math.min(stride(state, T.SNAKE_SPEED, d, dt), d - reach);
-  // The curve fades near her, so that it meets her.
-  const swing = T.SNAKE_SWING * Math.min(1, (d - reach) / 40) * Math.sin(h.time * T.SNAKE_SWING_RATE);
-  const cos = Math.cos(swing);
-  const sin = Math.sin(swing);
-  walkEnemy(state, e, (e.facingX * cos - e.facingY * sin) * move, (e.facingX * sin + e.facingY * cos) * move, dt);
+  // After its move, or she would always be one step ahead.
+  if (Math.hypot(player.x - e.x, player.y - e.y) > reach + 0.5) return;
+  if (hurtPlayer(state, T.SNAKE_DAMAGE * lapScale(state) * powerDamage(state), dodging)) {
+    enter(h, 'wrap');
+    state.events.push({ type: 'wrapped' });
+  }
 }
 
 /** It stalks her over everything in the way, crouches, and pounces. Curled up, she passes for a cat. */
@@ -146,8 +171,8 @@ function stepCat(state: GameState, e: Snowman, h: HunterPhase, d: number, dt: nu
   h.lift = up ? Math.min(1, h.lift + dt / T.CAT_LIFT_TIME) : Math.max(0, h.lift - dt / T.CAT_LIFT_TIME);
   const reach = player.radius + e.radius;
   if (h.state === 'stalk') {
-    if (d > T.CAT_STAND_DISTANCE || (!free && d > reach + 1)) {
-      const move = Math.min(stride(state, T.CAT_SPEED, d, dt), d - reach);
+    if (d > T.CAT_STAND_DISTANCE || h.sprint || (!free && d > reach + 1)) {
+      const move = Math.min(stride(state, h, T.CAT_SPEED, dt), d - reach);
       e.x += e.facingX * move;
       e.y += e.facingY * move;
       return;
@@ -175,7 +200,7 @@ function stepCat(state: GameState, e: Snowman, h: HunterPhase, d: number, dt: nu
     return;
   }
   if (h.state === 'pounce') {
-    const move = (T.CAT_POUNCE_DISTANCE / T.CAT_POUNCE_TIME) * Math.max(0, Math.min(dt, T.CAT_POUNCE_TIME - (h.time - dt)));
+    const move = (withHerSpeed(state, T.CAT_POUNCE_DISTANCE) / T.CAT_POUNCE_TIME) * Math.max(0, Math.min(dt, T.CAT_POUNCE_TIME - (h.time - dt)));
     // Short steps, so that a long step of the clock does not carry it over her.
     const n = Math.max(1, Math.ceil(move / 3));
     e.facingX = h.dirX;
@@ -221,7 +246,7 @@ function stepKrampus(state: GameState, e: Snowman, h: HunterPhase, d: number, dt
   const touch = player.radius + e.radius;
   if (h.state === 'stalk') {
     h.wait = Math.max(0, h.wait - dt);
-    if (h.wait <= 0 && d <= T.KRAMPUS_CHAIN_RANGE && d > touch + 4) {
+    if (h.wait <= 0 && !h.sprint && d <= T.KRAMPUS_CHAIN_RANGE && d > touch + 4) {
       enter(h, 'ready');
       h.dirX = e.facingX;
       h.dirY = e.facingY;
@@ -230,7 +255,7 @@ function stepKrampus(state: GameState, e: Snowman, h: HunterPhase, d: number, dt
       return;
     }
     if (d <= touch) return;
-    const move = Math.min(stride(state, T.KRAMPUS_SPEED, d, dt), d - touch);
+    const move = Math.min(stride(state, h, T.KRAMPUS_SPEED, dt), d - touch);
     const dx = e.facingX * move;
     const dy = e.facingY * move;
     breakObstaclesIn(state, e.x + dx, e.y + dy, e.radius + 1, true);
@@ -246,7 +271,8 @@ function stepKrampus(state: GameState, e: Snowman, h: HunterPhase, d: number, dt
     return;
   }
   if (h.state === 'chain') {
-    const end = Math.min(T.KRAMPUS_CHAIN_LENGTH, h.reach + T.KRAMPUS_CHAIN_SPEED * dt);
+    const length = withHerSpeed(state, T.KRAMPUS_CHAIN_LENGTH);
+    const end = Math.min(length, h.reach + withHerSpeed(state, T.KRAMPUS_CHAIN_SPEED) * dt);
     while (h.reach < end) {
       h.reach = Math.min(end, h.reach + 3);
       const x = e.x + h.dirX * h.reach;
@@ -257,7 +283,7 @@ function stepKrampus(state: GameState, e: Snowman, h: HunterPhase, d: number, dt
       enter(h, 'pull');
       return;
     }
-    if (h.reach >= T.KRAMPUS_CHAIN_LENGTH) endChain(h);
+    if (h.reach >= length) endChain(h);
     return;
   }
   if (h.state === 'pull') {

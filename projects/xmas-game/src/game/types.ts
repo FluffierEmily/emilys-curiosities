@@ -191,6 +191,11 @@ export interface HunterPhase {
   reach: number;
   /** How far the cat is up in a jump, 0 to 1. For the drawing. */
   lift: number;
+  /** True from where it falls far behind until it has caught up. */
+  sprint: boolean;
+  /** The nearest that it came since it last got closer, and the seconds since then. */
+  nearest: number;
+  lost: number;
   /** Seconds until Krampus may throw his chain again. */
   wait: number;
 }

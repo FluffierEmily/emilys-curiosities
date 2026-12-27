@@ -306,12 +306,17 @@ export const HUNTER_WARN = 2;
 export const HUNTER_HEALTH = { tinselSnake: 2, yuleCat: 4, krampus: 6 } as const;
 /** Hunter collision radius. */
 export const HUNTER_RADIUS = { tinselSnake: 6, yuleCat: 8, krampus: 9 } as const;
-/** Farther from her than this, in units, a hunter sprints, so that she can't just walk away from it. */
+/** Farther from her than this, in units, a hunter starts to sprint, so that she can't just walk away from it. */
 export const HUNTER_SPRINT_DISTANCE = 110;
+/** It sprints until it is this near, so near that its attack still reaches her when she walks straight away. */
+export const HUNTER_SPRINT_END = { tinselSnake: 0, yuleCat: 30, krampus: 40 } as const;
+/** A hunter that has come no closer for this many seconds, and is farther than this, starts again on the spawn ring. */
+export const HUNTER_LOST_TIME = 5;
+export const HUNTER_LOST_DISTANCE = 100;
 /** Speed of the sprint, as a share of her walking speed. */
 export const HUNTER_SPRINT = 1.3;
 
-/** Tinsel snake speed, as a share of her walking speed. */
+/** Tinsel snake speed on its way toward her, as a share of her walking speed. */
 export const SNAKE_SPEED = 1.05;
 /** Widest angle that it swings off its way, in radians, and how fast it swings, in radians a second. */
 export const SNAKE_SWING = 0.9;
@@ -331,7 +336,7 @@ export const CAT_STAND_DISTANCE = 60;
 /** Seconds that it crouches. The aim is fixed `CAT_AIM_LEAD` seconds before the pounce. */
 export const CAT_READY_TIME = 0.8;
 export const CAT_AIM_LEAD = 0.25;
-/** Length of a pounce, in units, and the seconds that it takes. */
+/** Length of a pounce at her first walking speed, in units, and the seconds that it takes. */
 export const CAT_POUNCE_DISTANCE = 90;
 export const CAT_POUNCE_TIME = 0.3;
 /** Damage of a pounce that touches her, before lap scaling. */
@@ -356,7 +361,7 @@ export const KRAMPUS_CHAIN_INTERVAL = 5;
 export const KRAMPUS_CHAIN_RANGE = 80;
 /** Seconds that he swings the chain first. The aim is fixed when he starts. */
 export const KRAMPUS_READY_TIME = 0.7;
-/** Length of the chain and its speed, in units and units per second, and the radius of its hook. */
+/** Length of the chain and its speed at her first walking speed, in units and units per second, and the radius of its hook. */
 export const KRAMPUS_CHAIN_LENGTH = 130;
 export const KRAMPUS_CHAIN_SPEED = 260;
 export const KRAMPUS_CHAIN_RADIUS = 3;

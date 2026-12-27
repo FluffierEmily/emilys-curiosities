@@ -48,7 +48,7 @@ import {
   type Zone,
 } from '../game';
 import { SHOT_KINDS } from '../game/stages';
-import { hunterSpot, newHunt } from '../game/hunters';
+import { hunterSpot, newHunt, withHerSpeed } from '../game/hunters';
 import { newStab } from '../game/dagger-elf';
 import { newWolf } from '../game/wolf';
 import {
@@ -1556,8 +1556,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   function aimLine(e: GameState['enemies'][number]): number {
     if (e.wolf) return e.wolf.aimed && e.wolf.state === 'ready' ? tuning.WOLF_LEAP_DISTANCE : 0;
     if (e.hunt?.state !== 'ready') return 0;
-    if (e.kind === 'krampus') return tuning.KRAMPUS_CHAIN_LENGTH;
-    return e.hunt.aimed ? tuning.CAT_POUNCE_DISTANCE : 0;
+    if (e.kind === 'krampus') return withHerSpeed(state, tuning.KRAMPUS_CHAIN_LENGTH);
+    return e.hunt.aimed ? withHerSpeed(state, tuning.CAT_POUNCE_DISTANCE) : 0;
   }
 
   /** The chain of Krampus: links from his hand to the hook, which lies where the rule tests it. */

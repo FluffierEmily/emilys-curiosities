@@ -706,7 +706,10 @@ export function step(state: GameState, input: Input, dt: number): void {
       e.facingY = dy / d;
     }
     if (e.hunt) {
-      stepHunter(state, e, d, dt, dodging);
+      if (stepHunter(state, e, d, dt, dodging)) {
+        e.hunt = newHunt();
+        placeOnRing(state, e);
+      }
       continue;
     }
     if (e.wolf) {
