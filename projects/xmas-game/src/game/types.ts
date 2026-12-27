@@ -122,6 +122,8 @@ export type GroundKind =
   | 'water'
   /** Cobblestone paving. */
   | 'cobble'
+  /** The slabs of a sidewalk. */
+  | 'sidewalk'
   /** Tram rails along a line. */
   | 'tram'
   /** Ice that is thin: it cracks. */

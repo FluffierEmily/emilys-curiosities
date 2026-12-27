@@ -45,16 +45,11 @@ const HOUSE_RISE = 46;
 
 // ---- The Elbe ---------------------------------------------------------------------
 // Flat water, a gentle curve, 70 wide, at y 60 on both edges. Three stone bridges.
-const ELBE = line(70, [0, 60], [250, 52], [500, 66], [750, 56], [1000, 66], [1200, 60]);
-const BRIDGES = [
-  rect(240, 8, 300, 112),
-  rect(500, 8, 580, 112), // the tram bridge
-  rect(910, 8, 970, 112),
-];
+const ELBE_COURSE: [number, number][] = [[0, 60], [250, 52], [500, 66], [750, 56], [1000, 66], [1200, 60]];
 
 // ---- The tram streets (56 and more wide, rails along the middle) -------------------
-const TRAM_H = line(10, [0, 900], [250, 910], [500, 935], [800, 945], [1000, 930], [1200, 900]);
-const TRAM_V = line(10, [540, 0], [542, 300], [534, 600], [545, 900], [540, 1200]);
+const TRAM_H_COURSE: [number, number][] = [[0, 900], [250, 910], [500, 935], [800, 945], [1000, 930], [1200, 900]];
+const TRAM_V_COURSE: [number, number][] = [[540, 0], [542, 300], [534, 600], [545, 900], [540, 1200]];
 
 // ---- The Altmarkt with the Striezelmarkt ------------------------------------------
 const ALTMARKT = rect(600, 460, 1000, 860);
@@ -177,18 +172,82 @@ function houses(): PartSpec[] {
   return BLOCKS.flatMap((b) => b.map(([l, t, r, btm]) => box('townHouse', l, t, r, btm, HOUSE_RISE)));
 }
 
+// ---- Sidewalks and roadways ----------------------------------------------------------
+// Slabs lie round the houses, the plazas, and the Zwinger, along the tram streets, and on both
+// banks of the river. What is left of the base is the cobblestone of the roadways.
+const HOUSE_WALK = 12;
+/** Half the width of a tram street with its sidewalks, and of its roadway. */
+const TRAM_WALK = 52;
+const TRAM_ROADWAY = 28;
+
+const SIDEWALKS = [
+  line(70 + 2 * 12, ...ELBE_COURSE),
+  line(2 * TRAM_WALK, ...TRAM_H_COURSE),
+  line(2 * TRAM_WALK, ...TRAM_V_COURSE),
+  ...BLOCKS.map((b) => {
+    const top = Math.min(...b.map((house) => house[1]));
+    const bottom = Math.max(...b.map((house) => house[3]));
+    return rect(b[0]![0] - HOUSE_WALK, top - HOUSE_WALK, b[b.length - 1]![2] + HOUSE_WALK, bottom + HOUSE_WALK);
+  }),
+  // Between the tram street and the houses south of it.
+  rect(470, 1020, 500, 1091),
+  rect(585, 1020, 610, 1107),
+  // Between the tram street and the houses east of the Altmarkt.
+  rect(1028, 770, 1184, 905),
+  // The terrace along the river, and the walk along the far bank.
+  rect(0, 90, 1200, 150),
+  rect(0, 1080, 1200, 1112),
+  // Round the Neumarkt, the Theaterplatz, and the Altmarkt.
+  rect(788, 113, 1112, 417),
+  rect(90, 118, 495, 420),
+  rect(582, 442, 1008, 905),
+  // The Zwinger, out to the tram streets.
+  rect(48, 408, 495, 895),
+];
+
+/** The roadways. They cut through the sidewalks where one street opens into another. */
+const ROADWAYS = [
+  line(2 * TRAM_ROADWAY, ...TRAM_H_COURSE),
+  line(2 * TRAM_ROADWAY, ...TRAM_V_COURSE),
+  // Between the Neumarkt and the Altmarkt, and east of the Altmarkt.
+  rect(540, 417, 1028, 442),
+  rect(1008, 417, 1028, 930),
+  // West of the Zwinger, through the left edge.
+  rect(1184, 150, 1200, 910),
+  rect(0, 150, 12, 910),
+  rect(0, 339, 48, 910),
+  // The lane behind the south houses.
+  rect(470, 986, 540, 1020),
+  rect(540, 990, 612, 1020),
+];
+
+/** A bridge: a wall of stone at each side, then a sidewalk, and the roadway in the middle. */
+function bridge(left: number, right: number, walk: number): GroundArea[] {
+  const [top, bottom] = [8, 112];
+  return [
+    { kind: 'stone', shape: rect(left, top, right, bottom) },
+    { kind: 'sidewalk', shape: rect(left + 3, top, right - 3, bottom) },
+    { kind: 'cobble', shape: rect(left + walk, top, right - walk, bottom) },
+  ];
+}
+
 // ---- Ground -------------------------------------------------------------------------
 const ground: GroundArea[] = [
   // The far bank at the lower edge, and the corner of the top edge: open snow.
   { kind: 'snow', shape: rect(0, 1112, 1200, 1200) },
   { kind: 'snow', shape: rect(0, 0, 1200, 16) },
-  { kind: 'water', shape: ELBE },
+  ...SIDEWALKS.map((shape): GroundArea => ({ kind: 'sidewalk', shape })),
+  ...ROADWAYS.map((shape): GroundArea => ({ kind: 'cobble', shape })),
+  { kind: 'water', shape: line(70, ...ELBE_COURSE) },
   // The bridges lie on the water: the last area at a point decides.
-  ...BRIDGES.map((shape): GroundArea => ({ kind: 'stone', shape })),
+  ...bridge(240, 300, 14),
+  ...bridge(500, 580, 12), // the tram bridge
+  ...bridge(910, 970, 14),
   { kind: 'square', shape: NEUMARKT },
   { kind: 'square', shape: THEATERPLATZ },
   { kind: 'square', shape: ALTMARKT },
   // The yard of the Zwinger: a cross of paths, four lawns, four fountains.
+  { kind: 'sidewalk', shape: rect(Z.l, Z.t, Z.r, Z.b) },
   { kind: 'lawn', shape: rect(122, 484, 246, 606) },
   { kind: 'lawn', shape: rect(294, 484, 418, 606) },
   { kind: 'lawn', shape: rect(122, 654, 246, 776) },
@@ -201,8 +260,8 @@ const ground: GroundArea[] = [
     { kind: 'water', shape: circle(x!, y!, 16) },
   ]),
   // The rails run over the bridge and over the far bank.
-  { kind: 'tram', shape: TRAM_H },
-  { kind: 'tram', shape: TRAM_V },
+  { kind: 'tram', shape: line(10, ...TRAM_H_COURSE) },
+  { kind: 'tram', shape: line(10, ...TRAM_V_COURSE) },
 ];
 
 const parts: PartSpec[] = [

@@ -1,9 +1,9 @@
 // The cabin cutscene: the ending of lap 1, and a page of the album. The pictures are the scenes of
 // `src/art/cabin`; this file plays them. It runs its own Pixi application and its own real-time clock.
-import { Application, BufferImageSource, Container, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
+import { Application, Container, Graphics, GraphicsContext, Sprite, type Texture } from 'pixi.js';
 import { nightScene, roomScene } from '../art/cabin/index';
 import type { CutsceneArt, CutsceneLight } from '../art/cabin/types';
-import { CLEAR, type PixelArt } from '../art/canvas';
+import { pictureTexture, textureOf } from './texture';
 
 export interface CutsceneOptions {
   /** Aborted when the caller no longer wants the scene, for example on an unmount. */
@@ -92,32 +92,6 @@ function ease(t: number, from: number, to: number): number {
 /** Where a side of `size` scene pixels starts on a view of `view`, so that the view stays inside the scene. */
 function corner(view: number, size: number, centre: number): number {
   return Math.min(0, Math.max(view - size, Math.floor(view / 2) - centre));
-}
-
-/** A texture of premultiplied texels, shown with hard pixels. */
-function textureOf(resource: Uint8Array, width: number, height: number): Texture {
-  return new Texture({
-    source: new BufferImageSource({
-      resource,
-      width,
-      height,
-      format: 'rgba8unorm',
-      alphaMode: 'premultiplied-alpha',
-      scaleMode: 'nearest',
-    }),
-  });
-}
-
-function pictureTexture(art: PixelArt): Texture {
-  const texels = new Uint8Array(art.width * art.height * 4);
-  art.pixels.forEach((color, i) => {
-    if (color === CLEAR) return;
-    texels[i * 4] = color >> 16;
-    texels[i * 4 + 1] = (color >> 8) & 255;
-    texels[i * 4 + 2] = color & 255;
-    texels[i * 4 + 3] = 255;
-  });
-  return textureOf(texels, art.width, art.height);
 }
 
 /** The light at its full strength: brightest in the middle, and nothing at the edge. */

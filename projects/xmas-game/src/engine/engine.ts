@@ -4,7 +4,6 @@ import {
   BufferImageSource,
   Container,
   Graphics,
-  Rectangle,
   Texture,
   TilingSprite,
   type GraphicsContext,
@@ -77,7 +76,6 @@ import {
   curledContext,
   ENEMY_DRAWINGS,
   FACE_TURN,
-  groundTileContext,
   hailGustContext,
   hailShadowContext,
   ICE_LAYER_COLORS,
@@ -109,10 +107,12 @@ import {
 } from './draw';
 import { createEffects } from './effects';
 import { GLYPH_HEIGHT, textPixels } from './font';
+import { createGroundSource } from './ground';
 import { Controls, type StickView } from './input';
 import { startLoop } from './loop';
 import { formatTime, interpolate, mod } from './math';
 import { fillKinds, fillPool, place } from './pool';
+import { textureOf } from './texture';
 import { fitView, NO_INSETS, safeInsets, type Insets } from './view';
 
 /** Pause on her last frame before the end screen, ms. */
@@ -378,21 +378,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
   // The ground of the level: one texture of the whole tile, repeated and scrolled with the camera.
   const ground = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
+  const grounds = createGroundSource();
   let groundBiome: Biome | null = null;
   let groundTexture: Texture | null = null;
-  /** Draws the tile of the biome's level once into a texture, and drops the texture of the biome before. */
+  /** Shows the ground of the biome's level, one texel for each unit, and drops the texture of the biome before. */
   function setGround(biome: Biome): void {
-    const context = groundTileContext(levelOf({ biome }));
-    const drawing = new Graphics(context);
-    const next = app.renderer.generateTexture({
-      target: drawing,
-      frame: new Rectangle(0, 0, LEVEL_SIZE, LEVEL_SIZE),
-      resolution: 1,
-      antialias: false,
-    });
-    drawing.destroy();
-    context.destroy();
-    next.source.scaleMode = 'nearest';
+    const next = textureOf(grounds.take(biome), LEVEL_SIZE, LEVEL_SIZE);
     ground.texture = next;
     groundTexture?.destroy(true);
     groundTexture = next;
@@ -2310,6 +2301,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of sized.values()) c.destroy();
       for (const c of partContexts.values()) c.destroy();
       for (const c of wagonContexts.values()) c.destroy();
+      grounds.destroy();
       groundTexture?.destroy(true);
       iceTexture?.destroy(true);
       blinkTexture?.destroy(true);

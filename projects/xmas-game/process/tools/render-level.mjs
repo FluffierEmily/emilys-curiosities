@@ -38,6 +38,7 @@ const GROUND = {
   parking: 0x7a7d82,
   water: 0x5f9bd0,
   cobble: 0xa8a092,
+  sidewalk: 0xbcb9b3,
   tram: 0xe4e2dc,
   thinIce: 0x8aa6b8,
   lawn: 0x8fa68a,
