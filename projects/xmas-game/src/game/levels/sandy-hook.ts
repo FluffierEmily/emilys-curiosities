@@ -186,13 +186,13 @@ const parts: PartSpec[] = [
   box('fence', 764, 612, 812, 616, 8),
   // Tree trunks that the sea has left on the beaches.
   part('log', 440, 150, 60, 14, 8),
-  part('log', 782, 420, 60, 14, 8),
-  part('log', 872, 585, 60, 14, 8),
-  part('log', 890, 890, 60, 14, 8),
+  part('log', 752, 430, 60, 14, 8),
+  part('log', 838, 674, 60, 14, 8),
+  part('log', 882, 890, 60, 14, 8),
   // A boat pulled up on the sand of Horseshoe Cove, and benches that look at the water.
   part('boat', 505, 560, 20, 48, 10),
-  part('bench', 640, 212, 20, 6, 8),
-  part('bench', 760, 372, 20, 6, 8),
+  part('bench', 596, 228, 20, 6, 8),
+  part('bench', 714, 378, 20, 6, 8),
 ];
 
 // ---- Trees, rocks, and driftwood ---------------------------------------------------------------
