@@ -109,6 +109,9 @@ const SAND_BARS: Shape[] = [
 // ---- Roads ------------------------------------------------------------------------------
 /** The bridge from the Highlands to the neck. */
 const BRIDGE_Y = 1076;
+const BRIDGE = { left: 540, top: BRIDGE_Y - 18, right: 812, bottom: BRIDGE_Y + 18 };
+/** The parapet and the ledge at each side of the road on the bridge. */
+const BRIDGE_LEDGE = 8;
 /** Hartshorne Drive, from the bridge up the whole spit to the fort. */
 const HARTSHORNE = line(20, [900, BRIDGE_Y], [884, 1010], [856, 940], [838, 880], [800, 800], [770, 720], [745, 640], [690, 575], [600, 540], [522, 500], [512, 420], [512, 330], [470, 292], [380, 268], [270, 218]);
 /** Atlantic Drive, the loop past the battery on the ocean side. */
@@ -156,8 +159,8 @@ const ground: GroundArea[] = [
   ...TRAILS.map((shape): GroundArea => ({ kind: 'path', shape })),
   ...ROADS,
   // The deck of the bridge, with the road along its middle.
-  { kind: 'wood', shape: rect(540, BRIDGE_Y - 18, 812, BRIDGE_Y + 18) },
-  { kind: 'road', shape: rect(540, BRIDGE_Y - 11, 812, BRIDGE_Y + 11) },
+  { kind: 'sidewalk', shape: rect(BRIDGE.left, BRIDGE.top, BRIDGE.right, BRIDGE.bottom) },
+  { kind: 'road', shape: rect(BRIDGE.left, BRIDGE.top + BRIDGE_LEDGE, BRIDGE.right, BRIDGE.bottom - BRIDGE_LEDGE) },
 ];
 
 // ---- Buildings -------------------------------------------------------------------------------
@@ -197,7 +200,7 @@ const parts: PartSpec[] = [
 
 // ---- Trees, rocks, and driftwood ---------------------------------------------------------------
 /** Nothing grows on these. */
-const BARE: ObstacleRegion['avoid'] = ['road', 'path', 'lawn', 'parking', 'stone', 'wood', 'water'];
+const BARE: ObstacleRegion['avoid'] = ['road', 'path', 'lawn', 'parking', 'stone', 'sidewalk', 'water'];
 const SPIT = land(inland(24, 52));
 
 function trees(shape: Shape, count: number, seed: number, gap = 5): ObstacleRegion {
@@ -205,7 +208,7 @@ function trees(shape: Shape, count: number, seed: number, gap = 5): ObstacleRegi
 }
 
 function driftwood(shape: Shape, count: number, seed: number): ObstacleRegion {
-  return { kind: 'branch', shape, count, seed, gap: 6, avoid: ['road', 'water', 'wood'] };
+  return { kind: 'branch', shape, count, seed, gap: 6, avoid: ['road', 'water', 'sidewalk'] };
 }
 
 const regions: ObstacleRegion[] = [
@@ -260,6 +263,7 @@ export const SANDY_HOOK: Level = {
   arrive: { x: 905, y: 1090 },
   portal: { x: 300, y: 190 },
   ground,
+  bridges: [{ look: 'road', ledge: BRIDGE_LEDGE, ...BRIDGE }],
   parts,
   obstacles,
   regions,

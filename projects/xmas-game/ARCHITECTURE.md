@@ -103,6 +103,7 @@ Each biome has one designed level of 1200 by 1200 units, written as data in `src
 - **No position wraps.** `terrain.ts` reads the level at the position modulo 1200, so the level repeats in every direction and her, the snowmen, and the camera need no special case at an edge.
 - **One state for all copies.** A broken branch, a pump that is gone, and the ice are stored once (`broken`, `goneParts`, `ice`).
 - **The last ground area at a point decides.** A bridge is a ground area that lies on the river, later in the list. Water ground and solid parts block.
+- **The look of a bridge is separate.** `bridges` of a level says where one is and which look it has, and `src/art/ground/bridges.ts` draws it over the ground. It changes nothing for the rules.
 - **A coast is a `poly`**, a polygon of straight edges. `sandy-hook.ts` makes one from a table of rows.
 - **Deer use no random number** (`deer.ts`), so they never change a run.
 - **Maps of cells are built once** for each level (water, snow), because a point query scans every ground area. Don't call `groundAt` in the step.

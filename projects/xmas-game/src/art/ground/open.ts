@@ -118,7 +118,7 @@ export const thinIceTile = (): Tile => iceTile(0x8aa6b8, 80, 0.13, 161);
 
 const PLANKS = [0x9a6a3e, 0x936339, 0xa27245, 0x8d5f37];
 
-/** Planks across the way of a bridge or a pier, with their grain and nails. */
+/** Planks across the way of a pier, with their grain and nails. */
 export function woodTile(): Tile {
   const tile = makeTile(() => 0x5b3a22);
   for (let row = 0; row < TILE / 6; row++) {
