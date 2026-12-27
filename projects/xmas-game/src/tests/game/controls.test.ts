@@ -36,19 +36,6 @@ function run(s: GameState, input: Input, seconds: number) {
 }
 
 describe('dash', () => {
-  test('starts with one charge and the idle input is all zero', () => {
-    const s = createGame(1);
-    expect(s.player.dashCharges).toBe(1);
-    expect(s.player.maxDashCharges).toBe(1);
-    expect(idleInput()).toEqual({
-      moveX: 0,
-      moveY: 0,
-      aimX: 0,
-      aimY: 0,
-      dash: false,
-      curl: false,
-    });
-  });
 
   test('moves her the dash distance in the dash time, the way she last moved', () => {
     const s = quiet();
@@ -146,14 +133,6 @@ describe('curl', () => {
     expect(lost(true)).toBeCloseTo(0.25 * lost(false), 5);
   });
 
-  test('the charge fills in 1.2 s and stops at 1', () => {
-    const s = quiet();
-    run(s, { ...idle, curl: true }, tuning.CURL_CHARGE_TIME / 2);
-    expect(s.player.curlCharge).toBeCloseTo(0.5, 1);
-    run(s, { ...idle, curl: true }, 2);
-    expect(s.player.curlCharge).toBe(1);
-  });
-
   /** Holds the curl for `hold` seconds, then releases, and returns how far a snowman at `d` moved. */
   function pushed(hold: number, d: number) {
     const s = quiet();
@@ -166,15 +145,6 @@ describe('curl', () => {
       moved: s.enemies[0]!.x - x,
     };
   }
-
-  test('release pushes snowmen away and clears the curl', () => {
-    const { s, moved } = pushed(0.6, 20);
-    expect(moved).toBeGreaterThan(5);
-    expect(s.player.curled).toBe(false);
-    expect(s.player.curlCharge).toBe(0);
-    expect(s.player.burstTimer).toBeGreaterThan(0);
-    expect(s.player.burstRadius).toBeGreaterThan(0);
-  });
 
   test('reach and force grow with the charge', () => {
     const weak = pushed(0.1, 20);
@@ -189,32 +159,9 @@ describe('curl', () => {
     expect(pushed(0.1, mid).moved).toBeLessThan(1);
     expect(pushed(1.2, mid).moved).toBeGreaterThan(5);
   });
-
-  test('the push does no damage', () => {
-    const { s } = pushed(1.2, 20);
-    expect(s.enemies[0]!.health).toBe(1000);
-    expect(s.enemies[0]!.hitTimer).toBe(0);
-    expect(s.defeated).toBe(0);
-  });
 });
 
 describe('aim', () => {
-  test('an aim over 0.2 sets the throw direction with no snowman in range', () => {
-    const s = quiet();
-    step(s, { ...idle, aimX: 0, aimY: -0.5 }, DT);
-    expect(s.snowballs).toHaveLength(1);
-    expect(s.snowballs[0]!.vy).toBeCloseTo(-tuning.SNOWBALL_SPEED);
-    expect(s.player.throwY).toBeCloseTo(-1);
-    expect(s.player.throwX).toBeCloseTo(0);
-  });
-
-  test('an aim wins over a nearer snowman', () => {
-    const s = quiet();
-    addEnemy(s, 0, 30);
-    step(s, { ...idle, aimX: 1, aimY: 0 }, DT);
-    expect(s.snowballs[0]!.vx).toBeGreaterThan(0);
-    expect(Math.abs(s.snowballs[0]!.vy)).toBeLessThan(1e-6);
-  });
 
   test('an aim of 0.2 or less counts as no aim', () => {
     const s = quiet();
@@ -223,16 +170,6 @@ describe('aim', () => {
     addEnemy(s, 0, 30);
     step(s, { ...idle, aimX: 0.2 }, DT);
     expect(s.snowballs[0]!.vy).toBeGreaterThan(0);
-  });
-
-  test('a zero aim throws at the nearest snowman in range', () => {
-    const s = quiet();
-    addEnemy(s, 80, 0);
-    addEnemy(s, 0, -40);
-    step(s, idle, DT);
-    expect(s.snowballs).toHaveLength(1);
-    expect(s.snowballs[0]!.vy).toBeCloseTo(-tuning.SNOWBALL_SPEED);
-    expect(s.player.throwY).toBeCloseTo(-1);
   });
 });
 

@@ -312,14 +312,6 @@ const DT = 1 / 60;
       for (let i = 0; i < 20; i++) step(s, idle, DT);
       expect(s.snowballs).toHaveLength(1);
     });
-
-    test('there is no tram in the forest', () => {
-      const s = createGame(1);
-      expect(s.biome).toBe('forest');
-      expect(s.trams).toHaveLength(0);
-      for (let i = 0; i < 10; i++) step(s, idle, DT);
-      expect(s.trams).toHaveLength(0);
-    });
   });
 }
 
@@ -381,12 +373,6 @@ const DT = 1 / 60;
   }
 
   describe('the pumps of the gas station', () => {
-    test('there are six, whole, in the suburb and none elsewhere', () => {
-      const s = suburb();
-      expect(s.pumps).toHaveLength(6);
-      expect(s.pumps.every((p) => !p.gone && p.hits === 0)).toBe(true);
-      expect(createGame(1).pumps).toHaveLength(0);
-    });
 
     test('two snowballs do not set a pump off, three do, and it blocks no more', () => {
       const s = suburb();

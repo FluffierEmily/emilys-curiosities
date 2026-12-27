@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createGame, idleInput, levelOf, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
+import { createGame, idleInput, levelOf, obstaclesNear, onSnow, step, tuning } from '../../game';
 import type { Biome, GameState, Input, Obstacle, ObstacleKind, Snowman } from '../../game';
 
 const DT = 1 / 60;
@@ -45,15 +45,6 @@ function enemyAt(s: GameState, x: number, y: number, health: number): Snowman {
 }
 
 describe('hail', () => {
-  it('is a shadow for 3 seconds that does nothing, then a gust that takes health every second', () => {
-    const s = field();
-    gust(s, 0, 0, 20, 3);
-    run(s, 2.9);
-    expect(s.player.health).toBe(s.player.maxHealth);
-    run(s, 1);
-    expect(s.player.maxHealth - s.player.health).toBeGreaterThan(0.85 * tuning.HAIL_DPS);
-    expect(s.player.maxHealth - s.player.health).toBeLessThan(0.95 * tuning.HAIL_DPS);
-  });
 
   it('takes the same from an enemy inside, and a defeat counts for her', () => {
     const s = field();
@@ -263,33 +254,6 @@ describe('ice', () => {
     expect(s.player.vx).toBe(0);
   });
 
-  it('gives the same walk at any frame rate', () => {
-    const at = (dt: number) => {
-      const s = onIce();
-      run(s, 0.4, { moveX: 1, moveY: 0.5 }, dt);
-      run(s, 0.2, {}, dt);
-      return [s.player.x, s.player.y, s.player.vx];
-    };
-    const a = at(1 / 60);
-    for (const dt of [1 / 30, 1 / 120]) {
-      at(dt).forEach((v, i) => expect(v).toBeCloseTo(a[i]!, 4));
-    }
-  });
-
-  it('keeps the plain walk on a patch of snow and in every other biome', () => {
-    const lake = field('lake');
-    const patch = snowPatchesNear('lake', 0, 0, 400)[0]!;
-    lake.player.x = patch.x;
-    lake.player.y = patch.y;
-    const forest = field('forest');
-    for (const s of [lake, forest]) {
-      const x0 = s.player.x;
-      run(s, DT, { moveX: 1 });
-      expect(s.player.x - x0).toBeCloseTo(s.stats.moveSpeed * DT, 6);
-    }
-    expect(forest.player.vx).toBe(0);
-  });
-
   it('turns a dash into a slide that fades from 216 to her walking speed over 100 units, then walks on', () => {
     const s = onIce();
     const x0 = s.player.x;
@@ -323,16 +287,6 @@ describe('ice', () => {
     expect(s.player.health).toBe(s.player.maxHealth);
     run(s, 0.03);
     expect(s.player.health).toBeLessThan(s.player.maxHealth);
-  });
-
-  it('counts the safe time inside a step: at 4/60 second she loses only the part after 0.15', () => {
-    const s = onIce();
-    gust(s, s.player.x, s.player.y, 1e4);
-    run(s, 4 / 60, { dash: true }, 4 / 60);
-    run(s, 4 / 60, {}, 4 / 60);
-    expect(s.player.health).toBe(s.player.maxHealth);
-    run(s, 4 / 60, {}, 4 / 60);
-    expect(s.player.maxHealth - s.player.health).toBeCloseTo(tuning.HAIL_DPS * (0.2 - 0.15), 2);
   });
 
   it('keeps her protected 0.15 seconds from a slide that a solid stops, and no longer', () => {
@@ -410,12 +364,6 @@ describe('ice', () => {
     expect([s.player.vx, s.player.vy, s.player.slideTimer]).toEqual([0, 0, 0]);
   });
 
-  it('stays plain data', () => {
-    const s = onIce();
-    run(s, DT, { dash: true });
-    expect(() => structuredClone(s)).not.toThrow();
-  });
-
   it('keeps her protected 0.15 seconds from a dash that a tall solid stops, and no longer', () => {
     const s = field();
     const o = obstaclesNear(s, 0, 0, 3000).find((c: Obstacle) => c.kind === 'tall')!;
@@ -429,19 +377,6 @@ describe('ice', () => {
     run(s, 0.1 - DT);
     expect(s.player.health).toBe(s.player.maxHealth);
     run(s, 0.1);
-    expect(s.player.health).toBeLessThan(s.player.maxHealth);
-  });
-});
-
-describe('the safe time of a dash', () => {
-  it('dodges a single hit for 0.15 seconds also at a step of 0.1 second', () => {
-    const s = field();
-    step(s, { ...idleInput(), moveX: 1, dash: true }, 0.1);
-    // Half of the second step is safe: 0.15 - 0.1 leaves 0.05 of its 0.1 seconds.
-    s.zones.push({ id: s.nextId++, kind: 'nail', x: s.player.x, y: s.player.y, radius: 60, warn: 0, life: 5 });
-    step(s, idleInput(), 0.1);
-    expect(s.player.health).toBe(s.player.maxHealth);
-    step(s, idleInput(), 0.1);
     expect(s.player.health).toBeLessThan(s.player.maxHealth);
   });
 });

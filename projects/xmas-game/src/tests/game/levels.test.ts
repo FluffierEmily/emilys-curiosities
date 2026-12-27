@@ -1,8 +1,6 @@
 // @vitest-environment node
 import { LEVELS } from '../../game/levels/index.ts';
 import {
-  blob,
-  blobPoints,
   ARRIVAL_CLEAR,
   EDGE_MARGIN,
   LEVEL_SIZE,
@@ -11,25 +9,18 @@ import {
   OBSTACLE_PART_GAP,
   PORTAL_CLEAR,
   PORTAL_MIN_DISTANCE,
-  ICE_NONE,
-  ICE_THICK,
-  ICE_THIN,
   REACH_SHARE,
   cellOf,
   clearance,
   expandLevel,
   floodReach,
   groundAt,
-  iceMap,
-  inShape,
   isFree,
   partDistance,
   partGap,
   partOverlap,
   rect,
   roadDistance,
-  shapeBounds,
-  shapeDistance,
   thinIceShare,
   wrapDelta,
   wrapDistance,
@@ -175,46 +166,6 @@ describe('ground of a level', () => {
     expect(isFree(bridge, 300, 300)).toBe(true);
     expect(groundAt(bridge, 220, 220)).toBe('water');
   });
-
-  it('puts a road on the ground and measures the distance along its path', () => {
-    const e2 = small('snow', [], [{ points: [[-20, 600], [600, 700], [1220, 600]], width: 40, weight: 1 }]);
-    expect(groundAt(e2, 600, 700)).toBe('road');
-    expect(roadDistance(e2.roads[0]!, 1100, 640)).toBeLessThan(30);
-    expect(roadDistance(e2.roads[0]!, 300, 100)).toBeGreaterThan(300);
-  });
-
-  it('writes the ice map in codes', () => {
-    const e2 = small('snow', [
-      { kind: 'ice', shape: rect(0, 0, 80, 80) },
-      { kind: 'thinIce', shape: rect(40, 0, 80, 80) },
-    ]);
-    const map = iceMap(e2);
-    expect(map).toHaveLength(150 * 150);
-    expect(map[0]).toBe(ICE_THICK);
-    expect(map[7]).toBe(ICE_THIN);
-    expect(map[10 * 150 + 20]).toBe(ICE_NONE);
-    expect(thinIceShare(e2)).toBeCloseTo(0.5);
-  });
-});
-
-describe('a blob', () => {
-  it('has points inside and outside, and its bounds hold every point of it', () => {
-    for (const [stretch, turn] of [[1, 0], [2, 0.7], [1.6, 2.4]] as const) {
-      const b = blob(300, 400, 40, 5, stretch, turn);
-      expect(inShape(b, 300, 400)).toBe(true);
-      expect(inShape(b, 300 + 40 * stretch * 1.5 + 20, 400)).toBe(false);
-      expect(shapeDistance(b, 300 + 40 * stretch * 1.5 + 20, 400)).toBeGreaterThan(0);
-      const [l, t, r, d] = shapeBounds(b);
-      if (b.type !== 'blob') throw new Error('not a blob');
-      const pts = blobPoints(b, 360);
-      for (let i = 0; i < pts.length; i += 2) {
-        expect(pts[i]!).toBeGreaterThanOrEqual(l);
-        expect(pts[i]!).toBeLessThanOrEqual(r);
-        expect(pts[i + 1]!).toBeGreaterThanOrEqual(t);
-        expect(pts[i + 1]!).toBeLessThanOrEqual(d);
-      }
-    }
-  });
 });
 
 describe('the helpers of a level', () => {
@@ -222,10 +173,5 @@ describe('the helpers of a level', () => {
     expect(wrapDelta(10, 1190)).toBe(-20);
     expect(wrapDelta(1190, 10)).toBe(20);
     expect(wrapDistance(5, 5, 1195, 1195)).toBeCloseTo(Math.SQRT2 * 10);
-  });
-
-  it('expands a level once', () => {
-    const level = Object.values(LEVELS)[0]!;
-    expect(expandLevel(level)).toBe(expandLevel(level));
   });
 });

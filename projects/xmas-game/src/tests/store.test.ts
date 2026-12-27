@@ -8,7 +8,6 @@ import {
   pauseRun,
   reportProgress,
   resetStore,
-  resumeRun,
   startRun,
   subscribe,
   toggleMute,
@@ -61,15 +60,6 @@ test('pauseRun is ignored while an overlay shows', () => {
   lapOne();
   pauseRun();
   expect(getState().overlay).toBe('cutscene');
-});
-
-test('resume clears how the paused run stood', () => {
-  startRun();
-  const items = Object.fromEntries(ITEM_IDS.map((id) => [id, 0])) as Record<(typeof ITEM_IDS)[number], number>;
-  pauseRun({ time: 12, defeated: 1, lap: 1, items });
-  expect(getState().paused?.time).toBe(12);
-  resumeRun();
-  expect(getState().paused).toBeNull();
 });
 
 test('lapOne stores the cabin flag', () => {

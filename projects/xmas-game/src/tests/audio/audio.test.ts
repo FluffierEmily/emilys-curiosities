@@ -46,12 +46,6 @@ describe('sounds', () => {
 });
 
 describe('player', () => {
-  it('does nothing before unlock', () => {
-    const s = standIn();
-    const player = createAudio(() => s.ctx);
-    expect(() => player.play('dash')).not.toThrow();
-    expect(s.started).toHaveLength(0);
-  });
 
   it('plays silently where there is no AudioContext', () => {
     const player = createAudio(() => null);

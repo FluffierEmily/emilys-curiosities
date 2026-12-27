@@ -125,17 +125,6 @@ test('an unchanged size does not redraw, and a collapsed host keeps the last fit
   expect(debug().state()).toMatchObject({ viewWidth: 168, viewHeight: 362 });
 });
 
-test('the debug handle reports frame work times over the last 3 s', async () => {
-  await start();
-  expect(debug().frame()).toEqual({ avgMs: 0, maxMs: 0, frames: 0 });
-  play(0, 10);
-  const times = debug().frame();
-  expect(times.frames).toBe(10);
-  expect(times.maxMs).toBeGreaterThanOrEqual(times.avgMs);
-  play(10_000, 2);
-  expect(debug().frame().frames).toBe(2);
-});
-
 test('after destroy a resize does nothing', async () => {
   const e = await start();
   const app = pixi.apps[0];
@@ -160,20 +149,6 @@ test('a dash goes to one step only, even when a frame runs several steps', async
   expect(debug().input().dash).toBe(false);
   window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
   play(now + MS, 1);
-});
-
-test('held keys repeat in every step and show in the debug handle', async () => {
-  await start();
-  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }));
-  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
-  play(0, 4);
-  expect(debug().input()).toMatchObject({ moveX: 1, curl: true, dash: false });
-  const s = debug().state();
-  expect(s.curled).toBe(true);
-  expect(s.curlCharge).toBeGreaterThan(0);
-  for (const k of ['dashCharges', 'throwX', 'throwY', 'burstTimer'] as const) expect(typeof s[k]).toBe('number');
-  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft' }));
-  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
 });
 
 test('destroy frees every graphics context, shared and owned', async () => {

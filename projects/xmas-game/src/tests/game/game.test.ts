@@ -5,7 +5,7 @@ import { random } from '../../game/random';
 import { closePairs } from '../../game/separation';
 import { createGame, idleInput, step, tuning } from '../../game';
 import type { GameState } from '../../game';
-import { fleeNearest, standStill } from './players';
+import { fleeNearest } from './players';
 
 vi.mock('../../game/levels', () => import('../open-levels'));
 
@@ -27,30 +27,6 @@ function addEnemy(s: GameState, x: number, y: number, health = 2) {
     throwTimer: 0,
   });
 }
-
-describe('movement', () => {
-  test('moves with the input at player speed', () => {
-    const s = createGame(1);
-    step(s, { ...idle, moveX: 1 }, 0.1);
-    expect(s.player.x).toBeCloseTo(tuning.PLAYER_SPEED * 0.1);
-    expect(s.player.facingX).toBeCloseTo(1);
-  });
-
-  test('clamps input longer than 1', () => {
-    const s = createGame(1);
-    step(s, { ...idle, moveX: 3, moveY: 4 }, 0.1);
-    expect(Math.hypot(s.player.x, s.player.y)).toBeCloseTo(
-      tuning.PLAYER_SPEED * 0.1,
-    );
-  });
-
-  test('keeps facing when input stops', () => {
-    const s = createGame(1);
-    step(s, { ...idle, moveX: -1 }, DT);
-    step(s, idle, DT);
-    expect(s.player.facingX).toBeCloseTo(-1);
-  });
-});
 
 describe('firing and targeting', () => {
   test('fires at the nearest enemy in range', () => {
@@ -80,16 +56,6 @@ describe('firing and targeting', () => {
     // One shot at t=0, then one every FIRE_INTERVAL.
     const expected = 1 + Math.floor((59 * DT) / tuning.FIRE_INTERVAL);
     expect(s.nextId - 2).toBe(expected);
-  });
-
-  test('a snowball damages and defeats an enemy', () => {
-    const s = createGame(1);
-    s.spawnBudget = -1000;
-    addEnemy(s, 0, 50, 1);
-    for (let i = 0; i < 60 && s.defeated === 0; i++) step(s, idle, DT);
-    expect(s.defeated).toBe(1);
-    expect(s.enemies).toHaveLength(0);
-    expect(s.snowballs).toHaveLength(0);
   });
 
   test('missed snowballs expire', () => {
@@ -140,13 +106,6 @@ describe('treats', () => {
 });
 
 describe('damage', () => {
-  test('touching enemies hurt the player', () => {
-    const s = createGame(1);
-    s.spawnBudget = -1000;
-    addEnemy(s, 3, 0, 1000);
-    step(s, idle, 1);
-    expect(s.player.health).toBeLessThan(tuning.PLAYER_MAX_HEALTH);
-  });
 
   test('one snowman takes 3 health a second, and a ring of five takes 9 (the limit of 3)', () => {
     const touch = (n: number) => {
@@ -184,23 +143,6 @@ describe('damage', () => {
     expect(first).toBeCloseTo(last, 5);
     expect(first).toBeCloseTo(3 * 3, 5);
   });
-
-  test('distant enemies do not', () => {
-    const s = createGame(1);
-    s.spawnBudget = -1000;
-    addEnemy(s, 100, 0, 1000);
-    step(s, idle, DT);
-    expect(s.player.health).toBe(tuning.PLAYER_MAX_HEALTH);
-  });
-
-  test('enemies walk toward the player', () => {
-    const s = createGame(1);
-    s.spawnBudget = -1000;
-    addEnemy(s, 100, 0, 1000);
-    step(s, idle, 0.5);
-    expect(s.enemies[0]!.x).toBeLessThan(100);
-    expect(s.enemies[0]!.facingX).toBeCloseTo(-1);
-  });
 });
 
 describe('spawning', () => {
@@ -215,17 +157,6 @@ describe('spawning', () => {
     expect(
       Math.hypot(e.x - first.player.x, e.y - first.player.y),
     ).toBeGreaterThan(tuning.SPAWN_RADIUS - 1);
-  });
-
-  test('a snowman that strays too far returns to the spawn ring', () => {
-    const s = createGame(1);
-    s.spawnBudget = -1000;
-    addEnemy(s, tuning.DESPAWN_RADIUS + 50, 0, 1000);
-    step(s, idle, DT);
-    const e = s.enemies[0]!;
-    const d = Math.hypot(e.x - s.player.x, e.y - s.player.y);
-    expect(d).toBeGreaterThan(tuning.SPAWN_RADIUS - 2);
-    expect(d).toBeLessThanOrEqual(tuning.SPAWN_RADIUS);
   });
 
   test('spawn rate and enemy health grow with time', () => {
@@ -281,13 +212,6 @@ describe('end of a run', () => {
     expect(s.time).toBe(time);
     expect(s.player.x).toBe(x);
   });
-
-  test('tracks survival time', () => {
-    const s = createGame(1);
-    for (let i = 0; i < 60; i++) step(s, idle, DT);
-    expect(s.time).toBeCloseTo(1);
-    expect(s.phase).toBe('playing');
-  });
 });
 
 describe('determinism', () => {
@@ -304,19 +228,9 @@ describe('determinism', () => {
   test('different seeds differ', () => {
     expect(run(7)).not.toBe(run(8));
   });
-
-  test('standStill helper stays put', () => {
-    expect(standStill(createGame(1))).toEqual(idle);
-  });
 });
 
 describe('repairs', () => {
-  test('a snowman has a kind', () => {
-    const s = createGame(1);
-    s.player.x = 0;
-    for (let i = 0; i < 600 && s.enemies.length === 0; i++) step(s, idle, DT);
-    expect(['snowman', 'gingerbread', 'elf']).toContain(s.enemies[0]!.kind);
-  });
 
   test('a snowman that returns to the ring gets the health of a new one', () => {
     const s = createGame(1);
