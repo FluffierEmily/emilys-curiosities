@@ -104,7 +104,7 @@ Each biome has one designed level of 1200 by 1200 units, written as data in `src
 ## Tests
 
 - Unit tests of the rules are in `src/tests/game/`. Their first line picks the Node environment: they need no browser, and a browser environment for each file costs time. The test gate has a limit of 10 seconds.
-- Integration tests in `src/tests/integration/` run the real engine with real input events. A stub replaces PixiJS (`src/tests/engine/pixi-stub.ts`), and `harness.ts` starts a run.
+- Integration tests in `src/tests/integration/` run the real engine with real input events. A stub replaces PixiJS (`src/tests/engine/pixi-stub.ts`), and `harness.ts` starts a run. Put a new test in the file of its subject: each file starts its own browser environment, and that takes longer than the tests.
 - No test checks the place, the size, or the color of a drawing. The staged scene and its screenshot show them.
 - A test for a bug must fail without the fix.
 - Full coverage is not a goal. "What gets a test" in the loop file in use says what to test: see [process/status.md](process/status.md).

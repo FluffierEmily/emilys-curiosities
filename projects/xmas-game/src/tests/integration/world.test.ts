@@ -1,21 +1,27 @@
-// Solid parts and water block her, her dash, snowmen, and snowballs. A gas roof blocks nothing.
 import { vi } from 'vitest';
 import {
+  type GameState,
   groundKindAt,
   levelOf,
+  type Obstacle,
+  type ObstacleKind,
   obstaclesNear,
-  partsNear,
-  tuning,
-  type GameState,
+  onSnow,
   type Part,
+  partsNear,
   type Snowball,
+  snowPatchesNear,
+  tuning,
 } from '../../game';
 import { maybeDropTreat } from '../../game/chests';
+import { partDistance, wrapDistance } from '../../game/levels/level';
 import { freeSpot } from '../../game/terrain';
 import { startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
+
+// Solid parts and water block her, her dash, snowmen, and snowballs. A gas roof blocks nothing.
 
 /** A run on the real level of a biome, with nothing else on the field. */
 async function onLevel(biome: GameState['biome'] = 'forest') {
@@ -208,4 +214,103 @@ test('a chest or a treat never lands in a part', async () => {
   expect(outside(t.x, t.y, tuning.TREAT_RADIUS)).toBe(true);
   const c = freeSpot(h.state, cabin.x, cabin.y, tuning.CHEST_RADIUS);
   expect(outside(c.x, c.y, tuning.CHEST_RADIUS)).toBe(true);
+});
+
+// The obstacles of the level stop her walk, and a dash breaks a branch and goes on.
+
+/**
+ * The obstacle of `kind` in the level that stands farthest from every other obstacle and every part,
+ * with room for the stretch from `before` units left of its base to `after` units right of it.
+ */
+function lonely(state: GameState, kind: ObstacleKind, before: number, after: number): Obstacle {
+  const level = levelOf(state);
+  const room = Math.max(before, after) + 2 * tuning.LOW_RADIUS;
+  let best: Obstacle | null = null;
+  let bestGap = room;
+  for (const o of level.obstacles) {
+    if (o.kind !== kind) continue;
+    let gap = Infinity;
+    for (const d of level.obstacles) if (d !== o) gap = Math.min(gap, wrapDistance(o.x, o.y, d.x, d.y));
+    for (const p of level.parts) gap = Math.min(gap, partDistance(p, o.x, o.y));
+    if (gap > bestGap) {
+      bestGap = gap;
+      best = o;
+    }
+  }
+  if (!best) throw new Error(`no lonely ${kind} in the level`);
+  return best;
+}
+
+test('a dash into a branch breaks it and goes on', async () => {
+  const h = await startHarness({ level: true });
+  const p = h.state.player;
+  const b = lonely(h.state, 'branch', 20, tuning.DASH_DISTANCE);
+  const startX = b.x - 12;
+  p.x = startX;
+  p.y = b.y;
+  p.facingX = 1;
+  p.facingY = 0;
+  h.advance(0.1);
+  expect(h.debug.obstacles().map((d) => d.id)).toContain(b.id);
+  h.tap(1, 100, 500);
+  h.advance(0.1);
+  h.touchDown(2, 100, 500);
+  h.advance(0.5);
+  h.touchUp(2, 100, 500);
+  expect(h.state.broken).toContain(b.id);
+  expect(h.debug.obstacles().map((d) => d.id)).not.toContain(b.id);
+  // After the dash she walks on.
+  const walked = (0.5 - tuning.DASH_DURATION) * tuning.PLAYER_SPEED;
+  expect(p.x).toBeGreaterThan(startX + tuning.DASH_DISTANCE);
+  expect(p.x).toBeLessThanOrEqual(startX + tuning.DASH_DISTANCE + walked + 1e-6);
+  expect(p.y).toBeCloseTo(b.y, 3);
+});
+
+// Milestone T: ice makes her slide and snow does not; a gust of hail hurts her.
+
+/** A spot in the lake, near the start, where `snow` says whether it is snow or ice. */
+function spot(state: GameState, snow: boolean): { x: number; y: number } {
+  const around = snowPatchesNear('lake', 0, 0, 600);
+  for (const patch of around) {
+    for (let dx = -60; dx <= 60; dx += 10) {
+      const x = patch.x + dx;
+      // The same ground along the whole stretch: `onSnow` reads the exact pixel, so an edge can be a pixel wide.
+      let same = true;
+      for (let d = 0; d <= 80 && same; d += 4) same = onSnow(state, x + d, patch.y) === snow;
+      if (same) return { x, y: patch.y };
+    }
+  }
+  throw new Error('no such spot in the lake');
+}
+
+test('she slides on ice and not on snow', async () => {
+  const h = await startHarness();
+  h.state.biome = 'lake';
+  const p = h.state.player;
+  const drift: number[] = [];
+  for (const snow of [false, true]) {
+    Object.assign(p, spot(h.state, snow), { vx: 0, vy: 0 });
+    expect(onSnow(h.state, p.x, p.y)).toBe(snow);
+    h.walk(1, 0, 0.2);
+    const letGo = p.x;
+    h.advance(0.1);
+    drift.push(p.x - letGo);
+  }
+  // On ice she keeps moving after the thumb lifts; on snow she stops at once.
+  expect(drift[0]).toBeGreaterThan(1);
+  expect(drift[1]).toBeCloseTo(0, 5);
+});
+
+test('a gust of hail hurts her', async () => {
+  const h = await startHarness();
+  h.state.biome = 'forest';
+  const p = h.state.player;
+  h.state.attackTimers.hail = Infinity;
+  h.state.zones.push({ id: h.state.nextId++, x: p.x, y: p.y, radius: 20, kind: 'hail', warn: 0.2, life: 2 });
+  const start = p.health;
+  h.advance(0.15);
+  expect(p.health).toBe(start);
+  h.advance(0.25);
+  h.advance(1);
+  expect(start - p.health).toBeCloseTo(tuning.HAIL_DPS * 1.2, 0);
 });
