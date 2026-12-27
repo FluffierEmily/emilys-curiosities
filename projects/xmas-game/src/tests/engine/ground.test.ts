@@ -26,7 +26,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 test('the ground of the next stage comes from the worker, and the last stage leads to the first', () => {
   const source = createGroundSource();
-  source.take('dresden');
+  source.take('sandyHook');
   expect(workers[0]!.postMessage).toHaveBeenCalledWith('suburb');
   const drawn = new Uint8Array(4);
   workers[0]!.onmessage!({ data: drawn });

@@ -214,6 +214,7 @@ const scenes: Record<Biome, { shot: Shot['kind']; enemy: EnemyKind; zone: Zone['
   forest: { shot: 'ornament', enemy: 'gingerbread', zone: 'hail' },
   lake: { shot: 'clipboard', enemy: 'elf', zone: 'clock' },
   dresden: { shot: 'letter', enemy: 'form', zone: null },
+  sandyHook: { shot: 'ornament', enemy: 'daggerElf', zone: null },
   suburb: { shot: 'battery', enemy: 'wolf', zone: 'nail' },
 };
 

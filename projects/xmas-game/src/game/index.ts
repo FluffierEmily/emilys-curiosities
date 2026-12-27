@@ -7,6 +7,7 @@ export type {
   Biome,
   Car,
   Chest,
+  Deer,
   EnemyKind,
   GameEvent,
   GameState,
@@ -25,6 +26,7 @@ export type {
   Treat,
   Zone,
 } from './types';
+export { startDeer } from './deer';
 export { startPumps } from './pumps';
 export { stageTram, startTrams } from './traffic';
 export { BIOMES } from './stages';

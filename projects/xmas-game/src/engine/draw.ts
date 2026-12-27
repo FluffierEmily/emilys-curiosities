@@ -90,6 +90,7 @@ export const BIOME_NAMES: Record<Biome, string> = {
   forest: 'WINTER FOREST',
   lake: 'FROZEN LAKE',
   dresden: 'DRESDEN',
+  sandyHook: 'SANDY HOOK',
   suburb: 'SUBURB',
 };
 
@@ -313,6 +314,35 @@ export const WOLF_DRAWINGS = {
   rest: () => wolfContext('wolfRest'),
 };
 
+/** The dagger elf in one of its poses, facing right. */
+function daggerElfContext(pose: string): GraphicsContext {
+  const sprite = pick(SPRITES, pose);
+  return spriteContext(sprite, new GraphicsContext().ellipse(0, 6, 6, 1.5).fill({ color: COLORS.shadow, alpha: 0.15 }));
+}
+
+/** One drawing for each pose of the dagger elf. The two of its run take turns. */
+export const DAGGER_ELF_DRAWINGS = {
+  runA: () => daggerElfContext('daggerElfRunA'),
+  runB: () => daggerElfContext('daggerElfRunB'),
+  ready: () => daggerElfContext('daggerElfReady'),
+  stab: () => daggerElfContext('daggerElfStab'),
+  rest: () => daggerElfContext('daggerElfRest'),
+};
+
+/** The deer in one of its poses, facing right. */
+function deerContext(pose: string): GraphicsContext {
+  const sprite = pick(SPRITES, pose);
+  return spriteContext(sprite, new GraphicsContext().ellipse(-1, 6, 9, 1.5).fill({ color: COLORS.shadow, alpha: 0.15 }));
+}
+
+/** One drawing for each pose of the deer. The two of its run take turns. */
+export const DEER_DRAWINGS = {
+  stand: () => deerContext('deerStand'),
+  graze: () => deerContext('deerGraze'),
+  runA: () => deerContext('deerRunA'),
+  runB: () => deerContext('deerRunB'),
+};
+
 /** One drawing for each enemy kind. */
 export const ENEMY_DRAWINGS: Record<EnemyKind, () => GraphicsContext> = {
   snowman: snowmanContext,
@@ -320,6 +350,7 @@ export const ENEMY_DRAWINGS: Record<EnemyKind, () => GraphicsContext> = {
   elf: elfContext,
   form: formContext,
   wolf: WOLF_DRAWINGS.runA,
+  daggerElf: DAGGER_ELF_DRAWINGS.runA,
 };
 
 /** One drawing for each kind of shot, about 5 units across. */
@@ -582,11 +613,33 @@ export function trashBagContext(): GraphicsContext {
   return c.rect(-2, -10, 1, 1).rect(1, -10, 1, 1).fill(COLORS.healthEmpty);
 }
 
+/** The wild needle tree of Sandy Hook, the foot of its trunk on the base, 27 units tall and 19 wide. */
+export function needleTreeContext(): GraphicsContext {
+  return spriteContext(pick(SPRITES, 'needleTree'), baseShadow(tuning.TALL_RADIUS));
+}
+
+/** Driftwood: a pale, bare piece of a tree that the sea has washed smooth, with two stumps of twigs. */
+export function driftwoodContext(): GraphicsContext {
+  const c = baseShadow(tuning.BRANCH_RADIUS);
+  solid(
+    c,
+    [
+      [-6, -3, 11, 2],
+      [-3, -5, 1, 2],
+      [3, -6, 1, 3],
+      [5, -4, 1, 1],
+    ],
+    0xb5a690,
+  );
+  return c.rect(-6, -3, 9, 1).fill(0xd8ccb8).rect(-1, -2, 4, 1).fill(0x8f8069);
+}
+
 /** The drawing of each obstacle kind in each biome. Each stands on the centre of its base. */
 export const OBSTACLE_DRAWINGS: Record<Biome, Record<ObstacleKind, () => GraphicsContext>> = {
   forest: { tall: treeContext, low: boulderContext, branch: branchContext },
   lake: { tall: lakeTreeContext, low: boulderContext, branch: branchContext },
   dresden: { tall: lamppostContext, low: fountainContext, branch: crateContext },
+  sandyHook: { tall: needleTreeContext, low: boulderContext, branch: driftwoodContext },
   suburb: { tall: parkedCarContext, low: mailboxContext, branch: trashBagContext },
 };
 
@@ -694,6 +747,9 @@ const PART_COLORS: Record<PartKind, [number, number]> = {
   gasShop: [0x5c5c5c, 0xa8a8a8],
   gasPump: [0x7a2e2e, 0xc85656],
   gasRoof: [0x8a8a8a, 0xcfcfcf],
+  lighthouse: [0x8a8f96, 0xf2f0ea],
+  officersHouse: [0x8a6f45, 0xd8bd86],
+  battery: [0x6d6f6c, 0xb0b1aa],
 };
 
 /**

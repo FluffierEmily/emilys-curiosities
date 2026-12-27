@@ -13,7 +13,7 @@ import { box, circle, line, rect } from './level.ts';
 import type { GroundArea, Level, LevelRoad, ObstacleRegion, ObstacleSpec, PartSpec } from './level.ts';
 
 // ---------------------------------------------------------------------------
-// The New Jersey suburb: the hectic finale. The most crowded of the four levels,
+// The New Jersey suburb: the hectic finale. The most crowded of the five levels,
 // and the only one with cars.
 //
 // The roads are curves. The main road swings in a wide S from the left edge to

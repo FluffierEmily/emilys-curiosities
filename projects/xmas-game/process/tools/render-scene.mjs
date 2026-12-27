@@ -2,7 +2,7 @@
 // to front, and the obstacles as marks. For the design of a level, where the game shows one view.
 //
 // Run from projects/xmas-game:
-//   node process/tools/render-scene.mjs <forest|lake|dresden|suburb> <output file> [left top width height scale]
+//   node process/tools/render-scene.mjs <forest|lake|dresden|sandyHook|suburb> <output file> [left top width height scale]
 //
 // The defaults are the whole tile, 1200 by 1200, at 1 picture pixel a unit. The base of each
 // building, which blocks her, has a red outline with the word `bases` as the last argument.
@@ -67,8 +67,8 @@ for (const o of level.obstacles) {
   things.push({
     y: o.y,
     draw: () => {
-      const tree = SPRITES.tree;
-      if (o.look === 'tree' || (biome === 'forest' && o.kind === 'tall')) {
+      const tree = biome === 'sandyHook' ? SPRITES.needleTree : SPRITES.tree;
+      if (o.look === 'tree' || ((biome === 'forest' || biome === 'sandyHook') && o.kind === 'tall')) {
         drawSprite(c, tree, Math.round(o.x - left) - tree.anchorX, Math.round(o.y - top) - tree.anchorY);
         return;
       }

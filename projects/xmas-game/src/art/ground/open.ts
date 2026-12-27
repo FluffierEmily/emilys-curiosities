@@ -75,6 +75,33 @@ export function waterTile(): Tile {
   return tile;
 }
 
+/** Shallow water: the sand shows through it, under a net of light. */
+export function shallowTile(): Tile {
+  const tile = makeTile((x, y) => stepped(0xa3d0d9, noise(x, y, 60, 20, 211) * 0.65 + noise(x, y, 20, 10, 212) * 0.35, 5, 0.06));
+  scatter(300, 213, (x, y, k) => {
+    const w = 3 + Math.floor(hash(k, 3, 213) * 5);
+    // A wave bends down at both ends.
+    for (let i = 0; i < w; i++) tile[tileIndex(x + i, i === 0 || i === w - 1 ? y + 1 : y)] = k % 3 === 0 ? 0xc6e6ea : 0xb6dce3;
+    if (k % 3 === 0) for (let i = 1; i < w - 1; i++) tile[tileIndex(x + i, y + 1)] = 0x94c4cf;
+  });
+  return tile;
+}
+
+/** Beach sand: ripples of the wind, grains, and a few shells and pebbles. */
+export function sandTile(): Tile {
+  const tile = makeTile((x, y) => {
+    const n = noise(x, y, 50, 20, 221) * 0.6 + noise(x, y, 20, 5, 222) * 0.4;
+    const grain = hash(x, y, 223);
+    return shade(stepped(0xe2cf9f, n, 5, 0.07), grain < 0.05 ? -0.1 : grain > 0.96 ? 0.25 : 0);
+  });
+  scatter(130, 224, (x, y, k) => {
+    const color = choose([0xf3ead6, 0xb9a57c, 0xc9b58a, 0xa8977a], hash(k, 3, 224));
+    tile[tileIndex(x, y)] = color;
+    tile[tileIndex(x + 1, y)] = shade(color, -0.1);
+  });
+  return tile;
+}
+
 /** Ice with slanted streaks of light. It has no cracks: a crack on the lake is a warning. */
 function iceTile(color: number, streaks: number, light: number, seed: number): Tile {
   const tile = makeTile((x, y) => stepped(color, noise(x, y, 50, 30, seed) * 0.7 + noise(x, y, 15, 10, seed + 1) * 0.3, 5, 0.05));

@@ -1,4 +1,4 @@
-// Four empty levels for the tests of game logic that need an open field: no part, no obstacle, no
+// Five empty levels for the tests of game logic that need an open field: no part, no obstacle, no
 // water, and she arrives at (0, 0). A test file uses them with
 //   vi.mock('../../game/levels', () => import('../open-levels'));
 import type { Biome } from '../game';
@@ -22,5 +22,6 @@ export const LEVELS: Record<Biome, Level> = {
   forest: open('forest', 'snow'),
   lake: open('lake', 'ice'),
   dresden: open('dresden', 'square'),
+  sandyHook: open('sandyHook', 'sand'),
   suburb: open('suburb', 'snow'),
 };

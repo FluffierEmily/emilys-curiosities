@@ -177,14 +177,14 @@ test('the portal opens at the designed spot of the level, at its copy nearest he
 
 // G1: the end of lap 1 holds the run and reports once, and `end` reports the end of the run once.
 
-test('she enters the fourth portal: the run holds, and `end` reports once with the lap', async () => {
+test('she enters the fifth portal: the run holds, and `end` reports once with the lap', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const onLapOne = vi.fn();
   const onOver = vi.fn();
   const h = await startHarness({ callbacks: { onLapOne, onOver } });
-  // Just before the fourth portal of lap 1: the last stage, the portal under her.
+  // Just before the fifth portal of lap 1: the last stage, the portal under her.
   const s = h.state;
-  s.stage = 3;
+  s.stage = 4;
   s.biome = 'suburb';
   s.portal = { id: s.nextId++, x: s.player.x, y: s.player.y, radius: tuning.PORTAL_RADIUS };
   h.advance(STEP);

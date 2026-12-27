@@ -88,9 +88,11 @@ Each biome has a distinct look and enemy mix. Christmas baddies appear in every 
 - **Dresden, insurance disputes:** swarms of claim forms, denial letters.
 - **NJ suburb, car maintenance:** scattered nails, AC-fluid leak puddles, battery-corrosion clouds, and reckless cars sweeping across the screen.
 
-The Christmas baddies (snowmen, gingerbread, elves, wolves) are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest uses plain festive attacks.
+The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest and Sandy Hook use plain festive attacks.
 
 **The wolf** is the fast one. It runs faster than she walks, stops near her, and gets ready for 1 second. Then it leaps at her in a straight line, and she has to step or dash out of the way. Only the leap hurts. After the leap it rests for a moment. Wolves are rare: at most 4 are alive at the same time.
+
+**The dagger elf** runs only in Sandy Hook, in place of the elf that throws. It is a little faster than she walks. It runs up to her, raises two daggers for about half a second, and lunges to where she stood when they went up. Only the stab hurts, and a step aside or a dash dodges it. After the stab it rests for a little over a second. It has half the health of a snowman. At most 5 are alive at the same time, and at most 2 of them attack at once.
 
 ### Difficulty curve
 
@@ -100,12 +102,13 @@ As the countdown of a stage gets closer to zero, all enemies get stronger at the
 
 ## Biomes
 
-Four stages loop in this order, from calm to hectic. Each one is drawn from scratch to get the vibe across. Don't trace or rebuild real map data or street layouts. The landmarks of Dresden are the exception: four of them stand on the map, drawn from scratch so that she knows them at once.
+Five stages loop in this order, from calm to hectic. Each one is drawn from scratch to get the vibe across. Don't trace or rebuild real map data or street layouts. There are two exceptions. Four landmarks of Dresden stand on the map, drawn from scratch so that she knows them at once. Sandy Hook approximates the outline of the real place, drawn by hand after the map.
 
 1. **Winter forest**
 2. **Frozen lake**
 3. **Dresden old town:** a snowy baroque old town with the Frauenkirche, the Kreuzkirche, the crown gate of the Zwinger, and the Semperoper.
-4. **New Jersey suburb:** a run-down suburb known for traffic accidents: roads, single-family homes, gas stations, and grocery stores. The hectic finale she escapes before the cabin.
+4. **Sandy Hook:** the long spit of sand on the New Jersey shore, in the snow: beaches, the old fort with its lighthouse, needle trees, and deer. She wades through the shallow water round it.
+5. **New Jersey suburb:** a run-down suburb known for traffic accidents: roads, single-family homes, gas stations, and grocery stores. The hectic finale she escapes before the cabin.
 
 ## Terrain and weather
 
@@ -129,6 +132,7 @@ What each level contains:
 | Winter forest | A clearing where she starts, with dense Christmas trees round it and paths that lead out. A frozen river that winds, with a bridge and two stone crossings. Branches everywhere. A thicket with narrow paths. A log cabin with a woodpile. |
 | Frozen lake | An island in the middle with a few trees. A pier with a boat frozen into the ice. Ice-fishing huts. Thin ice on about 70% of the ice, with thick ice round the safe places and in a few lanes between them. |
 | Dresden old town | Cobblestone streets and plazas. The Altmarkt with the Christmas market and the Kreuzkirche. The Neumarkt with the Frauenkirche. The Zwinger with its crown gate, as large as the market plaza. The Semperoper. Two streets with tram rails. The Elbe with bridges. |
+| Sandy Hook | The spit between the ocean and the bay, with north at the top. Shallow water all round it, sand bars, and islands. Fort Hancock with the lighthouse, Officers' Row, a barracks, a parade ground, and two gun batteries. The Coast Guard station on the hook. Horseshoe Cove with a boat. The Holly Forest with a trail. Spermaceti Cove with the life-saving station. A bridge to the hills of the Highlands. Deer in small groups. |
 | New Jersey suburb | A big crossing with traffic lights. Curved roads with single-family homes. A cul-de-sac. A large gas station with six pumps that explode. A strip mall with a grocery store and a parking lot. A playground or small park. |
 
 ### Obstacles
@@ -140,7 +144,7 @@ What each level contains:
 | Destructible | Branch | Her, snowmen | Three snowballs, a dash into it, hail, a crash from a strong push, or a snowman that touches it for 2 seconds |
 
 - Trees and boulders are sparse: about 2 or 3 on screen. Branches are common, and they come in scattered and concentrated batches. Each branch blocks on its own.
-- Each biome reskins the three kinds. Dresden: lampposts, fountains, and market crates. The suburb: parked cars, mailboxes, and trash bags. The lake keeps boulders and a few trees.
+- Each biome reskins the three kinds. Dresden: lampposts, fountains, and market crates. The suburb: parked cars, mailboxes, and trash bags. Sandy Hook: needle trees, rocks, and driftwood. The lake keeps boulders and a few trees.
 - Snowmen slide around the round base of an obstacle. There is no pathfinding.
 - A tree or a boulder also stops what an elf throws, so she can take cover behind one.
 - With no aim input, she throws at the nearest snowman that she has a clear throw at. Trees and boulders block the throw. Branches don't.
@@ -151,12 +155,13 @@ What each level contains:
 
 ### Buildings and roads
 
-Only in Dresden and in the suburb. The sizes and distances are starting points to tune in playtesting.
+Only in Dresden, in Sandy Hook, and in the suburb. The sizes and distances are starting points to tune in playtesting.
 
 - A building is solid. Its base is a rectangle that blocks her (also during a dash), snowmen, snowballs, and what an elf throws. The building rises above its base and turns half see-through while she or a snowman stands behind it.
 - Buildings stand far apart. She can always walk round one, and no group of buildings closes her in.
 - A snowman that meets a wall slides along it to the corner that is nearer to her. There is still no pathfinding.
 - **Dresden:** the Frauenkirche, the Kreuzkirche, the Semperoper, and the Zwinger each stand once in the level. The streets and plazas are cobblestone, and two streets have tram rails. Sidewalks of granite slabs with a curb line the streets, the plazas, and the river. The Zwinger is a yard as large as the market plaza, with galleries and pavilions round it, and with lawns and four fountains. She can walk in through its crown gate and between the buildings on the other sides. Inside the yard she is not safe, because snowmen come in the same ways.
+- **Sandy Hook:** the lighthouse, the houses of the fort, and the gun batteries stand far apart. No cars drive on its roads.
 - **The suburb:** homes stand along the roads, with back yards behind them. A home is a two-story colonial or a one-story ranch, and both look run-down. No sign shows a brand, a letter, or an address.
 - **A gas station:** the shop and the six pumps are solid. She walks under the roof over the pumps, and the roof turns see-through while she is under it.
 - **A pump explodes** after three of her snowballs, when a car touches it, or when the pump next to it goes off. The blast kills every enemy that it hits and takes 20 of her health. A dash dodges it.
@@ -164,6 +169,13 @@ Only in Dresden and in the suburb. The sizes and distances are starting points t
 - **Roads curve.** A road is a path, and the cars follow it.
 - **Roads:** the reckless cars drive on the roads. A road has no obstacles, so it is the fastest way and the most dangerous one. A yard is slower and safer from cars.
 - Trees, lampposts, mailboxes, and the other obstacles do not stand inside a building or on a road. Chests, portals, and treats never land inside a building.
+
+### Shallow water and deer
+
+Only in Sandy Hook.
+
+- She and the enemies walk through shallow water at full speed. Deep water is darker. It blocks them, as the river and the Elbe do, and there is always a way round it.
+- Deer graze in small groups. They run from her and from the enemies. They hurt nobody, nothing hurts them, and they block nothing.
 
 ### Ice
 
@@ -189,7 +201,7 @@ Only in the winter forest and the frozen lake.
 
 ## Ending
 
-After the final round, a cutscene shows the two of them (her and Emily) escaping the biomes on the island and relaxing in a remote log cabin: a cozy fireplace with a TV above it, and a couch. The two of them sit with their backs to the camera and look at the TV, her head on Emily's lap. Ricky and Blue lie curled up next to them. The cutscene plays once she survives all four biomes in her first lap, about 12 minutes in. It then unlocks in the album.
+After the final round, a cutscene shows the two of them (her and Emily) escaping the biomes on the island and relaxing in a remote log cabin: a cozy fireplace with a TV above it, and a couch. The two of them sit with their backs to the camera and look at the TV, her head on Emily's lap. Ricky and Blue lie curled up next to them. The cutscene plays once she survives all five biomes in her first lap, about 15 minutes in. It then unlocks in the album.
 
 Emily's sprite, for the cutscene: long brunette hair in curling-iron curls, hazel eyes, a long neck, a slim build, fair skin, a delicate doll-like face, a long fitted red dress, and a white choker. Afterwards a "Keep going?" prompt continues the run into harder laps for score.
 
@@ -197,7 +209,7 @@ The cutscene may use joint sprites that show the two of them in one drawing, for
 
 ## Scoring and progression
 
-- **Stages:** survive about 3 minutes and a portal opens to the next stage. Four Christmas biomes repeat in a loop forever, and each lap is harder. There are no bosses.
+- **Stages:** survive about 3 minutes and a portal opens to the next stage. Five Christmas biomes repeat in a loop forever, and each lap is harder. There are no bosses.
 - **Map:** each stage is one designed level of about 1200 by 1200 units, about 6 screens wide. It wraps around: she leaves on one side and comes back in on the other. See "Levels" in "Terrain and weather".
 - **Chests:** a chest appears every 20–30 seconds, one or two screens away from her. An arrow at the screen edge points to it. A chest looks like a wrapped Christmas present: a box in wrapping paper with a ribbon and a bow.
 - **Loot:** each chest gives one random item. A repeat of an item she already has, legendaries included, simply stacks. Items come in common, rare, and legendary tiers. The most meaningful relationship items are legendary.
@@ -340,3 +352,5 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-26 | 12 sprites of her for the directions, and effects for heavy hits, pickups, fire, and blood | Emily's call |
 | 2026-12-26 | The ending shows the two of them from behind, her head on Emily's lap, with the TV above the fireplace | Emily's call |
 | 2026-12-26 | The bar of the stage sits under the time. In landscape the banner of an item sits at the right, because it has no room above her | Project manager's choice, for Emily to confirm by play |
+| 2026-12-26 | A fifth level, Sandy Hook in New Jersey, that approximates the real map. Shallow water is walkable. Deer, needle trees, and fast elves that attack with daggers | Emily's call |
+| 2026-12-26 | Sandy Hook is the fourth stage, so that the suburb stays the finale before the cabin. Lap 1 takes about 3 minutes more, and the suburb starts one step of difficulty higher (60 seconds of the difficulty clock). The deer are harmless. The dagger elf replaces the elf that throws in this level. All numbers are starting points | Claude's starting choices, for Emily to confirm by play |

@@ -4,7 +4,7 @@ import { LEVEL_SIZE, type ExpandedLevel } from '../../game/levels/level.ts';
 import type { GroundKind } from '../../game/types.ts';
 import { hash, mix, shade, type PixelArt } from '../canvas.ts';
 import { eachEdge, groundMap, lineUnits } from './areas.ts';
-import { lawnTile, parkingTile, parkTile, pathTile, roadTile, snowTile, thickIceTile, thinIceTile, waterTile, woodTile } from './open.ts';
+import { lawnTile, parkingTile, parkTile, pathTile, roadTile, sandTile, shallowTile, snowTile, thickIceTile, thinIceTile, waterTile, woodTile } from './open.ts';
 import { cobbleTile, mosaicTile, sidewalkTile, squareTile, stoneTile } from './stone.ts';
 import { DUSTING, TILE, tileIndex, type Tile } from './tile.ts';
 
@@ -20,6 +20,8 @@ const TILES: Record<Exclude<GroundKind, 'tram'>, () => Tile> = {
   grass: parkTile,
   parking: parkingTile,
   water: waterTile,
+  shallow: shallowTile,
+  sand: sandTile,
   cobble: cobbleTile,
   sidewalk: sidewalkTile,
   thinIce: thinIceTile,
@@ -66,7 +68,18 @@ function edgeColor(kind: GroundKind, other: GroundKind, depth: number, x: number
     case 'square':
       return depth === 1 ? shade(color, -0.12) : color;
     case 'water':
+      // The floor drops from the shallows into deep water, with no bank.
+      if (other === 'shallow') return depth === 1 ? 0x82b5d6 : depth === 2 ? 0x6ca4d0 : color;
       return depth === 1 ? BANK : depth === 2 ? shade(color, -0.12) : depth === 3 && hash(x >> 2, y >> 1, 202) < 0.5 ? 0x9cc6e6 : color;
+    case 'shallow':
+      if (other === 'water') return depth === 1 ? shade(color, -0.1) : color;
+      if (other !== 'sand') return depth === 1 ? shade(color, -0.2) : color;
+      // Foam along the beach, and a thin, broken wave behind it.
+      return depth === 1 ? 0xf1f8f8 : depth === 2 ? 0xc6e6ea : depth === 5 && hash(x >> 3, y >> 3, 204) < 0.6 ? 0xd9eff0 : color;
+    case 'sand':
+      if (other === 'snow') return blown(color, x, y, depth);
+      // The sand is wet where the waves reach it.
+      return other === 'shallow' || other === 'water' ? shade(color, depth <= 2 ? -0.2 : depth <= 4 ? -0.1 : 0) : color;
     case 'stone':
       return depth === 1 ? (other === 'water' ? 0x565d65 : 0x747b83) : depth === 2 ? shade(color, 0.22) : color;
     case 'wood':

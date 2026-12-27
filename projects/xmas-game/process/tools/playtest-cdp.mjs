@@ -159,7 +159,7 @@ try {
       await metrics(width, height);
       await sleep(600);
       // Each call builds the scene of one biome from a clean field.
-      for (const biome of ['forest', 'lake', 'dresden', 'suburb']) {
+      for (const biome of ['forest', 'lake', 'dresden', 'sandyHook', 'suburb']) {
         await ev(`window.__xmasGame.scene('${biome}')`);
         await sleep(500);
         const picture = await send('Page.captureScreenshot', { format: 'png' });
@@ -170,7 +170,7 @@ try {
 
   // 6b. One picture of each level at a place with something to see, in portrait: the cabin and
   // the river of the forest, the hut camp of the lake, the market of Dresden with the
-  // Kreuzkirche, and the gas station of the suburb.
+  // Kreuzkirche, the fort of Sandy Hook, and the gas station of the suburb.
   if (await ev(`typeof window.__xmasGame.visit === 'function'`)) {
     await metrics(390, 844);
     await sleep(600);
@@ -178,6 +178,7 @@ try {
       ['forest', 570, 215],
       ['lake', 950, 250],
       ['dresden', 880, 640],
+      ['sandyHook', 560, 420],
       ['suburb', 380, 690],
     ]) {
       await ev(`window.__xmasGame.visit('${biome}', ${x}, ${y})`);

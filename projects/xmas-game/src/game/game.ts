@@ -15,6 +15,8 @@ import {
   updateAttacks,
   walkingShare,
 } from './attacks';
+import { newStab, stabsBusy, stepDaggerElf } from './dagger-elf';
+import { startDeer, updateDeer } from './deer';
 import { hitPump, startPumps, updatePumps } from './pumps';
 import { separate } from './separation';
 import { updateIce } from './thin-ice';
@@ -119,6 +121,7 @@ export function createGame(seed: number): GameState {
     cars: [],
     trams: [],
     pumps: [],
+    deer: [],
     goneParts: new Set(),
     pumpHurtTimer: 0,
     attackTimers: newAttackTimers(),
@@ -139,10 +142,11 @@ export function createGame(seed: number): GameState {
   return state;
 }
 
-/** Makes what a stage brings with it: the trams of Dresden and the pumps of the suburb. */
+/** Makes what a stage brings with it: the trams of Dresden, the pumps of the suburb, and the deer. */
 function startStageObjects(state: GameState): void {
   startTrams(state);
   startPumps(state);
+  startDeer(state);
 }
 
 const DESPAWN_DISTANCE_SQ = T.DESPAWN_RADIUS ** 2;
@@ -205,7 +209,9 @@ function newEnemyHealth(state: GameState, kind: EnemyKind): number {
         ? T.ELF_HEALTH
         : kind === 'wolf'
           ? T.WOLF_HEALTH
-          : 1;
+          : kind === 'daggerElf'
+            ? T.DAGGER_HEALTH
+            : 1;
   const power = state.enemyPower >= 2 ? T.ENEMY_POWER_HEALTH : 1;
   return base * share * lapScale(state) * power;
 }
@@ -226,8 +232,10 @@ function pickKind(state: GameState): EnemyKind {
     return elves < T.ELF_MAX ? 'elf' : 'snowman';
   }
   if (r < mix.elf + mix.gingerbread) return 'gingerbread';
+  const special = mix.elf + mix.gingerbread + mix.daggerElf;
+  if (r < special) return countKind(state, 'daggerElf') < T.DAGGER_MAX ? 'daggerElf' : 'snowman';
   // The wolves come out of the snowman share, and only after the first seconds of a run.
-  if (r < mix.elf + mix.gingerbread + T.WOLF_SHARE && state.time >= T.WOLF_FIRST_TIME) {
+  if (r < special + T.WOLF_SHARE && state.time >= T.WOLF_FIRST_TIME) {
     const wolves = countKind(state, 'wolf');
     return wolves < T.WOLF_MAX ? 'wolf' : 'snowman';
   }
@@ -252,6 +260,7 @@ function spawnEnemy(state: GameState): void {
     throwTimer: kind === 'elf' ? T.ELF_THROW_INTERVAL : 0,
   };
   if (kind === 'wolf') e.wolf = newWolf();
+  if (kind === 'daggerElf') e.stab = newStab();
   placeOnRing(state, e);
   state.enemies.push(e);
 }
@@ -660,6 +669,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   );
   state.enemySpeed = speed;
   let wolfBusy = wolvesBusy(state);
+  let stabBusy = stabsBusy(state);
   for (const e of state.enemies) {
     const fx = e.x - player.x;
     const fy = e.y - player.y;
@@ -670,6 +680,10 @@ export function step(state: GameState, input: Input, dt: number): void {
       if (e.wolf) {
         if (e.wolf.state === 'ready' || e.wolf.state === 'leap') wolfBusy--;
         e.wolf = newWolf();
+      }
+      if (e.stab) {
+        if (e.stab.state === 'ready' || e.stab.state === 'stab') stabBusy--;
+        e.stab = newStab();
       }
       placeOnRing(state, e);
     }
@@ -682,6 +696,10 @@ export function step(state: GameState, input: Input, dt: number): void {
     }
     if (e.wolf) {
       wolfBusy = stepWolf(state, e, d, dt, wolfBusy, dodging, d <= T.OBSTACLE_SIM_RANGE);
+      continue;
+    }
+    if (e.stab) {
+      stabBusy = stepDaggerElf(state, e, d, dt, stabBusy, dodging);
       continue;
     }
     // An elf stops at its distance; the others walk up to her.
@@ -710,6 +728,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   // A push can land a snowman deep in a crowd, which one search may not clear.
   if (knocked) separate(state);
   holdTrams(state);
+  updateDeer(state, dt);
 
   formContacts(state, safeShare >= 0.5);
 

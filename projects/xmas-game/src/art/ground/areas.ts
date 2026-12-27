@@ -30,6 +30,8 @@ function eachUnit(s: Shape, paint: (at: number) => void): void {
     }
   } else if (s.type === 'blob') {
     fillPolygon(blobPoints(s, 64), span);
+  } else if (s.type === 'poly') {
+    fillPolygon(s.points.flat(), span);
   } else {
     lineUnits(s, paint);
   }
