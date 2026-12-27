@@ -287,3 +287,18 @@ export function artRects(art: PixelArt): ArtRect[] {
   }
   return rects;
 }
+
+/** The picture as bytes for a texture: red, green, blue, and alpha for each pixel. */
+export function artTexels(art: PixelArt): Uint8Array<ArrayBuffer> {
+  const texels = new Uint8Array(art.pixels.length * 4);
+  // A plain loop: the ground of a level has over a million pixels.
+  for (let i = 0; i < art.pixels.length; i++) {
+    const color = art.pixels[i]!;
+    if (color === CLEAR) continue;
+    texels[i * 4] = color >> 16;
+    texels[i * 4 + 1] = (color >> 8) & 255;
+    texels[i * 4 + 2] = color & 255;
+    texels[i * 4 + 3] = 255;
+  }
+  return texels;
+}

@@ -21,17 +21,14 @@ if (!process.features.typescript && !process.execArgv.includes('--experimental-s
 const ROOT = new URL('../../', import.meta.url);
 const load = (path) => import(new URL(path, ROOT).href);
 const { LEVELS } = await load('src/game/levels/index.ts');
-const { expandLevel, inShape, LEVEL_SIZE } = await load('src/game/levels/level.ts');
+const { expandLevel, LEVEL_SIZE } = await load('src/game/levels/level.ts');
 const { BUILDING_ART } = await load('src/art/buildings/index.ts');
+const { groundArt } = await load('src/art/ground/index.ts');
 const { SPRITES } = await load('src/art/sprites/index.ts');
 
-/** The colors of `GROUND_COLORS` in src/engine/draw.ts, which needs a browser. */
-const GROUND = {
-  snow: 0xeef3f6, path: 0xd6cdbd, road: 0x5a5d63, square: 0xcfc6b8, ice: 0xcde6f6, wood: 0x9a6a3e, stone: 0x8e959c,
-  grass: 0x9fbf7f, parking: 0x7a7d82, water: 0x5f9bd0, cobble: 0xa8a092, tram: 0x5a5d63, thinIce: 0x8aa6b8, lawn: 0x8fa68a,
-  shallow: 0xa6d3dc, sand: 0xe6d3a3,
-};
 const MARK = { tall: 0x2f6d3a, low: 0x8e6a4a, branch: 0xb98a4e };
+
+const wrap = (v) => ((v % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE;
 
 const args = process.argv.slice(2);
 const bases = args[args.length - 1] === 'bases' && args.pop() === 'bases';
@@ -42,18 +39,11 @@ if (!LEVELS[biome] || !file) {
 }
 
 const level = expandLevel(LEVELS[biome]);
-const c = canvas(width, height, GROUND[level.base]);
-for (const g of level.ground) {
-  // A shape can cross an edge of the tile, so its copies count too.
-  for (const ox of [-LEVEL_SIZE, 0, LEVEL_SIZE]) {
-    for (const oy of [-LEVEL_SIZE, 0, LEVEL_SIZE]) {
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          if (inShape(g.shape, left + x + 0.5 - ox, top + y + 0.5 - oy)) paint(c, x, y, GROUND[g.kind]);
-        }
-      }
-    }
-  }
+const c = canvas(width, height, 0);
+const ground = groundArt(level);
+for (let y = 0; y < height; y++) {
+  // A picture that reaches over an edge of the tile shows the other side.
+  for (let x = 0; x < width; x++) paint(c, x, y, ground.pixels[wrap(top + y) * LEVEL_SIZE + wrap(left + x)]);
 }
 
 /** Everything that stands, from back to front. */

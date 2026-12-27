@@ -40,6 +40,7 @@ const GROUND = {
   shallow: 0xa6d3dc,
   sand: 0xe6d3a3,
   cobble: 0xa8a092,
+  sidewalk: 0xbcb9b3,
   tram: 0xe4e2dc,
   thinIce: 0x8aa6b8,
   lawn: 0x8fa68a,

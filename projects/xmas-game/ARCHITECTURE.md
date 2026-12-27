@@ -73,6 +73,17 @@ A building has many sizes, so it is a function and not rows of characters. `src/
 - The front stands on the lower edge of the base, and the roof lies above it. The base, which blocks her, is the lowest part of the picture.
 - A kind without a picture falls back to a plain box.
 
+## The ground is one picture
+
+`src/art/ground/` draws the whole ground of a level, 1200 by 1200 pixels, with no import from the browser. The engine shows it as one repeating texture. `render-scene.mjs` uses the same code, so it shows the ground of the game.
+
+- A texture is a tile of 300 by 300 (`TILE`), which divides the level. So it has no seam, also where the level wraps. A new texture must repeat at that size.
+- `areas.ts` says which ground lies at each pixel, and `index.ts` draws the edges where two grounds meet: the curb of a sidewalk, the snow at the side of a road. A kind of ground needs no drawing of its edge in the level.
+- `areas.ts` fills the shapes with its own fast code, not with `groundAt`. A test compares the two.
+- Keep the contrast of a texture low, and draw no cracks on the ice: a crack on the lake is a warning.
+- A worker draws the ground of the next stage during the stage before it (`src/engine/ground.ts`), because a phone needs up to a second for one. With no worker, the engine draws it at the start of the stage.
+- The engine tests get a stub of one pixel (`src/tests/setup.ts`), because the picture takes time.
+
 ## Icons
 
 `node process/tools/make-icons.mjs` writes the icons of the app and the favicon from the present sprite. Run it again when that sprite changes.

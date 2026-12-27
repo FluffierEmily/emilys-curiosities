@@ -100,8 +100,8 @@ const ITEM_SHEET = { album: 6, hud: 3, her: 6, cell: 40, perRow: 5, snowHeight: 
 /** Whether a sprite of the index is a pose of the wolf, which has a sheet of its own. */
 const isWolf = (name) => name.startsWith('wolf');
 /**
- * The sheet of the wolf. `grounds` are the colors of its bands: the snow, and `cobble` and
- * `road` of `GROUND_COLORS` in src/engine/draw.ts. `scales` are the picture pixels for each
+ * The sheet of the wolf. `grounds` are the colors of its bands: the snow, and the middle
+ * tones of cobblestone and asphalt. `scales` are the picture pixels for each
  * sprite pixel in the two rows of a band. `rowHeight`, `ground`, and `gap` are the height of
  * a row, its ground line, and the space between two sprites, in sprite pixels. `shadow` is
  * half the width of the shadow under the wolf, which lies under its anchor in every pose.

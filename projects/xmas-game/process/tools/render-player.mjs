@@ -33,7 +33,7 @@ const { PLAYER, PLAYER_TURNS } = await import(new URL('src/art/sprites/player.ts
 const { spriteProblems } = await import(new URL('src/art/sprite.ts', ROOT).href);
 const { PALETTE } = await import(new URL('src/art/palette.ts', ROOT).href);
 
-/** The grounds of the bands: the snow, and `cobble` and `road` of `GROUND_COLORS` in src/engine/draw.ts. */
+/** The grounds of the bands: the snow, and the middle tones of cobblestone and asphalt. */
 const GROUNDS = [PALETTE.snow, 0xa8a092, 0x5a5d63];
 /** The picture pixels for each sprite pixel in the two pictures of the sheet, and in a detail picture. */
 const SHEET_SCALES = [3, 8];
