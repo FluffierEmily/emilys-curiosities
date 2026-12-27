@@ -1,7 +1,7 @@
 // Renders the buildings of one set to PNG files, so that the artist can look at them.
 //
 // Run from projects/xmas-game:
-//   node process/tools/render-buildings.mjs <dresden|homes> [output folder]
+//   node process/tools/render-buildings.mjs <dresden|homes|sandyHook> [output folder]
 //
 // The output folder is process/art/I-i1 when none is given. The script writes:
 //   <set>-<kind>-<w>x<d>.png  the most used size of each kind, at 4 picture pixels a unit
@@ -26,11 +26,12 @@ const load = (path) => import(new URL(path, ROOT).href);
 const { LEVELS } = await load('src/game/levels/index.ts');
 const { DRESDEN_ART } = await load('src/art/buildings/dresden.ts');
 const { HOMES_ART } = await load('src/art/buildings/homes.ts');
+const { SANDY_HOOK_ART } = await load('src/art/buildings/sandy-hook.ts');
 const { SPRITES } = await load('src/art/sprites/index.ts');
 
-const SETS = { dresden: DRESDEN_ART, homes: HOMES_ART };
+const SETS = { dresden: DRESDEN_ART, homes: HOMES_ART, sandyHook: SANDY_HOOK_ART };
 /** The ground of each level, as the engine paints it. */
-const GROUND = { forest: 0xe4ecf3, lake: 0xcde6f6, dresden: 0xa8a092, suburb: 0xe4ecf3 };
+const GROUND = { forest: 0xe4ecf3, lake: 0xcde6f6, dresden: 0xa8a092, sandyHook: 0xeef3f6, suburb: 0xe4ecf3 };
 const SINGLE_SCALE = 4;
 const SHEET_SCALE = 3;
 /** The empty ground round a building, in units. */
@@ -56,7 +57,7 @@ function sizes(art) {
 
 const [set, outPath = 'process/art/I-i1'] = process.argv.slice(2);
 if (!SETS[set]) {
-  console.error('Give the set: dresden or homes.');
+  console.error('Give the set: dresden, homes, or sandyHook.');
   process.exit(1);
 }
 const outDir = new URL(`${outPath}/`, ROOT);

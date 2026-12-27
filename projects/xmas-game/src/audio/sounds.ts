@@ -33,6 +33,7 @@ export type SoundId =
   | 'enemyPower'
   | 'leapReady'
   | 'leap'
+  | 'stab'
   | 'click';
 
 export interface SoundDef {
@@ -191,6 +192,8 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
   boom: def({ wave: 'noise', start: 500, end: 60, attack: 0.005, hold: 0.15, decay: 0.32 }),
   leapReady: def({ wave: 'saw', start: 260, end: 700, attack: 0.05, hold: 0.4, decay: 0.05 }, WARN),
   leap: def({ wave: 'noise', start: 8000, end: 1500, attack: 0.003, hold: 0.04, decay: 0.07 }),
+  // The hiss of a blade: higher and shorter than a leap.
+  stab: def({ wave: 'noise', start: 12000, end: 5000, attack: 0.002, hold: 0.015, decay: 0.05 }, { volume: 0.6, gap: 0.1, spread: 0.06 }),
   click: def({ wave: 'square', start: 1800, end: 1800, attack: 0.001, hold: 0.005, decay: 0.012 }, { volume: 0.4 }),
 };
 

@@ -12,7 +12,7 @@ import type {
 } from './types';
 
 /** The biomes of a lap, in order. */
-export const BIOMES: Biome[] = ['forest', 'lake', 'dresden', 'suburb'];
+export const BIOMES: Biome[] = ['forest', 'lake', 'dresden', 'sandyHook', 'suburb'];
 
 /** The legendary items that a portal can give. */
 const PORTAL_GIFTS: ItemId[] = ['kaiserschmarrn', 'moro', 'necklace'];
@@ -22,6 +22,8 @@ export const SHOT_KINDS: Record<Biome, Shot['kind']> = {
   forest: 'ornament',
   lake: 'clipboard',
   dresden: 'letter',
+  // No elf throws there, but the table needs a kind.
+  sandyHook: 'ornament',
   suburb: 'battery',
 };
 

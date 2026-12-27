@@ -2,7 +2,7 @@
 // to front, and the obstacles as marks. For the design of a level, where the game shows one view.
 //
 // Run from projects/xmas-game:
-//   node process/tools/render-scene.mjs <forest|lake|dresden|suburb> <output file> [left top width height scale]
+//   node process/tools/render-scene.mjs <forest|lake|dresden|sandyHook|suburb> <output file> [left top width height scale]
 //
 // The defaults are the whole tile, 1200 by 1200, at 1 picture pixel a unit. The base of each
 // building, which blocks her, has a red outline with the word `bases` as the last argument.
@@ -29,6 +29,7 @@ const { SPRITES } = await load('src/art/sprites/index.ts');
 const GROUND = {
   snow: 0xeef3f6, path: 0xd6cdbd, road: 0x5a5d63, square: 0xcfc6b8, ice: 0xcde6f6, wood: 0x9a6a3e, stone: 0x8e959c,
   grass: 0x9fbf7f, parking: 0x7a7d82, water: 0x5f9bd0, cobble: 0xa8a092, tram: 0x5a5d63, thinIce: 0x8aa6b8, lawn: 0x8fa68a,
+  shallow: 0xa6d3dc, sand: 0xe6d3a3,
 };
 const MARK = { tall: 0x2f6d3a, low: 0x8e6a4a, branch: 0xb98a4e };
 
@@ -76,8 +77,8 @@ for (const o of level.obstacles) {
   things.push({
     y: o.y,
     draw: () => {
-      const tree = SPRITES.tree;
-      if (o.look === 'tree' || (biome === 'forest' && o.kind === 'tall')) {
+      const tree = biome === 'sandyHook' ? SPRITES.needleTree : SPRITES.tree;
+      if (o.look === 'tree' || ((biome === 'forest' || biome === 'sandyHook') && o.kind === 'tall')) {
         drawSprite(c, tree, Math.round(o.x - left) - tree.anchorX, Math.round(o.y - top) - tree.anchorY);
         return;
       }

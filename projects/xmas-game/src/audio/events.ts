@@ -62,5 +62,7 @@ export function soundOf(event: GameEvent): SoundId | null {
       return 'leapReady';
     case 'leaped':
       return 'leap';
+    case 'stabbed':
+      return 'stab';
   }
 }
