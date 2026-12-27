@@ -1,3 +1,4 @@
+import '@curiosities/config/vitest-setup';
 import { act, render, screen } from '@testing-library/react';
 import App from '../../App';
 import { cutsceneDone, endRun, lapOne, quitRun, resetStore, startRun } from '../../store';

@@ -12,7 +12,7 @@ const balance = process.env.XMAS_BALANCE === 'consented';
 // above the worker's own folder needs the Service-Worker-Allowed header, set in firebase.json.
 const SCOPE = '/xmas-game';
 
-export default mergeConfig(defineProjectConfig(import.meta.url), {
+const config = mergeConfig(defineProjectConfig(import.meta.url), {
   plugins: [
     VitePWA({
       disable: Boolean(process.env.VITEST),
@@ -61,3 +61,9 @@ export default mergeConfig(defineProjectConfig(import.meta.url), {
     ? { include: ['src/tests/balance/**/*.test.ts'] }
     : { exclude: [...configDefaults.exclude, 'src/tests/balance/**'] },
 });
+
+// The shared setup loads jest-dom, which is slow, in each test file. Here only the files that
+// use its matchers import it. This is set after the merge, because a merge adds to the list.
+config.test.setupFiles = ['src/tests/setup.ts'];
+
+export default config;

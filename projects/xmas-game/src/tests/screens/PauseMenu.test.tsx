@@ -1,3 +1,4 @@
+import '@curiosities/config/vitest-setup';
 import { act, render, screen } from '@testing-library/react';
 import { ITEM_IDS } from '../../game/items';
 import type { ItemId } from '../../game/types';
