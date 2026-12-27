@@ -171,7 +171,7 @@ export interface StabPhase {
   state: StabState;
   /** Seconds in the state; 0 while it runs. */
   time: number;
-  /** The fixed direction of the stab, a unit vector. Valid while it stabs. */
+  /** The fixed direction of the stab, a unit vector. Valid while its daggers are up and while it stabs. */
   dirX: number;
   dirY: number;
   /** True once this stab has hurt her, or she has dodged it. */

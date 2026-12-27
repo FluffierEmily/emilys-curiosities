@@ -88,11 +88,11 @@ Each biome has a distinct look and enemy mix. Christmas baddies appear in every 
 - **Dresden, insurance disputes:** swarms of claim forms, denial letters.
 - **NJ suburb, car maintenance:** scattered nails, AC-fluid leak puddles, battery-corrosion clouds, and reckless cars sweeping across the screen.
 
-The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest uses plain festive attacks.
+The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest and Sandy Hook use plain festive attacks.
 
 **The wolf** is the fast one. It runs faster than she walks, stops near her, and gets ready for 1 second. Then it leaps at her in a straight line, and she has to step or dash out of the way. Only the leap hurts. After the leap it rests for a moment. Wolves are rare: at most 4 are alive at the same time.
 
-**The dagger elf** runs only in Sandy Hook, in place of the elf that throws. It is a little faster than she walks. It runs up to her, raises two daggers for a quarter of a second, and lunges to where she stands. Only the stab hurts, and a step aside or a dash dodges it. After the stab it rests for a little over a second. It has half the health of a snowman. At most 5 are alive at the same time, and at most 2 of them attack at once.
+**The dagger elf** runs only in Sandy Hook, in place of the elf that throws. It is a little faster than she walks. It runs up to her, raises two daggers for about half a second, and lunges to where she stood when they went up. Only the stab hurts, and a step aside or a dash dodges it. After the stab it rests for a little over a second. It has half the health of a snowman. At most 5 are alive at the same time, and at most 2 of them attack at once.
 
 ### Difficulty curve
 
@@ -353,4 +353,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-26 | The ending shows the two of them from behind, her head on Emily's lap, with the TV above the fireplace | Emily's call |
 | 2026-12-26 | The bar of the stage sits under the time. In landscape the banner of an item sits at the right, because it has no room above her | Project manager's choice, for Emily to confirm by play |
 | 2026-12-26 | A fifth level, Sandy Hook in New Jersey, that approximates the real map. Shallow water is walkable. Deer, needle trees, and fast elves that attack with daggers | Emily's call |
-| 2026-12-26 | Sandy Hook is the fourth stage, so that the suburb stays the finale before the cabin. Lap 1 takes about 3 minutes more. The deer are harmless. The dagger elf replaces the elf that throws in this level. All numbers are starting points | Claude's starting choices, for Emily to confirm by play |
+| 2026-12-26 | Sandy Hook is the fourth stage, so that the suburb stays the finale before the cabin. Lap 1 takes about 3 minutes more, and the suburb starts one step of difficulty higher (60 seconds of the difficulty clock). The deer are harmless. The dagger elf replaces the elf that throws in this level. All numbers are starting points | Claude's starting choices, for Emily to confirm by play |

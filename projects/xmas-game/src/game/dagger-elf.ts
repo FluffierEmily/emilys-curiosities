@@ -18,7 +18,7 @@ export function stabsBusy(state: GameState): number {
 
 /**
  * One step of a dagger elf at distance `d` from her. It runs up to her, raises its daggers, and
- * lunges to where she is at that moment. `busy` is the count of elves that get ready or stab; the
+ * lunges to where she stood when they went up, so a step aside dodges it. `busy` is the count of elves that get ready or stab; the
  * new count is returned. Only the stab hurts her, once, and the dash and protection stop it.
  */
 export function stepDaggerElf(
@@ -47,12 +47,14 @@ export function stepDaggerElf(
       return busy;
     }
     if (busy >= T.DAGGER_BUSY_MAX) return busy;
-    s.state = 'ready';
+    Object.assign(s, { state: 'ready', dirX: e.facingX, dirY: e.facingY });
     return busy + 1;
   }
   if (s.state === 'ready') {
+    e.facingX = s.dirX;
+    e.facingY = s.dirY;
     if (s.time < T.DAGGER_READY_TIME) return busy;
-    Object.assign(s, { state: 'stab', time: 0, dirX: e.facingX, dirY: e.facingY, hit: false });
+    Object.assign(s, { state: 'stab', time: 0, hit: false });
     state.events.push({ type: 'stabbed' });
     return busy;
   }

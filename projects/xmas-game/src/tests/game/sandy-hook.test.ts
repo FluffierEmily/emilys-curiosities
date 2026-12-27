@@ -53,16 +53,26 @@ describe('the dagger elf', () => {
     expect(s.player.health).toBe(100 - 2 * tuning.DAGGER_DAMAGE);
   });
 
-  it('misses her when she steps aside from the raised daggers', () => {
+  it.each([[0, 1], [0, -1], [-0.7, 0.7], [-1, 0]])('misses her when she walks off (%d, %d) a moment after the daggers go up', (moveX, moveY) => {
     const s = quiet();
     const e = addElf(s, tuning.DAGGER_STAND_DISTANCE);
-    run(s, tuning.DAGGER_READY_TIME);
-    // The lunge is fixed when it starts.
-    while (e.stab!.state !== 'stab') step(s, idleInput(), DT);
-    s.player.y += 30;
-    run(s, tuning.DAGGER_STAB_TIME + 0.05);
-    expect(e.stab!.state).toBe('rest');
+    while (e.stab!.state !== 'ready') step(s, idleInput(), DT);
+    // The time that it takes her to see it.
+    run(s, 0.15);
+    run(s, tuning.DAGGER_READY_TIME + tuning.DAGGER_STAB_TIME, { ...idleInput(), moveX, moveY });
+    expect(e.stab).toMatchObject({ state: 'rest' });
     expect(s.player.health).toBe(100);
+  });
+
+  it('attacks with at most two at the same time', () => {
+    const s = quiet();
+    for (let i = 0; i < 5; i++) addElf(s, 40 * Math.cos(i * 1.2), 40 * Math.sin(i * 1.2));
+    let most = 0;
+    for (let i = 0; i < 180; i++) {
+      step(s, idleInput(), DT);
+      most = Math.max(most, s.enemies.filter((e) => e.stab!.state === 'ready' || e.stab!.state === 'stab').length);
+    }
+    expect(most).toBe(tuning.DAGGER_BUSY_MAX);
   });
 
   it('does not hurt her while she dashes', () => {

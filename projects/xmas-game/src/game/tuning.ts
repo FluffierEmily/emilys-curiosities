@@ -248,8 +248,8 @@ export const DAGGER_MAX = 5;
 export const DAGGER_BUSY_MAX = 2;
 /** A dagger elf stops this far from her, centre to centre, in units, and raises its daggers. */
 export const DAGGER_STAND_DISTANCE = 16;
-/** Seconds that it holds the daggers up before the stab. */
-export const DAGGER_READY_TIME = 0.25;
+/** Seconds that it holds the daggers up before the stab. The aim is fixed when they go up. */
+export const DAGGER_READY_TIME = 0.45;
 /** Length of the lunge of a stab, in units, and the seconds that it takes. */
 export const DAGGER_LUNGE = 24;
 export const DAGGER_STAB_TIME = 0.12;
