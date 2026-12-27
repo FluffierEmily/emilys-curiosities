@@ -8,7 +8,9 @@ import {
   tuning,
   type Biome,
   type EnemyKind,
+  type HunterKind,
   type ItemId,
+  type MapHunterKind,
   type Obstacle,
   type ObstacleKind,
   type PartKind,
@@ -336,6 +338,15 @@ function hunterContext(pose: string, shadow: number, warns = false): GraphicsCon
   return shadow > 0 ? spriteContext(sprite, spriteShadow(sprite, shadow)) : spriteContext(sprite);
 }
 
+/** The poses of a hunter of a map. `Warns` is the other half of the blink of `Act`. */
+export type MapHunterPose = 'A' | 'B' | 'Act' | 'Rest' | 'Warns';
+
+/** A hunter of a map in a pose. One that has no drawing for it stands as in `A`. */
+export function mapHunterContext(kind: MapHunterKind, pose: MapHunterPose): GraphicsContext {
+  const name = `${kind}${pose === 'Warns' ? 'Act' : pose}`;
+  return hunterContext(name in SPRITES ? name : `${kind}A`, kind === 'icePike' && pose !== 'Rest' ? 0 : tuning.HUNTER_RADIUS[kind] + 1, pose === 'Warns');
+}
+
 /** One drawing for each pose of the hunters. The two of a walk, and the two of the lights, take turns. */
 export const HUNTER_DRAWINGS = {
   snakeA: () => hunterContext('tinselSnakeA', 10),
@@ -369,17 +380,14 @@ export const DEER_DRAWINGS = {
   runB: () => deerContext('deerRunB'),
 };
 
-/** One drawing for each enemy kind. */
-export const ENEMY_DRAWINGS: Record<EnemyKind, () => GraphicsContext> = {
+/** One drawing for each enemy kind that is no hunter. */
+export const ENEMY_DRAWINGS: Record<Exclude<EnemyKind, HunterKind>, () => GraphicsContext> = {
   snowman: snowmanContext,
   gingerbread: gingerbreadContext,
   elf: elfContext,
   form: formContext,
   wolf: WOLF_DRAWINGS.runA,
   daggerElf: DAGGER_ELF_DRAWINGS.runA,
-  tinselSnake: HUNTER_DRAWINGS.snakeA,
-  yuleCat: HUNTER_DRAWINGS.catA,
-  krampus: HUNTER_DRAWINGS.krampusA,
 };
 
 /** One drawing for each kind of shot, about 5 units across. */

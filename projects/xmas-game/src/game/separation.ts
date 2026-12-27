@@ -1,4 +1,4 @@
-import { isHunter } from './hunters';
+import { isHunter } from './hunter-kinds';
 import { pushOut } from './terrain';
 import * as T from './tuning';
 import type { GameState, Snowman } from './types';

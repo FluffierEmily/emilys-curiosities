@@ -166,14 +166,48 @@ export type Biome = 'forest' | 'lake' | 'dresden' | 'sandyHook' | 'suburb';
 export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form' | 'wolf' | 'daggerElf' | HunterKind;
 
 /** The rare enemies that a mark of the countdown can bring. */
-export type HunterKind = 'tinselSnake' | 'yuleCat' | 'krampus';
+export type HunterKind = 'tinselSnake' | 'yuleCat' | 'krampus' | MapHunterKind;
+
+/** The hunters that come only on one map: three for each biome. */
+export type MapHunterKind =
+  | 'rollingWreath' | 'nutcracker' | 'oldFir'
+  | 'icePike' | 'fluShot' | 'iceResurfacer'
+  | 'finalNotice' | 'rubberStamp' | 'moravianStar'
+  | 'gullThief' | 'captainKidd' | 'lightKeeper'
+  | 'jumperCables' | 'mechanic' | 'lemon';
 
 /**
  * The states of a hunter. All of them stalk and rest. The snake wraps round her. The cat gets
  * ready, pounces, and, when she fooled it, sniffs at her and wanders off. Krampus gets ready,
- * throws his chain, and pulls her.
+ * throws his chain, and pulls her. The hunters of the maps get ready and act, each in its own way.
  */
-export type HunterState = 'stalk' | 'ready' | 'rest' | 'wrap' | 'pounce' | 'sniff' | 'wander' | 'chain' | 'pull';
+export type HunterState = 'stalk' | 'ready' | 'act' | 'rest' | 'wrap' | 'pounce' | 'sniff' | 'wander' | 'chain' | 'pull';
+
+/** A circle on the ground that a hunter strikes when its time is up. */
+export interface HunterMark {
+  x: number;
+  y: number;
+  radius: number;
+  /** Seconds left, and the seconds that it had at the start. */
+  time: number;
+  full: number;
+}
+
+/** What a hunter throws: a ray of the star, or the wrench, which `returns` to him. */
+export interface HunterBolt {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** Seconds left on its way out, or back. */
+  life: number;
+  damage: number;
+  returns: boolean;
+  /** True on its way back. */
+  back: boolean;
+  /** True once it has met her on this way. */
+  hit: boolean;
+}
 
 /** What a hunter does and what its drawing needs. Other kinds leave `hunt` unset. */
 export interface HunterPhase {
@@ -187,7 +221,7 @@ export interface HunterPhase {
   aimed: boolean;
   /** True once this pounce has hurt her, or she has dodged it. */
   hit: boolean;
-  /** Units from Krampus to the end of his chain. 0 while it is not out. */
+  /** Units from Krampus to the end of his chain, or from the keeper to the end of his beam. 0 while it is not out. */
   reach: number;
   /** How far the cat is up in a jump, 0 to 1. For the drawing. */
   lift: number;
@@ -196,8 +230,18 @@ export interface HunterPhase {
   /** The nearest that it came since it last got closer, and the seconds since then. */
   nearest: number;
   lost: number;
-  /** Seconds until Krampus may throw his chain again. */
+  /** Seconds until Krampus may throw his chain again, or until the next bite, touch, or leak of another hunter. */
   wait: number;
+  /** Counts for a hunter of a map: the jabs, stamps, or shots so far, the seconds of a spring or a letter, a stolen dash, or the way round of a beam. */
+  count: number;
+  marks: HunterMark[];
+  bolts: HunterBolt[];
+  /** Where she was in the last step, when it is `seen`, and how fast she moves, in units a second. */
+  seen: boolean;
+  herX: number;
+  herY: number;
+  velX: number;
+  velY: number;
 }
 
 /** The states of a dagger elf: it runs, raises its daggers, stabs, and rests. */
@@ -538,14 +582,23 @@ export type GameEvent =
   | { type: 'stabbed' }
   /** A hunter arrives in `HUNTER_WARN` seconds. */
   | { type: 'hunterComing'; kind: HunterKind }
-  /** Krampus is gone, because the portal opened. */
+  /** A heavy hunter is gone, because the portal opened. */
   | { type: 'hunterLeft'; x: number; y: number }
   /** The tinsel snake wraps round her. */
   | { type: 'wrapped' }
   /** The Yule Cat takes her for a cat. */
   | { type: 'catFooled' }
   | { type: 'chainReady' }
-  | { type: 'chainThrown' };
+  | { type: 'chainThrown' }
+  /** A hunter of a map strikes a circle on the ground. */
+  | { type: 'hunterStrike'; x: number; y: number; radius: number }
+  | { type: 'cannon' }
+  /** The gull takes a dash, or loses it again. */
+  | { type: 'dashStolen' }
+  | { type: 'dashReturned' }
+  /** The jumper cables hold her, and then shock her. */
+  | { type: 'clamped' }
+  | { type: 'shocked' };
 
 export interface GameState {
   phase: Phase;

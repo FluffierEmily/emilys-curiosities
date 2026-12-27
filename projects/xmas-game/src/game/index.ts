@@ -12,6 +12,7 @@ export type {
   GameEvent,
   GameState,
   HunterKind,
+  MapHunterKind,
   HunterPhase,
   IceLayer,
   Input,
@@ -28,7 +29,9 @@ export type {
   Treat,
   Zone,
 } from './types';
-export { announceHunter, hunterSpot, newHunt, withHerSpeed } from './hunters';
+export { HUNTERS, MAP_HUNTERS, hunterMark, passesOver } from './hunter-kinds';
+export { announceHunter, hunterSpot, newHunt } from './hunters';
+export { aimLength, noticeSpeed, withHerSpeed } from './map-hunters';
 export { startDeer } from './deer';
 export { startPumps } from './pumps';
 export { stageTram, startTrams } from './traffic';

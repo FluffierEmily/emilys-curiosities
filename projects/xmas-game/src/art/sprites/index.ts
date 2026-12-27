@@ -18,6 +18,7 @@ import {
   YULE_CAT_STALK_A,
   YULE_CAT_STALK_B,
 } from './hunters.ts';
+import { MAP_HUNTER_SPRITES } from './map-hunters.ts';
 import { NEEDLE_TREE } from './needle-tree.ts';
 import { PLAYER } from './player.ts';
 import { PRESENT } from './present.ts';
@@ -58,4 +59,5 @@ export const SPRITES: Record<string, Sprite> = {
   krampusWalkB: KRAMPUS_WALK_B,
   krampusReady: KRAMPUS_READY,
   krampusChain: KRAMPUS_CHAIN,
+  ...MAP_HUNTER_SPRITES,
 };

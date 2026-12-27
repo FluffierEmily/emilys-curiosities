@@ -1,3 +1,4 @@
+import { passesOver } from './hunter-kinds';
 import { hurtPlayer } from './attacks';
 import { LEVEL_SIZE, groundAt } from './levels/level';
 import { levelOf, spotFree } from './terrain';
@@ -294,8 +295,8 @@ export function updateIce(state: GameState, dt: number): void {
   let alive = 0;
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i]!;
-    // The Yule Cat jumps over a hole.
-    if (e.kind !== 'yuleCat' && ice.codes[icePixelAt(e.x, e.y)] === ICE_BROKEN) {
+    // The Yule Cat jumps over a hole, and other hunters fly over it.
+    if (!passesOver(e.kind) && ice.codes[icePixelAt(e.x, e.y)] === ICE_BROKEN) {
       state.events.push({ type: 'enemySank', x: e.x, y: e.y });
     } else {
       enemies[alive++] = e;

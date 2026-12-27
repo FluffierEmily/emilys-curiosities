@@ -113,8 +113,8 @@ export interface DebugSources {
   lapOne(): void;
 }
 
-/** What `showcase` stages: the ice codes on the lake, a tram in Dresden, a blast and a warned car in the suburb, and the hunters anywhere. */
-export type XmasGameShowcase = 'ice' | 'tram' | 'blast' | 'hunters';
+/** What `showcase` stages: the ice codes on the lake, a tram in Dresden, a blast and a warned car in the suburb, and the hunters that come everywhere or those of the map. */
+export type XmasGameShowcase = 'ice' | 'tram' | 'blast' | 'hunters' | 'mapHunters';
 
 /** The item banner: the name it holds, whether it shows, and its box in world units from the view's top-left. */
 export interface XmasGameBanner {
@@ -205,7 +205,8 @@ export interface XmasGameDebug {
    * After `visit`, stages one drawing near her for a screenshot: `ice` sets cells of every ice
    * code in a row near her and reports them changed; `tram` puts a tram on the nearest rails beside
    * her; `blast` sets off the nearest pump in mid-flash, gives the next one two hits, and warns a
-   * car along the nearest bend of a road; `hunters` puts the hunters round her.
+   * car along the nearest bend of a road; `hunters` puts the hunters that come everywhere
+   * round her, and `mapHunters` those of the biome.
    */
   showcase(kind: XmasGameShowcase): void;
   /** Adds `n` snowmen around her, inside the view, and 10 zones, 20 shots, and 30 claim forms. Returns how many snowmen were added. */

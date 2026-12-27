@@ -2,6 +2,7 @@ import { LEVELS } from './levels';
 import { LEVEL_SIZE, expandLevel, groundAt, shapeBounds } from './levels/level';
 import type { ExpandedLevel } from './levels/level';
 import { ICE_BROKEN, icePixelAt } from './thin-ice';
+import { passesOver } from './hunter-kinds';
 import * as T from './tuning';
 import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch, Tram, TramWagon } from './types';
 
@@ -520,7 +521,7 @@ function wearBranch(state: GameState, o: Obstacle, hits: number, touch: number):
   }
 }
 
-/** A gust of hail breaks every branch inside it. Krampus breaks every tall solid too, with `tall`. */
+/** A gust of hail breaks every branch inside it. A heavy hunter breaks every tall solid too, with `tall`. */
 export function breakObstaclesIn(state: GameState, x: number, y: number, radius: number, tall = false): void {
   const list = scan(state, x, y, radius + MAX_BASE);
   for (let i = 0; i < list.length; i++) {
@@ -773,7 +774,8 @@ export function slidePlayer(state: GameState, dx: number, dy: number): boolean {
  * walk that goes into the base turns to the side that points toward her, or to a side
  * fixed by its id when it walks straight at the centre. At a solid part it slides along
  * the wall toward the corner of that wall that is nearer to her. Water holds it at the
- * edge. A branch that it meets wears. The tinsel snake goes through branches.
+ * edge. A branch that it meets wears. The tinsel snake and the wreath go through
+ * branches, and a hunter that flies meets nothing.
  */
 export function walkEnemy(
   state: GameState,
@@ -786,8 +788,13 @@ export function walkEnemy(
   const oy = e.y;
   const nx = ox + dx;
   const ny = oy + dy;
+  if (passesOver(e.kind)) {
+    e.x = nx;
+    e.y = ny;
+    return;
+  }
   const move = Math.hypot(dx, dy);
-  const through = e.kind === 'tinselSnake';
+  const through = goesThroughBranches(e);
   const part = solidPartAt(state, nx, ny, e.radius);
   if (part) {
     slideAlongWall(state, e, part, nx, ny, move);
@@ -931,9 +938,13 @@ function slideAlongWall(
   else e.y += dir * move;
 }
 
-/** An enemy beside a branch touches it, and a touch wears it. The tinsel snake leaves it whole. */
+function goesThroughBranches(e: Snowman): boolean {
+  return e.kind === 'tinselSnake' || e.kind === 'rollingWreath';
+}
+
+/** An enemy beside a branch touches it, and a touch wears it. The tinsel snake and the wreath leave it whole. */
 function wearTouched(state: GameState, e: Snowman, list: readonly Obstacle[], dt: number): void {
-  if (e.kind === 'tinselSnake') return;
+  if (goesThroughBranches(e)) return;
   for (let i = 0; i < list.length; i++) {
     const o = list[i]!;
     if (o.kind !== 'branch') continue;
@@ -947,7 +958,7 @@ function wearTouched(state: GameState, e: Snowman, list: readonly Obstacle[], dt
 /**
  * Moves an enemy by (dx, dy) in short steps, and stops it at the first obstacle, solid part,
  * or water. A strong push breaks a tall solid or a branch that it runs into, and the enemy
- * takes `damage`; a wall or water only stops it. The Yule Cat flies over all of them. Returns
+ * takes `damage`; a wall or water only stops it. A hunter that flies passes over all of them. Returns
  * nothing: the caller reads the enemy.
  */
 export function pushEnemy(
@@ -958,7 +969,7 @@ export function pushEnemy(
   strong: boolean,
   damage: number,
 ): void {
-  if (e.kind === 'yuleCat') {
+  if (passesOver(e.kind)) {
     e.x += dx;
     e.y += dy;
     return;

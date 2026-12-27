@@ -243,7 +243,22 @@ test('a hunter has an arrow while it comes, and a drawing in every state', async
   h.debug.showcase('hunters');
   h.advance(STEP);
   for (const e of h.state.enemies) {
-    const lift = e.hunt!.lift > 0 ? 14 : 0;
+    const lift = Math.round(e.hunt!.lift * 14);
     expect(drawnAt(e.x, e.y - lift, 6).length, `${e.kind} ${e.hunt!.state}`).toBeGreaterThan(0);
+  }
+});
+
+test('the hunters of every map have a drawing in everything they do', async () => {
+  const h = await startHarness();
+  h.state.player.health = h.state.player.maxHealth = 1e9;
+  for (const biome of Object.keys(scenes) as Biome[]) {
+    h.debug.visit(biome, 0, 0);
+    h.isolate();
+    h.debug.showcase('mapHunters');
+    expect(h.state.enemies).toHaveLength(12);
+    h.advance(STEP);
+    for (const e of h.state.enemies) {
+      expect(drawnAt(e.x, e.y - Math.round(e.hunt!.lift * 14), 6).length, `${e.kind} ${e.hunt!.state}`).toBeGreaterThan(0);
+    }
   }
 });

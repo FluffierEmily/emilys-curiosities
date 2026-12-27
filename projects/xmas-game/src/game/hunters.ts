@@ -3,20 +3,16 @@ import { random } from './random';
 import { lapScale, powerDamage } from './stages';
 import { breakObstaclesIn, freeSpot, landsFree, solidAt, walkBody, walkEnemy } from './terrain';
 import * as T from './tuning';
+import { HUNTERS, MAP_HUNTERS, hunterMark, isHunter } from './hunter-kinds';
+import { enter, lunge, stepMapHunter, stride, withHerSpeed } from './map-hunters';
 import type { EnemyKind, GameState, HunterKind, HunterPhase, Snowman } from './types';
 
 // The hunters: rare enemies that keep up with her. Each has its own mark on the countdown.
 
-/** The hunter of each mark in `HUNTER_TIMES`. */
-export const HUNTERS: readonly HunterKind[] = ['tinselSnake', 'yuleCat', 'krampus'];
-
-export function isHunter(kind: EnemyKind): kind is HunterKind {
-  return kind === 'tinselSnake' || kind === 'yuleCat' || kind === 'krampus';
-}
-
 /** A new hunter walks. Krampus waits for his first throw. */
-export function newHunt(): HunterPhase {
-  return { state: 'stalk', time: 0, dirX: 0, dirY: 0, aimed: false, hit: false, reach: 0, lift: 0, sprint: false, nearest: Infinity, lost: 0, wait: T.KRAMPUS_CHAIN_FIRST };
+export function newHunt(kind?: EnemyKind): HunterPhase {
+  const wait = kind === 'krampus' ? T.KRAMPUS_CHAIN_FIRST : 0;
+  return { state: 'stalk', time: 0, dirX: 0, dirY: 0, aimed: false, hit: false, reach: 0, lift: 0, sprint: false, nearest: Infinity, lost: 0, wait, count: 0, marks: [], bolts: [], seen: false, herX: 0, herY: 0, velX: 0, velY: 0 };
 }
 
 /** Announces a hunter: an arrow shows its place on the ring until it arrives. */
@@ -37,10 +33,10 @@ export function hunterSpot(state: GameState): { x: number; y: number } | null {
 
 /** Rolls for a hunter at each mark of the countdown, and brings in the one that was announced. */
 export function updateHunters(state: GameState, dt: number, healthOf: (kind: EnemyKind) => number): void {
-  // Krampus leaves when the portal opens.
+  // A heavy hunter leaves when the portal opens.
   if (state.portal) {
     state.hunterComing = null;
-    const at = state.enemies.findIndex((e) => e.kind === 'krampus');
+    const at = state.enemies.findIndex((e) => isHunter(e.kind) && hunterMark(e.kind) === 2);
     if (at >= 0) {
       const [gone] = state.enemies.splice(at, 1);
       state.events.push({ type: 'hunterLeft', x: gone!.x, y: gone!.y });
@@ -48,11 +44,12 @@ export function updateHunters(state: GameState, dt: number, healthOf: (kind: Ene
     return;
   }
   while (state.hunterMarks < T.HUNTER_TIMES.length && state.stageTime >= T.HUNTER_TIMES[state.hunterMarks]!) {
-    const kind = HUNTERS[state.hunterMarks]!;
-    state.hunterMarks++;
-    if (kind === 'krampus' && state.stage === 0) continue;
+    const mark = state.hunterMarks++;
     if (state.hunterComing || state.enemies.some((e) => isHunter(e.kind))) continue;
-    if (random(state) < T.HUNTER_CHANCE) announceHunter(state, kind);
+    if (random(state) >= T.HUNTER_CHANCE) continue;
+    // Krampus does not come in the first stage of a run.
+    const ofMap = random(state) < T.HUNTER_MAP_SHARE || (mark === 2 && state.stage === 0);
+    announceHunter(state, (ofMap ? MAP_HUNTERS[state.biome] : HUNTERS)[mark]!);
   }
   const coming = state.hunterComing;
   if (!coming) return;
@@ -74,28 +71,13 @@ export function updateHunters(state: GameState, dt: number, healthOf: (kind: Ene
     facingY: -Math.sin(coming.angle),
     hitTimer: 0,
     throwTimer: 0,
-    hunt: newHunt(),
+    hunt: newHunt(coming.kind),
   });
 }
 
 /** Share of her walking speed that the lights of a tinsel snake round her leave. */
 export function wrapShare(state: GameState): number {
   return state.enemies.some((e) => e.kind === 'tinselSnake' && e.hunt?.state === 'wrap') ? T.SNAKE_SLOW : 1;
-}
-
-function enter(h: HunterPhase, next: HunterPhase['state']): void {
-  h.state = next;
-  h.time = 0;
-}
-
-/** Units that a hunter moves in this step: a share of her speed, or a sprint until it has caught up. */
-function stride(state: GameState, h: HunterPhase, share: number, dt: number): number {
-  return state.stats.moveSpeed * (h.sprint ? T.HUNTER_SPRINT : share) * dt;
-}
-
-/** The length or the speed of an attack, which grows with her speed as the hunters do. */
-export function withHerSpeed(state: GameState, base: number): number {
-  return (base * state.stats.moveSpeed) / T.PLAYER_SPEED;
 }
 
 /** Counts the time in which a hunter comes no closer. Returns true when water or a wall holds it back for too long. */
@@ -122,7 +104,8 @@ export function stepHunter(state: GameState, e: Snowman, d: number, dt: number, 
   h.time += dt;
   if (e.kind === 'tinselSnake') stepSnake(state, e, h, d, dt, dodging);
   else if (e.kind === 'yuleCat') stepCat(state, e, h, d, dt, dodging);
-  else stepKrampus(state, e, h, d, dt, dodging);
+  else if (e.kind === 'krampus') stepKrampus(state, e, h, d, dt, dodging);
+  else stepMapHunter(state, e, h, d, dt, dodging);
   return false;
 }
 
@@ -200,22 +183,13 @@ function stepCat(state: GameState, e: Snowman, h: HunterPhase, d: number, dt: nu
     return;
   }
   if (h.state === 'pounce') {
-    const move = (withHerSpeed(state, T.CAT_POUNCE_DISTANCE) / T.CAT_POUNCE_TIME) * Math.max(0, Math.min(dt, T.CAT_POUNCE_TIME - (h.time - dt)));
-    // Short steps, so that a long step of the clock does not carry it over her.
-    const n = Math.max(1, Math.ceil(move / 3));
-    e.facingX = h.dirX;
-    e.facingY = h.dirY;
-    for (let i = 0; i < n; i++) {
-      e.x += (h.dirX * move) / n;
-      e.y += (h.dirY * move) / n;
-      if (h.hit || (player.x - e.x) ** 2 + (player.y - e.y) ** 2 > reach * reach) continue;
+    if (lunge(state, e, h, T.CAT_POUNCE_DISTANCE, T.CAT_POUNCE_TIME, dt)) {
       if (player.curled) {
         enter(h, 'sniff');
         state.events.push({ type: 'catFooled' });
         return;
       }
       // A pounce that meets her while she is safe is dodged.
-      h.hit = true;
       hurtPlayer(state, T.CAT_DAMAGE * lapScale(state) * powerDamage(state), dodging);
     }
     if (h.time >= T.CAT_POUNCE_TIME) enter(h, 'rest');

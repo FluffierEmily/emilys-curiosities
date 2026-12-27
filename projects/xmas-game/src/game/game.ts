@@ -18,7 +18,9 @@ import {
 } from './attacks';
 import { newStab, stabsBusy, stepDaggerElf } from './dagger-elf';
 import { startDeer, updateDeer } from './deer';
-import { isHunter, newHunt, stepHunter, updateHunters } from './hunters';
+import { isHunter } from './hunter-kinds';
+import { newHunt, stepHunter, updateHunters } from './hunters';
+import { giveBackDash, snowballShare } from './map-hunters';
 import { hitPump, startPumps, updatePumps } from './pumps';
 import { separate } from './separation';
 import { updateIce } from './thin-ice';
@@ -279,9 +281,11 @@ function nearestEnemyInRange(state: GameState): Snowman | null {
     const dx = e.x - player.x;
     const dy = e.y - player.y;
     const sq = dx * dx + dy * dy;
-    // A tall or low solid on the line blocks the throw; a branch does not.
+    // A tall or low solid on the line blocks the throw; a branch does not. Nor is a hunter a target
+    // that the throw can't hurt.
     if (
       sq <= bestSq &&
+      snowballShare(e, dx, dy) &&
       clearThrow(state, player.x, player.y, e.x, e.y, T.SNOWBALL_RADIUS)
     ) {
       bestSq = sq;
@@ -620,7 +624,14 @@ export function step(state: GameState, input: Input, dt: number): void {
           dx * dx + dy * dy <= r * r &&
           !b.hitIds.includes(e.id)
         ) {
-          e.health -= b.damage;
+          const share = snowballShare(e, b.vx, b.vy);
+          // A pike under the ice is out of its way, and a plow stops it.
+          if (share === null) continue;
+          if (share === 0) {
+            hit = true;
+            break;
+          }
+          e.health -= b.damage * share;
           e.hitTimer = T.HIT_FLASH;
           b.hitIds.push(e.id);
           woundEnemy(state, e, b.damage);
@@ -666,6 +677,7 @@ export function step(state: GameState, input: Input, dt: number): void {
       if (e.kind !== 'form') state.events.push({ type: 'enemyDefeated', kind: e.kind });
       if (e.kind !== 'form') maybeDropTreat(state, e.x, e.y, e.maxHealth);
       if (isHunter(e.kind)) dropChest(state, e.x, e.y);
+      giveBackDash(state, e);
     }
   }
   state.enemies.length = alive;
@@ -685,7 +697,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     const fy = e.y - player.y;
     if (fx * fx + fy * fy > DESPAWN_DISTANCE_SQ) {
       // An enemy that returns to the ring is a new one: it gets today's health. A hunter stays the same one.
-      if (e.hunt) e.hunt = newHunt();
+      if (e.hunt) e.hunt = newHunt(e.kind);
       else e.health = e.maxHealth = newEnemyHealth(state, e.kind);
       e.burn = e.bleed = undefined;
       if (e.wolf) {
@@ -707,7 +719,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     }
     if (e.hunt) {
       if (stepHunter(state, e, d, dt, dodging)) {
-        e.hunt = newHunt();
+        e.hunt = newHunt(e.kind);
         placeOnRing(state, e);
       }
       continue;

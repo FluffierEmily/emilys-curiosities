@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { vi } from 'vitest';
-import { announceHunter, createGame, giveItem, idleInput, step, tuning } from '../../game';
-import type { GameState, HunterKind, Input, Snowman } from '../../game';
+import { HUNTERS, MAP_HUNTERS, announceHunter, createGame, giveItem, idleInput, step, tuning } from '../../game';
+import type { Biome, GameState, HunterKind, Input, Snowman } from '../../game';
 import { newHunt } from '../../game/hunters';
 import { random } from '../../game/random';
 import { LEVELS } from '../open-levels';
@@ -17,6 +17,9 @@ for (const [x, y, halfW, halfH] of [[-780, -30, 40, 10], [-780, 30, 40, 10], [-8
   LEVELS.dresden.parts.push({ kind: 'townHouse', x: x + 1200, y: y + 900, halfW, halfH, rise: 30, solid: true });
 }
 LEVELS.dresden.obstacles.push({ kind: 'low', x: 330, y: 0 }, { kind: 'tall', x: 330, y: 600 });
+
+const BIOMES = Object.keys(MAP_HUNTERS) as Biome[];
+const ALL: HunterKind[] = [...HUNTERS, ...BIOMES.flatMap((b) => MAP_HUNTERS[b])];
 
 function quiet(): GameState {
   const s = createGame(1);
@@ -39,7 +42,7 @@ function inDresden(x: number, y: number): GameState {
 function add(s: GameState, kind: HunterKind, x: number, y: number): Snowman {
   const e: Snowman = {
     id: s.nextId++, kind, x, y, radius: tuning.HUNTER_RADIUS[kind], health: 1000, maxHealth: 1000,
-    facingX: 0, facingY: 0, hitTimer: 0, throwTimer: 0, hunt: newHunt(),
+    facingX: 0, facingY: 0, hitTimer: 0, throwTimer: 0, hunt: newHunt(kind),
   };
   s.enemies.push(e);
   return e;
@@ -55,10 +58,11 @@ function run(s: GameState, seconds: number, input: Partial<Input> = {}): string[
   return seen;
 }
 
-/** Sets the random state so that the next roll brings a hunter, or brings none. */
-function rig(s: GameState, comes: boolean): void {
+/** Sets the random state so that the next roll brings a hunter of the map, one of those that come everywhere, or none. */
+function rig(s: GameState, comes: boolean, ofMap: boolean): void {
   for (let seed = 1; ; seed++) {
-    if (random({ rng: seed } as GameState) < tuning.HUNTER_CHANCE === comes) {
+    const dice = { rng: seed } as GameState;
+    if (random(dice) < tuning.HUNTER_CHANCE === comes && random(dice) < tuning.HUNTER_MAP_SHARE === ofMap) {
       s.rng = seed;
       return;
     }
@@ -66,17 +70,17 @@ function rig(s: GameState, comes: boolean): void {
 }
 
 /** The hunter that a mark brings, or undefined. */
-function atMark(s: GameState, mark: number, comes = true): Snowman | undefined {
+function atMark(s: GameState, mark: number, comes = true, ofMap = false): Snowman | undefined {
   s.hunterMarks = mark;
   s.stageTime = tuning.HUNTER_TIMES[mark]! - DT / 2;
-  rig(s, comes);
+  rig(s, comes, ofMap);
   run(s, tuning.HUNTER_WARN + 2 * DT);
   return s.enemies.find((e) => e.hunt);
 }
 
 describe('the marks of the countdown', () => {
   it('each mark brings its own hunter after the warning, on the spawn ring', () => {
-    for (const [mark, kind] of (['tinselSnake', 'yuleCat', 'krampus'] as const).entries()) {
+    for (const [mark, kind] of HUNTERS.entries()) {
       const s = quiet();
       s.stage = 1;
       const e = atMark(s, mark)!;
@@ -85,9 +89,21 @@ describe('the marks of the countdown', () => {
     }
   });
 
-  it('a failed roll, a hunter that lives, and Krampus in the first stage bring none', () => {
+  it('every map has three hunters of its own, one for each mark', () => {
+    for (const [stage, biome] of BIOMES.entries()) {
+      for (const [mark, kind] of MAP_HUNTERS[biome].entries()) {
+        const s = quiet();
+        s.stage = stage;
+        s.biome = biome;
+        expect(atMark(s, mark, true, true)?.kind).toBe(kind);
+      }
+    }
+    expect(new Set(ALL).size).toBe(18);
+  });
+
+  it('a failed roll and a hunter that lives bring none, and the forest takes the place of Krampus in the first stage', () => {
     expect(atMark(quiet(), 0, false)).toBeUndefined();
-    expect(atMark(quiet(), 2)).toBeUndefined();
+    expect(atMark(quiet(), 2)?.kind).toBe('oldFir');
     const s = quiet();
     add(s, 'tinselSnake', 400, 0);
     atMark(s, 1);
@@ -106,7 +122,7 @@ describe('the marks of the countdown', () => {
 });
 
 describe('the chase', () => {
-  const cases = (['tinselSnake', 'yuleCat', 'krampus'] as const).flatMap((kind) => [0, 5].map((mochas) => [kind, mochas] as const));
+  const cases = ALL.flatMap((kind) => [0, 5].map((mochas) => [kind, mochas] as const));
   it.each(cases)('%s catches and hurts her when she walks straight away with %i mochas', (kind, mochas) => {
     const s = quiet();
     for (let i = 0; i < mochas; i++) giveItem(s, 'mocha');
@@ -251,5 +267,248 @@ describe('Krampus', () => {
     expect(run(s, 2 * DT)).toContain('hunterLeft');
     expect(s.enemies).toHaveLength(0);
     expect([s.defeated, s.chests.length]).toEqual([0, 0]);
+  });
+});
+
+describe('the hunters of the maps', () => {
+  /** Runs until the hunter is in the state. */
+  function until(s: GameState, e: Snowman, state: string, input: Partial<Input> = {}): void {
+    for (let i = 0; i < 1800 && e.hunt!.state !== state; i++) step(s, { ...idleInput(), ...input }, DT);
+    expect(e.hunt!.state).toBe(state);
+  }
+  /** A snowball that flies at it from her side. */
+  function shoot(s: GameState, e: Snowman, fromX: number, fromY: number): number {
+    const before = e.health;
+    const d = Math.hypot(e.x - fromX, e.y - fromY);
+    const [ux, uy] = [(e.x - fromX) / d, (e.y - fromY) / d];
+    const at = e.radius + 1;
+    s.snowballs.push({ id: s.nextId++, x: e.x - ux * at, y: e.y - uy * at, vx: ux * 200, vy: uy * 200, radius: 2, damage: 10, pierce: 0, life: 1, hitIds: [] } as never);
+    step(s, idleInput(), DT);
+    s.snowballs.length = 0;
+    return before - e.health;
+  }
+
+  it('the wreath rolls by when she steps aside, and a boulder stops it', () => {
+    const s = quiet();
+    const e = add(s, 'rollingWreath', 64, 0);
+    until(s, e, 'ready');
+    run(s, tuning.WREATH.ready + 1, { moveY: 1 });
+    expect(s.player.health).toBe(100);
+    expect(e.x).toBeLessThan(-10);
+    const behind = inDresden(300, 0);
+    const b = add(behind, 'rollingWreath', 362, 0);
+    until(behind, b, 'act');
+    run(behind, 0.6);
+    expect(b.hunt!.state).toBe('rest');
+    expect(behind.player.health).toBe(100);
+  });
+
+  it('the nutcracker runs down, stops, and is weak', () => {
+    const s = quiet();
+    s.player.health = s.player.maxHealth = 1e4;
+    const e = add(s, 'nutcracker', 40, 0);
+    expect(shoot(s, e, 0, 0)).toBe(10);
+    until(s, e, 'rest');
+    expect(shoot(s, e, 0, 0)).toBe(10 * tuning.NUTCRACKER.weak);
+    const at = e.x;
+    run(s, 1, { moveX: -1 });
+    expect(e.x).toBe(at);
+  });
+
+  it('the old fir stands still while she faces it, and runs when she turns her back', () => {
+    const s = quiet();
+    s.player.facingX = 1;
+    s.player.facingY = 0;
+    const e = add(s, 'oldFir', 100, 0);
+    run(s, 3);
+    expect(e.x).toBe(100);
+    s.player.facingX = -1;
+    run(s, 3);
+    expect(s.player.health).toBeCloseTo(100 - tuning.FIR.damage, 5);
+  });
+
+  it('no wall holds the old fir', () => {
+    const s = inDresden(0, 220);
+    s.player.facingY = -1;
+    s.player.facingX = 0;
+    const e = add(s, 'oldFir', 0, 420);
+    run(s, 4);
+    expect(s.player.health).toBeLessThan(100);
+    expect(Math.abs(e.x)).toBeLessThan(1);
+  });
+
+  it('no snowball hits the pike under the ice, and it bursts out where she would be', () => {
+    const s = quiet();
+    const e = add(s, 'icePike', 60, 0);
+    expect(shoot(s, e, 0, 0)).toBe(0);
+    until(s, e, 'ready');
+    run(s, tuning.PIKE.ready + 0.1, { moveY: 1 });
+    expect(s.player.health).toBe(100);
+    expect(shoot(s, e, s.player.x, s.player.y)).toBe(10 * tuning.PIKE.weak);
+  });
+
+  it('the syringe jabs three times and sticks in the ground', () => {
+    const s = quiet();
+    const e = add(s, 'fluShot', 60, 0);
+    const seen = run(s, 3 * (tuning.FLU_SHOT.ready + tuning.FLU_SHOT.time) + 0.1);
+    expect(seen.filter((t) => t === 'leaped')).toHaveLength(tuning.FLU_SHOT.jabs);
+    expect(e.hunt!.state).toBe('rest');
+    expect(s.player.health).toBeCloseTo(100 - 3 * tuning.FLU_SHOT.damage, 5);
+  });
+
+  it('the plow of the ice machine stops snowballs from the front, and not from behind', () => {
+    const s = quiet();
+    const e = add(s, 'iceResurfacer', 100, 0);
+    run(s, 0.2);
+    expect(shoot(s, e, 0, 0)).toBe(0);
+    expect(shoot(s, e, 200, 0)).toBe(10);
+    // Her own aim does not waste throws at the plow.
+    s.fireTimer = 0;
+    run(s, 0.5);
+    expect(s.snowballs).toHaveLength(0);
+  });
+
+  it('a snowball slows the letter down again', () => {
+    const chase = (hits: boolean): number => {
+      const s = quiet();
+      const e = add(s, 'finalNotice', 70, 0);
+      for (let i = 0; i < 120; i++) {
+        if (hits && i % 20 === 0) e.hitTimer = tuning.HIT_FLASH;
+        step(s, { ...idleInput(), moveX: -1 }, DT);
+      }
+      return Math.hypot(e.x - s.player.x, e.y - s.player.y);
+    };
+    expect(chase(true)).toBeGreaterThan(chase(false) + 15);
+  });
+
+  it('the stamp hits three growing circles, and a turn leaves the first', () => {
+    const s = quiet();
+    const e = add(s, 'rubberStamp', 60, 0);
+    until(s, e, 'ready');
+    run(s, tuning.STAMP.ready + 0.05, { moveY: 1 });
+    expect(s.player.health).toBe(100);
+    const still = quiet();
+    add(still, 'rubberStamp', 60, 0);
+    expect(run(still, 3 * tuning.STAMP.ready + 0.2).filter((t) => t === 'hunterStrike')).toHaveLength(3);
+    expect(still.player.health).toBeCloseTo(100 - 3 * tuning.STAMP.damage, 5);
+  });
+
+  it('one ray of the star hits her, and a boulder stops it', () => {
+    const s = quiet();
+    add(s, 'moravianStar', 75, 0);
+    run(s, 3);
+    expect(s.player.health).toBeCloseTo(100 - tuning.STAR.damage, 5);
+    const behind = inDresden(300, 0);
+    add(behind, 'moravianStar', 375, 0);
+    run(behind, 3);
+    expect(behind.player.health).toBe(100);
+  });
+
+  it('the gull steals a dash, and gives it back when it falls', () => {
+    const s = quiet();
+    const e = add(s, 'gullThief', 55, 0);
+    expect(run(s, 1.2)).toContain('dashStolen');
+    expect(s.player.dashCharges).toBe(0);
+    run(s, 4);
+    expect(s.player.dashCharges).toBe(0);
+    e.health = 0;
+    expect(run(s, DT)).toContain('dashReturned');
+    expect(s.player.dashCharges).toBe(1);
+  });
+
+  it('she gets a dash back when the gull keeps away for long enough', () => {
+    const s = quiet();
+    const e = add(s, 'gullThief', 55, 0);
+    until(s, e, 'wander');
+    until(s, e, 'stalk');
+    e.x = 1e5;
+    s.enemies.length = 0;
+    run(s, tuning.DASH_RECHARGE + 0.1);
+    expect(s.player.dashCharges).toBe(1);
+  });
+
+  it('the cannon balls miss her when she changes her way', () => {
+    const s = quiet();
+    add(s, 'captainKidd', 90, 0);
+    for (let i = 0; i < 12; i++) run(s, 0.25, i % 4 < 2 ? { moveX: 1 } : { moveX: -1 });
+    const zigzag = s.damageTaken;
+    const straight = quiet();
+    add(straight, 'captainKidd', 90, 0);
+    run(straight, 3, { moveY: 1 });
+    expect(straight.damageTaken).toBeGreaterThan(zigzag);
+  });
+
+  it('the beam of the keeper hits her at a distance, and a wall stops it', () => {
+    const s = quiet();
+    const e = add(s, 'lightKeeper', 88, 0);
+    run(s, 4);
+    expect(s.player.health).toBeLessThan(100);
+    until(s, e, 'rest');
+    expect(e.hunt!.reach).toBe(0);
+    const behind = inDresden(0, 270);
+    add(behind, 'lightKeeper', 0, 350);
+    run(behind, 4);
+    expect(behind.player.health).toBe(100);
+  });
+
+  it('near the keeper she is faster than his beam', () => {
+    const circle = (r: number): number => {
+      const s = quiet();
+      const e = add(s, 'lightKeeper', r, 0);
+      until(s, e, 'act');
+      // The beam turns toward her, and she walks the same way round.
+      const cross = e.hunt!.dirX * (s.player.y - e.y) - e.hunt!.dirY * (s.player.x - e.x);
+      const way = Math.sign(cross);
+      while (e.hunt!.state === 'act') {
+        const dx = s.player.x - e.x;
+        const dy = s.player.y - e.y;
+        const d = Math.hypot(dx, dy);
+        step(s, { ...idleInput(), moveX: (-dy / d) * way, moveY: (dx / d) * way }, DT);
+      }
+      return s.damageTaken;
+    };
+    expect(circle(25)).toBe(0);
+    expect(circle(88)).toBeGreaterThan(0);
+  });
+
+  it('a dash gets her out of the jumper cables, and standing still does not', () => {
+    const s = quiet();
+    const e = add(s, 'jumperCables', 44, 0);
+    until(s, e, 'act', { moveX: -1 });
+    run(s, DT, { dash: true, moveX: -1 });
+    expect(run(s, 1.5, { moveX: -1 })).not.toContain('shocked');
+    expect(s.player.health).toBe(100);
+    const still = quiet();
+    add(still, 'jumperCables', 44, 0);
+    expect(run(still, 1.5)).toContain('shocked');
+  });
+
+  it('the wrench comes back, and can hit her on both ways', () => {
+    const s = quiet();
+    const e = add(s, 'mechanic', 60, 0);
+    until(s, e, 'act');
+    run(s, 2.5);
+    expect(s.player.health).toBeCloseTo(100 - 2 * tuning.WRENCH.damage, 5);
+    expect(e.hunt!.bolts).toHaveLength(0);
+  });
+
+  it('the lemon drives through a tree and leaves puddles', () => {
+    const s = inDresden(280, 600);
+    const e = add(s, 'lemon', 355, 600);
+    const seen = run(s, 1.6);
+    expect(seen).toContain('obstacleBroken');
+    expect(s.zones.filter((z) => z.kind === 'puddle').length).toBeGreaterThan(2);
+    expect(s.player.health).toBeCloseTo(100 - tuning.LEMON.damage, 5);
+    expect(e.x).toBeLessThan(280);
+  });
+
+  it('the heavy hunter of a map leaves when the portal opens, and a light one stays', () => {
+    const s = quiet();
+    add(s, 'moravianStar', 200, 0);
+    add(s, 'icePike', 0, 200);
+    s.hunterMarks = 3;
+    s.stageTime = tuning.STAGE_DURATION;
+    run(s, 2 * DT);
+    expect(s.enemies.map((e) => e.kind)).toEqual(['icePike']);
   });
 });
