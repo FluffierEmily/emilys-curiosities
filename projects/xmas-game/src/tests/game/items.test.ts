@@ -170,6 +170,8 @@ describe('chests', () => {
   test('chests come 20 to 30 seconds apart, and at most 3 exist', () => {
     const s = createGame(4);
     s.spawnBudget = -1e9;
+    // No hunter, which would leave a chest of its own.
+    s.hunterMarks = tuning.HUNTER_TIMES.length;
     const times: number[] = [];
     for (let i = 0; i < 200 * 60; i++) {
       // She stands in the hail for longer than she can live.

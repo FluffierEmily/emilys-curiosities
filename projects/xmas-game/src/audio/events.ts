@@ -64,5 +64,17 @@ export function soundOf(event: GameEvent): SoundId | null {
       return 'leap';
     case 'stabbed':
       return 'stab';
+    case 'hunterComing':
+      return event.kind === 'tinselSnake' ? 'huntSnake' : event.kind === 'yuleCat' ? 'huntCat' : 'huntKrampus';
+    case 'hunterLeft':
+      return null;
+    case 'wrapped':
+      return 'wrap';
+    case 'catFooled':
+      return 'purr';
+    case 'chainReady':
+      return 'leapReady';
+    case 'chainThrown':
+      return 'chain';
   }
 }

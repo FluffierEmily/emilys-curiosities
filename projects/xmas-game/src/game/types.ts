@@ -163,7 +163,37 @@ export type Biome = 'forest' | 'lake' | 'dresden' | 'sandyHook' | 'suburb';
  * The kinds of enemy. A gingerbread runs, an elf stands off and throws, a
  * form is one sheet of a claim-form swarm, and a dagger elf runs up to her and stabs.
  */
-export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form' | 'wolf' | 'daggerElf';
+export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form' | 'wolf' | 'daggerElf' | HunterKind;
+
+/** The rare enemies that a mark of the countdown can bring. */
+export type HunterKind = 'tinselSnake' | 'yuleCat' | 'krampus';
+
+/**
+ * The states of a hunter. All of them stalk and rest. The snake wraps round her. The cat gets
+ * ready, pounces, and, when she fooled it, sniffs at her and wanders off. Krampus gets ready,
+ * throws his chain, and pulls her.
+ */
+export type HunterState = 'stalk' | 'ready' | 'rest' | 'wrap' | 'pounce' | 'sniff' | 'wander' | 'chain' | 'pull';
+
+/** What a hunter does and what its drawing needs. Other kinds leave `hunt` unset. */
+export interface HunterPhase {
+  state: HunterState;
+  /** Seconds in the state. */
+  time: number;
+  /** The fixed direction of a pounce, of a chain, or of the way that the cat wanders off, a unit vector. */
+  dirX: number;
+  dirY: number;
+  /** True once the direction of a pounce is fixed. */
+  aimed: boolean;
+  /** True once this pounce has hurt her, or she has dodged it. */
+  hit: boolean;
+  /** Units from Krampus to the end of his chain. 0 while it is not out. */
+  reach: number;
+  /** How far the cat is up in a jump, 0 to 1. For the drawing. */
+  lift: number;
+  /** Seconds until Krampus may throw his chain again. */
+  wait: number;
+}
 
 /** The states of a dagger elf: it runs, raises its daggers, stabs, and rests. */
 export type StabState = 'run' | 'ready' | 'stab' | 'rest';
@@ -235,6 +265,8 @@ export interface Snowman extends Body {
   wolf?: WolfPhase;
   /** The state of a dagger elf. Unset on every other kind. */
   stab?: StabPhase;
+  /** The state of a hunter. Unset on every other kind. */
+  hunt?: HunterPhase;
   /** The burn of the air fryer and the bleed of the razor. Unset while it has none. */
   burn?: Wound;
   bleed?: Wound;
@@ -498,7 +530,17 @@ export type GameEvent =
   | { type: 'leapReady' }
   | { type: 'leaped' }
   /** A dagger elf stabs. */
-  | { type: 'stabbed' };
+  | { type: 'stabbed' }
+  /** A hunter arrives in `HUNTER_WARN` seconds. */
+  | { type: 'hunterComing'; kind: HunterKind }
+  /** Krampus is gone, because the portal opened. */
+  | { type: 'hunterLeft'; x: number; y: number }
+  /** The tinsel snake wraps round her. */
+  | { type: 'wrapped' }
+  /** The Yule Cat takes her for a cat. */
+  | { type: 'catFooled' }
+  | { type: 'chainReady' }
+  | { type: 'chainThrown' };
 
 export interface GameState {
   phase: Phase;
@@ -547,6 +589,10 @@ export interface GameState {
   stageTime: number;
   /** Powers that all enemies have in this stage, 0 to 3. A new stage starts at 0. */
   enemyPower: 0 | 1 | 2 | 3;
+  /** The marks of `HUNTER_TIMES` that this stage has passed. */
+  hunterMarks: number;
+  /** The hunter that is on its way: the seconds left, and its angle on the spawn ring. */
+  hunterComing: { kind: HunterKind; time: number; angle: number } | null;
   /** The open portal of this stage, or null before it opens. */
   portal: Portal | null;
   /** What the elves have thrown. */

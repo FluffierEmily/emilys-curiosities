@@ -88,11 +88,26 @@ Each biome has a distinct look and enemy mix. Christmas baddies appear in every 
 - **Dresden, insurance disputes:** swarms of claim forms, denial letters.
 - **NJ suburb, car maintenance:** scattered nails, AC-fluid leak puddles, battery-corrosion clouds, and reckless cars sweeping across the screen.
 
-The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest and Sandy Hook use plain festive attacks.
+The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) and the rare hunters are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest and Sandy Hook use plain festive attacks.
 
 **The wolf** is the fast one. It runs faster than she walks, stops near her, and gets ready for 1 second. Then it leaps at her in a straight line, and she has to step or dash out of the way. Only the leap hurts. After the leap it rests for a moment. Wolves are rare: at most 4 are alive at the same time.
 
 **The dagger elf** runs only in Sandy Hook, in place of the elf that throws. It is a little faster than she walks. It runs up to her, raises two daggers for about half a second, and lunges to where she stood when they went up. Only the stab hurts, and a step aside or a dash dodges it. After the stab it rests for a little over a second. It has half the health of a snowman. At most 5 are alive at the same time, and at most 2 of them attack at once.
+
+### Hunters
+
+A hunter is a rare enemy that keeps up with her. Each one comes at its own mark of the countdown, with a chance of 35%, so about one comes in each stage. Only one is alive at a time: a mark that finds one alive brings none. The marks lie between the times at which all enemies get stronger.
+
+| Countdown | Hunter | How it chases her | How she beats it |
+| --- | --- | --- | --- |
+| 2:30 | **Tinsel Snake**, a living string of colored lights | It winds toward her a little faster than she walks, through branches. When it touches her, it wraps round her for 2 seconds. She loses a little health and walks at 60% of her speed. | A dash breaks the wrap at once. It has the health of 2 snowmen. |
+| 1:30 | **Yule Cat**, the giant black cat of Icelandic folklore | It stalks her at 90% of her speed and jumps over trees, buildings, and water. It crouches for 0.8 seconds and pounces for 12 health. | When she is curled up as it lands, it sniffs at her, takes her for a cat, and wanders off for 6 seconds. |
+| 0:45 | **Krampus**, with horns, a chain, and a basket on his back | He walks at 95% of her speed and smashes branches and trees. Every 5 seconds he throws his chain in a straight line. It pulls her to him, and his touch hurts twice as much as that of a snowman. | A building, a tree, or a boulder stops the chain, and a dash dodges it or breaks the pull. He leaves when the portal opens. |
+
+- A red arrow, a banner, and a sound of its own announce a hunter 2 seconds before it arrives.
+- Its speed is a share of her own walking speed with all her items. While it is far from her, it sprints at 130%, so she can't just walk away from it. The enemy power at 2:00 does not make it faster.
+- A defeated hunter leaves a present.
+- Krampus does not come in the first stage of a run.
 
 ### Difficulty curve
 
@@ -354,3 +369,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-26 | The bar of the stage sits under the time. In landscape the banner of an item sits at the right, because it has no room above her | Project manager's choice, for Emily to confirm by play |
 | 2026-12-26 | A fifth level, Sandy Hook in New Jersey, that approximates the real map. Shallow water is walkable. Deer, needle trees, and fast elves that attack with daggers | Emily's call |
 | 2026-12-26 | Sandy Hook is the fourth stage, so that the suburb stays the finale before the cabin. Lap 1 takes about 3 minutes more, and the suburb starts one step of difficulty higher (60 seconds of the difficulty clock). The deer are harmless. The dagger elf replaces the elf that throws in this level. All numbers are starting points | Claude's starting choices, for Emily to confirm by play |
+| 2026-12-27 | Three rare hunters that keep up with her: the Tinsel Snake at 2:30, the Yule Cat at 1:30, and Krampus at 0:45. The marks lie between the enemy powers, so that two spikes never meet | Emily's call. The numbers are starting points |

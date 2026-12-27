@@ -34,6 +34,12 @@ export type SoundId =
   | 'leapReady'
   | 'leap'
   | 'stab'
+  | 'huntSnake'
+  | 'huntCat'
+  | 'huntKrampus'
+  | 'wrap'
+  | 'purr'
+  | 'chain'
   | 'click';
 
 export interface SoundDef {
@@ -194,6 +200,19 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
   leap: def({ wave: 'noise', start: 8000, end: 1500, attack: 0.003, hold: 0.04, decay: 0.07 }),
   // The hiss of a blade: higher and shorter than a leap.
   stab: def({ wave: 'noise', start: 12000, end: 5000, attack: 0.002, hold: 0.015, decay: 0.05 }, { volume: 0.6, gap: 0.1, spread: 0.06 }),
+  // The hunters: bells for the snake, a yowl for the cat, and heavy steps for Krampus.
+  huntSnake: def(
+    { wave: 'square', start: 0, end: 0, steps: [2093, 1568, 2349, 1760], attack: 0.002, hold: 0.04, decay: 0.05, duty: 0.25 },
+    { ...WARN, volume: 0.6 },
+  ),
+  huntCat: def({ wave: 'saw', start: 620, end: 210, attack: 0.08, hold: 0.22, decay: 0.18 }, WARN),
+  huntKrampus: def(
+    { wave: 'saw', start: 0, end: 0, steps: [98, 73, 98], attack: 0.005, hold: 0.07, decay: 0.08 },
+    { ...WARN, volume: 1 },
+  ),
+  wrap: def({ wave: 'square', start: 1200, end: 300, attack: 0.003, hold: 0.06, decay: 0.12, duty: 0.25 }, { volume: 0.5 }),
+  purr: def({ wave: 'triangle', start: 95, end: 85, attack: 0.01, hold: 0.02, decay: 0.03, repeat: 7, gap: 0.01 }),
+  chain: def({ wave: 'noise', start: 5000, end: 9000, attack: 0.002, hold: 0.012, decay: 0.03, repeat: 5, gap: 0.015 }, { volume: 0.7 }),
   click: def({ wave: 'square', start: 1800, end: 1800, attack: 0.001, hold: 0.005, decay: 0.012 }, { volume: 0.4 }),
 };
 

@@ -296,6 +296,78 @@ export const WOLF_MAX = 4;
 /** Most wolves that get ready or leap at the same time; a third waits where it stopped. */
 export const WOLF_BUSY_MAX = 2;
 
+/** Stage times at which a hunter may come: 2:30, 1:30, and 0:45 left on the countdown. Between the enemy powers. */
+export const HUNTER_TIMES = [30, 90, 135] as const;
+/** Chance of a hunter at each of its times. */
+export const HUNTER_CHANCE = 0.35;
+/** Seconds between the warning and the arrival. */
+export const HUNTER_WARN = 2;
+/** Hunter health, as a share of the snowman health. */
+export const HUNTER_HEALTH = { tinselSnake: 2, yuleCat: 4, krampus: 6 } as const;
+/** Hunter collision radius. */
+export const HUNTER_RADIUS = { tinselSnake: 6, yuleCat: 8, krampus: 9 } as const;
+/** Farther from her than this, in units, a hunter sprints, so that she can't just walk away from it. */
+export const HUNTER_SPRINT_DISTANCE = 110;
+/** Speed of the sprint, as a share of her walking speed. */
+export const HUNTER_SPRINT = 1.3;
+
+/** Tinsel snake speed, as a share of her walking speed. */
+export const SNAKE_SPEED = 1.05;
+/** Widest angle that it swings off its way, in radians, and how fast it swings, in radians a second. */
+export const SNAKE_SWING = 0.9;
+export const SNAKE_SWING_RATE = 5;
+/** Seconds that it stays wrapped round her, and the share of her walking speed in that time. */
+export const SNAKE_WRAP_TIME = 2;
+export const SNAKE_SLOW = 0.6;
+/** Damage of a wrap, before lap scaling. */
+export const SNAKE_DAMAGE = 3;
+/** Seconds that it rests after a wrap. */
+export const SNAKE_REST_TIME = 2;
+
+/** Yule Cat speed, as a share of her walking speed. */
+export const CAT_SPEED = 0.9;
+/** It stops this far from her, in units, and crouches. */
+export const CAT_STAND_DISTANCE = 60;
+/** Seconds that it crouches. The aim is fixed `CAT_AIM_LEAD` seconds before the pounce. */
+export const CAT_READY_TIME = 0.8;
+export const CAT_AIM_LEAD = 0.25;
+/** Length of a pounce, in units, and the seconds that it takes. */
+export const CAT_POUNCE_DISTANCE = 90;
+export const CAT_POUNCE_TIME = 0.3;
+/** Damage of a pounce that touches her, before lap scaling. */
+export const CAT_DAMAGE = 12;
+/** Seconds that it rests after a pounce. */
+export const CAT_REST_TIME = 1.5;
+/** Seconds that it sniffs at her when she is curled up, then the seconds and the speed at which it wanders off. */
+export const CAT_SNIFF_TIME = 0.8;
+export const CAT_WANDER_TIME = 6;
+export const CAT_WANDER_SPEED = 25;
+/** Seconds that it takes to go up in a jump, or down. For the drawing. */
+export const CAT_LIFT_TIME = 0.15;
+
+/** Krampus speed, as a share of her walking speed. */
+export const KRAMPUS_SPEED = 0.95;
+/** Krampus touch damage, as a share of the snowman touch damage. */
+export const KRAMPUS_CONTACT = 2;
+/** Seconds until his first chain, and between two chains. */
+export const KRAMPUS_CHAIN_FIRST = 2;
+export const KRAMPUS_CHAIN_INTERVAL = 5;
+/** He throws when she is this near, in units: less than half the short side of the view, so that he is on the screen. */
+export const KRAMPUS_CHAIN_RANGE = 80;
+/** Seconds that he swings the chain first. The aim is fixed when he starts. */
+export const KRAMPUS_READY_TIME = 0.7;
+/** Length of the chain and its speed, in units and units per second, and the radius of its hook. */
+export const KRAMPUS_CHAIN_LENGTH = 130;
+export const KRAMPUS_CHAIN_SPEED = 260;
+export const KRAMPUS_CHAIN_RADIUS = 3;
+/** Damage of the hook, before lap scaling. */
+export const KRAMPUS_CHAIN_DAMAGE = 6;
+/** Speed at which the chain pulls her, units per second, and the longest pull, in seconds. */
+export const KRAMPUS_PULL_SPEED = 150;
+export const KRAMPUS_PULL_TIME = 1;
+/** Seconds that he rests after a chain. */
+export const KRAMPUS_REST_TIME = 0.8;
+
 /** An elf throws only while it is this close to her, in units. */
 export const ELF_THROW_RANGE = 120;
 

@@ -190,5 +190,28 @@ export const DEER_KEY: Record<string, number> = {
   A: DEER_PALETTE.antler,
 };
 
+/** The colors that only the hunters use: the fur of the Yule Cat, a blue light of the tinsel snake, and the fur and the horns of Krampus. */
+export const HUNTER_PALETTE = {
+  catFur: 0x2a2530,
+  catShine: 0x46404f,
+  blueLight: 0x5aa9e6,
+  krampusFur: 0x6b4a38,
+  krampusShade: 0x452e25,
+  horn: 0xe6d6b4,
+  hornShade: 0xb39c72,
+} as const;
+
+/** The character of each color in the rows of a hunter: the key of the forest set, and one more for each of `HUNTER_PALETTE`. */
+export const HUNTER_KEY: Record<string, number> = {
+  ...SPRITE_KEY,
+  N: HUNTER_PALETTE.catFur,
+  n: HUNTER_PALETTE.catShine,
+  U: HUNTER_PALETTE.blueLight,
+  M: HUNTER_PALETTE.krampusFur,
+  m: HUNTER_PALETTE.krampusShade,
+  A: HUNTER_PALETTE.horn,
+  a: HUNTER_PALETTE.hornShade,
+};
+
 /** The ground of the winter forest, for a picture of a sprite on snow. */
 export const FOREST_GROUND = { base: PALETTE.snow, speck: PALETTE.speck, drift: PALETTE.drift } as const;

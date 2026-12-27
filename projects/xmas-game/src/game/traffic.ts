@@ -307,7 +307,8 @@ export function stageTram(state: GameState, t: Tram, s: number, offX: number, of
 export function holdTrams(state: GameState): void {
   if (state.trams.length === 0) return;
   pushOutOfTrams(state, state.player, state.player.radius);
-  for (const e of state.enemies) pushOutOfTrams(state, e, e.radius);
+  // The Yule Cat jumps over a tram.
+  for (const e of state.enemies) if (e.kind !== 'yuleCat') pushOutOfTrams(state, e, e.radius);
 }
 
 /**

@@ -3,8 +3,10 @@
 import {
   tuning,
   type Biome,
+  announceHunter,
   type GameEvent,
   type GameState,
+  type HunterKind,
   type Input,
   type ItemId,
   type ObstacleKind,
@@ -111,8 +113,8 @@ export interface DebugSources {
   lapOne(): void;
 }
 
-/** What `showcase` stages: the ice codes on the lake, a tram in Dresden, a blast and a warned car in the suburb. */
-export type XmasGameShowcase = 'ice' | 'tram' | 'blast';
+/** What `showcase` stages: the ice codes on the lake, a tram in Dresden, a blast and a warned car in the suburb, and the hunters anywhere. */
+export type XmasGameShowcase = 'ice' | 'tram' | 'blast' | 'hunters';
 
 /** The item banner: the name it holds, whether it shows, and its box in world units from the view's top-left. */
 export interface XmasGameBanner {
@@ -203,11 +205,13 @@ export interface XmasGameDebug {
    * After `visit`, stages one drawing near her for a screenshot: `ice` sets cells of every ice
    * code in a row near her and reports them changed; `tram` puts a tram on the nearest rails beside
    * her; `blast` sets off the nearest pump in mid-flash, gives the next one two hits, and warns a
-   * car along the nearest bend of a road.
+   * car along the nearest bend of a road; `hunters` puts the hunters round her.
    */
   showcase(kind: XmasGameShowcase): void;
   /** Adds `n` snowmen around her, inside the view, and 10 zones, 20 shots, and 30 claim forms. Returns how many snowmen were added. */
   stress(n: number): number;
+  /** Announces a hunter, which arrives 2 seconds later, as a mark of the countdown does. */
+  hunter(kind: HunterKind): void;
   /** Does what the pause button does: asks for the pause menu. */
   pause(): void;
   /** Does what the end of lap 1 does: the run holds still and reports it, once in a run. */
@@ -279,6 +283,7 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     turn: () => sources.turn(),
     shaken: () => sources.shaken(),
     stress: (n) => stress(state, n),
+    hunter: (kind) => announceHunter(state, kind),
     pause: () => sources.pause(),
     lapOne: () => sources.lapOne(),
   };

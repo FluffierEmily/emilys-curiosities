@@ -34,6 +34,8 @@ import {
   type Biome,
   type Deer,
   type EnemyKind,
+  type HunterKind,
+  type HunterPhase,
   type GameEvent,
   type GameState,
   type IceLayer,
@@ -46,6 +48,7 @@ import {
   type Zone,
 } from '../game';
 import { SHOT_KINDS } from '../game/stages';
+import { hunterSpot, newHunt } from '../game/hunters';
 import { newStab } from '../game/dagger-elf';
 import { newWolf } from '../game/wolf';
 import {
@@ -79,6 +82,7 @@ import {
   curledContext,
   DAGGER_ELF_DRAWINGS,
   DEER_DRAWINGS,
+  HUNTER_DRAWINGS,
   ENEMY_DRAWINGS,
   FACE_TURN,
   hailGustContext,
@@ -201,6 +205,18 @@ const POPUP_RISE = 6;
 const POPUP_RISE_SECONDS = 0.6;
 /** Seconds that all enemies flash when they get a new power. */
 const POWER_FLASH = 0.5;
+/** The banner of a hunter: its name, and what beats it. */
+const HUNTER_BANNERS = {
+  tinselSnake: { title: 'TINSEL SNAKE', tag: 'DASH FREE' },
+  yuleCat: { title: 'YULE CAT', tag: 'CURL UP' },
+  krampus: { title: 'KRAMPUS', tag: 'TAKE COVER' },
+} as const;
+/** Units that the Yule Cat is drawn above the ground at the top of a jump, and how far in front of what stands there. */
+const CAT_JUMP = 14;
+const CAT_JUMP_FRONT = 60;
+/** The hand of Krampus from his centre, and the space between two links of his chain, in units. */
+const CHAIN_HAND = { x: 13, y: -11 };
+const CHAIN_LINK = 4;
 /** The tag of the banner for each enemy power. */
 const POWER_TAGS = { 1: 'FASTER', 2: 'TOUGHER', 3: 'HIT HARDER' } as const;
 /** Seconds that the flash of a bursting clock shows. */
@@ -219,6 +235,8 @@ const BLAST_SECONDS = 0.4;
 const BLAST_POOL = 8;
 /** The drawing of a wagon leans in this many steps for each unit of slope. */
 const WAGON_SLOPE_STEPS = 32;
+/** Times each second that a hunter changes between the two poses of its walk or of its lights. */
+const HUNTER_STEP_RATE = 5;
 /** Times each second that a running wolf changes between its two poses. */
 const WOLF_RUN_RATE = 8;
 /** Pictures a second of a running deer, and the seconds in which a grazing one looks up once. */
@@ -349,6 +367,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     treat: treatContext(),
     arrow: arrowContext(),
     portalArrow: arrowContext(COLORS.portal),
+    hunterArrow: arrowContext(COLORS.warn),
     stickBase: stickBaseContext(),
     stickRing: stickRingContext(),
     stickKnob: stickKnobContext(),
@@ -358,6 +377,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const wolfContexts = build(WOLF_DRAWINGS);
   const daggerElfContexts = build(DAGGER_ELF_DRAWINGS);
   const deerContexts = build(DEER_DRAWINGS);
+  const hunterContexts = build(HUNTER_DRAWINGS);
   const shotContexts = build(SHOT_DRAWINGS);
   const itemContexts = {} as Record<ItemId, GraphicsContext>;
   for (const id of ITEM_IDS) itemContexts[id] = spriteContext(ITEM_SPRITES[id]);
@@ -574,8 +594,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // lights of hit pumps over the roofs.
   const scorches = new Container();
   const flashes = new Graphics();
+  // The chain of Krampus, over the bodies.
+  const chain = new Graphics();
   const effects = createEffects(state, bodies);
-  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, burst, portals, zones, marks, treats, bodies, roofs, flashes, puffs, balls, shots, shield, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, burst, portals, zones, marks, treats, bodies, chain, roofs, flashes, puffs, balls, shots, shield, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -620,8 +642,25 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     return (state.time / DEER_LOOK_SECONDS + deer.id * 0.37) % 1 < 0.35 ? deerContexts.stand : deerContexts.graze;
   }
 
-  /** The drawing of an enemy: a wolf and a dagger elf by what they do, any other by its kind. */
+  /** The drawing of a hunter, by what it does. */
+  function hunterDrawing(e: GameState['enemies'][number], h: HunterPhase): GraphicsContext {
+    const c = hunterContexts;
+    const first = Math.floor(state.time * HUNTER_STEP_RATE) % 2 === 0;
+    if (e.kind === 'tinselSnake') return h.state === 'wrap' ? (first ? c.wrapA : c.wrapB) : first ? c.snakeA : c.snakeB;
+    if (e.kind === 'krampus') {
+      if (h.state === 'ready') return c.krampusReady;
+      if (h.state === 'chain' || h.state === 'pull') return c.krampusChain;
+      return h.state === 'stalk' && first ? c.krampusB : c.krampusA;
+    }
+    if (h.state === 'ready') return h.aimed && Math.floor(h.time * 20) % 2 === 0 ? c.catWarns : c.catReady;
+    if (h.state === 'pounce') return c.catPounce;
+    if (h.state === 'sniff' || h.state === 'rest') return c.catSit;
+    return first ? c.catA : c.catB;
+  }
+
+  /** The drawing of an enemy: a hunter, a wolf, and a dagger elf by what they do, any other by its kind. */
   function enemyContext(e: GameState['enemies'][number]): GraphicsContext {
+    if (e.hunt) return hunterDrawing(e, e.hunt);
     if (e.stab) {
       if (e.stab.state !== 'run') return daggerElfContexts[e.stab.state];
       return Math.floor(state.time * WOLF_RUN_RATE + e.id / 2) % 2 === 0 ? daggerElfContexts.runA : daggerElfContexts.runB;
@@ -658,6 +697,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const arrows = new Container();
   const arrowPool: Graphics[] = [];
   const portalArrow = arrows.addChild(new Graphics({ context: contexts.portalArrow, visible: false }));
+  const hunterArrow = arrows.addChild(new Graphics({ context: contexts.hunterArrow, visible: false }));
   const stick = new Container({ visible: false });
   const knob = new Graphics(contexts.stickKnob);
   stick.addChild(new Graphics(contexts.stickBase), knob);
@@ -686,7 +726,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, marks, shield, puffs, flashes, health, pips, curlButton, stage, fpsTag, pauseButton, redScreen, banner].map(
+  const ownedContexts = [trail, burst, chain, marks, shield, puffs, flashes, health, pips, curlButton, stage, fpsTag, pauseButton, redScreen, banner].map(
     (g) => g.context,
   );
 
@@ -849,6 +889,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let terrainKey = '';
   let shownObstacles: Obstacle[] = [];
   let shownPatches: SnowPatch[] = [];
+  let chainShown = false;
   let portalArrowShown: XmasGamePortalArrow | null = null;
   /** Banners waiting, and the title showing with the game time it ends at. */
   // A run opens with the banner of its first biome.
@@ -991,6 +1032,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawMarks();
       drawTrams();
       drawPumps();
+      drawChain();
       fillKinds(ballPool, balls, state.snowballs, (b) => effects.ballContext(b.id, state.time) ?? contexts.snowball);
       fillPool(chestPool, bodies, contexts.chest, state.chests.length);
       fillPool(treatPool, treats, contexts.treat, state.treats.length);
@@ -1007,11 +1049,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.enemies.forEach((e, i) => {
       const g = enemyPool[i];
       const pos = lerp(e.id, e.x, e.y, alpha);
-      changed = place(g, pos.x, pos.y) || changed;
-      changed = effects.follow(i, pos.x, pos.y) || changed;
+      const lift = e.hunt ? Math.round(e.hunt.lift * CAT_JUMP) : 0;
+      changed = place(g, pos.x, pos.y - lift) || changed;
+      changed = effects.follow(i, pos.x, pos.y - lift) || changed;
       if (refresh) {
         g.scale.x = e.facingX < 0 ? -1 : 1;
-        g.zIndex = e.y;
+        // In a jump the cat is in front of the wall or the tree below it.
+        g.zIndex = e.y + (lift > 0 ? CAT_JUMP_FRONT : 0);
         g.tint = e.hitTimer > 0 ? COLORS.hit : 0xffffff;
         if (e.hitTimer <= 0 && state.time - poweredAt < POWER_FLASH) g.tint = COLORS.warn;
       }
@@ -1119,6 +1163,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (e.type === 'stageStarted') {
         first.push({ title: pick(BIOME_NAMES, e.biome), tag: lapTag(e.lap), seconds: BANNER_SECONDS });
       } else if (e.type === 'portalOpened') first.push({ ...PORTAL_BANNER, seconds: BANNER_SECONDS });
+      else if (e.type === 'hunterComing') first.push({ ...HUNTER_BANNERS[e.kind], seconds: BANNER_SECONDS });
       else if (e.type === 'enemiesPowered') {
         first.push({ title: 'ENEMIES', tag: POWER_TAGS[e.level], seconds: BANNER_SECONDS });
         poweredAt = state.time;
@@ -1138,6 +1183,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       } else if (e.type === 'clockBurst') clockFlashes.push({ x: e.x, y: e.y, radius: e.radius, at: state.time });
       else if (e.type === 'revived') revivedAt = state.time;
       else if (e.type === 'obstacleBroken') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 0 });
+      else if (e.type === 'hunterLeft') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 0 });
       else if (e.type === 'fellThroughIce') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 1 });
       else if (e.type === 'enemySank') puffList.push({ x: e.x, y: e.y, at: state.time, splash: 2 });
       else if (e.type === 'pumpBlast') addBlast(e.x, e.y, e.radius, state.time);
@@ -1433,7 +1479,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     clockFlashes = clockFlashes.filter((f) => state.time - f.at < CLOCK_FLASH);
     const ticking = state.zones.some((z) => z.kind === 'clock' && z.warn > 0);
     const on =
-      ticking || clockFlashes.length > 0 || state.cars.some((c) => c.warn > 0) || state.enemies.some((e) => e.wolf?.aimed && e.wolf.state === 'ready');
+      ticking || clockFlashes.length > 0 || state.cars.some((c) => c.warn > 0) || state.enemies.some((e) => aimLine(e) > 0);
     if (!on && !marksShown) return;
     marksShown = on;
     marks.clear();
@@ -1485,14 +1531,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const back2 = [Math.round(x - ux * a + uy * a), Math.round(y - uy * a - ux * a)];
       marks.poly([...tip, ...back1, ...back2]).fill(COLORS.warn).stroke({ width: 1, color: COLORS.outline });
     }
-    // The line of a wolf's leap, from the wolf for the length of the leap, until the leap starts.
+    // The line of a leap, a pounce, or a chain, from the enemy for its whole length, until it starts.
     for (const e of state.enemies) {
-      const w = e.wolf;
-      if (!w || !w.aimed || w.state !== 'ready') continue;
+      const length = aimLine(e);
+      const w = e.wolf ?? e.hunt;
+      if (length <= 0 || !w) continue;
       const x = Math.round(e.x);
       const y = Math.round(e.y);
       marks.moveTo(x, y);
-      marks.lineTo(Math.round(e.x + w.dirX * tuning.WOLF_LEAP_DISTANCE), Math.round(e.y + w.dirY * tuning.WOLF_LEAP_DISTANCE));
+      marks.lineTo(Math.round(e.x + w.dirX * length), Math.round(e.y + w.dirY * length));
       marks.stroke({ width: CAR_WARN_WIDTH, color: COLORS.warn, alpha: 0.6, join: 'round', cap: 'round' });
     }
     for (const f of clockFlashes) {
@@ -1502,6 +1549,35 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const r = Math.round(f.radius);
       marks.circle(x, y, r).fill({ color: COLORS.white, alpha: 0.7 * (1 - t) });
       marks.circle(x, y, r).stroke({ width: 2, color: COLORS.warn, alpha: 1 - t });
+    }
+  }
+
+  /** The length of the warning line of an enemy that has fixed its aim, or 0 for none. */
+  function aimLine(e: GameState['enemies'][number]): number {
+    if (e.wolf) return e.wolf.aimed && e.wolf.state === 'ready' ? tuning.WOLF_LEAP_DISTANCE : 0;
+    if (e.hunt?.state !== 'ready') return 0;
+    if (e.kind === 'krampus') return tuning.KRAMPUS_CHAIN_LENGTH;
+    return e.hunt.aimed ? tuning.CAT_POUNCE_DISTANCE : 0;
+  }
+
+  /** The chain of Krampus: links from his hand to the hook, which lies where the rule tests it. */
+  function drawChain(): void {
+    const e = state.enemies.find((q) => q.hunt !== undefined && q.hunt.reach > 0);
+    if (!e && !chainShown) return;
+    chainShown = e !== undefined;
+    chain.clear();
+    if (!e?.hunt) return;
+    const x0 = e.x + (e.facingX < 0 ? -CHAIN_HAND.x : CHAIN_HAND.x);
+    const y0 = e.y + CHAIN_HAND.y;
+    const x1 = e.x + e.hunt.dirX * e.hunt.reach;
+    const y1 = e.y + e.hunt.dirY * e.hunt.reach;
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / CHAIN_LINK));
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(x0 + ((x1 - x0) * i) / n);
+      const y = Math.round(y0 + ((y1 - y0) * i) / n);
+      const r = i === n ? 2 : 1;
+      chain.rect(x - r, y - r, 2 * r + 1, 2 * r + 1).fill(COLORS.outline);
+      if (i === n || i % 2 === 0) chain.rect(x - r + 1, y - r + 1, 2 * r - 1, 2 * r - 1).fill(COLORS.white);
     }
   }
 
@@ -1832,7 +1908,22 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    */
   function showcase(kind: XmasGameShowcase): void {
     const p = state.player;
-    if (kind === 'ice' && state.biome === 'lake') {
+    if (kind === 'hunters') {
+      // The three hunters in the pose that warns, and the chain of a second Krampus on her.
+      const add = (hunter: HunterKind, dx: number, dy: number, phase: Partial<HunterPhase>) =>
+        state.enemies.push({
+          id: state.nextId++, kind: hunter, x: p.x + dx, y: p.y + dy, radius: tuning.HUNTER_RADIUS[hunter],
+          health: 1e6, maxHealth: 1e6, facingX: dx > 0 ? -1 : 1, facingY: 0, hitTimer: 0, throwTimer: 0,
+          hunt: { ...newHunt(), dirX: dx > 0 ? -1 : 1, ...phase },
+        });
+      add('tinselSnake', -55, -50, {});
+      add('tinselSnake', 0, 2, { state: 'wrap' });
+      add('yuleCat', -60, 45, { state: 'ready' });
+      add('yuleCat', 45, 55, { state: 'stalk' });
+      add('yuleCat', 20, -75, { state: 'pounce', lift: 1 });
+      add('krampus', -65, 0, { state: 'stalk' });
+      add('krampus', 65, 0, { state: 'pull', reach: 60 });
+    } else if (kind === 'ice' && state.biome === 'lake') {
       if (state.ice === null) updateIce(state, 0);
       const ice = state.ice;
       if (ice === null) return;
@@ -1962,7 +2053,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /**
    * An arrow at the safe edge for each chest off the screen, and one in another color for the
-   * portal, on the line from her to it. Returns whether an arrow changed.
+   * portal, on the line from her to it. A red one shows where a hunter comes from. Returns whether
+   * an arrow changed.
    */
   function drawArrows(cx: number, cy: number, halfW: number, halfH: number): boolean {
     const offScreen = (b: { x: number; y: number; radius: number }) => {
@@ -2007,6 +2099,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       changed = true;
     }
     if (portal) changed = aim(portalArrow, portal) || changed;
+    const hunter = hunterSpot(state) ?? state.enemies.find((e) => e.hunt !== undefined && offScreen(e));
+    if (hunterArrow.visible !== (hunter !== undefined)) {
+      hunterArrow.visible = hunter !== undefined;
+      changed = true;
+    }
+    if (hunter) changed = aim(hunterArrow, hunter) || changed;
     portalArrowShown = portal ? { x: portalArrow.x, y: portalArrow.y, angle: portalArrow.rotation } : null;
     return changed;
   }
@@ -2339,7 +2437,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       app.destroy({ removeView: true }, { children: true });
       effects.destroy();
       for (const c of turnContexts) c.destroy();
-      for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
+      for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }
       for (const c of sized.values()) c.destroy();

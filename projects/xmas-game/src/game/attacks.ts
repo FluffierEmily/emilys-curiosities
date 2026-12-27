@@ -1,6 +1,7 @@
+import { wrapShare } from './hunters';
 import { random, randomBetween } from './random';
 import { lapScale, powerDamage } from './stages';
-import { breakBranchesIn } from './terrain';
+import { breakObstaclesIn } from './terrain';
 import * as T from './tuning';
 import type { GameState, Input, Snowman, Zone } from './types';
 
@@ -25,7 +26,7 @@ export function hurtPlayer(
   return true;
 }
 
-/** Share of her walking speed: slowed inside a puddle. */
+/** Share of her walking speed: slowed inside a puddle or by the lights of a tinsel snake, whichever is slower. */
 export function walkingShare(state: GameState): number {
   const { player } = state;
   const slowed = state.zones.some(
@@ -33,7 +34,7 @@ export function walkingShare(state: GameState): number {
       z.kind === 'puddle' &&
       (z.x - player.x) ** 2 + (z.y - player.y) ** 2 <= z.radius ** 2,
   );
-  return slowed ? T.PUDDLE_SLOW : 1;
+  return Math.min(slowed ? T.PUDDLE_SLOW : 1, wrapShare(state));
 }
 
 function addZone(
@@ -248,7 +249,7 @@ export function updateAttacks(
         left -= used;
         if (z.warn > 0) break zone;
         state.events.push({ type: 'gustStarted' });
-        breakBranchesIn(state, z.x, z.y, z.radius);
+        breakObstaclesIn(state, z.x, z.y, z.radius);
       }
       const active = Math.min(left, z.life);
       z.life -= left;

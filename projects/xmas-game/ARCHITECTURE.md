@@ -105,6 +105,7 @@ Each biome has one designed level of 1200 by 1200 units, written as data in `src
 - **The last ground area at a point decides.** A bridge is a ground area that lies on the river, later in the list. Water ground and solid parts block.
 - **A coast is a `poly`**, a polygon of straight edges. `sandy-hook.ts` makes one from a table of rows.
 - **Deer use no random number** (`deer.ts`), so they never change a run.
+- **The hunters go by her speed** (`hunters.ts`). Items make her faster, and an enemy with a speed of its own falls behind late in a run. They also skip the push-apart, or the crowd would hold them back.
 - **Maps of cells are built once** for each level (water, snow), because a point query scans every ground area. Don't call `groundAt` in the step.
 - `node process/tools/render-level.mjs <name>` writes the map picture `process/levels/<name>.png`. With no name it writes all five. Emily approves a level from this picture.
 - `node process/tools/render-scene.mjs <name> <output file>` draws the level as it looks, with the drawings of its buildings. Use it to place them.

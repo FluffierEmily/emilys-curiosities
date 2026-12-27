@@ -1,3 +1,4 @@
+import { isHunter } from './hunters';
 import { pushOut } from './terrain';
 import * as T from './tuning';
 import type { GameState, Snowman } from './types';
@@ -60,7 +61,7 @@ export function closePairs(enemies: Snowman[]): number[] {
   return pairs;
 }
 
-/** Pushes overlapping snowmen apart, and out of the player. */
+/** Pushes overlapping snowmen apart, and out of the player. A hunter goes through the crowd. */
 export function separate(state: GameState): void {
   const { player, enemies } = state;
   const pairs = closePairs(enemies);
@@ -68,6 +69,7 @@ export function separate(state: GameState): void {
   closeToPlayer.length = 0;
   for (const e of enemies) {
     if (
+      !isHunter(e.kind) &&
       (e.x - player.x) ** 2 + (e.y - player.y) ** 2 <
       (player.radius + e.radius + T.SEPARATION_PAIR_MARGIN * 2) ** 2
     ) {
@@ -80,6 +82,7 @@ export function separate(state: GameState): void {
     for (let k = 0; k < pairs.length; k += 2) {
       const a = enemies[pairs[k]!]!;
       const b = enemies[pairs[k + 1]!]!;
+      if (isHunter(a.kind) || isHunter(b.kind)) continue;
       const min = a.radius + b.radius;
       let dx = b.x - a.x;
       let dy = b.y - a.y;
@@ -110,7 +113,7 @@ export function separate(state: GameState): void {
     }
     // Last, so that no pass ends with an enemy inside a base. Forms and far enemies walk through.
     for (const e of enemies) {
-      if (e.kind === 'form') continue;
+      if (e.kind === 'form' || isHunter(e.kind)) continue;
       const dx = e.x - player.x;
       const dy = e.y - player.y;
       if (dx * dx + dy * dy > T.OBSTACLE_SIM_RANGE ** 2) continue;

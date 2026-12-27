@@ -181,6 +181,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     run.treats.length = 0;
     run.spawnBudget = -Infinity;
     run.chestTimer = Infinity;
+    run.hunterMarks = tuning.HUNTER_TIMES.length;
   }
   if (!options.level) {
     run.player.x = 0;

@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import { hitLook } from '../../engine/effects';
-import type { Biome, EnemyKind, Shot, Zone } from '../../game';
+import { type Biome, type EnemyKind, type Shot, tuning, type Zone } from '../../game';
 import { newWolf } from '../../game/wolf';
 import { apps, type Container, Graphics } from '../engine/pixi-stub';
 import { type Harness, startHarness, stopHarness } from './harness';
@@ -228,5 +228,22 @@ test('the enemies, shots, and hazards of every biome can be drawn', async () => 
     expect(h.state.enemies.map((e) => e.kind)).toContain(want.enemy);
     expect(h.state.shots.map((s) => s.kind)).toContain(want.shot);
     if (want.zone) expect(h.state.zones.map((z) => z.kind)).toContain(want.zone);
+  }
+});
+
+test('a hunter has an arrow while it comes, and a drawing in every state', async () => {
+  const h = await startHarness();
+  h.state.player.health = h.state.player.maxHealth = 1e9;
+  h.debug.hunter('krampus');
+  h.advance(STEP);
+  expect(h.debug.events()).toContainEqual({ type: 'hunterComing', kind: 'krampus' });
+  h.advance(tuning.HUNTER_WARN);
+  expect(h.state.enemies.map((e) => e.kind)).toEqual(['krampus']);
+  h.isolate();
+  h.debug.showcase('hunters');
+  h.advance(STEP);
+  for (const e of h.state.enemies) {
+    const lift = e.hunt!.lift > 0 ? 14 : 0;
+    expect(drawnAt(e.x, e.y - lift, 6).length, `${e.kind} ${e.hunt!.state}`).toBeGreaterThan(0);
   }
 });

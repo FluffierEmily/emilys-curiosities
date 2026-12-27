@@ -33,6 +33,13 @@ const CAUSE: Record<SoundId, string> = {
   boom: 'The pump blast',
   leapReady: 'A wolf gets ready to leap',
   leap: 'The wolf leaps',
+  stab: 'A dagger elf stabs',
+  huntSnake: 'A tinsel snake is coming',
+  huntCat: 'The Yule Cat is coming',
+  huntKrampus: 'Krampus is coming',
+  wrap: 'The tinsel snake wraps round her',
+  purr: 'The Yule Cat takes her for a cat',
+  chain: 'Krampus throws his chain',
   click: 'A menu button is pressed',
 };
 
