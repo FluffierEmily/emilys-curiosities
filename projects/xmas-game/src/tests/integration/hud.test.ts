@@ -1,12 +1,13 @@
-// The HUD: the time left in the stage, the item banner in each orientation, the sprite of a
-// pickup, and the blink of her protection after a revive.
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import { ITEM_IDS, ITEMS, tuning } from '../../game';
-import { LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
+import { type Harness, LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
+
+// The HUD: the time left in the stage, the item banner in each orientation, the sprite of a
+// pickup, and the blink of her protection after a revive.
 
 for (const [name, screen] of [
   ['portrait', PORTRAIT],
@@ -96,4 +97,94 @@ test('an item banner leaves sooner when another one waits, and no banner lies un
   expect(h.debug.banner()).toMatchObject({ text: ITEMS.necklace.name, visible: true });
   h.engine.setPaused(true);
   expect(h.debug.banner().visible).toBe(false);
+});
+
+// Mechanic 10: the edge arrow points at a chest off the screen and hides when it is on the screen.
+
+// At 390 by 844 CSS px the safe area starts 1 unit in from each edge that the canvas hangs past.
+function expectInsideSafe(h: Harness, x: number, y: number): void {
+  const { viewWidth, viewHeight } = h.debug.state();
+  expect(x).toBeGreaterThanOrEqual(1);
+  expect(x).toBeLessThanOrEqual(viewWidth - 1);
+  expect(y).toBeGreaterThanOrEqual(1);
+  expect(y).toBeLessThanOrEqual(viewHeight - 1);
+}
+
+test('in portrait an arrow at the top edge points up at a chest far above, and hides as she walks up to it', async () => {
+  const h = await startHarness({ screen: PORTRAIT });
+  const chest = h.placeChest(0, -300);
+  h.advance(STEP);
+  const [arrow] = h.debug.arrows();
+  expect(h.debug.arrows()).toHaveLength(1);
+  expect(arrow.chest).toBe(chest.id);
+  expect(arrow.angle).toBeCloseTo(-Math.PI / 2, 5);
+  // Level with her, at the top of the safe area.
+  expect(arrow.x).toBe(Math.floor(h.debug.state().viewWidth / 2));
+  expect(arrow.y).toBe(1 + 3);
+  expectInsideSafe(h, arrow.x, arrow.y);
+
+  // Off to the side and above, it turns to follow.
+  h.walk(-1, 0, 1);
+  const turned = h.debug.arrows()[0];
+  expect(turned.angle).toBeCloseTo(Math.atan2(-300 - h.state.player.y, -h.state.player.x), 1);
+  expectInsideSafe(h, turned.x, turned.y);
+
+  h.walk(1, -1, 3);
+  expect(h.debug.state().chests).toHaveLength(1);
+  expect(h.debug.arrows()).toHaveLength(0);
+});
+
+test('in landscape an arrow at the right edge points at a chest far to the right, and hides once it is on the screen', async () => {
+  const h = await startHarness({ screen: LANDSCAPE });
+  h.placeChest(400, 0);
+  h.advance(STEP);
+  const [arrow] = h.debug.arrows();
+  expect(arrow.angle).toBeCloseTo(0, 5);
+  expect(arrow.x).toBe(h.debug.state().viewWidth - 1 - 3);
+  expect(arrow.y).toBe(Math.floor(h.debug.state().viewHeight / 2));
+  expectInsideSafe(h, arrow.x, arrow.y);
+
+  h.walk(1, 0, 4);
+  expect(h.debug.state().chests).toHaveLength(1);
+  expect(h.debug.arrows()).toHaveLength(0);
+});
+
+// Mechanic 9: she walks into a chest and gets one item. The chest is gone.
+
+const held = (items: Record<string, number>) => Object.values(items).reduce((a, b) => a + b, 0);
+
+test('walking into a chest gives one item, removes the chest, and shows the name for about 2 s', async () => {
+  const h = await startHarness();
+  // Let the banner of the first biome pass.
+  h.advance(2.05);
+  h.placeChest(40, 0);
+  h.advance(STEP);
+  expect(h.debug.state().chests).toHaveLength(1);
+  expect(held(h.debug.state().items)).toBe(0);
+
+  h.walk(1, 0, 0.6);
+  const s = h.debug.state();
+  expect(s.chests).toHaveLength(0);
+  expect(held(s.items)).toBe(1);
+  const found = ITEM_IDS.find((id) => s.items[id] === 1)!;
+  expect(h.debug.banner()).toMatchObject({ text: ITEMS[found].name, visible: true });
+
+  // Walking on finds nothing more, and the banner goes after about 2 s.
+  h.walk(1, 0, 1);
+  expect(held(h.debug.state().items)).toBe(1);
+  h.advance(1);
+  expect(h.debug.banner().visible).toBe(false);
+});
+
+test('a chest opened in the middle of a slow frame is not lost', async () => {
+  const h = await startHarness();
+  h.placeChest(30, 0);
+  h.touchDown(1, 100, 500);
+  h.touchMove(1, 160, 500);
+  h.advance(0.1);
+  // One frame of 15 steps: she reaches the chest in an early step of it.
+  h.slowFrame(15);
+  expect(h.state.chests).toHaveLength(0);
+  expect(h.debug.events().filter((e) => e.type === 'itemFound')).toHaveLength(1);
+  expect(h.debug.banner().visible).toBe(true);
 });

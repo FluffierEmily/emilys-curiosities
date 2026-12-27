@@ -35,7 +35,7 @@ No balance run and no sweep ran, so nobody has measured what the burn, the bleed
 
 - **What went wrong.** All tests together took 12.3 seconds alone at the end of the iteration, over the limit of 10. While agents worked on the same computer they took 21 to 25.
 - **Why.** Partly the computer, which ran at 66% of its clock speed when that was measured. The new test files added about 2 seconds in the slow runs. Half of the time goes into the browser stand-in, which starts once for each of 37 files.
-- **How to fix it.** Partly done: only the 4 files that use the jest-dom matchers load them now, which makes a run about 24% shorter (three pairs of runs in turn, on a slow computer: 18 seconds instead of 23). Open: time them again on a computer at full speed. If they stay above 10 seconds, put small test files together, so that the stand-in starts less often.
+- **How to fix it.** Done. Only the test file of the screens loads the jest-dom matchers, and the small test files are put together by subject: 16 files start the browser stand-in instead of 35. Three pairs of runs in turn took 5.9 seconds on average instead of 13.2, and 7.1 at most.
 - **Loop change.** None.
 
 ### Many tests did not follow "What gets a test"

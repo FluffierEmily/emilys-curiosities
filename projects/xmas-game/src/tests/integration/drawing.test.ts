@@ -1,13 +1,16 @@
-// The effects for the eye: the shake and the red of a heavy hit, the flame, the trail of blood,
-// the sparks of a pickup, and her turn to where she walks.
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
 import { hitLook } from '../../engine/effects';
-import { apps, type Container } from '../engine/pixi-stub';
-import { startHarness, stopHarness, type Harness } from './harness';
+import type { Biome, EnemyKind, Shot, Zone } from '../../game';
+import { newWolf } from '../../game/wolf';
+import { apps, type Container, Graphics } from '../engine/pixi-stub';
+import { type Harness, startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
+
+// The effects for the eye: the shake and the red of a heavy hit, the flame, the trail of blood,
+// the sparks of a pickup, and her turn to where she walks.
 
 /** One shot of an elf hits her for `damage`. */
 function shootHer(h: Harness, damage: number): void {
@@ -158,4 +161,71 @@ test('she turns to where she walks, through the drawings in between', async () =
   }
   expect(h.debug.turn()).toBe(6);
   expect([...seen].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+});
+
+// What the engine draws for a wolf in each state, and for each wagon of a tram.
+
+/** The visible drawings within `reach` units of a place of the world. A body is drawn between two steps. */
+function drawnAt(x: number, y: number, reach = 0.5): Graphics[] {
+  const found: Graphics[] = [];
+  const look = (c: Container) => {
+    if (!c.visible) return;
+    if (c instanceof Graphics && Math.abs(c.x - x) <= reach && Math.abs(c.y - y) <= reach) found.push(c);
+    c.children.forEach(look);
+  };
+  look(apps[apps.length - 1]!.stage);
+  return found;
+}
+
+test('a wolf has a drawing of its own when it runs, gets ready, leaps, and rests', async () => {
+  const h = await startHarness();
+  h.state.player.health = h.state.player.maxHealth = 1e9;
+  const e = h.placeSnowman(150, 90);
+  e.kind = 'wolf';
+  const seen = new Set<unknown>();
+  for (const state of ['run', 'ready', 'leap', 'rest'] as const) {
+    Object.assign(e, { x: 150, y: 90, wolf: { ...newWolf(), state } });
+    h.advance(STEP);
+    const [g] = drawnAt(e.x, e.y, 6);
+    expect(g, state).toBeDefined();
+    seen.add(g!.context);
+  }
+  expect(seen.size).toBe(4);
+});
+
+test('every wagon of a tram is drawn, with a cab only at both ends', async () => {
+  const h = await startHarness({ isolate: false });
+  h.debug.visit('dresden', 600, 600);
+  h.debug.showcase('tram');
+  h.advance(STEP);
+  const wagons = h.state.trams.find((t) => t.active)!.wagons;
+  expect(wagons.length).toBeGreaterThanOrEqual(3);
+  const looks = wagons.map((w) => drawnAt(w.x, w.y)[0]?.context);
+  expect(looks).not.toContain(undefined);
+  // A drawing follows the slope of the rails too, so only the ends are sure to differ.
+  const [first, last] = [looks[0], looks[looks.length - 1]];
+  expect(first).not.toBe(last);
+  for (const middle of looks.slice(1, -1)) expect([first, last]).not.toContain(middle);
+});
+
+// Every kind of enemy, shot, and hazard of each biome is drawn without a crash.
+
+const scenes: Record<Biome, { shot: Shot['kind']; enemy: EnemyKind; zone: Zone['kind'] | null }> = {
+  forest: { shot: 'ornament', enemy: 'gingerbread', zone: 'hail' },
+  lake: { shot: 'clipboard', enemy: 'elf', zone: 'clock' },
+  dresden: { shot: 'letter', enemy: 'form', zone: null },
+  suburb: { shot: 'battery', enemy: 'wolf', zone: 'nail' },
+};
+
+test('the enemies, shots, and hazards of every biome can be drawn', async () => {
+  const h = await startHarness({ isolate: false });
+  for (const biome of Object.keys(scenes) as Biome[]) {
+    const want = scenes[biome];
+    h.debug.scene(biome);
+    h.advance(STEP);
+    expect(h.debug.state().biome).toBe(biome);
+    expect(h.state.enemies.map((e) => e.kind)).toContain(want.enemy);
+    expect(h.state.shots.map((s) => s.kind)).toContain(want.shot);
+    if (want.zone) expect(h.state.zones.map((z) => z.kind)).toContain(want.zone);
+  }
 });
