@@ -7,8 +7,9 @@ import { eachEdge, groundMap, lineUnits, unitIndex } from './areas.ts';
 import { drawBridge } from './bridges.ts';
 import { lawnTile, parkingTile, parkTile, roadTile, sandTile, shallowTile, snowTile, thickIceTile, thinIceTile, waterTile, woodTile } from './open.ts';
 import { drawPaths } from './paths.ts';
+import { deadLawnTile, lushLawnTile, patchyLawnTile, tiredLawnTile } from './lawns.ts';
 import { cobbleTile, mosaicTile, sidewalkTile, squareTile, stoneTile } from './stone.ts';
-import { DUSTING, TILE, tileIndex, type Tile } from './tile.ts';
+import { DUSTING, noise, TILE, tileIndex, type Tile } from './tile.ts';
 import { OPEN_SHALLOWS, OPEN_WATER, type GroundArt } from './waves.ts';
 
 /** The kinds that lie on another ground and have no texture of their own. */
@@ -31,6 +32,10 @@ const TILES: Record<Exclude<GroundKind, Overlay>, () => Tile> = {
   sidewalk: sidewalkTile,
   thinIce: thinIceTile,
   lawn: lawnTile,
+  lushLawn: lushLawnTile,
+  tiredLawn: tiredLawnTile,
+  patchyLawn: patchyLawnTile,
+  deadLawn: deadLawnTile,
 };
 
 /** Each texture is made at its first use and kept. */
@@ -52,6 +57,12 @@ const SNOW_EDGE = 0x88adce;
 /** Snow blown over an edge: less of it with each unit further in. */
 function blown(color: number, x: number, y: number, depth: number): number {
   return hash(x, y, 201) < 0.75 - depth * 0.24 ? mix(color, DUSTING, 0.75) : color;
+}
+
+/** Snow that lies over the side of a yard in soft waves, so that the yard has no straight side. */
+function drifted(color: number, x: number, y: number, depth: number): number {
+  const reach = noise(x, y, 20, 20, 205) * 9 - 1;
+  return depth <= reach ? tileOf(snowTile)[tileIndex(x, y)]! : blown(color, x, y, Math.max(1, depth - Math.floor(reach)));
 }
 
 /** The color of a unit near another ground. `depth` is 1 at the edge. `color` is what the texture has there. */
@@ -91,6 +102,11 @@ function edgeColor(kind: GroundKind, other: GroundKind, depth: number, x: number
       return depth === 1 ? 0x4a3020 : depth === 2 ? 0xb07d4e : color;
     case 'lawn':
       return depth === 1 ? shade(color, -0.3) : depth === 2 ? blown(color, x, y, 1) : color;
+    case 'lushLawn':
+    case 'tiredLawn':
+    case 'patchyLawn':
+    case 'deadLawn':
+      return other === 'snow' ? drifted(color, x, y, depth) : color;
     case 'ice':
     case 'thinIce':
       return depth === 1 && other === 'snow' ? SNOW_EDGE : color;

@@ -137,7 +137,11 @@ export type GroundKind =
   /** Ice that is thin: it cracks. */
   | 'thinIce'
   /** A winter lawn. */
-  | 'lawn';
+  | 'lawn'
+  | LawnKind;
+
+/** The yards of the suburb, from the healthiest lawn to one that died. */
+export type LawnKind = 'lushLawn' | 'tiredLawn' | 'patchyLawn' | 'deadLawn';
 
 /** One rectangle of a building, with its sides along the axes. */
 export interface Part {

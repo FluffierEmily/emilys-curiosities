@@ -81,6 +81,7 @@ A building has many sizes, so it is a function and not rows of characters. `src/
 - A texture is a tile of 300 by 300 (`TILE`), which divides the level. So it has no seam, also where the level wraps. A new texture must repeat at that size.
 - `areas.ts` says which ground lies at each pixel, and `index.ts` draws the edges where two grounds meet: the curb of a sidewalk, the snow at the side of a road. A kind of ground needs no drawing of its edge in the level.
 - `areas.ts` fills the shapes with its own fast code, not with `groundAt`. A test compares the two.
+- The four lawns of the suburb (`lawns.ts`) are kinds of ground. A letter for each home in `suburb.ts` chooses one.
 - Keep the contrast of a texture low, and draw no cracks on the ice: a crack on the lake is a warning.
 - A path has no texture. `paths.ts` draws it along its line, over the finished ground below it, so its ragged sides are narrower than its area in the level.
 - A worker draws the ground of the next stage during the stage before it (`src/engine/ground.ts`), because a phone needs up to a second for one. With no worker, the engine draws it at the start of the stage.

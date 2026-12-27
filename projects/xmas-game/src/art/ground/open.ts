@@ -9,7 +9,7 @@ function stepped(color: number, n: number, steps: number, reach: number): number
 }
 
 /** Lays small marks on a tile: `count` of them, each at a fixed place. `draw` gets its left upper corner. */
-function scatter(count: number, seed: number, draw: (x: number, y: number, k: number) => void): void {
+export function scatter(count: number, seed: number, draw: (x: number, y: number, k: number) => void): void {
   for (let k = 0; k < count; k++) draw(Math.floor(hash(k, 1, seed) * TILE), Math.floor(hash(k, 2, seed) * TILE), k);
 }
 
@@ -28,7 +28,7 @@ export function snowTile(): Tile {
 }
 
 /** Grass in tufts of a few blades, with snow that stayed between them. */
-function grassTile(color: number, snowFrom: number, seed: number): Tile {
+export function grassTile(color: number, snowFrom: number, seed: number): Tile {
   const tile = makeTile((x, y) => {
     const n = noise(x, y, 30, 25, seed) * 0.6 + noise(x, y, 10, 6, seed + 1) * 0.4;
     if (n + hash(x, y, seed + 2) * 0.06 > snowFrom) return mix(color, DUSTING, 0.7);

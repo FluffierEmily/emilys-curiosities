@@ -9,8 +9,9 @@ import {
   RANCH_RISE,
   RANCH_W,
 } from '../tuning.ts';
-import { box, circle, line, rect } from './level.ts';
+import { box, circle, line, poly, rect } from './level.ts';
 import type { GroundArea, Level, LevelRoad, ObstacleRegion, ObstacleSpec, PartSpec } from './level.ts';
+import type { LawnKind } from '../types.ts';
 
 // ---------------------------------------------------------------------------
 // The New Jersey suburb: the hectic finale. The most crowded of the five levels,
@@ -182,6 +183,16 @@ function home(id: Home, left: number, top: number): PartSpec {
 const SETBACK = 24;
 /** A home below its road stands back by its rise and this, so that its roof does not cover the road. */
 const ROOF_CLEAR = 6;
+/** How far a yard reaches past its home: behind it, and at the sides where no neighbor's yard begins. */
+const YARD = 24;
+
+/** The lawns of the homes, by the first letter: lush, tired, patchy, or dead. */
+const LAWNS: Record<string, LawnKind> = { l: 'lushLawn', t: 'tiredLawn', p: 'patchyLawn', d: 'deadLawn' };
+
+/** The yard round a home that stands in no row. */
+function yard(p: PartSpec, lawn: LawnKind): GroundArea {
+  return { kind: lawn, shape: rect(p.x - p.halfW - YARD, p.y - p.halfH - YARD, p.x + p.halfW + YARD, p.y + p.halfH + YARD) };
+}
 
 interface RowOptions {
   /** Space between two homes along the road. */
@@ -195,6 +206,7 @@ interface RowOptions {
 interface Row {
   parts: PartSpec[];
   mailboxes: ObstacleSpec[];
+  yards: GroundArea[];
 }
 
 /**
@@ -202,11 +214,14 @@ interface Row {
  * path, as drawn on the screen with y down, -1 to the left), starting at distance `s0`.
  * Each stands `SETBACK` or more back from the edge of the road, so the row steps along the curve.
  * The front of every home and every fence is toward the camera, whatever the way of its road.
+ * `lawns` has a letter of `LAWNS` for each home. Its yard runs from the road to behind the home,
+ * and meets the yard of the next home half way between the two.
  */
-function row(path: Path, roadW: number, side: 1 | -1, s0: number, homes: Home[], opts: RowOptions = {}): Row {
+function row(path: Path, roadW: number, side: 1 | -1, s0: number, homes: Home[], lawns: string, opts: RowOptions = {}): Row {
   const gap = opts.gap ?? 48;
   const parts: PartSpec[] = [];
   const mailboxes: ObstacleSpec[] = [];
+  const yards: GroundArea[] = [];
   let s = s0;
   homes.forEach((id, i) => {
     const h = homeSize(id);
@@ -224,6 +239,17 @@ function row(path: Path, roadW: number, side: 1 | -1, s0: number, homes: Home[],
     const cx = q.x + nx * off;
     const cy = q.y + ny * off;
     parts.push(box(h.kind, cx - W / 2, cy - D / 2, cx + W / 2, cy + D / 2, h.rise));
+    // The yard follows the bend of the road. It starts under the road, which is drawn over it.
+    const from = sc - extT - (i === 0 ? Math.min(YARD, s0) : gap / 2);
+    const to = sc + extT + (i === homes.length - 1 ? YARD : gap / 2);
+    const front: Pt[] = [];
+    const rear: Pt[] = [];
+    for (let k = 0; k <= 4; k++) {
+      const e = at(path, from + ((to - from) * k) / 4);
+      front.push([e.x, e.y]);
+      rear.unshift([e.x - e.ty * side * (off + extN + YARD), e.y + e.tx * side * (off + extN + YARD)]);
+    }
+    yards.push({ kind: LAWNS[lawns[i]!]!, shape: poly([...front, ...rear]) });
     // The mailbox at the curb, past the end of the home along the road.
     const m = at(path, sc + extT + (opts.mailPast ?? 16));
     const mo = roadW / 2 + 14;
@@ -233,27 +259,27 @@ function row(path: Path, roadW: number, side: 1 | -1, s0: number, homes: Home[],
     }
     s = sc + extT + gap;
   });
-  return { parts, mailboxes };
+  return { parts, mailboxes, yards };
 }
 
 const sx = (p: Path, x: number): number => sAt(p, 0, x);
 const sy = (p: Path, y: number): number => sAt(p, 1, y);
 
 // Upper left: both sides of the crescent, and the north side of the main road.
-const UL_NORTH = row(RES, RES_W, -1, sx(RES, 20), ['colonial0', 'ranch1', 'colonial3', 'ranch2'], { fences: [[3, 48]] });
-const UL_SOUTH = row(RES, RES_W, 1, sx(RES, 20), ['ranch3', 'colonial1', 'ranch0', 'colonial2'], { fences: [[3, 44]] });
-const UL_MAIN = row(MAIN, MAIN_W, -1, sx(MAIN, 55), ['colonial2', 'ranch2', 'colonial0', 'ranch1'], { fences: [[3, 30]] });
+const UL_NORTH = row(RES, RES_W, -1, sx(RES, 20), ['colonial0', 'ranch1', 'colonial3', 'ranch2'], 'tlpd', { fences: [[3, 48]] });
+const UL_SOUTH = row(RES, RES_W, 1, sx(RES, 20), ['ranch3', 'colonial1', 'ranch0', 'colonial2'], 'dptl', { fences: [[3, 44]] });
+const UL_MAIN = row(MAIN, MAIN_W, -1, sx(MAIN, 55), ['colonial2', 'ranch2', 'colonial0', 'ranch1'], 'pdlt', { fences: [[3, 30]] });
 // Upper right: across the crescent from the strip mall, and one home before the mall.
-const UR_NORTH = row(RES, RES_W, -1, sx(RES, 650), ['colonial1', 'ranch0', 'colonial2', 'ranch3', 'colonial3']);
-const UR_SOUTH = row(RES, RES_W, 1, sx(RES, 630), ['ranch2'], { fences: [[0, 40]] });
+const UR_NORTH = row(RES, RES_W, -1, sx(RES, 650), ['colonial1', 'ranch0', 'colonial2', 'ranch3', 'colonial3'], 'ltdpt');
+const UR_SOUTH = row(RES, RES_W, 1, sx(RES, 630), ['ranch2'], 'p', { fences: [[0, 40]] });
 // Lower left, along the main road, short of the gas station.
-const LL_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 30), ['ranch0', 'colonial3']);
+const LL_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 30), ['ranch0', 'colonial3'], 'td');
 // Lower right, along the main road, with the park behind them.
-const LR_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 650), ['colonial1', 'ranch3', 'colonial0', 'ranch2', 'colonial2']);
+const LR_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 650), ['colonial1', 'ranch3', 'colonial0', 'ranch2', 'colonial2'], 'pltdp');
 // Lower right, three ranches along the side street, between it and the park.
-const LR_SIDE = row(SIDE, SIDE_W, -1, sy(SIDE, 800), ['ranch1', 'ranch0', 'ranch3'], { gap: 90, fences: [[0, 40], [1, 30]] });
+const LR_SIDE = row(SIDE, SIDE_W, -1, sy(SIDE, 800), ['ranch1', 'ranch0', 'ranch3'], 'dtp', { gap: 90, fences: [[0, 40], [1, 30]] });
 // Lower left, two colonials on the west side of the side street, near the bottom edge.
-const LL_SIDE = row(SIDE, SIDE_W, 1, sy(SIDE, 1049), ['colonial0', 'colonial3'], { gap: 46, mailPast: 12 });
+const LL_SIDE = row(SIDE, SIDE_W, 1, sy(SIDE, 1049), ['colonial0', 'colonial3'], 'lp', { gap: 46, mailPast: 12 });
 
 // ---- The gas station, at the lower left corner of the crossing ----------------
 const GAS_X = 380;
@@ -328,8 +354,8 @@ const DEAD_END_W = 40;
 const DEAD_END = mkPath(
   sample((t) => [548 - (548 - TURN.x) * t, TURN.y - 50 * (1 - t) + 24 * Math.sin(2 * Math.PI * t)], 12),
 );
-const DE_NORTH = row(DEAD_END, DEAD_END_W, 1, 60, ['ranch2'], { mailPast: 40 });
-const DE_SOUTH = row(DEAD_END, DEAD_END_W, -1, 60, ['colonial1'], { mailPast: 40 });
+const DE_NORTH = row(DEAD_END, DEAD_END_W, 1, 60, ['ranch2'], 'p', { mailPast: 40 });
+const DE_SOUTH = row(DEAD_END, DEAD_END_W, -1, 60, ['colonial1'], 't', { mailPast: 40 });
 
 /** Five homes round the circle, at least 40 apart, so that the back yards are ways out. */
 const CUL_DE_SAC_HOMES: PartSpec[] = [
@@ -362,7 +388,15 @@ const PARK = rect(710, 830, 1186, 1160);
 /** The playground: the swing set with a bench on each side. */
 const SWING = { x: ARRIVE.x, y: 905 };
 
+const homeRows = [UL_NORTH, UL_SOUTH, UL_MAIN, UR_NORTH, UR_SOUTH, LL_MAIN, LR_MAIN, LR_SIDE, LL_SIDE, DE_NORTH, DE_SOUTH];
+
 const ground: GroundArea[] = [
+  // The yards come first: the lots, the park, and the roads lie over them.
+  ...homeRows.flatMap((r) => r.yards),
+  // The dead end bends so tightly here that the yard along it folds, so a plain one fills it up.
+  ...DE_NORTH.parts.map((p) => yard(p, 'patchyLawn')),
+  ...CUL_DE_SAC_HOMES.map((p, i) => yard(p, LAWNS['ptdlt'[i]!]!)),
+  ...LL_BACK_HOMES.map((p) => yard(p, 'deadLawn')),
   { kind: 'parking', shape: LOT },
   // The forecourt of the gas station.
   { kind: 'parking', shape: rect(GAS_X - FORECOURT_W / 2, GAS_TOP, GAS_X + FORECOURT_W / 2, GAS_TOP + FORECOURT_D) },
@@ -371,8 +405,6 @@ const ground: GroundArea[] = [
   { kind: 'road', shape: line(DEAD_END_W, ...DEAD_END.pts) },
   { kind: 'road', shape: circle(TURN.x, TURN.y, TURN.r) },
 ];
-
-const homeRows = [UL_NORTH, UL_SOUTH, UL_MAIN, UR_NORTH, UR_SOUTH, LL_MAIN, LR_MAIN, LR_SIDE, LL_SIDE, DE_NORTH, DE_SOUTH];
 
 const parts: PartSpec[] = [
   ...homeRows.flatMap((r) => r.parts),
