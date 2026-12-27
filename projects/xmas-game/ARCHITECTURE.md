@@ -92,8 +92,10 @@ Each biome has one designed level of 1200 by 1200 units, written as data in `src
 - **No position wraps.** `terrain.ts` reads the level at the position modulo 1200, so the level repeats in every direction and her, the snowmen, and the camera need no special case at an edge.
 - **One state for all copies.** A broken branch, a pump that is gone, and the ice are stored once (`broken`, `goneParts`, `ice`).
 - **The last ground area at a point decides.** A bridge is a ground area that lies on the river, later in the list. Water ground and solid parts block.
+- **A coast is a `poly`**, a polygon of straight edges. `sandy-hook.ts` makes one from a table of rows.
+- **Deer use no random number** (`deer.ts`), so they never change a run.
 - **Maps of cells are built once** for each level (water, snow), because a point query scans every ground area. Don't call `groundAt` in the step.
-- `node process/tools/render-level.mjs <name>` writes the map picture `process/levels/<name>.png`. With no name it writes all four. Emily approves a level from this picture.
+- `node process/tools/render-level.mjs <name>` writes the map picture `process/levels/<name>.png`. With no name it writes all five. Emily approves a level from this picture.
 - `node process/tools/render-scene.mjs <name> <output file>` draws the level as it looks, with the drawings of its buildings. Use it to place them.
 
 ## Names that differ from what you see

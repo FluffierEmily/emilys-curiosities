@@ -24,7 +24,7 @@ const HER_RADIUS = 5;
 
 // ---- Colors -------------------------------------------------------------------
 
-const TITLES = { forest: 'WINTER FOREST', lake: 'FROZEN LAKE', dresden: 'DRESDEN OLD TOWN', suburb: 'NEW JERSEY SUBURB' };
+const TITLES = { forest: 'WINTER FOREST', lake: 'FROZEN LAKE', dresden: 'DRESDEN OLD TOWN', sandyHook: 'SANDY HOOK', suburb: 'NEW JERSEY SUBURB' };
 
 const GROUND = {
   snow: 0xeef3f6,
@@ -37,6 +37,8 @@ const GROUND = {
   grass: 0x9fbf7f,
   parking: 0x7a7d82,
   water: 0x5f9bd0,
+  shallow: 0xa6d3dc,
+  sand: 0xe6d3a3,
   cobble: 0xa8a092,
   tram: 0xe4e2dc,
   thinIce: 0x8aa6b8,
@@ -88,6 +90,9 @@ const PARTS = {
   gasShop: [0x5c5c5c, 0xa8a8a8],
   gasPump: [0x7a2e2e, 0xc85656],
   gasRoof: [0x8a8a8a, 0xcfcfcf],
+  lighthouse: [0x8a8f96, 0xf2f0ea],
+  officersHouse: [0x8a6f45, 0xd8bd86],
+  battery: [0x6d6f6c, 0xb0b1aa],
 };
 
 /** What each obstacle kind is in each biome, and its color. */
@@ -95,6 +100,7 @@ const OBSTACLES = {
   forest: { tall: ['TREE', 0x2f6b3a], low: ['BOULDER', 0x80868d], branch: ['BRANCH', 0x8a5a2b] },
   lake: { tall: ['TREE', 0x2f6b3a], low: ['BOULDER', 0x80868d], branch: ['BRANCH', 0x8a5a2b] },
   dresden: { tall: ['LAMPPOST', 0x34343e], low: ['FOUNTAIN', 0x7f9bb0], branch: ['MARKET CRATE', 0xa07040] },
+  sandyHook: { tall: ['NEEDLE TREE', 0x2b5a45], low: ['ROCK', 0x80868d], branch: ['DRIFTWOOD', 0x9a8a76] },
   suburb: { tall: ['PARKED CAR', 0x9a3030], low: ['MAILBOX', 0x3e5a8a], branch: ['TRASH BAG', 0x2b2b2b] },
 };
 /** Obstacles with a look of their own, in any biome. */
@@ -173,7 +179,7 @@ function fillShape(c, shape, kind) {
   const [l, t, r, b] = L.shapeBounds(shape);
   for (let y = Math.max(0, Math.floor(t)); y < Math.min(SIZE, Math.ceil(b)); y++) {
     for (let x = Math.max(0, Math.floor(l)); x < Math.min(SIZE, Math.ceil(r)); x++) {
-      if (L.shapeDistance(shape, x + 0.5, y + 0.5) === 0) paint(c, x, y, groundPixel(kind, x, y));
+      if (L.inShape(shape, x + 0.5, y + 0.5)) paint(c, x, y, groundPixel(kind, x, y));
     }
   }
 }
@@ -288,6 +294,9 @@ const NAMES = {
   gasShop: 'GAS STATION',
   cabin: 'CABIN',
   boat: 'BOAT',
+  lighthouse: 'LIGHTHOUSE',
+  officersHouse: 'OFFICERS ROW',
+  battery: 'BATTERY',
 };
 
 /** Writes each name on a light plate above a connected group of parts of its kind (parts that touch). */

@@ -79,6 +79,10 @@ export type PartKind =
   | 'gasShop'
   | 'gasPump'
   | 'gasRoof'
+  /** Sandy Hook: the lighthouse, a brick house of Officers' Row, and a gun battery of concrete. */
+  | 'lighthouse'
+  | 'officersHouse'
+  | 'battery'
   /** Flat frozen water that blocks walking but not snowballs: the forest stream, the Elbe. Rise 0. */
   | 'water'
   /** The log cabin of the forest. */
@@ -120,6 +124,10 @@ export type GroundKind =
   | 'parking'
   /** Open water: it blocks walking, as the part of the kind `water` does. */
   | 'water'
+  /** Water that she and the enemies wade through. It acts as dry ground. */
+  | 'shallow'
+  /** The sand of a beach. */
+  | 'sand'
   /** Cobblestone paving. */
   | 'cobble'
   /** Tram rails along a line. */
@@ -146,14 +154,38 @@ export interface Part {
   solid: boolean;
 }
 
-/** The four stages of a lap, in order. */
-export type Biome = 'forest' | 'lake' | 'dresden' | 'suburb';
+/** The five stages of a lap, in order. */
+export type Biome = 'forest' | 'lake' | 'dresden' | 'sandyHook' | 'suburb';
 
 /**
- * The kinds of enemy. A gingerbread runs, an elf stands off and throws, and a
- * form is one sheet of a claim-form swarm.
+ * The kinds of enemy. A gingerbread runs, an elf stands off and throws, a
+ * form is one sheet of a claim-form swarm, and a dagger elf runs up to her and stabs.
  */
-export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form' | 'wolf';
+export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form' | 'wolf' | 'daggerElf';
+
+/** The states of a dagger elf: it runs, raises its daggers, stabs, and rests. */
+export type StabState = 'run' | 'ready' | 'stab' | 'rest';
+
+/** What a dagger elf does and what its drawing needs. Other kinds leave `stab` unset. */
+export interface StabPhase {
+  state: StabState;
+  /** Seconds in the state; 0 while it runs. */
+  time: number;
+  /** The fixed direction of the stab, a unit vector. Valid while it stabs. */
+  dirX: number;
+  dirY: number;
+  /** True once this stab has hurt her, or she has dodged it. */
+  hit: boolean;
+}
+
+/** A deer. It grazes, and it runs from her and from the enemies. Nothing hurts it, and it hurts nobody. */
+export interface Deer extends Body {
+  /** Seconds left of its run. 0 while it grazes. */
+  runTimer: number;
+  /** The way it runs or last ran, a unit vector. */
+  dirX: number;
+  dirY: number;
+}
 
 /** The states of a wolf: it runs, gets ready, leaps, and rests. */
 export type WolfState = 'run' | 'ready' | 'leap' | 'rest';
@@ -199,6 +231,8 @@ export interface Snowman extends Body {
   cornerUntil?: number;
   /** The state of a wolf. Unset on every other kind. */
   wolf?: WolfPhase;
+  /** The state of a dagger elf. Unset on every other kind. */
+  stab?: StabPhase;
   /** The burn of the air fryer and the bleed of the razor. Unset while it has none. */
   burn?: Wound;
   bleed?: Wound;
@@ -460,7 +494,9 @@ export type GameEvent =
   /** All enemies got stronger: 1 faster, 2 tougher, 3 hit harder. */
   | { type: 'enemiesPowered'; level: 1 | 2 | 3 }
   | { type: 'leapReady' }
-  | { type: 'leaped' };
+  | { type: 'leaped' }
+  /** A dagger elf stabs. */
+  | { type: 'stabbed' };
 
 export interface GameState {
   phase: Phase;
@@ -501,7 +537,7 @@ export interface GameState {
   protectionTimer: number;
   /** The biome of this stage. */
   biome: Biome;
-  /** The lap, from 1. A lap is four stages. */
+  /** The lap, from 1. A lap is five stages. */
   lap: number;
   /** Stages that she has finished in the run. */
   stage: number;
@@ -521,6 +557,8 @@ export interface GameState {
   trams: Tram[];
   /** The pumps of the gas station, empty outside the suburb. */
   pumps: Pump[];
+  /** The deer of the level, empty where it has none. */
+  deer: Deer[];
   /** Ids of the parts that are gone (a pump that went off). Empty most of the time. */
   goneParts: Set<string>;
   /** Seconds until a blast may hurt her again. */

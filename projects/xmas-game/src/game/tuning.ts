@@ -229,13 +229,45 @@ export const SHOT_RADIUS = 2;
 /** Damage of one shot, before lap scaling. */
 export const SHOT_DAMAGE = 8;
 
-/** Chance that a new enemy is a gingerbread or an elf in each biome. A snowman takes the rest. */
+/** Chance that a new enemy is a gingerbread, an elf, or a dagger elf in each biome. A snowman takes the rest. */
 export const BIOME_MIX = {
-  forest: { gingerbread: 0.2, elf: 0.1 },
-  lake: { gingerbread: 0.25, elf: 0.2 },
-  dresden: { gingerbread: 0.3, elf: 0.25 },
-  suburb: { gingerbread: 0.3, elf: 0.3 },
+  forest: { gingerbread: 0.2, elf: 0.1, daggerElf: 0 },
+  lake: { gingerbread: 0.25, elf: 0.2, daggerElf: 0 },
+  dresden: { gingerbread: 0.3, elf: 0.25, daggerElf: 0 },
+  sandyHook: { gingerbread: 0.2, elf: 0, daggerElf: 0.3 },
+  suburb: { gingerbread: 0.3, elf: 0.3, daggerElf: 0 },
 } as const;
+
+/** Dagger elf speed, units per second, at every time of the run. A little faster than she walks. */
+export const DAGGER_SPEED = 66;
+/** Dagger elf health, as a share of the snowman health. */
+export const DAGGER_HEALTH = 0.5;
+/** Most dagger elves alive at the same time; the next one spawns as a snowman. */
+export const DAGGER_MAX = 5;
+/** Most dagger elves that raise their daggers or stab at the same time; the others wait where they stopped. */
+export const DAGGER_BUSY_MAX = 2;
+/** A dagger elf stops this far from her, centre to centre, in units, and raises its daggers. */
+export const DAGGER_STAND_DISTANCE = 16;
+/** Seconds that it holds the daggers up before the stab. */
+export const DAGGER_READY_TIME = 0.25;
+/** Length of the lunge of a stab, in units, and the seconds that it takes. */
+export const DAGGER_LUNGE = 24;
+export const DAGGER_STAB_TIME = 0.12;
+/** Units that the blades reach past its body. */
+export const DAGGER_REACH = 3;
+/** Seconds that it rests after a stab. */
+export const DAGGER_REST_TIME = 1.2;
+/** Damage of a stab that lands, before lap scaling. */
+export const DAGGER_DAMAGE = 5;
+
+/** Deer collision radius. */
+export const DEER_RADIUS = 6;
+/** A deer runs when she or an enemy is this near, in units. */
+export const DEER_FLEE_RANGE = 55;
+/** Speed of a running deer, units per second. */
+export const DEER_SPEED = 95;
+/** Seconds that a deer runs after it last saw something near. */
+export const DEER_RUN_TIME = 1.2;
 
 /** Wolf speed, units per second, at every time of the run. */
 export const WOLF_SPEED = 70;

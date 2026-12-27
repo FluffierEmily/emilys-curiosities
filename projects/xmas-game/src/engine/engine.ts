@@ -26,12 +26,14 @@ import {
   partsNear,
   retire,
   snowPatchesNear,
+  startDeer,
   startPumps,
   stageTram,
   startTrams,
   step,
   tuning,
   type Biome,
+  type Deer,
   type EnemyKind,
   type GameEvent,
   type GameState,
@@ -45,6 +47,7 @@ import {
   type Zone,
 } from '../game';
 import { SHOT_KINDS } from '../game/stages';
+import { newStab } from '../game/dagger-elf';
 import { newWolf } from '../game/wolf';
 import {
   crackThreshold,
@@ -75,6 +78,8 @@ import {
   COLORS,
   CURL_BUTTON,
   curledContext,
+  DAGGER_ELF_DRAWINGS,
+  DEER_DRAWINGS,
   ENEMY_DRAWINGS,
   FACE_TURN,
   groundTileContext,
@@ -216,6 +221,9 @@ const BLAST_POOL = 8;
 const WAGON_SLOPE_STEPS = 32;
 /** Times each second that a running wolf changes between its two poses. */
 const WOLF_RUN_RATE = 8;
+/** Pictures a second of a running deer, and the seconds in which a grazing one looks up once. */
+const DEER_RUN_RATE = 7;
+const DEER_LOOK_SECONDS = 4;
 /** The obstacles and snow patches in view are looked up again when she crosses a block of this side. */
 const TERRAIN_BLOCK = 32;
 /** Extra reach of that lookup past the view's half size: the block, and the height of a tall drawing. */
@@ -348,6 +356,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   };
   const enemyContexts = build(ENEMY_DRAWINGS);
   const wolfContexts = build(WOLF_DRAWINGS);
+  const daggerElfContexts = build(DAGGER_ELF_DRAWINGS);
+  const deerContexts = build(DEER_DRAWINGS);
   const shotContexts = build(SHOT_DRAWINGS);
   const itemContexts = {} as Record<ItemId, GraphicsContext>;
   for (const id of ITEM_IDS) itemContexts[id] = spriteContext(ITEM_SPRITES[id]);
@@ -578,6 +588,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
+  const deerPool: Graphics[] = [];
   const ballPool: Graphics[] = [];
   const chestPool: Graphics[] = [];
   const treatPool: Graphics[] = [];
@@ -612,8 +623,18 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
   prepareParts(state.biome);
 
-  /** The drawing of an enemy: a wolf by what it does, any other by its kind. */
+  /** The drawing of a deer: it runs, or it grazes and lifts its head now and then. */
+  function deerDrawing(deer: Deer): GraphicsContext {
+    if (deer.runTimer > 0) return Math.floor(state.time * DEER_RUN_RATE + deer.id / 2) % 2 === 0 ? deerContexts.runA : deerContexts.runB;
+    return (state.time / DEER_LOOK_SECONDS + deer.id * 0.37) % 1 < 0.35 ? deerContexts.stand : deerContexts.graze;
+  }
+
+  /** The drawing of an enemy: a wolf and a dagger elf by what they do, any other by its kind. */
   function enemyContext(e: GameState['enemies'][number]): GraphicsContext {
+    if (e.stab) {
+      if (e.stab.state !== 'run') return daggerElfContexts[e.stab.state];
+      return Math.floor(state.time * WOLF_RUN_RATE + e.id / 2) % 2 === 0 ? daggerElfContexts.runA : daggerElfContexts.runB;
+    }
     if (!e.wolf) return pick(enemyContexts, e.kind);
     const w = e.wolf;
     // A wolf that gets ready blinks, faster toward the leap.
@@ -692,6 +713,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     };
     keep(state.player);
     state.enemies.forEach(keep);
+    state.deer.forEach(keep);
     state.snowballs.forEach(keep);
     state.shots.forEach(keep);
     state.cars.forEach(keep);
@@ -945,6 +967,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       }
       uploadIce();
       fillKinds(enemyPool, bodies, state.enemies, enemyContext);
+      fillKinds(deerPool, bodies, state.deer, deerDrawing);
       effects.refresh();
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
@@ -1001,6 +1024,14 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         g.tint = e.hitTimer > 0 ? COLORS.hit : 0xffffff;
         if (e.hitTimer <= 0 && state.time - poweredAt < POWER_FLASH) g.tint = COLORS.warn;
       }
+    });
+    state.deer.forEach((d, i) => {
+      const g = deerPool[i];
+      const pos = lerp(d.id, d.x, d.y, alpha);
+      changed = place(g, pos.x, pos.y) || changed;
+      if (!refresh) return;
+      g.scale.x = d.dirX < 0 ? -1 : 1;
+      g.zIndex = d.y;
     });
     state.snowballs.forEach((b, i) => {
       const pos = lerp(b.id, b.x, b.y, alpha);
@@ -1704,6 +1735,18 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         enemy('form', Math.round(70 * Math.cos(angle)), Math.round(70 * Math.sin(angle)), tuning.FORM_RADIUS);
       }
     }
+    // The deer stand on their spots, and in Sandy Hook one runs past her.
+    startDeer(state);
+    if (biome === 'sandyHook') {
+      // A dagger elf that runs, one with its daggers up, and one that stabs.
+      for (const [dx, dy, pose] of [[-62, 5, 'run'], [22, 28, 'ready'], [-20, -6, 'stab']] as const) {
+        enemy('daggerElf', dx, dy, tuning.SNOWMAN_RADIUS);
+        state.enemies[state.enemies.length - 1]!.stab = { ...newStab(), state: pose, dirX: 1 };
+      }
+      const [near, runs] = state.deer;
+      if (near) Object.assign(near, { x: p.x + 55, y: p.y - 62 });
+      if (runs) Object.assign(runs, { x: p.x - 48, y: p.y - 70, runTimer: 1, dirX: -1 });
+    }
     if (biome === 'suburb') {
       const nails = [
         [0, 0],
@@ -1779,6 +1822,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.chestTimer = Infinity;
     state.player.x = x;
     state.player.y = y;
+    startDeer(state);
     state.player.health = state.player.maxHealth;
     state.protectionTimer = SCENE_SECONDS;
     puffList = [];
@@ -2304,7 +2348,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       app.destroy({ removeView: true }, { children: true });
       effects.destroy();
       for (const c of turnContexts) c.destroy();
-      for (const table of [contexts, enemyContexts, wolfContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
+      for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }
       for (const c of sized.values()) c.destroy();

@@ -171,5 +171,24 @@ export const WOLF_KEY: Record<string, number> = {
   v: WOLF_PALETTE.furDark,
 };
 
+/** The colors that only the deer use: the fur from the back in the light to the far legs, and the antlers. */
+export const DEER_PALETTE = {
+  furLight: 0xd2a877,
+  fur: 0xa87848,
+  furShade: 0x7d5531,
+  furDark: 0x5a3b22,
+  antler: 0xe6d6b4,
+} as const;
+
+/** The character of each color in the rows of a deer: the key of the forest set, and one more for each of `DEER_PALETTE`. */
+export const DEER_KEY: Record<string, number> = {
+  ...SPRITE_KEY,
+  F: DEER_PALETTE.furLight,
+  f: DEER_PALETTE.fur,
+  V: DEER_PALETTE.furShade,
+  v: DEER_PALETTE.furDark,
+  A: DEER_PALETTE.antler,
+};
+
 /** The ground of the winter forest, for a picture of a sprite on snow. */
 export const FOREST_GROUND = { base: PALETTE.snow, speck: PALETTE.speck, drift: PALETTE.drift } as const;

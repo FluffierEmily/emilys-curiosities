@@ -52,13 +52,15 @@ export interface Spot {
 
 /**
  * An area of the level. A rectangle by its sides; a circle, or a ring when `inner` is above 0;
- * a line of `width` through its points, which is how a winding path is written.
+ * a line of `width` through its points, which is how a winding path is written; a polygon by its
+ * corners, for a coast.
  * A shape does not run through an edge: write a second shape on the other side.
  */
 export type Shape =
   | { type: 'rect'; left: number; top: number; right: number; bottom: number }
   | { type: 'circle'; x: number; y: number; r: number; inner: number }
   | { type: 'line'; width: number; points: [number, number][] }
+  | { type: 'poly'; points: [number, number][] }
   | Blob;
 
 /**
@@ -130,6 +132,11 @@ export function blobPoints(s: Blob, steps = 48): number[] {
 /** A band of `width` through the points, in order. */
 export function line(width: number, ...points: [number, number][]): Shape {
   return { type: 'line', width, points };
+}
+
+/** A polygon by its corners, in order. */
+export function poly(points: [number, number][]): Shape {
+  return { type: 'poly', points };
 }
 
 /** A part as a designer writes it. The id is given when the level is expanded. */
@@ -216,6 +223,8 @@ export interface Level {
   obstacles: ObstacleSpec[];
   regions: ObstacleRegion[];
   roads: LevelRoad[];
+  /** Where the deer graze at the start of the stage. None when left out. */
+  deer?: Spot[];
 }
 
 /** A region that the generator could not fill to its count. */
@@ -237,6 +246,7 @@ export interface ExpandedLevel {
   obstacles: Obstacle[];
   snowPatches: SnowPatch[];
   roads: LevelRoad[];
+  deer: Spot[];
   /** Regions that hold fewer obstacles than asked. Empty in a finished level. */
   shortfalls: Shortfall[];
 }
@@ -319,14 +329,34 @@ export function shapeDistance(s: Shape, x: number, y: number): number {
     const e = Math.hypot(u, v) - blobRadius(s, Math.atan2(v, u));
     return e > 0 ? e * Math.min(1, s.stretch) : 0;
   }
+  if (s.type === 'poly' && inPolygon(s, x, y)) return 0;
   let best = Infinity;
+  const pts = s.points;
+  // The last side of a polygon runs back to its first corner.
+  const last = s.type === 'poly' ? 0 : pts.length - 1;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i]!;
+    const [bx, by] = pts[i + 1] ?? pts[last]!;
+    best = Math.min(best, segmentDistance(x, y, ax, ay, bx, by));
+  }
+  return s.type === 'poly' ? best : Math.max(best - s.width / 2, 0);
+}
+
+/** Whether a point lies inside a polygon, round the wrap. A polygon is less than a level wide and tall. */
+function inPolygon(s: Shape & { type: 'poly' }, x: number, y: number): boolean {
+  const [left, top, right, bottom] = boundsFor(s);
+  // The one copy of the point that can lie in the box of the polygon.
+  const px = left + ((((x - left) % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE);
+  const py = top + ((((y - top) % LEVEL_SIZE) + LEVEL_SIZE) % LEVEL_SIZE);
+  if (px > right || py > bottom) return false;
+  let inside = false;
   const pts = s.points;
   for (let i = 0; i < pts.length; i++) {
     const [ax, ay] = pts[i]!;
-    const [bx, by] = pts[Math.min(i + 1, pts.length - 1)]!;
-    best = Math.min(best, segmentDistance(x, y, ax, ay, bx, by));
+    const [bx, by] = pts[i + 1] ?? pts[0]!;
+    if (ay <= py !== by <= py && px < ax + ((bx - ax) * (py - ay)) / (by - ay)) inside = !inside;
   }
-  return Math.max(best - s.width / 2, 0);
+  return inside;
 }
 
 /** The box round a shape: left, top, right, bottom. */
@@ -340,7 +370,7 @@ export function shapeBounds(s: Shape): [number, number, number, number] {
     const hy = s.reach * Math.hypot(s.stretch * sn, c);
     return [s.x - hx, s.y - hy, s.x + hx, s.y + hy];
   }
-  const h = s.width / 2;
+  const h = s.type === 'poly' ? 0 : s.width / 2;
   const xs = s.points.map((p) => p[0]);
   const ys = s.points.map((p) => p[1]);
   return [Math.min(...xs) - h, Math.min(...ys) - h, Math.max(...xs) + h, Math.max(...ys) + h];
@@ -362,6 +392,13 @@ export function groundAt(level: { base: GroundKind; ground: GroundArea[] }, x: n
 
 const boundsOf = new WeakMap<Shape, [number, number, number, number]>();
 
+/** The box round a shape, worked out once. */
+function boundsFor(s: Shape): [number, number, number, number] {
+  let b = boundsOf.get(s);
+  if (!b) boundsOf.set(s, (b = shapeBounds(s)));
+  return b;
+}
+
 /** Whether a value, or its copy one level to either side, lies in a range. */
 function inRange(v: number, lo: number, hi: number): boolean {
   return (v >= lo && v <= hi) || (v + LEVEL_SIZE >= lo && v + LEVEL_SIZE <= hi) || (v - LEVEL_SIZE >= lo && v - LEVEL_SIZE <= hi);
@@ -372,9 +409,9 @@ function inRange(v: number, lo: number, hi: number): boolean {
  * and it is fast: the maps of a level ask it for every cell, and most shapes are far from a point.
  */
 export function inShape(s: Shape, x: number, y: number): boolean {
-  let b = boundsOf.get(s);
-  if (!b) boundsOf.set(s, (b = shapeBounds(s)));
+  const b = boundsFor(s);
   if (!inRange(x, b[0], b[2]) || !inRange(y, b[1], b[3])) return false;
+  if (s.type === 'poly') return inPolygon(s, x, y);
   if (s.type !== 'line') return shapeDistance(s, x, y) === 0;
   const h = s.width / 2;
   const pts = s.points;
@@ -523,6 +560,7 @@ export function expandLevel(level: Level): ExpandedLevel {
     parts,
     obstacles,
     snowPatches,
+    deer: level.deer ?? [],
     roads: level.roads.map((r) => ({ ...r, points: r.points.map((p): [number, number] => [p[0], p[1]]) })),
     shortfalls,
   };

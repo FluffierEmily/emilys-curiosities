@@ -656,13 +656,17 @@ export function pushOut(state: GameState, body: Point, radius: number, crossHole
 
 /** Her walk: she moves, then slides out of whatever she walked into. Water holds her at its edge. */
 export function walkPlayer(state: GameState, dx: number, dy: number): void {
-  const p = state.player;
-  const ox = p.x;
-  const oy = p.y;
-  p.x += dx;
-  p.y += dy;
-  holdOutOfWater(state, p, ox, oy);
-  pushOut(state, p, p.radius);
+  walkBody(state, state.player, dx, dy);
+}
+
+/** The walk of her or of a deer. */
+export function walkBody(state: GameState, body: Point & { radius: number }, dx: number, dy: number): void {
+  const ox = body.x;
+  const oy = body.y;
+  body.x += dx;
+  body.y += dy;
+  holdOutOfWater(state, body, ox, oy);
+  pushOut(state, body, body.radius);
 }
 
 /** True when a body at the point stands on whole ground, with no wall, solid, or tram. */

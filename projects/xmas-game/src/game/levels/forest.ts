@@ -2,7 +2,7 @@ import { box, circle, line, rect } from './level.ts';
 import type { GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec, Shape } from './level.ts';
 
 // ---------------------------------------------------------------------------
-// The winter forest: the calm start. The most open of the four levels.
+// The winter forest: the calm start. The most open of the five levels.
 //
 // She arrives in a round clearing in the middle. Dense Christmas trees stand
 // round it, with four paths out: up over the bridge to the log cabin and the
