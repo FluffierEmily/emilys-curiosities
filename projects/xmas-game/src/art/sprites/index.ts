@@ -24,6 +24,7 @@ import { PLAYER } from './player.ts';
 import { PRESENT } from './present.ts';
 import { SNOWMAN } from './snowman.ts';
 import { TREE } from './tree.ts';
+import { DRIFTWOOD_TWIGS, TWIGS } from './twigs.ts';
 import { WOLF_LEAP, WOLF_READY, WOLF_REST, WOLF_RUN_A, WOLF_RUN_B } from './wolf.ts';
 
 export const SPRITES: Record<string, Sprite> = {
@@ -37,6 +38,8 @@ export const SPRITES: Record<string, Sprite> = {
   wolfLeap: WOLF_LEAP,
   wolfRest: WOLF_REST,
   needleTree: NEEDLE_TREE,
+  twigs: TWIGS,
+  driftwoodTwigs: DRIFTWOOD_TWIGS,
   deerStand: DEER_STAND,
   deerGraze: DEER_GRAZE,
   deerRunA: DEER_RUN_A,
