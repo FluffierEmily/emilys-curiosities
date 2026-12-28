@@ -119,7 +119,8 @@ import {
   wagonContext,
   type WagonPlace,
   WOLF_DRAWINGS,
-  treatContext,
+  treatContexts,
+  treatFrame,
 } from './draw';
 import { createWarp } from './warp';
 import { createSurge, drawPortalCall, drawSparkle, PORTAL_COLORS, portalPulse, TIER_COLORS } from './celebrate';
@@ -383,12 +384,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
   const turnContexts = PLAYER_TURNS.map(playerContext);
+  const heartContexts = treatContexts();
   const runContexts = PLAYER_RUNS.map((frames) => frames.map(playerContext));
   const contexts = {
     curled: curledContext(),
     snowball: snowballContext(tuning.SNOWBALL_RADIUS),
     chest: chestContext(),
-    treat: treatContext(),
     arrow: arrowContext(),
     portalArrow: arrowContext(COLORS.portal),
     hunterArrow: arrowContext(COLORS.warn),
@@ -1176,7 +1177,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawChain();
       fillKinds(ballPool, balls, state.snowballs, (b) => effects.ballContext(b.id, state.time) ?? contexts.snowball);
       fillPool(chestPool, bodies, contexts.chest, state.chests.length);
-      fillPool(treatPool, treats, contexts.treat, state.treats.length);
+      fillKinds(treatPool, treats, state.treats, (t) => heartContexts[treatFrame(t.id, state.time, calm)]);
       state.chests.forEach((c, i) => {
         place(chestPool[i], c.x, c.y);
         chestPool[i].zIndex = c.y;
@@ -2707,6 +2708,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       surge.destroy();
       warp.destroy();
       for (const c of turnContexts) c.destroy();
+      for (const c of heartContexts) c.destroy();
       for (const run of runContexts) run.forEach((c) => c.destroy());
       for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();

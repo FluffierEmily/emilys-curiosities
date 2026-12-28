@@ -3,6 +3,7 @@ import { GraphicsContext } from 'pixi.js';
 import { BUILDING_ART } from '../art/buildings/index';
 import { BULBS, HALO, haloArt } from '../art/buildings/homes-lights';
 import { artRects, type ArtRect, type PixelArt } from '../art/canvas';
+import { HEART_BEAT, HEART_REST } from '../art/effects/heart';
 import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
 import {
@@ -846,14 +847,61 @@ export function chestContext(): GraphicsContext {
   return spriteContext(sprite, spriteShadow(sprite, 8));
 }
 
-/** A healing treat: a small red and white candy. */
-export function treatContext(): GraphicsContext {
-  return new GraphicsContext()
-    .circle(0, 0, tuning.TREAT_RADIUS)
-    .fill(COLORS.white)
-    .stroke({ width: 1, color: COLORS.red })
-    .circle(0, 0, 1.5)
-    .fill(COLORS.red);
+/** The three moments of the beat of a healing heart, with the reach of its glow in pixels: at rest, swollen, and fading. */
+const HEART_BEATS = [
+  { sprite: HEART_REST, glow: 2 },
+  { sprite: HEART_BEAT, glow: 4 },
+  { sprite: HEART_REST, glow: 3 },
+];
+/** The least height of a healing heart over the ground, and how many heights it has, in units. */
+const HEART_LIFT = 2;
+const HEART_LIFTS = 4;
+/** Seconds of one beat, and of one rise and fall. */
+const HEART_BEAT_SECONDS = 1.1;
+const HEART_HOVER_SECONDS = 2.2;
+const HEART_GLOW = 0xff5c8a;
+
+/** Every drawing of a healing treat: a glowing heart over its shadow, for each height and each moment of its beat. */
+export function treatContexts(): GraphicsContext[] {
+  return Array.from({ length: HEART_LIFTS * HEART_BEATS.length }, (_, i) =>
+    heartContext(HEART_BEATS[i % HEART_BEATS.length], HEART_LIFT + Math.floor(i / HEART_BEATS.length)),
+  );
+}
+
+/** Which of `treatContexts` a treat shows at `time`. The hearts don't beat all at once. With `calm` they hold still. */
+export function treatFrame(id: number, time: number, calm: boolean): number {
+  if (calm) return 0;
+  const seconds = time + id * 0.37;
+  const beat = (seconds / HEART_BEAT_SECONDS) % 1;
+  // Two knocks close together, and then a rest, as a heart does.
+  const moment = beat < 0.14 || (beat >= 0.26 && beat < 0.4) ? 1 : beat < 0.6 ? 2 : 0;
+  const height = (1 - Math.cos((seconds / HEART_HOVER_SECONDS) * Math.PI * 2)) / 2;
+  return Math.round(height * (HEART_LIFTS - 1)) * HEART_BEATS.length + moment;
+}
+
+function heartContext({ sprite, glow }: (typeof HEART_BEATS)[number], lift: number): GraphicsContext {
+  // The higher the heart, the smaller its shadow.
+  const half = Math.round(5 - lift / 2);
+  const ground = tuning.TREAT_RADIUS + 1;
+  const c = new GraphicsContext()
+    .rect(-half, ground, half * 2 + 1, 1)
+    .rect(1 - half, ground + 1, half * 2 - 1, 1)
+    .fill({ color: COLORS.shadow, alpha: 0.25 });
+  // The glow has the shape of the heart. Each layer reaches one pixel less far than the last, so it is brightest at the heart.
+  const runs = spriteRuns(sprite);
+  for (let reach = glow; reach > 0; reach--) {
+    const rows = new Map<number, [number, number]>();
+    for (const r of runs) {
+      for (let dy = -reach; dy <= reach; dy++) {
+        const wide = Math.round(Math.sqrt(reach * reach - dy * dy));
+        const [from, to] = rows.get(r.y + dy) ?? [Infinity, -Infinity];
+        rows.set(r.y + dy, [Math.min(from, r.x - wide), Math.max(to, r.x + r.width + wide)]);
+      }
+    }
+    for (const [y, [from, to]] of rows) c.rect(from - sprite.anchorX, y - sprite.anchorY - lift, to - from, 1);
+    c.fill({ color: HEART_GLOW, alpha: 0.2 });
+  }
+  return spriteContext({ ...sprite, anchorY: sprite.anchorY + lift }, c);
 }
 
 /** The edge arrow, pointing along +x with its tip at the origin. */
