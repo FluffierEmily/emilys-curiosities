@@ -92,6 +92,8 @@ import {
   DEER_DRAWINGS,
   HUNTER_DRAWINGS,
   mapHunterContext,
+  nailContexts,
+  nailFrame,
   type MapHunterPose,
   ENEMY_DRAWINGS,
   FACE_TURN,
@@ -391,6 +393,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
   const turnContexts = PLAYER_TURNS.map(playerContext);
   const heartContexts = treatContexts();
+  const nailDrawings = nailContexts();
   const runContexts = PLAYER_RUNS.map((frames) => frames.map(playerContext));
   const contexts = {
     curled: curledContext(),
@@ -613,6 +616,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const treats = new Container();
   const portals = new Container();
   const zones = new Container();
+  // The nails stand, so they lie over the zones that are flat.
+  const nails = new Container();
   const shots = new Container();
   // The dash trail, the push ring, the portal, the zones, the warning marks, and the treats lie
   // on the ground, under the bodies.
@@ -639,7 +644,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const warp = createWarp(calm);
   const hail = createHail(calm);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, surge.wave, burst, portals, hail.ground, zones, marks, treats, bodies, glows, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, surge.wave, burst, portals, hail.ground, zones, nails, marks, treats, bodies, glows, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -649,6 +654,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const treatPool: Graphics[] = [];
   const portalPool: Graphics[] = [];
   const zonePool: Graphics[] = [];
+  const nailPool: Graphics[] = [];
   const shotPool: Graphics[] = [];
   const carPool: Graphics[] = [];
   const tramPool: Graphics[] = [];
@@ -1188,13 +1194,17 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawTerrain(cx, cy, halfW, halfH);
       drawPuffs();
       hail.update(state.zones, state.time);
-      const shownZones = state.zones.flatMap((z) => (z.kind === 'hail' ? [] : [{ ...z, kind: z.kind }]));
+      const shownZones = state.zones.flatMap((z) => (z.kind === 'hail' || z.kind === 'nail' ? [] : [{ ...z, kind: z.kind }]));
       fillKinds(zonePool, zones, shownZones, (z) => sizedContext(z.kind, z.radius, pick(ZONE_DRAWINGS, z.kind)));
+      // From the back to the front, so that a near nail covers one behind it.
+      const standing = state.zones.filter((z) => z.kind === 'nail').sort((a, b) => a.y - b.y);
+      fillKinds(nailPool, nails, standing, (z) => nailDrawings[nailFrame(z.id, state.time, calm)]);
       fillKinds(carPool, bodies, state.cars, (c) => sizedContext('car', c.radius, carContext));
       fillKinds(portalPool, portals, state.portal ? [state.portal] : [], (q) =>
         sizedContext('portal', q.radius, portalContext),
       );
       shownZones.forEach((z, i) => place(zonePool[i], z.x, z.y));
+      standing.forEach((z, i) => place(nailPool[i], z.x, z.y));
       if (state.portal) place(portalPool[0], state.portal.x, state.portal.y);
       // A car shows only its line while it warns.
       state.cars.forEach((c, i) => {
@@ -2075,12 +2085,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     if (biome === 'suburb') {
       const nails = [
-        [0, 0],
-        [6, 4],
-        [-5, 6],
-        [8, -6],
-        [-7, -4],
-        [2, 9],
+        [9, -17],
+        [-9, -11],
+        [20, -4],
+        [1, 0],
+        [-12, 9],
+        [13, 13],
       ];
       for (const [dx, dy] of nails.slice(0, tuning.NAIL_COUNT)) {
         zone('nail', 35 + dx, -10 + dy, tuning.NAIL_RADIUS, 0, tuning.NAIL_LIFE);
@@ -2755,6 +2765,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       hail.destroy();
       for (const c of turnContexts) c.destroy();
       for (const c of heartContexts) c.destroy();
+      for (const c of nailDrawings) c.destroy();
       for (const run of runContexts) run.forEach((c) => c.destroy());
       for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
