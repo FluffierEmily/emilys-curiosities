@@ -12,6 +12,15 @@ export const TIER_COLORS: Record<Tier, readonly [number, number, number]> = {
   legendary: [COLORS.gold, COLORS.arrow, COLORS.red],
 };
 
+/** The colors of what flies round the banner of the open portal. */
+export const PORTAL_COLORS = [COLORS.portal, COLORS.portalGlow, COLORS.gold] as const;
+/** Seconds of the flash when the portal opens, and of one pulse of the glow after it. Slow enough to be safe for the eye. */
+const PORTAL_FLASH = 0.5;
+const PORTAL_PULSE = 0.8;
+/** The bands of the glow at the edge of the screen, and the width of one, in units. */
+const GLOW_BANDS = 5;
+const GLOW_WIDTH = 4;
+
 /** Seconds of the whole surge, of the column's rise and of its fall at the end, and of each ring. */
 export const SURGE_SECONDS = 1.1;
 const COLUMN_RISE = 0.1;
@@ -217,13 +226,12 @@ export interface Box {
 }
 
 /**
- * Draws the sparkle round the banner of an item, `t` seconds after it came: confetti bursts out
+ * Draws the sparkle round the banner of an item or of the open portal, `t` seconds after it came: confetti bursts out
  * from behind it, and stars twinkle round its edge for as long as it shows. With `calm` nothing
  * flies.
  */
-export function drawSparkle(g: Graphics, box: Box, t: number, tier: Tier, calm: boolean): void {
+export function drawSparkle(g: Graphics, box: Box, t: number, colors: readonly [number, number, number], calm: boolean): void {
   g.clear();
-  const colors = TIER_COLORS[tier];
   const midX = box.x + box.width / 2;
   const midY = box.y + box.height / 2;
   for (let i = 0; !calm && i < CONFETTI; i++) {
@@ -264,5 +272,32 @@ export function drawSparkle(g: Graphics, box: Box, t: number, tier: Tier, calm: 
       y = box.y + box.height + out;
     } else y = box.y + edge - 2 * box.width - box.height;
     star(g, Math.round(x), Math.round(y), Math.round(shine * (i % 3 === 0 ? 3 : 2)), colors[i % 3]!, shine);
+  }
+}
+
+/** How strong the call of the portal is, 0 to 1, `t` seconds after it opened. It holds still with `calm`. */
+export function portalPulse(t: number, calm: boolean): number {
+  return calm ? 1 : 0.5 + 0.5 * Math.cos((t / PORTAL_PULSE) * Math.PI * 2);
+}
+
+/**
+ * Adds the call of the portal to `g`: one purple flash over the whole view, and a glow at its edge
+ * that pulses, and fades in the last half second before `seconds`. With `calm` the glow is still and
+ * nothing flashes.
+ */
+export function drawPortalCall(g: Graphics, view: { width: number; height: number }, t: number, seconds: number, calm: boolean): void {
+  if (!calm && t < PORTAL_FLASH) {
+    g.rect(0, 0, view.width, view.height).fill({ color: COLORS.portalGlow, alpha: 0.7 * (1 - t / PORTAL_FLASH) });
+  }
+  const strength = Math.max(0, Math.min(1, (seconds - t) / 0.5)) * (0.45 + 0.55 * portalPulse(t, calm));
+  for (let i = 0; i < GLOW_BANDS; i++) {
+    const at = i * GLOW_WIDTH;
+    const color = i === 0 ? COLORS.portalGlow : COLORS.portal;
+    const alpha = strength * 0.85 * (1 - i / GLOW_BANDS);
+    const w = view.width - 2 * at;
+    const h = view.height - 2 * at;
+    g.rect(at, at, w, GLOW_WIDTH).rect(at, at + h - GLOW_WIDTH, w, GLOW_WIDTH);
+    g.rect(at, at + GLOW_WIDTH, GLOW_WIDTH, h - 2 * GLOW_WIDTH).rect(at + w - GLOW_WIDTH, at + GLOW_WIDTH, GLOW_WIDTH, h - 2 * GLOW_WIDTH);
+    g.fill({ color, alpha });
   }
 }

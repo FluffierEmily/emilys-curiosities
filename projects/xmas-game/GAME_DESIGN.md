@@ -137,7 +137,9 @@ Each map has three of its own. They follow what the map is about, and each has a
 
 Gentle, so the cabin cutscene at the end of lap 1 is within reach. Spawn rate and enemy health rise steadily within each stage, and each new lap adds about 25% to enemy health and damage. These are tunable starting numbers.
 
-As the countdown of a stage gets closer to zero, all enemies get stronger at the same time: faster with 2:00 left, tougher with 1:00 left, and harder hits with 0:30 left. The powers add up, and a new stage starts without them.
+As the countdown of a stage gets closer to zero, all enemies get stronger at the same time: faster with 2:00 left, tougher with 1:00 left, and harder hits with 0:30 left. The powers add up, and a new stage starts without them. A short banner at each of these marks says what is different from now on, such as "ENEMIES, NOW 25% FASTER".
+
+The open portal has the loudest notice of the game, for 4 seconds: a purple flash, a glow at the edge of the screen that pulses, confetti, the largest letters, and a large arrow. It takes the place of any other banner at once. With reduced motion the glow and the arrow hold still, and there is no flash and no confetti.
 
 ## Biomes
 
@@ -402,3 +404,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | The banner of an item is always in the middle of the view. Confetti flies round it, and a power surge shows round her in place of the small sprite over her head | Emily's call. In landscape the banner may cover her while it shows |
 | 2026-12-28 | The pause menu says what each item does, for all her copies of it together | Emily's call |
 | 2026-12-28 | An animation of the passage through a portal | Emily's call. The whirl, and that the run holds still for its first half, are Claude's choice |
+| 2026-12-28 | A short notice at each milestone of the countdown says what changes, and the open portal gets a very loud one | Emily's call. The words, the 4 seconds, and the effects are Claude's starting choice |

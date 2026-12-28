@@ -104,6 +104,7 @@ import {
   pick,
   playerContext,
   PORTAL_BANNER,
+  POWER_BANNERS,
   portalContext,
   scorchContext,
   SHOT_DRAWINGS,
@@ -120,8 +121,8 @@ import {
   WOLF_DRAWINGS,
   treatContext,
 } from './draw';
-import { createSurge, drawSparkle } from './celebrate';
 import { createWarp } from './warp';
+import { createSurge, drawPortalCall, drawSparkle, PORTAL_COLORS, portalPulse, TIER_COLORS } from './celebrate';
 import { createEffects } from './effects';
 import { GLYPH_HEIGHT, textPixels } from './font';
 import { createGroundSource } from './ground';
@@ -155,6 +156,13 @@ const PIP_GAP = 3;
 const CURL_GAP = 4;
 /** Seconds that the banner with an item's name shows. */
 const BANNER_SECONDS = 2;
+/** Seconds that the call of the open portal lasts: its large banner, the glow, and the large arrow. */
+const PORTAL_SECONDS = 4;
+/** The size of the letters of its title, and of its arrow at the top of a pulse. */
+const PORTAL_SCALE = 3;
+const PORTAL_ARROW_SCALE = 2;
+/** Space between the middle of the portal's arrow and the plate of the countdown, base pixels. */
+const PORTAL_ARROW_GAP = 13;
 /** Seconds that an item's banner shows at least. It leaves then when another one waits, to give the field back sooner. */
 const BANNER_SHORT = 1.2;
 /** Units inside the edge of the view at which a hunter counts as seen. */
@@ -228,8 +236,6 @@ const BALL_FALL = 90;
 /** The hand of Krampus from his centre, and the space between two links of his chain, in units. */
 const CHAIN_HAND = { x: 13, y: -11 };
 const CHAIN_LINK = 4;
-/** The tag of the banner for each enemy power. */
-const POWER_TAGS = { 1: 'FASTER', 2: 'TOUGHER', 3: 'HIT HARDER' } as const;
 /** Seconds that the flash of a bursting clock shows. */
 const CLOCK_FLASH = 0.3;
 /** Width of a car's warning line, base pixels. */
@@ -286,6 +292,8 @@ interface BannerEntry {
   seconds: number;
   /** Set for the banner of an item, which shows its sprite. Only these make room when the queue is full. */
   item?: ItemId;
+  /** Set for the banner of the open portal, which is larger and calls her with a glow. */
+  portal?: boolean;
 }
 
 function itemBanner(item: ItemId, seconds: number): BannerEntry {
@@ -1007,6 +1015,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let bannerHeight = 0;
   /** The item of the banner on show, or undefined. */
   let bannerItem: ItemId | undefined;
+  /** True for the banner of the open portal. */
+  let bannerPortal = false;
   /** Font and sprite pixel sizes that the banner was last drawn at; they follow the view. */
   let bannerSizes = '';
   /** Game time of the last revive, for its flash ring. */
@@ -1054,6 +1064,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     if (warp.entering()) {
       // Nothing of the new level is drawn yet, so the field stands as she left it.
       player.visible = calm;
+      // The call of the portal has done its work, and would lie over the whirl.
+      if (bannerPortal) banner.visible = sparkle.visible = false;
       redScreen.alpha = 0;
       redScreen.visible = false;
       warp.draw(viewW, viewH);
@@ -1291,15 +1303,20 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     lastEvents = frameEvents.splice(0);
     effects.read(lastEvents, now);
     // A new biome, an open portal, and a new enemy power jump ahead of the item banners that wait; the banner on
-    // show finishes first. The name of the biome goes before the item that the portal gave.
+    // show finishes first, but the open portal takes its place at once, and goes when she is through. The name of the biome goes before the item that the portal gave.
     const first: BannerEntry[] = [];
     for (const e of lastEvents) {
       if (e.type === 'stageStarted') {
+        if (bannerPortal) bannerText = '';
+        // She can stand on the spot as the portal opens, and is through at once.
+        if (first[0]?.portal) first.shift();
         first.push({ title: pick(BIOME_NAMES, e.biome), tag: lapTag(e.lap), seconds: BANNER_SECONDS });
-      } else if (e.type === 'portalOpened') first.push({ ...PORTAL_BANNER, seconds: BANNER_SECONDS });
-      else if (e.type === 'hunterComing') first.push(hunterBanner(e.kind));
+      } else if (e.type === 'portalOpened') {
+        bannerText = '';
+        first.unshift({ ...PORTAL_BANNER, seconds: PORTAL_SECONDS, portal: true });
+      } else if (e.type === 'hunterComing') first.push(hunterBanner(e.kind));
       else if (e.type === 'enemiesPowered') {
-        first.push({ title: 'ENEMIES', tag: POWER_TAGS[e.level], seconds: BANNER_SECONDS });
+        first.push({ ...POWER_BANNERS[e.level], seconds: BANNER_SECONDS });
         poweredAt = state.time;
       }
     }
@@ -1835,7 +1852,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    * The banner, for the seconds of its entry. It has no background. It hangs under the
    * countdown, always in the middle of the view. An item shows its sprite, with the name and the tag of
    * its effect centred under it. In landscape there is no room for that above her, so the banner of an item
-   * covers her while it shows.
+   * covers her while it shows. The open portal has the largest title, which pulses with the glow.
    */
   function drawBanner(): void {
     const waits = bannerItem !== undefined && bannerQueue.length > 0;
@@ -1846,6 +1863,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       bannerText = next.title;
       bannerTag = next.tag;
       bannerItem = next.item;
+      bannerPortal = next.portal === true;
       bannerSince = state.time;
       bannerUntil = state.time + next.seconds;
       fresh = true;
@@ -1854,13 +1872,14 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const room = viewW - 2;
     // In portrait the sprite is half as large where it would cover her.
     const spriteScale = viewH > viewW && top + BANNER_ITEM_H > Math.floor(viewH / 2) - herTop ? 1 : BANNER_SPRITE_SCALE;
-    const sizes = `${spriteScale},${room}`;
+    const bright = !bannerPortal || portalPulse(state.time - bannerSince, calm) >= 0.5;
+    const sizes = `${spriteScale},${room},${bright}`;
     if (bannerText !== '' && (fresh || sizes !== bannerSizes)) {
       bannerSizes = sizes;
       const pad = BANNER_OUTLINE;
       const title = bannerText.toUpperCase();
       // In landscape a banner without an item hangs close above her, so its letters are small.
-      let scale = bannerItem === undefined && viewW > viewH ? 1 : FONT_SCALE;
+      let scale = bannerItem === undefined && !bannerPortal && viewW > viewH ? 1 : FONT_SCALE;
       const side = bannerItem ? ITEM_SIDE * spriteScale : 0;
       const fits = (line: { width: number }) => line.width * scale + 2 * pad <= room;
       let names = [textPixels(title)];
@@ -1869,15 +1888,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (space > 0 && !fits(names[0])) names = [textPixels(title.slice(0, space)), textPixels(title.slice(space + 1))];
       const tag = textPixels(bannerTag);
       if (![...names, tag].every(fits)) scale = 1;
-      const lineH = GLYPH_HEIGHT * scale + 2;
-      bannerWidth = 2 * pad + Math.max(side, ...[...names, tag].map((n) => n.width * scale));
+      const titleScale = bannerPortal && names.every((n) => n.width * PORTAL_SCALE + 2 * pad <= room) ? PORTAL_SCALE : scale;
+      const lineH = GLYPH_HEIGHT * titleScale + 2;
+      bannerWidth = 2 * pad + Math.max(side, tag.width * scale, ...names.map((n) => n.width * titleScale));
       // The width is odd or even as the sprite is, so that the middle of both is the same.
       if (bannerItem && (bannerWidth - side) % 2 !== 0) bannerWidth++;
       const textY = pad + (bannerItem ? side + BANNER_GAP : 0);
-      bannerHeight = textY + lineH * (names.length + 1) - 2 + pad;
+      bannerHeight = textY + lineH * names.length + GLYPH_HEIGHT * scale + pad;
       banner.clear();
       // The field shows through, so a dark outline keeps the letters clear on snow and on ice.
-      const line = (text: typeof tag, y: number, color: number) => {
+      const line = (text: typeof tag, y: number, color: number, scale: number) => {
         const x = Math.floor((bannerWidth - text.width * scale) / 2);
         const letters = (grow: number) => {
           for (const [px, py] of text.pixels) {
@@ -1889,8 +1909,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         letters(0);
         banner.fill(color);
       };
-      names.forEach((n, i) => line(n, textY + i * lineH, COLORS.white));
-      line(tag, textY + names.length * lineH, COLORS.gold);
+      names.forEach((n, i) => line(n, textY + i * lineH, bright ? COLORS.white : COLORS.portalGlow, titleScale));
+      line(tag, textY + names.length * lineH, COLORS.gold, scale);
       bannerIcon.visible = bannerItem !== undefined;
       if (bannerItem) {
         bannerIcon.context = itemContexts[bannerItem];
@@ -1902,10 +1922,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     // The pause menu lies over the field, and a banner would show through its text.
     banner.visible = bannerText !== '' && !paused;
     banner.position.set(Math.round(viewW / 2 - bannerWidth / 2), top);
-    sparkle.visible = banner.visible && bannerItem !== undefined;
+    sparkle.visible = banner.visible && (bannerItem !== undefined || bannerPortal);
     if (sparkle.visible) {
       const box = { x: banner.x, y: top, width: bannerWidth, height: bannerHeight };
-      drawSparkle(sparkle, box, state.time - bannerSince, ITEMS[bannerItem!].tier, calm);
+      const t = state.time - bannerSince;
+      drawSparkle(sparkle, box, t, bannerItem ? TIER_COLORS[ITEMS[bannerItem].tier] : PORTAL_COLORS, calm);
+      if (bannerPortal) drawPortalCall(sparkle, { width: viewW, height: viewH }, t, PORTAL_SECONDS, calm);
     }
   }
 
@@ -2324,7 +2346,23 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       portalArrow.visible = portal !== null;
       changed = true;
     }
-    if (portal) changed = aim(portalArrow, portal) || changed;
+    if (portal) {
+      changed = aim(portalArrow, portal) || changed;
+      // The plate of the countdown would hide the arrow of a portal straight up, so it goes beside the plate.
+      const middle = stageX + stageW / 2;
+      const clear = stageW / 2 + PORTAL_ARROW_GAP;
+      if (portalArrow.y < safe.top + STAGE_Y + STAGE_H && Math.abs(portalArrow.x - middle) < clear) {
+        place(portalArrow, middle + (portalArrow.x < middle ? -clear : clear), portalArrow.y);
+        changed = true;
+      }
+    }
+    // The arrow is large while the portal calls her.
+    const calls = bannerPortal && bannerText !== '';
+    const size = calls ? 1 + (PORTAL_ARROW_SCALE - 1) * portalPulse(state.time - bannerSince, calm) : 1;
+    if (portalArrow.scale.x !== size) {
+      portalArrow.scale.x = portalArrow.scale.y = size;
+      changed = true;
+    }
     const hunter = hunterSpot(state) ?? state.enemies.find((e) => e.hunt !== undefined && offScreen(e));
     if (hunterArrow.visible !== (hunter !== undefined)) {
       hunterArrow.visible = hunter !== undefined;
