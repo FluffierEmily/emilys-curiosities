@@ -120,6 +120,7 @@ import {
   WOLF_DRAWINGS,
   treatContext,
 } from './draw';
+import { createSurge, drawSparkle } from './celebrate';
 import { createEffects } from './effects';
 import { GLYPH_HEIGHT, textPixels } from './font';
 import { createGroundSource } from './ground';
@@ -199,18 +200,13 @@ const PROGRESS_H = 5;
 const STAGE_H = STAGE_PAD * 2 + GLYPH_HEIGHT * FONT_SCALE + 3 + PROGRESS_H;
 const STAGE_LANDSCAPE_W = 80;
 const STAGE_PORTRAIT_W = 50;
-/** Side of an item sprite in its own pixels, and the units of one of its pixels over her head. */
+/** Side of an item sprite in its own pixels. */
 const ITEM_SIDE = 32;
-const POPUP_SCALE = 0.5;
 /** Height of an item's banner with its large sprite and a name on two lines. */
 const BANNER_ITEM_H =
   2 * BANNER_OUTLINE + ITEM_SIDE * BANNER_SPRITE_SCALE + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
 /** Units that she covers in each frame of her run, so faster legs go with a faster walk. */
 const RUN_FRAME_UNITS = 7;
-/** Seconds that an item sprite shows over her head, the units it rises, and the seconds of the rise. */
-const POPUP_SECONDS = 1.2;
-const POPUP_RISE = 6;
-const POPUP_RISE_SECONDS = 0.6;
 /** Seconds that all enemies flash when they get a new power. */
 const POWER_FLASH = 0.5;
 /** The banner of a hunter: its name, and what beats it. The font has capitals only. */
@@ -617,9 +613,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // The chain of Krampus, over the bodies.
   const chain = new Graphics();
   const glows = new Container();
-  const effects = createEffects(state, bodies);
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const effects = createEffects(state, bodies, calm);
+  const surge = createSurge(bodies, calm);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, burst, portals, zones, marks, treats, bodies, glows, chain, roofs, flashes, puffs, balls, shots, shield, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, surge.wave, burst, portals, zones, marks, treats, bodies, glows, chain, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -666,7 +664,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     return pair;
   }
-  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** Which bulbs of a part are bright now. The homes don't change all at once. */
   const phaseOf = (style: number) => (calm ? 0 : Math.floor(state.time / TWINKLE_SECONDS + style * 0.37) % 2);
 
@@ -751,9 +748,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   redScreen.blendMode = 'multiply';
   const banner = new Graphics({ visible: false });
   const bannerIcon = banner.addChild(new Graphics({ context: itemContexts.mocha, visible: false }));
-  // The sprites of the items just picked up, over her head; it lies in the world, centred on her.
-  const popups = world.addChild(new Container());
-  const popupPool: Graphics[] = [];
+  // The confetti and the stars round the banner of an item, under the rest of the HUD.
+  const sparkle = new Graphics({ visible: false });
   const arrows = new Container();
   const arrowPool: Graphics[] = [];
   const portalArrow = arrows.addChild(new Graphics({ context: contexts.portalArrow, visible: false }));
@@ -772,6 +768,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     ground,
     world,
     redScreen,
+    sparkle,
     arrows,
     health,
     pips,
@@ -787,7 +784,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, chain, marks, shield, puffs, flashes, health, pips, curlButton, stage, fpsTag, pauseButton, redScreen, banner].map(
+  const ownedContexts = [trail, burst, chain, marks, shield, puffs, flashes, health, pips, curlButton, stage, fpsTag, pauseButton, redScreen, sparkle, banner].map(
     (g) => g.context,
   );
 
@@ -920,7 +917,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /** How the run stands, for the pause menu. */
   function status(): RunStatus {
-    return { ...result(), items: { ...state.items } };
+    return { ...result(), items: { ...state.items }, revivesLeft: state.stats.revivesLeft };
   }
 
   /** Reports the end of the run, once. */
@@ -964,8 +961,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let trailShown = false;
   let burstShown = false;
   let shownStage = '';
-  /** The items whose sprites show over her head, with the game time of each pickup. */
-  let popupList: { item: ItemId; at: number }[] = [];
   /** Game time of the last new enemy power, for the flash. */
   let poweredAt = -Infinity;
   let shownShield = '';
@@ -1069,7 +1064,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     iceBlink.visible = iceShown !== null && iceShown.breaking > 0 && Math.floor(state.time * 8) % 2 === 0;
     place(player, cx, cy);
     place(burst, cx, cy);
-    place(popups, cx, cy);
+    surge.follow(cx, cy, p.y);
 
     // A new stage brings its ground and water before anything is placed on them.
     if (groundBiome !== state.biome) {
@@ -1140,7 +1135,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       });
       drawHud();
       drawBanner();
-      drawPopups();
+      surge.draw(state.time);
     }
     changed = drawArrows(cx, cy, halfW, halfH) || changed;
 
@@ -1239,10 +1234,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     else bannerQueue.push(entry);
   }
 
-  /** An item that she picks up: its banner waits its turn, and its sprite shows at once. */
+  /** An item that she picks up: its banner waits its turn, and the power surges round her at once. */
   function pickUp(item: ItemId): void {
     queueBanner(itemBanner(item, BANNER_SECONDS), false);
-    popupList.push({ item, at: state.time });
+    surge.start(ITEMS[item].tier);
   }
 
   /** Turns her to the cardinal direction closest to where she faces. */
@@ -1798,10 +1793,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /**
-   * The banner, for the seconds of its entry. It has no background. An item shows its sprite, with the
-   * name and the tag of its effect centred under it. In portrait the banner hangs under the
-   * countdown. In landscape an item has no room above her, so its banner sits at the right, beside
-   * the pause button.
+   * The banner, for the seconds of its entry. It has no background. It hangs under the
+   * countdown, always in the middle of the view. An item shows its sprite, with the name and the tag of
+   * its effect centred under it. In landscape there is no room for that above her, so the banner of an item
+   * covers her while it shows.
    */
   function drawBanner(): void {
     const waits = bannerItem !== undefined && bannerQueue.length > 0;
@@ -1816,13 +1811,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       bannerUntil = state.time + next.seconds;
       fresh = true;
     }
-    const beside = bannerItem !== undefined && viewW > viewH;
-    const under = safe.top + STAGE_Y + STAGE_H + BANNER_GAP;
-    const top = beside ? safe.top + STAGE_Y : under;
-    const right = beside ? pauseX - PAUSE_RADIUS - PAUSE_GAP : viewW - 1;
-    const room = beside ? right - (stageX + stageW + BANNER_GAP) : viewW - 2;
-    // The sprite is half as large where it would cover her.
-    const spriteScale = !beside && under + BANNER_ITEM_H > Math.floor(viewH / 2) - herTop ? 1 : BANNER_SPRITE_SCALE;
+    const top = safe.top + STAGE_Y + STAGE_H + BANNER_GAP;
+    const room = viewW - 2;
+    // In portrait the sprite is half as large where it would cover her.
+    const spriteScale = viewH > viewW && top + BANNER_ITEM_H > Math.floor(viewH / 2) - herTop ? 1 : BANNER_SPRITE_SCALE;
     const sizes = `${spriteScale},${room}`;
     if (bannerText !== '' && (fresh || sizes !== bannerSizes)) {
       bannerSizes = sizes;
@@ -1830,6 +1822,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const title = bannerText.toUpperCase();
       // In landscape a banner without an item hangs close above her, so its letters are small.
       let scale = bannerItem === undefined && viewW > viewH ? 1 : FONT_SCALE;
+      const side = bannerItem ? ITEM_SIDE * spriteScale : 0;
       const fits = (line: { width: number }) => line.width * scale + 2 * pad <= room;
       let names = [textPixels(title)];
       // A name that is too wide goes on two lines, and one that is still too wide gets small letters.
@@ -1837,7 +1830,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (space > 0 && !fits(names[0])) names = [textPixels(title.slice(0, space)), textPixels(title.slice(space + 1))];
       const tag = textPixels(bannerTag);
       if (![...names, tag].every(fits)) scale = 1;
-      const side = bannerItem ? ITEM_SIDE * spriteScale : 0;
       const lineH = GLYPH_HEIGHT * scale + 2;
       bannerWidth = 2 * pad + Math.max(side, ...[...names, tag].map((n) => n.width * scale));
       // The width is odd or even as the sprite is, so that the middle of both is the same.
@@ -1870,22 +1862,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     // The pause menu lies over the field, and a banner would show through its text.
     banner.visible = bannerText !== '' && !paused;
-    banner.position.set(beside ? right - bannerWidth : Math.round(viewW / 2 - bannerWidth / 2), top);
-  }
-
-  /** The sprites over her head, side by side: each rises a little and is gone after `POPUP_SECONDS`. */
-  function drawPopups(): void {
-    if (popupList.length > 0 && state.time - popupList[0].at >= POPUP_SECONDS) {
-      popupList = popupList.filter((q) => state.time - q.at < POPUP_SECONDS);
+    banner.position.set(Math.round(viewW / 2 - bannerWidth / 2), top);
+    sparkle.visible = banner.visible && bannerItem !== undefined;
+    if (sparkle.visible) {
+      const box = { x: banner.x, y: top, width: bannerWidth, height: bannerHeight };
+      drawSparkle(sparkle, box, state.time - bannerSince, ITEMS[bannerItem!].tier, calm);
     }
-    fillKinds(popupPool, popups, popupList, (q) => itemContexts[q.item]);
-    const side = ITEM_SIDE * POPUP_SCALE;
-    popupList.forEach((q, i) => {
-      const g = popupPool[i];
-      g.scale.x = g.scale.y = POPUP_SCALE;
-      const rise = POPUP_RISE * Math.min(1, (state.time - q.at) / POPUP_RISE_SECONDS);
-      place(g, (i - (popupList.length - 1) / 2) * (side + 1), -herTop - side / 2 - 1 - rise);
-    });
   }
 
   /**
@@ -2044,7 +2026,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.protectionTimer = SCENE_SECONDS;
     bannerQueue.length = 0;
     bannerText = '';
-    popupList = [];
+    surge.clear();
     bannerQueue.push(itemBanner('rickyBlue', SCENE_SECONDS));
     heldUntil = performance.now() + SCENE_SECONDS * 1000;
     snapshot();
@@ -2072,7 +2054,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.player.health = state.player.maxHealth;
     state.protectionTimer = SCENE_SECONDS;
     puffList = [];
-    popupList = [];
+    surge.clear();
     effects.clear();
     heldUntil = performance.now() + SCENE_SECONDS * 1000;
     snapshot();
@@ -2607,7 +2589,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         speed: () => speed,
         events: () => [...lastEvents],
         timer: () => shownTime,
-        itemPopups: () => popupList.map((q) => q.item),
+        surging: surge.on,
+        give: (item) => giveItem(state, item),
         effects: effects.counts,
         turn: () => turn,
         shaken: () => effects.hit(performance.now()),
@@ -2641,6 +2624,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       probe.remove();
       app.destroy({ removeView: true }, { children: true });
       effects.destroy();
+      surge.destroy();
       for (const c of turnContexts) c.destroy();
       for (const run of runContexts) run.forEach((c) => c.destroy());
       for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {

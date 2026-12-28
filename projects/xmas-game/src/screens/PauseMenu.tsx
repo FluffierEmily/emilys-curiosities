@@ -3,6 +3,7 @@ import { formatTime } from '../engine/math';
 import { ITEM_IDS, ITEMS } from '../game/items';
 import { quitRun, resumeRun, useGameStore } from '../store';
 import { controlHint } from './controlHint';
+import { itemEffectText } from './itemEffect';
 import { ItemPicture } from './ItemPicture';
 import { IconButton, MuteButton, PlayIcon, StopIcon } from './shared';
 
@@ -31,15 +32,26 @@ export function PauseMenu() {
           </p>
         )}
         {held.length > 0 && (
-          <ul className="flex min-h-0 flex-wrap justify-center gap-x-3 gap-y-1 overflow-y-auto" aria-label="Items">
+          <ul className="grid min-h-0 w-full max-w-md gap-x-6 overflow-y-auto pt-px text-left sm:max-w-none sm:grid-cols-2" aria-label="Items" tabIndex={0}>
             {held.map((id) => {
-              const label = `${ITEMS[id].name}, ${paused!.items[id]}`;
+              const count = paused!.items[id];
               return (
-                <li key={id} className="flex items-center gap-1" aria-label={label} title={ITEMS[id].name}>
+                <li key={id} className="-mt-px flex items-center gap-4 border-y border-slate-700 py-2">
                   <ItemPicture id={id} />
-                  <span className="font-mono tabular-nums" aria-hidden="true">
-                    {paused!.items[id]}
-                  </span>
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {ITEMS[id].name}
+                      {count > 1 && <span className="font-mono tabular-nums text-slate-300"> ×{count}</span>}
+                    </p>
+                    {/* What all copies do together. A revive that is used does nothing any more. */}
+                    <p className="text-sm text-slate-300">
+                      {!ITEMS[id].effect.revives
+                        ? itemEffectText(id, count)
+                        : paused!.revivesLeft > 0
+                          ? itemEffectText(id, paused!.revivesLeft)
+                          : 'Revive used'}
+                    </p>
+                  </div>
                 </li>
               );
             })}
@@ -50,7 +62,7 @@ export function PauseMenu() {
           <IconButton label="End run" onClick={quitRun} icon={<StopIcon />} quiet showLabel />
           <MuteButton />
         </div>
-        <div className="space-y-1 text-slate-300">
+        <div className="flex flex-col gap-x-6 gap-y-1 text-slate-300 sm:flex-row">
           <p>{controlHint('dash')}</p>
           <p>{controlHint('curl')}</p>
         </div>

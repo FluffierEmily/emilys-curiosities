@@ -23,6 +23,8 @@ export interface RunResult {
 /** How a run stands when it pauses: the result so far, and how many copies of each item she holds. */
 export interface RunStatus extends RunResult {
   items: Record<ItemId, number>;
+  /** Revives that she has not used yet. */
+  revivesLeft: number;
 }
 
 export interface GameStoreState {
