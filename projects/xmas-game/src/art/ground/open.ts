@@ -62,29 +62,14 @@ function grassTile(color: number, snowFrom: number, seed: number): Tile {
 export const parkTile = (): Tile => grassTile(0x9fbf7f, 0.74, 121);
 export const lawnTile = (): Tile => grassTile(0x8fa68a, 0.7, 131);
 
-/** Water: long soft bands, and short waves of light with a dark line under them. */
+/** Water: long soft bands. The waves on it move: see `waves.ts`. */
 export function waterTile(): Tile {
-  const tile = makeTile((x, y) => stepped(0x5a95ca, noise(x, y, 50, 10, 141) * 0.7 + noise(x, y, 25, 5, 142) * 0.3, 5, 0.08));
-  scatter(330, 143, (x, y, k) => {
-    const w = 3 + Math.floor(hash(k, 3, 143) * 6);
-    for (let i = 0; i < w; i++) {
-      tile[tileIndex(x + i, y)] = k % 4 === 0 ? 0xa9cdea : 0x7fb2dd;
-      if (i > 0) tile[tileIndex(x + i, y + 1)] = 0x4d86bb;
-    }
-  });
-  return tile;
+  return makeTile((x, y) => stepped(0x5a95ca, noise(x, y, 50, 10, 141) * 0.7 + noise(x, y, 25, 5, 142) * 0.3, 5, 0.08));
 }
 
-/** Shallow water: the sand shows through it, under a net of light. */
+/** Shallow water: the sand shows through it. */
 export function shallowTile(): Tile {
-  const tile = makeTile((x, y) => stepped(0xa3d0d9, noise(x, y, 60, 20, 211) * 0.65 + noise(x, y, 20, 10, 212) * 0.35, 5, 0.06));
-  scatter(300, 213, (x, y, k) => {
-    const w = 3 + Math.floor(hash(k, 3, 213) * 5);
-    // A wave bends down at both ends.
-    for (let i = 0; i < w; i++) tile[tileIndex(x + i, i === 0 || i === w - 1 ? y + 1 : y)] = k % 3 === 0 ? 0xc6e6ea : 0xb6dce3;
-    if (k % 3 === 0) for (let i = 1; i < w - 1; i++) tile[tileIndex(x + i, y + 1)] = 0x94c4cf;
-  });
-  return tile;
+  return makeTile((x, y) => stepped(0xa3d0d9, noise(x, y, 60, 20, 211) * 0.65 + noise(x, y, 20, 10, 212) * 0.35, 5, 0.06));
 }
 
 /** Beach sand: ripples of the wind, grains, and a few shells and pebbles. */

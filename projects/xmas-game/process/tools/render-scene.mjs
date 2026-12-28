@@ -24,6 +24,9 @@ const { LEVELS } = await load('src/game/levels/index.ts');
 const { expandLevel, LEVEL_SIZE } = await load('src/game/levels/level.ts');
 const { BUILDING_ART } = await load('src/art/buildings/index.ts');
 const { groundArt } = await load('src/art/ground/index.ts');
+const { overWave, WATER, waveFrames } = await load('src/art/ground/waves.ts');
+const { TILE } = await load('src/art/ground/tile.ts');
+const { FOUNTAIN_SIDE, fountainFrames } = await load('src/art/fountain.ts');
 const { SPRITES } = await load('src/art/sprites/index.ts');
 
 const MARK = { tall: 0x2f6d3a, low: 0x8e6a4a, branch: 0xb98a4e };
@@ -41,10 +44,18 @@ if (!LEVELS[biome] || !file) {
 const level = expandLevel(LEVELS[biome]);
 const c = canvas(width, height, 0);
 const ground = groundArt(level);
+// The water moves in the game. This is its first frame.
+const waves = WATER[biome] && waveFrames(WATER[biome])[0];
 for (let y = 0; y < height; y++) {
   // A picture that reaches over an edge of the tile shows the other side.
-  for (let x = 0; x < width; x++) paint(c, x, y, ground.pixels[wrap(top + y) * LEVEL_SIZE + wrap(left + x)]);
+  for (let x = 0; x < width; x++) {
+    const at = wrap(top + y) * LEVEL_SIZE + wrap(left + x);
+    const wave = waves ? waves[(wrap(top + y) % TILE) * TILE + (wrap(left + x) % TILE)] : 0;
+    paint(c, x, y, overWave(ground.pixels[at], ground.sheer[at], wave));
+  }
 }
+const jet = fountainFrames()[0];
+for (const f of level.fountains) drawArt(c, jet, f.x - FOUNTAIN_SIDE / 2 - left, f.y - FOUNTAIN_SIDE / 2 - top);
 
 /** Everything that stands, from back to front. */
 const things = [];

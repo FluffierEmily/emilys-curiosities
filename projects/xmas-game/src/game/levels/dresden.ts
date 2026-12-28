@@ -228,6 +228,9 @@ const BRIDGES = ([[240, 300], [500, 580], [910, 970]] as const).map(
   ([left, right]): Bridge => ({ look: 'stone', left, top: 8, right, bottom: 112, ledge: BRIDGE_WALK }),
 );
 
+/** The fountains in the lawns of the Zwinger. */
+const FOUNTAINS = [{ x: 196, y: 556 }, { x: 344, y: 556 }, { x: 196, y: 704 }, { x: 344, y: 704 }];
+
 // ---- Ground -------------------------------------------------------------------------
 const ground: GroundArea[] = [
   // The far bank at the lower edge, and the corner of the top edge: open snow.
@@ -253,9 +256,9 @@ const ground: GroundArea[] = [
   { kind: 'square', shape: rect(254, Z.t, 286, Z.b) },
   { kind: 'square', shape: rect(OUT.l + PAVILION.w, 614, OUT.r - PAVILION.w, 646) },
   // Each fountain has a rim of stone.
-  ...[[196, 556], [344, 556], [196, 704], [344, 704]].flatMap(([x, y]): GroundArea[] => [
-    { kind: 'stone', shape: circle(x!, y!, 20) },
-    { kind: 'water', shape: circle(x!, y!, 16) },
+  ...FOUNTAINS.flatMap(({ x, y }): GroundArea[] => [
+    { kind: 'stone', shape: circle(x, y, 20) },
+    { kind: 'water', shape: circle(x, y, 16) },
   ]),
   // The rails run over the bridge and over the far bank.
   { kind: 'tram', shape: line(10, ...TRAM_H_COURSE) },
@@ -324,6 +327,7 @@ export const DRESDEN: Level = {
   portal: PORTAL,
   ground,
   bridges: BRIDGES,
+  fountains: FOUNTAINS,
   parts,
   obstacles,
   regions,

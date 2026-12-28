@@ -6,9 +6,10 @@ import { hash, mix, shade } from '../canvas.ts';
 import { unitIndex } from './areas.ts';
 import { choose, DUSTING, noise, stonePixel } from './tile.ts';
 
-/** The picture of the ground, and whether a unit of it is water. */
+/** The picture of the ground, how much of the waves shows at each unit, and whether a unit is water. */
 export interface Surface {
   pixels: Int32Array;
+  sheer: Uint8Array;
   wet(at: number): boolean;
 }
 
@@ -247,7 +248,7 @@ function cutsBetween(w: number): number[] {
 }
 
 /** Draws a bridge with its shadow on the water. */
-export function drawBridge({ pixels, wet }: Surface, bridge: Bridge): void {
+export function drawBridge({ pixels, sheer, wet }: Surface, bridge: Bridge): void {
   const left = Math.round(bridge.left);
   const top = Math.round(bridge.top);
   const w = Math.round(bridge.right) - left;
@@ -255,6 +256,8 @@ export function drawBridge({ pixels, wet }: Surface, bridge: Bridge): void {
   const put: Put = (x, y, color) => {
     const at = unitIndex(left + x, top + y);
     pixels[at] = typeof color === 'number' ? color : color(pixels[at]!);
+    // Water in a shadow still moves. What stands on it does not.
+    if (typeof color === 'number') sheer[at] = 0;
   };
   const onWater: Put = (x, y, color) => {
     if (wet(unitIndex(left + x, top + y))) put(x, y, color);

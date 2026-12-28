@@ -21,7 +21,7 @@ function shootHer(h: Harness, damage: number): void {
 
 /** The parts of the drawn picture, by their order on the stage. */
 function picture() {
-  const [, world, red, , health] = apps[0]!.stage.children as [Container, Container, Container, Container, Container];
+  const [, , world, red, , health] = apps[0]!.stage.children as [Container, Container, Container, Container, Container, Container];
   return { world, red, health };
 }
 

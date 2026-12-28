@@ -47,6 +47,7 @@ Each drawing is one `GraphicsContext` in `draw.ts`, built at the start. The engi
 - The lookup `pick` throws when a kind has no drawing, so a new enemy or zone can't stay invisible.
 - The buildings of a level are drawn when its stage starts, so none is drawn first in the middle of play.
 - A shape with no sprite yet is a simple drawing in `draw.ts`.
+- **Water moves under the ground, not on it.** The picture of the ground is one still texture whose water is a little see-through (`sheer`). A small tile of waves plays under it in 12 frames: `src/art/ground/waves.ts` draws them with a style for each map, and `src/engine/water.ts` plays them and the fountains. With reduced motion they stand still.
 
 ## Sprites are data
 
