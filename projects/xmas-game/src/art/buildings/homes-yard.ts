@@ -262,14 +262,14 @@ function sideFence(size: BuildingSize): PixelArt {
 /** The fence runs from left to right: pointed boards with snow on each, and two rails behind them. A deep one runs away from her. */
 const fence: BuildingDrawer = (size) => {
   if (size.d > size.w) return withBulbs(sideFence(size), size);
-  const { w, style = 0 } = size;
-  const paint = FENCE_PAINT[style % FENCE_PAINT.length]!;
+  const { w, style } = size;
+  const paint = FENCE_PAINT[(style ?? 0) % FENCE_PAINT.length]!;
   const h = pictureHeight(size);
   const art = createArt(w, h);
   const count = Math.max(1, Math.floor((w - 1) / 5));
   const rails = [2 + Math.round((h - 3) * 0.28), 2 + Math.round((h - 3) * 0.72)];
-  /** One board has broken off. */
-  const broken = count >= 5 ? Math.floor(count * 0.6) : -1;
+  /** One board has broken off, but not at a home. */
+  const broken = style === undefined && count >= 5 ? Math.floor(count * 0.6) : -1;
 
   for (let py = 2; py < h; py++) hline(art, 0, py, w, rails.includes(py) ? paint.lo : INK);
   for (let i = 0; i < count; i++) {

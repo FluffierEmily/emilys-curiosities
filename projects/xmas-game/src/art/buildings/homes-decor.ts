@@ -5,7 +5,7 @@ import { PALETTE } from '../palette.ts';
 import { INK, METAL, SNOW } from './homes-kit.ts';
 import { BULBS, figureOf, paintBulbs } from './homes-lights.ts';
 import { FENCE_PAINT } from './homes-yard.ts';
-import { pictureHeight, type BuildingDrawer } from './types.ts';
+import { pictureHeight, type BuildingDrawer, type BuildingSize } from './types.ts';
 
 const KEY: Record<string, number> = {
   W: PALETTE.white,
@@ -49,8 +49,32 @@ const decor: BuildingDrawer = (size) => {
   return art;
 };
 
+/** The width of a post in a fence that runs away from her: that of the fence. */
+const SIDE_POST = 4;
+
+/** An open gate in a fence that runs away from her: a post with a lantern at each end, and a leaf that is swung open to the right. */
+function sideGate(size: BuildingSize): PixelArt {
+  const { w, d, rise, style = 0 } = size;
+  const art = createArt(w, pictureHeight(size));
+  const t = FENCE_PAINT[style % FENCE_PAINT.length]!;
+  // The leaf hangs on the near post, and shows its boards to her.
+  const [leaf, foot] = [d + 3, d + rise - 1];
+  rect(art, SIDE_POST - 1, leaf, w - SIDE_POST + 1, foot - leaf, INK);
+  rect(art, SIDE_POST, leaf + 1, w - SIDE_POST - 1, foot - leaf - 2, (x) => (x % 3 === 0 ? t.dark : t.base));
+  hline(art, SIDE_POST, leaf + 1, w - SIDE_POST - 1, SNOW.lit);
+  for (const top of [0, d - 4]) {
+    // Low posts, so that the way between them shows.
+    rect(art, 0, top + 5, SIDE_POST, rise - 1, INK);
+    rect(art, 1, top + 9, SIDE_POST - 2, rise - 6, t.base);
+    hline(art, 1, top + 8, SIDE_POST - 2, SNOW.lit);
+  }
+  paintBulbs(art, BULBS.gate!(size));
+  return art;
+}
+
 /** A gate that stands open: a post with a lantern at each side, and beside it a leaf that is swung away from her. */
 const gate: BuildingDrawer = (size) => {
+  if (size.d > size.w) return sideGate(size);
   const { w, style = 0 } = size;
   const h = pictureHeight(size);
   const art = createArt(w, h);

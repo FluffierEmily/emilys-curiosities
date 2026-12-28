@@ -117,7 +117,8 @@ function fenceBulbs({ w, d, rise, style = 0 }: BuildingSize): Bulb[] {
 }
 
 /** The lanterns on the two posts of a gate. */
-function gateBulbs({ w }: BuildingSize): Bulb[] {
+function gateBulbs({ w, d }: BuildingSize): Bulb[] {
+  if (d > w) return [6, d + 2].map((y) => ({ x: 2, y, color: WARM }));
   return [2, w - 3].map((x) => ({ x, y: 1, color: WARM }));
 }
 

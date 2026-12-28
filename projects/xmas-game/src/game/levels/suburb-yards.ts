@@ -23,8 +23,6 @@ export interface Lot {
 /** What is there before the yards are filled. */
 export interface Surroundings {
   lots: Lot[];
-  /** Homes that stand side by side on a street from left to right, by their place in `lots`. */
-  neighbors: [number, number][];
   parts: PartSpec[];
   obstacles: ObstacleSpec[];
   roads: LevelRoad[];
@@ -39,17 +37,26 @@ const FENCE_RISE = 8;
 const GATE_RISE = 12;
 /** An open gate fills the smallest gap that the rules allow. */
 const GATE_W = MIN_GAP;
+/** How far the open leaf of a side gate reaches to the right. */
+const LEAF_W = 11;
 const DRIVE_W = 14;
 const WALK_W = 7;
 /** How far in front of a home its front walk runs. */
 const WALK_OFF = 7;
 const DECOR = { w: 20, d: 6, rise: 14 };
 /** How far a fence stays from `open`. */
-const OPEN_GAP = 26;
+const OPEN_GAP = 12;
+/** The ground that no fence may stand on. */
+const PAVED = new Set<GroundKind>(['road', 'pavement', 'parking', 'path']);
 
 const sides = (p: PartSpec) => ({ left: p.x - p.halfW, right: p.x + p.halfW, top: p.y - p.halfH, bottom: p.y + p.halfH });
 /** The garage of a ranch is at the left end in every second style: the styles differ by 2 in width. */
 const garageX = (p: PartSpec) => ((p.halfW - 34) % 2 === 0 ? p.x - p.halfW + 14 : p.x + p.halfW - 14);
+
+/** Places from one end to the other, both included, `FENCE_D` apart. */
+function steps(from: number, to: number): number[] {
+  return [...Array.from({ length: Math.ceil((to - from) / FENCE_D) }, (_, i) => from + i * FENCE_D), to];
+}
 
 /** A strip of paving `width` wide along the axes through the points, with square ends and corners. */
 function strip(width: number, ...points: [number, number][]): Shape[] {
@@ -65,7 +72,7 @@ function strip(width: number, ...points: [number, number][]): Shape[] {
   });
 }
 
-export function fillYards({ lots, neighbors, parts: standing, obstacles, roads, over, open }: Surroundings): { ground: GroundArea[]; parts: PartSpec[] } {
+export function fillYards({ lots, parts: standing, obstacles, roads, over, open }: Surroundings): { ground: GroundArea[]; parts: PartSpec[] } {
   const base: GroundKind = 'snow';
   const streets = { base, ground: [...over, ...roads.map((r): GroundArea => ({ kind: 'road', shape: line(r.width, ...r.points) }))] };
 
@@ -143,9 +150,13 @@ export function fillYards({ lots, neighbors, parts: standing, obstacles, roads, 
       if (partOverlap(p, q) > 0 || (gap > 0 && gap < MIN_GAP)) return false;
     }
     if (obstacles.some((o) => partDistance(p, o.x, o.y) < LOW_RADIUS + OBSTACLE_PART_GAP + 2)) return false;
-    const spots: [number, number][] = [[s.left, p.y], [p.x, p.y], [s.right, p.y], [p.x, s.top], [p.x, s.bottom]];
-    if (spots.some(([x, y]) => drives.some((g) => shapeDistance(g.shape, x, y) === 0) || open.some((o) => shapeDistance(o, x, y) < OPEN_GAP))) return false;
-    return spots.every(([x, y]) => groundAt({ base, ground: wideRoads }, x, y) === base);
+    for (const x of steps(s.left, s.right)) {
+      for (const y of steps(s.top, s.bottom)) {
+        if (drives.some((g) => shapeDistance(g.shape, x, y) === 0) || open.some((o) => shapeDistance(o, x, y) < OPEN_GAP)) return false;
+        if (groundAt({ base, ground: wideRoads }, x, y) !== base || PAVED.has(groundAt(streets, x, y))) return false;
+      }
+    }
+    return true;
   };
 
   /** Whether nothing stands in an open gate or right before it. */
@@ -173,46 +184,40 @@ export function fillYards({ lots, neighbors, parts: standing, obstacles, roads, 
     return true;
   };
 
-  // A fence with an open gate between every second pair of neighbors. The gate is over the
-  // driveway when one of the two has it there.
-  neighbors.forEach(([i, k], n) => {
-    const a = sides(lots[i]!.home);
-    const b = sides(lots[k]!.home);
-    const wide = b.left - a.right - GATE_W;
-    if (wide < 10 || wide > 40) return;
-    const lowest = Math.min(a.bottom, b.bottom) - FENCE_D;
-    const to = Math.max(a.top, b.top);
-    for (let y = lowest; y >= to; y -= 3) {
-      for (const gateFirst of [false, true]) {
-        const left = gateFirst ? a.right + GATE_W : a.right;
-        const fence = { ...box('fence', left, y, left + wide, y + FENCE_D, FENCE_RISE), style: n };
-        const from = gateFirst ? a.right : a.right + wide;
-        const gate = { ...box('gate', from, y, from + GATE_W, y + FENCE_D, GATE_RISE, false), style: n };
-        if (!stands(fence) || !passable(gate)) continue;
-        parts.push(fence, gate);
-        return;
-      }
-    }
-  });
-
-  // A fence along the side of the yard away from the street, with an open gate in its middle, and
-  // a short piece at each end that runs back toward the home.
-  lots.forEach(({ home, street }, i) => {
+  // The back yard of each home, closed all round: the home is one side of it, and a fence stands
+  // on the other three. It has two open gates, so that nobody is caught in it. One is in the middle
+  // of the far side. The other is at one end of a side: next to the home where the way from the
+  // street comes round the corner, and else at the far corner, where no roof hides it.
+  lots.forEach(({ home, lawn, street }, i) => {
     const s = sides(home);
     const below = !street || street[1] < home.y;
-    for (const [off, reach] of [[34, 20], [34, 10], [30, 10], [30, 0]] as const) {
-      const y = Math.round(below ? s.bottom + off : s.top - Math.max(off, home.rise + 6) - FENCE_D);
-      const [left, right] = [s.left - reach, s.right + reach];
-      const middle = Math.round(home.x);
-      const row = [box('fence', left, y, middle - GATE_W / 2, y + FENCE_D, FENCE_RISE), box('fence', middle + GATE_W / 2, y, right, y + FENCE_D, FENCE_RISE)];
-      const gate = { ...box('gate', middle - GATE_W / 2, y, middle + GATE_W / 2, y + FENCE_D, GATE_RISE, false), style: i };
-      if (!row.every(stands) || !passable(gate)) continue;
-      parts.push(...row.map((p) => ({ ...p, style: i })), gate);
-      for (const x of [left, right - FENCE_D]) {
-        const side = below ? box('fence', x, y - 14, x + FENCE_D, y, FENCE_RISE) : box('fence', x, y + FENCE_D, x + FENCE_D, y + FENCE_D + 14, FENCE_RISE);
-        if (stands(side)) parts.push({ ...side, style: i });
+    const depths = below ? [54, 46, 38, GATE_W + FENCE_D] : [34, 26, 18, 10].map((more) => home.rise + more);
+    const middle = Math.round(home.x);
+    for (const deep of depths) {
+      // The rows of the side fences, from the home to the far fence, which has the corners.
+      const [near, far] = below ? [s.bottom, s.bottom + deep - FENCE_D] : [s.top, s.top - deep + FENCE_D];
+      const y = below ? far : far - FENCE_D;
+      const [top, bottom] = [Math.min(near, far), Math.max(near, far)];
+      const run = (left: number, from: number, to: number) => box('fence', left, from, left + FENCE_D, to, FENCE_RISE);
+      for (const gateLeft of [true, false]) {
+        const [gateX, wallX] = gateLeft ? [s.left, s.right - FENCE_D] : [s.right - FENCE_D, s.left];
+        const fences = [
+          box('fence', s.left, y, middle - GATE_W / 2, y + FENCE_D, FENCE_RISE),
+          box('fence', middle + GATE_W / 2, y, s.right, y + FENCE_D, FENCE_RISE),
+          run(wallX, top, bottom),
+          // Nothing is left of this side when the gate fills it.
+          ...(bottom - top > GATE_W ? [run(gateX, top + GATE_W, bottom)] : []),
+        ];
+        const gates = [
+          box('gate', middle - GATE_W / 2, y, middle + GATE_W / 2, y + FENCE_D, GATE_RISE, false),
+          box('gate', gateX, top, gateX + FENCE_D + LEAF_W, top + GATE_W, GATE_RISE, false),
+        ];
+        if (!fences.every(stands) || !gates.every(passable)) continue;
+        parts.push(...[...fences, ...gates].map((p) => ({ ...p, style: i })));
+        // The lawn reaches a little past the fence.
+        lawns.push({ kind: lawn, shape: rect(s.left - 6, top - 10, s.right + 6, bottom + 10) });
+        return;
       }
-      break;
     }
   });
 
@@ -222,6 +227,7 @@ export function fillYards({ lots, neighbors, parts: standing, obstacles, roads, 
     const places: [number, number][] = [];
     for (const y of [s.bottom + 4, s.bottom + 9, s.bottom + 14, s.bottom + 20]) for (const x of [s.right - 22, s.left + 2, lot.home.x + 5, lot.home.x - 27, s.right + 4, s.left - 26]) places.push([x, y]);
     for (const y of [s.bottom - 8, s.bottom - 16]) for (const x of [s.right + 4, s.left - 26]) places.push([x, y]);
+    for (const x of [lot.home.x - 10, s.right + 18, s.left - 40]) for (const y of [s.bottom + 26, s.bottom + 18, s.bottom, s.bottom - 14]) places.push([x, y]);
     const decorate = (k: number) => {
       const at = places.find(([x, y]) => onLawn(lot, x, y, x + DECOR.w, y + DECOR.d));
       if (at) parts.push({ ...box('decor', at[0], at[1], at[0] + DECOR.w, at[1] + DECOR.d, DECOR.rise, false), style: i + k * lots.length });
