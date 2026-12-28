@@ -112,7 +112,6 @@ import {
   ZONE_DRAWINGS,
   stickBaseContext,
   stickRingContext,
-  TIER_COLORS,
   turnOf,
   turnStep,
   stickKnobContext,
@@ -182,9 +181,8 @@ const CURL_ICON = [
 ];
 /** Space between the countdown and the banner, and between the sprite of a banner and its name, base pixels. */
 const BANNER_GAP = 3;
-/** The empty edge inside a banner, and the edge of the light card round its sprite, base pixels. */
-const BANNER_PAD = 5;
-const BANNER_CARD_PAD = 1;
+/** The width of the dark outline round the letters of a banner, base pixels. */
+const BANNER_OUTLINE = 1;
 /** Units of one pixel of the sprite in a banner. */
 const BANNER_SPRITE_SCALE = 2;
 /** Seconds that the banner and her protection last in the staged scene, for a screenshot. */
@@ -206,7 +204,7 @@ const ITEM_SIDE = 32;
 const POPUP_SCALE = 0.5;
 /** Height of an item's banner with its large sprite and a name on two lines. */
 const BANNER_ITEM_H =
-  2 * BANNER_PAD + ITEM_SIDE * BANNER_SPRITE_SCALE + 2 * BANNER_CARD_PAD + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
+  2 * BANNER_OUTLINE + ITEM_SIDE * BANNER_SPRITE_SCALE + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
 /** Seconds that she takes for each 30 degrees of a turn. */
 const TURN_SECONDS = 0.025;
 /** Seconds that an item sprite shows over her head, the units it rises, and the seconds of the rise. */
@@ -1746,7 +1744,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /**
-   * The banner, for the seconds of its entry. An item shows its sprite on a light card, with the
+   * The banner, for the seconds of its entry. It has no background. An item shows its sprite, with the
    * name and the tag of its effect centred under it. In portrait the banner hangs under the
    * countdown. In landscape an item has no room above her, so its banner sits at the right, beside
    * the pause button.
@@ -1774,7 +1772,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const sizes = `${spriteScale},${room}`;
     if (bannerText !== '' && (fresh || sizes !== bannerSizes)) {
       bannerSizes = sizes;
-      const pad = BANNER_PAD;
+      const pad = BANNER_OUTLINE;
       const title = bannerText.toUpperCase();
       // In landscape a banner without an item hangs close above her, so its letters are small.
       let scale = bannerItem === undefined && viewW > viewH ? 1 : FONT_SCALE;
@@ -1785,33 +1783,35 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (space > 0 && !fits(names[0])) names = [textPixels(title.slice(0, space)), textPixels(title.slice(space + 1))];
       const tag = textPixels(bannerTag);
       if (![...names, tag].every(fits)) scale = 1;
-      const card = bannerItem ? ITEM_SIDE * spriteScale + 2 * BANNER_CARD_PAD : 0;
+      const side = bannerItem ? ITEM_SIDE * spriteScale : 0;
       const lineH = GLYPH_HEIGHT * scale + 2;
-      bannerWidth = 2 * pad + Math.max(card, ...[...names, tag].map((n) => n.width * scale));
-      // The width is odd or even as the card is, so that the middle of both is the same.
-      if (bannerItem && (bannerWidth - card) % 2 !== 0) bannerWidth++;
-      const textY = pad + (bannerItem ? card + BANNER_GAP : 0);
+      bannerWidth = 2 * pad + Math.max(side, ...[...names, tag].map((n) => n.width * scale));
+      // The width is odd or even as the sprite is, so that the middle of both is the same.
+      if (bannerItem && (bannerWidth - side) % 2 !== 0) bannerWidth++;
+      const textY = pad + (bannerItem ? side + BANNER_GAP : 0);
       bannerHeight = textY + lineH * (names.length + 1) - 2 + pad;
-      const edge = bannerItem ? pick(TIER_COLORS, ITEMS[bannerItem].tier) : COLORS.white;
       banner.clear();
-      banner.rect(0, 0, bannerWidth, bannerHeight).fill(COLORS.outline);
-      banner.rect(1, 1, bannerWidth - 2, bannerHeight - 2).fill(edge);
-      banner.rect(2, 2, bannerWidth - 4, bannerHeight - 4).fill(COLORS.bannerDark);
+      // The field shows through, so a dark outline keeps the letters clear on snow and on ice.
       const line = (text: typeof tag, y: number, color: number) => {
         const x = Math.floor((bannerWidth - text.width * scale) / 2);
-        for (const [px, py] of text.pixels) banner.rect(x + px * scale, y + py * scale, scale, scale);
+        const letters = (grow: number) => {
+          for (const [px, py] of text.pixels) {
+            banner.rect(x + px * scale - grow, y + py * scale - grow, scale + 2 * grow, scale + 2 * grow);
+          }
+        };
+        letters(BANNER_OUTLINE);
+        banner.fill(COLORS.bannerDark);
+        letters(0);
         banner.fill(color);
       };
       names.forEach((n, i) => line(n, textY + i * lineH, COLORS.white));
       line(tag, textY + names.length * lineH, COLORS.gold);
       bannerIcon.visible = bannerItem !== undefined;
       if (bannerItem) {
-        const x = (bannerWidth - card) / 2;
-        banner.rect(x, pad, card, card).fill(COLORS.drift);
         bannerIcon.context = itemContexts[bannerItem];
         bannerIcon.scale.x = bannerIcon.scale.y = spriteScale;
         // The anchor of an item is its middle.
-        bannerIcon.position.set(x + card / 2, pad + card / 2);
+        bannerIcon.position.set(bannerWidth / 2, pad + side / 2);
       }
     }
     // The pause menu lies over the field, and a banner would show through its text.

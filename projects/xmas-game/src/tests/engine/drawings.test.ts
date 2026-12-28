@@ -35,7 +35,7 @@ test('every stage and portal banner has its glyphs and fits a portrait view 167 
   for (const text of items) expect(missingGlyphs(text), text).toEqual([]);
   for (const text of lines) {
     expect(missingGlyphs(text), text).toEqual([]);
-    // The banner draws at twice the font size, with 5 units of padding on each side.
-    expect(textPixels(text).width * 2 + 10, text).toBeLessThanOrEqual(167);
+    // The banner draws at twice the font size, with 1 unit of outline on each side.
+    expect(textPixels(text).width * 2 + 2, text).toBeLessThanOrEqual(167);
   }
 });
