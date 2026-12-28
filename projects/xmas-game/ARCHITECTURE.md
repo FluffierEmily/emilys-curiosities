@@ -68,7 +68,7 @@ The text of the HUD is finer than the game as well. The drawings of the game hav
 
 ## The ending is data
 
-`src/art/cabin/` gives each scene of the ending as pictures, animated layers, lights, and boxes of snow (`types.ts`). `cutscene.ts` plays any such scene and knows nothing of what it shows. `node process/tools/render-cabin.mjs` writes the scenes as PNG. What matters lies within 176 by 170 pixels round the centre, because both orientations show that part. On a tall phone the picture then grows slowly until 130 by 190 pixels fill it: the browser scales the finished canvas, and at the end each pixel is whole again. The room is drawn while the screen is black between the two scenes, because it takes a moment on a phone.
+`src/art/cabin/` gives each scene of the ending as pictures, animated layers, lights, and boxes of snow (`types.ts`). `cutscene.ts` plays any such scene and knows nothing of what it shows. `node process/tools/render-cabin.mjs` writes the scenes as PNG. What matters lies within 176 by 170 pixels round the centre, because both orientations show that part. On a tall phone the picture then grows slowly until 130 by 190 pixels fill it: the browser scales the finished canvas, and at the end each pixel is whole again. The room is drawn while the screen is black between the two scenes, because it takes a moment on a phone. On a low screen the camera stays a little higher, so that the greeting lies over the TV and not on it. The greeting and the buttons are HTML in `CutsceneView.tsx`, and the room plays until a button unmounts it.
 
 ## Buildings are pure functions
 

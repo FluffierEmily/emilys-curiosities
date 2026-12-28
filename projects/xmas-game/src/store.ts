@@ -8,7 +8,7 @@ import { loadSave, withBest, withCabin, withHunter, withItem, withMuted, withNot
 export type Screen = 'note' | 'title' | 'playing' | 'over' | 'album';
 
 /** What lies over a run that holds still. Null while she plays. */
-export type Overlay = 'pause' | 'hunter' | 'cutscene' | 'prompt' | null;
+export type Overlay = 'pause' | 'hunter' | 'cutscene' | null;
 
 /** What the engine reports about a run. */
 export interface RunResult {
@@ -44,8 +44,8 @@ export interface GameStoreState {
   bestAtStart: number;
   /** Increases on every start, so each run mounts a fresh game view. */
   runId: number;
-  /** True when the run ended at the "Keep going?" prompt. A new run clears it. */
-  endedAtPrompt: boolean;
+  /** True when the run ended in the cabin, after lap 1. A new run clears it. */
+  endedInCabin: boolean;
   /** The screen that the album goes back to. */
   albumFrom: 'title' | 'over';
   /** What the storage holds. Every change is stored at once. */
@@ -65,7 +65,7 @@ function initial(): GameStoreState {
     hunter: null,
     bestAtStart: 0,
     runId: 0,
-    endedAtPrompt: false,
+    endedInCabin: false,
     albumFrom: 'title',
     save,
   };
@@ -104,7 +104,7 @@ export function startRun(): void {
     overlay: null,
     ending: false,
     paused: null,
-    endedAtPrompt: false,
+    endedInCabin: false,
     bestAtStart: state.save.best?.time ?? 0,
     runId: state.runId + 1,
   });
@@ -138,29 +138,23 @@ export function meetHunter(kind: HunterKind): void {
   set({ ...state, save: stored(withHunter(state.save, kind)), overlay: 'hunter', hunter: kind });
 }
 
-/** The pause menu, a hunter's card, or the prompt lets the run go on. */
+/** The pause menu, a hunter's card, or the cabin lets the run go on. */
 export function resumeRun(): void {
   if (state.screen !== 'playing' || state.ending) return;
-  if (state.overlay === null || state.overlay === 'cutscene') return;
+  if (state.overlay === null) return;
   set({ ...state, overlay: null, paused: null });
 }
 
-/** The pause menu or the prompt ends the run. The game view tells the engine, which reports the result. */
+/** The pause menu or the cabin ends the run. The game view tells the engine, which reports the result. */
 export function quitRun(): void {
   if (state.screen !== 'playing' || state.ending) return;
-  set({ ...state, ending: true, endedAtPrompt: state.overlay === 'prompt' });
+  set({ ...state, ending: true, endedInCabin: state.overlay === 'cutscene' });
 }
 
 /** The engine reports that she finished lap 1: the cabin cutscene plays, and it opens in the album. */
 export function lapOne(): void {
   if (state.screen !== 'playing' || state.ending) return;
   set({ ...state, save: stored(withCabin(state.save)), overlay: 'cutscene' });
-}
-
-/** The cutscene of a run is over: the prompt asks whether she keeps going. */
-export function cutsceneDone(): void {
-  if (state.screen !== 'playing' || state.overlay !== 'cutscene') return;
-  set({ ...state, overlay: 'prompt' });
 }
 
 /** The engine reports an item. The first one of its kind opens its album page. */

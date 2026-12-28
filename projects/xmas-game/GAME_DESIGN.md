@@ -265,7 +265,7 @@ Only in the winter forest and the frozen lake.
 
 After the final round, a cutscene shows the two of them (her and Emily) escaping the biomes on the island and relaxing in a remote log cabin: a cozy fireplace with a TV above it, and a couch. The two of them sit with their backs to the camera and look at the TV, her head on Emily's lap. Ricky and Blue lie curled up next to them. The cutscene plays once she survives all five biomes in her first lap, about 15 minutes in. It then unlocks in the album.
 
-Emily's sprite, for the cutscene: long brunette hair in curling-iron curls, hazel eyes, a long neck, a slim build, fair skin, a delicate doll-like face, a long fitted red dress, and a white choker. Afterwards a "Keep going?" prompt continues the run into harder laps for score.
+Emily's sprite, for the cutscene: long brunette hair in curling-iron curls, hazel eyes, a long neck, a slim build, fair skin, a delicate doll-like face, a long fitted red dress, and a white choker. The TV plays the logo animation of a made-up streaming service over and over, while Emily pats her wife's head and plays with her hair. After 2 seconds the words "Merry Christmas my dearest" and a heart come down slowly from the top. Then the buttons "Play next lap" and "End run" fade in, and the room plays on until she picks one.
 
 The cutscene may use joint sprites that show the two of them in one drawing, for moments where they touch: holding hands, a hug, or cuddling under the blanket.
 
@@ -436,3 +436,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | The nails of the suburb stand point up, like spikes: larger, in four shapes, with rust and a glint | Emily's call to improve the look of the spikes. The shapes and the glint are Claude's choice, and the reach and the damage stay the same. With reduced motion they do not glint |
 | 2026-12-28 | The open ground of every map shows traces that tell what happened there | Emily's call: coherent stories, not random noise, and nothing that blocks her. The stories are Claude's choices |
 | 2026-12-28 | Dresden is at night, lit by its windows, decorations, and lamps. Dim, but not pitch dark | Emily's call. That shots, warnings, and pickups keep their full brightness is Claude's choice |
+| 2026-12-28 | The ending: a logo animation on the TV over and over, headpats and hair play, the greeting "Merry Christmas my dearest" with a heart, and a button "Play next lap" that fades in | Emily's call. Claude's choices: the logo is of a made-up service, "End run" stays beside the button in place of the "Keep going?" prompt, a tap jumps to the greeting, and the room plays on until she picks |

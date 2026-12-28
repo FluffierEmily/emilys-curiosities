@@ -15,13 +15,13 @@ export function IconButton({
   onClick: () => void;
   icon: ReactNode;
   quiet?: boolean;
-  /** Shows the word next to the icon, for an action that cannot be undone. */
+  /** Shows the word next to the icon, for an action that cannot be undone or that needs the word. */
   showLabel?: boolean;
   disabled?: boolean;
 }) {
   const look = quiet
     ? `${showLabel ? 'h-12 gap-2 px-4' : 'size-12'} bg-slate-700 hover:bg-slate-600 focus-visible:outline-slate-400`
-    : 'size-14 bg-red-600 hover:bg-red-700 focus-visible:outline-red-600';
+    : `${showLabel ? 'h-14 gap-2 pl-4 pr-6' : 'size-14'} bg-red-600 hover:bg-red-700 focus-visible:outline-red-600`;
   return (
     <button
       type="button"

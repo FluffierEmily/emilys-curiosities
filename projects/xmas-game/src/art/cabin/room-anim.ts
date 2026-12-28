@@ -1,8 +1,7 @@
 // What moves in the room: the fire, the picture of the TV, the lights that twinkle, and the
 // steam of the two mugs. Each is a layer with a few small frames.
-import { circle, createArt, getPixel, hline, mix, pixel, rect, type PixelArt } from '../canvas.ts';
-import { PALETTE } from '../palette.ts';
-import { copyArt, cutFrames, stamp } from './kit.ts';
+import { createArt, getPixel, mix, pixel, rect, type PixelArt } from '../canvas.ts';
+import { copyArt, cutFrames } from './kit.ts';
 import { MUGS } from './room-couch.ts';
 import { FIREBOX, TV_BOX } from './room-hearth.ts';
 import type { CutsceneLayer } from './types.ts';
@@ -52,59 +51,77 @@ export function fireLayer(): CutsceneLayer {
   return { name: 'fire', x: FIREBOX.x + 2, y: FIREBOX.y + FIREBOX.height - 4 - 6 - foot, frames, beat: 120 };
 }
 
-/** The picture of the TV: a cartoon of a snowman who waves on a snowy hill at night. */
+/** The letters of the logo on the TV: SNUG, a streaming service that exists only in this cabin. */
+const LOGO: readonly (readonly string[])[] = [
+  ['.####', '##...', '##...', '.###.', '...##', '...##', '####.'],
+  ['##..#', '###.#', '###.#', '##.##', '##.##', '##..#', '##..#'],
+  ['##..#', '##..#', '##..#', '##..#', '##..#', '##..#', '.###.'],
+  ['.####', '##...', '##...', '##.##', '##..#', '##..#', '.####'],
+];
+const LOGO_FRAMES = 30;
+
+/**
+ * The picture of the TV: the logo animation of a streaming service, over and over. A star falls
+ * in and bursts into a ring of light, the letters rise out of it one by one, a line of gold runs
+ * under them, and all of it fades.
+ */
 export function tvLayer(): CutsceneLayer {
   const { width: w, height: h } = TV_BOX;
+  const cx = w / 2;
+  const cy = 11;
+  const gold = 0xffd25a;
+  const mint = 0x7fe3cf;
   const frames: PixelArt[] = [];
-  for (let f = 0; f < 4; f++) {
+  for (let f = 0; f < LOGO_FRAMES; f++) {
     const art = createArt(w, h);
-    rect(art, 0, 0, w, h, (_px, py) => (py < 7 ? 0x27407e : py < 13 ? 0x3558a2 : 0x4a76c4));
-    // The moon and a few stars, one of which twinkles.
-    circle(art, 6, 2, 7, 0xfff6c8);
-    pixel(art, 10, 4, 0xe6d99a);
-    pixel(art, 8, 6, 0xe6d99a);
-    for (const [sx, sy] of [[18, 3], [26, 6], [40, 2], [44, 8], [32, 1]] as const) pixel(art, sx, sy, 0xdfe9ff);
-    if (f % 2 === 0) pixel(art, 26, 5, 0xdfe9ff);
-    // The far hill with a small cabin, and the near hill.
-    for (let px = 0; px < w; px++) {
-      const far = 15 - Math.round(Math.sin((px + 6) / 11) * 2.5);
-      const near = 20 - Math.round(Math.sin((px - 20) / 15) * 2);
-      for (let py = far; py < h; py++) pixel(art, px, py, py === far ? 0xdbe8f5 : 0xa9c2e6);
-      for (let py = near; py < h; py++) pixel(art, px, py, py === near ? 0xffffff : py > near + 3 ? 0xcfdff2 : 0xeef5fc);
+    // How much of the light is left at the end, and how strong the glow behind the logo is.
+    const left = f < 26 ? 1 : 1 - (f - 25) / 5;
+    const glow = (f < 6 ? 0.1 : Math.max(0.4, 1 - (f - 6) * 0.08)) * left;
+    const back = (px: number, py: number) => {
+      const d = Math.hypot((px - cx) / 26, (py - cy) / 15);
+      return mix(0x14122b, 0x1f7f86, Math.round(Math.max(0, 1 - d) * glow * 6) / 6);
+    };
+    rect(art, 0, 0, w, h, back);
+    const light = (px: number, py: number, color: number, amount = 1) => {
+      if (px >= 0 && py >= 0 && px < w && py < h) pixel(art, px, py, mix(getPixel(art, px, py), color, amount * left));
+    };
+    if (f < 6) {
+      // The star falls from the upper left, with a tail.
+      const sx = Math.round(4 + (cx - 4) * (f / 5));
+      const sy = Math.round(1 + (cy - 1) * (f / 5) ** 2);
+      for (let j = 1; j < 7; j++) light(sx - j * 2, sy - Math.round(j * 0.8), gold, 0.7 - j * 0.1);
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) light(sx + dx, sy + dy, dx || dy ? gold : 0xffffff);
+    } else if (f < 13) {
+      // The ring of light grows out of the burst.
+      const r = (f - 5) * 4;
+      for (let n = 0; n < 72; n++) {
+        const a = (n / 72) * Math.PI * 2;
+        light(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.6), n % 3 === 0 ? gold : mint, 1 - (f - 6) / 8);
+      }
     }
-    stamp(art, 4, 8, ['...ww....', '..wwww...', '.wwwwww..', 'wwwwwwww.', '.bbbbbb..', '.byybbb..', '.byybdb..'], { w: 0xffffff, b: 0x8a5a2b, y: 0xffd25a, d: 0x5c3a1c });
-    for (const [tx, ty] of [[17, 9], [21, 11]] as const) {
-      stamp(art, tx, ty, ['..w..', '.wgg.', '.ggg.', 'wgggg', 'ggggg', '..t..'], { w: 0xffffff, g: 0x2f6e3b, t: 0x5c3a1c });
-    }
-    // The snowman: his arm waves, and his head nods with it.
-    const nod = f === 1 || f === 2 ? 1 : 0;
-    circle(art, 28, 15, 10, 0xffffff);
-    circle(art, 29, 10, 8, 0xffffff);
-    circle(art, 30 + nod, 5, 6, 0xffffff);
-    for (const [bx, by, bw] of [[36, 21, 2], [35, 14, 2], [35, 8 , 1]] as const) rect(art, bx - 1, by - 2, bw, 3, 0xc5d6ee);
-    rect(art, 30 + nod, 2, 6, 3, 0x1c2433);
-    hline(art, 29 + nod, 5, 8, 0x1c2433);
-    hline(art, 30 + nod, 4, 6, PALETTE.red);
-    pixel(art, 31 + nod, 7, 0x1c2433);
-    pixel(art, 34 + nod, 7, 0x1c2433);
-    hline(art, 29 + nod, 8, 3, PALETTE.carrot);
-    hline(art, 29, 10, 8, PALETTE.red);
-    rect(art, 35, 11, 2, 4, PALETTE.redDark);
-    for (const by of [13, 16]) pixel(art, 32, by, 0x1c2433);
-    // His arms: sticks. The right one waves.
-    stamp(art, 23, 11, ['k....', '.kk..', '...kk'], { k: 0x5c3a1c });
-    if (f === 0 || f === 3) stamp(art, 37, 9, ['...k', '..k.', 'kk..'], { k: 0x5c3a1c });
-    else if (f === 1) stamp(art, 37, 6, ['..k', '..k', '.k.', 'k..'], { k: 0x5c3a1c });
-    else stamp(art, 37, 6, ['.k.k', '..k.', '.k..', 'k...'], { k: 0x5c3a1c });
-    // Snow falls.
-    for (let n = 0; n < 12; n++) {
-      const px = (n * 11 + 3 + (f % 2)) % w;
-      const py = (n * 7 + f * 3) % (h - 3);
-      pixel(art, px, py, 0xffffff);
+    LOGO.forEach((rows, i) => {
+      const age = f - 7 - i * 2;
+      if (age < 0) return;
+      const rise = Math.max(0, 3 - age);
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] !== '#') continue;
+          const px = 10 + i * 7 + x;
+          // A shine runs over the letters once.
+          const shine = Math.abs(px + y - (f - 17) * 8) < 3;
+          light(px, 7 + y + rise, shine ? 0xffffff : mix(0xfff0cf, mint, y / 9), age === 0 ? 0.5 : 1);
+        }
+      });
+    });
+    if (f >= 15) {
+      const half = Math.min(14, (f - 14) * 4);
+      for (let px = cx - half; px < cx + half; px++) light(px, 17, gold);
     }
     frames.push(art);
   }
-  return { name: 'tv', x: TV_BOX.x, y: TV_BOX.y, frames, beat: 650 };
+  // The finished logo stays for a moment, and the screen rests before the next star.
+  const order = frames.flatMap((_, i) => (i === 24 ? new Array<number>(8).fill(i) : i === LOGO_FRAMES - 1 ? [i, i, i, i] : [i]));
+  return { name: 'tv', x: TV_BOX.x, y: TV_BOX.y, frames, order, beat: 100 };
 }
 
 /**

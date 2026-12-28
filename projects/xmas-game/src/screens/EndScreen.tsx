@@ -3,7 +3,7 @@ import { openAlbum, startRun, useGameStore } from '../store';
 import { AlbumIcon, IconButton, CabinIcon, ReplayIcon, TrophyIcon } from './shared';
 
 export function EndScreen() {
-  const { lastRun, newBest, save, endedAtPrompt } = useGameStore();
+  const { lastRun, newBest, save, endedInCabin } = useGameStore();
   return (
     <main className="screen flex flex-col items-center justify-center gap-8 px-4 text-center">
       <div>
@@ -26,7 +26,7 @@ export function EndScreen() {
         )}
         {lastRun && (
           <p className="mt-4 text-sm text-slate-400">
-            {endedAtPrompt ? (
+            {endedInCabin ? (
               <span className="inline-flex items-center gap-1 align-middle">
                 <span className="[&_svg]:size-4">
                   <CabinIcon />

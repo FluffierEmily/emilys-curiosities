@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@curiosities/theme/theme.css";
+@import "@fontsource/great-vibes/latin-400.css";
 
 @layer base {
   html,
@@ -88,4 +89,81 @@
 /* The card of a hunter leaves the field visible round it. */
 .hunter-overlay {
   background: rgb(15 23 42 / 0.45);
+}
+
+/* The end of the cabin cutscene: the greeting at the top of the room, and the buttons under it. */
+.cabin-greeting {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(2rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+
+.cabin-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.3em;
+  padding-top: 0.15em;
+  font-family: 'Great Vibes', cursive;
+  font-size: clamp(2.5rem, min(14vw, 9vh), 6rem);
+  line-height: 1.1;
+  color: #ffe9b8;
+  text-shadow:
+    0 2px 3px rgb(20 8 12 / 0.9),
+    0 0 18px rgb(20 8 12 / 0.8),
+    0 0 32px rgb(255 170 80 / 0.55);
+  animation: cabin-words 4s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.cabin-words svg {
+  width: 0.62em;
+  fill: #e5383b;
+  filter: drop-shadow(0 2px 3px rgb(20 8 12 / 0.8));
+}
+
+/* Hidden until they fade in, so that a tap or the Tab key does not reach them before. */
+.cabin-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  animation: cabin-actions 1.2s ease-out 3.2s both;
+}
+
+/* A low screen has no free floor under the couch, so the buttons stand in the corner. */
+@media (orientation: landscape) {
+  .cabin-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    margin-left: auto;
+  }
+}
+
+@keyframes cabin-words {
+  from {
+    opacity: 0;
+    transform: translateY(-130%);
+  }
+}
+
+@keyframes cabin-actions {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cabin-words {
+    animation-name: cabin-actions;
+  }
 }

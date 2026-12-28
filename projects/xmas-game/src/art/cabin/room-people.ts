@@ -271,24 +271,77 @@ export function drawCouple(art: PixelArt, backEdge: number): void {
   for (let py = backEdge; py < art.height; py++) for (let px = 0; px < art.width; px++) art.pixels[py * art.width + px] = CLEAR;
 }
 
+/** Where Emily's hand is, from its rest on her wife's hair, and how far a lock is wound round her fingers. */
+export interface HandPose {
+  dx: number;
+  dy: number;
+  /** The turn of the lock that she plays with, 0 to 1. Without it she holds none. */
+  lock?: number;
+}
+
+/** What Emily's hand does: the frames of its layer. */
+export const HAND_POSES: readonly HandPose[] = [
+  // 0 to 2: the hand on her head, and the lift of a pat.
+  { dx: 0, dy: -1 },
+  { dx: 0, dy: -4 },
+  { dx: -1, dy: -7 },
+  // 3 to 5: it strokes over her hair toward her neck.
+  { dx: 2, dy: 0 },
+  { dx: 4, dy: 1 },
+  { dx: 6, dy: 3 },
+  // 6 to 9: it winds a lock round the fingers.
+  { dx: 0, dy: 1, lock: 0 },
+  { dx: 1, dy: -1, lock: 0.25 },
+  { dx: 0, dy: -3, lock: 0.5 },
+  { dx: -1, dy: -1, lock: 0.75 },
+];
+
+/** Three pats, two long strokes, and a lock wound round the fingers twice and let go. */
+export const HAND_ORDER: readonly number[] = [
+  0, 0, 1, 2, 1, 0, 0, 1, 2, 1, 0, 0, 1, 2, 1, 0, 0, 0,
+  3, 3, 4, 4, 5, 5, 5, 1, 0, 3, 3, 4, 4, 5, 5, 5, 1, 0, 0,
+  6, 6, 7, 7, 8, 8, 9, 9, 6, 6, 7, 7, 8, 8, 8, 9, 9, 6, 6,
+];
+
 /**
- * Emily's lower arm and her hand: the hand lies on her wife's hair with its fingers toward
- * the neck, and strokes it. `reach` is 0 to 3.
+ * Emily's lower arm and her hand, with its fingers toward her wife's neck: she pats her head,
+ * strokes her hair, and plays with a lock of it.
  */
-export function drawHand(art: PixelArt, reach: number): void {
+export function drawHand(art: PixelArt, pose: HandPose): void {
   const elbow = { x: EX + 13, y: 267 };
-  const hand = { x: HEAD.x - 8 + [0, 0, -1, -1][reach]!, y: HEAD.y - 6 + [0, 1, 1, 2][reach]! };
+  const hand = { x: HEAD.x - 8 + pose.dx, y: HEAD.y - 6 + pose.dy };
   // The lower arm, from the elbow up to the wrist: lit on the side of the fire.
-  const wrist = { x: hand.x, y: hand.y + 6 };
-  for (let py = wrist.y; py <= elbow.y; py++) {
-    const px = Math.round(wrist.x + ((elbow.x - wrist.x) * (py - wrist.y)) / Math.max(1, elbow.y - wrist.y));
-    pixel(art, px, py, FAIR[2]!);
-    pixel(art, px + 1, py, FAIR[4]!);
-    pixel(art, px + 2, py, FAIR[5]!);
-    pixel(art, px + 3, py, FAIR[1]!);
+  const wrist = { x: hand.x, y: hand.y + 5 };
+  const across = wrist.x - elbow.x;
+  const down = wrist.y - elbow.y;
+  const steps = Math.max(1, Math.abs(across), Math.abs(down));
+  for (let n = 0; n <= steps; n++) {
+    const px = Math.round(elbow.x + (across * n) / steps);
+    const py = Math.round(elbow.y + (down * n) / steps);
+    // Four pixels thick: from side to side when it points up, and from top to bottom when it reaches over.
+    [FAIR[2]!, FAIR[4]!, FAIR[5]!, FAIR[1]!].forEach((color, k) => {
+      if (Math.abs(across) > Math.abs(down)) pixel(art, px, py - 3 + k, k === 0 ? FAIR[5]! : k === 2 ? FAIR[3]! : color);
+      else pixel(art, px + k, py, color);
+    });
   }
   // The hand: its back, and three fingers that lie on the hair, with the hair between them.
   stamp(art, hand.x, hand.y, ['.hh....', 'mllhhh.', 'mll....', 'mllhhhh', 'dll....', '.dlhhh.'], { h: FAIR[5]!, l: FAIR[4]!, m: FAIR[2]!, d: FAIR[1]! });
+  if (pose.lock === undefined) return;
+  // The lock: a thick strand from the end of her hair up to the fingers, in a bow that swings.
+  const swing = Math.sin(pose.lock * Math.PI * 2) * 1.5;
+  const root = { x: HEAD.x - 7, y: HEAD.y + 13 };
+  const tip = { x: hand.x + 3, y: hand.y + 5 };
+  for (let n = 0; n <= 20; n++) {
+    const k = n / 20;
+    const px = Math.round(root.x + (tip.x - root.x) * k + Math.sin(k * Math.PI) * (7 + swing));
+    const py = Math.round(root.y + (tip.y - root.y) * k);
+    pixel(art, px - 1, py, BLACK_HAIR[1]!);
+    pixel(art, px, py, BLACK_HAIR[n % 7 === 3 ? 5 : 4]!);
+    pixel(art, px + 1, py, BLACK_HAIR[3]!);
+    pixel(art, px + 2, py, BLACK_HAIR[0]!);
+  }
+  const turn = Math.round(pose.lock * 4) % 2;
+  for (let j = 0; j < 5; j++) pixel(art, hand.x + 4 + ((j + turn) % 2), hand.y + 1 + j, BLACK_HAIR[j % 2 === 0 ? 4 : 1]!);
 }
 
 /** What changes from one frame of a cat to the next. */
