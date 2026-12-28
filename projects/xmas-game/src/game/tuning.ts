@@ -446,7 +446,7 @@ export const CLOCK_WARN = 3;
 /** Radius of the warning circle and of the burst, in units. */
 export const CLOCK_RADIUS = 28;
 /** Damage of a burst to her and to every enemy inside; hers grows with the lap. */
-export const CLOCK_DAMAGE = 12;
+export const CLOCK_DAMAGE = 20;
 
 /** Shortest seconds between swarms of claim forms (Dresden). */
 export const FORMS_INTERVAL_MIN = 20;
@@ -480,7 +480,7 @@ export const NAIL_AHEAD_MAX = 80;
 /** Nail collision radius. */
 export const NAIL_RADIUS = 3;
 /** Damage when she steps on a nail. */
-export const NAIL_DAMAGE = 4;
+export const NAIL_DAMAGE = 20;
 /** Seconds that a nail lies. */
 export const NAIL_LIFE = 30;
 
@@ -504,7 +504,7 @@ export const CLOUD_RADIUS = 18;
 /** Seconds that a cloud lasts. */
 export const CLOUD_LIFE = 5;
 /** Health per second that a cloud takes while she stands in it. */
-export const CLOUD_DPS = 4;
+export const CLOUD_DPS = 10;
 
 /** Shortest seconds between reckless cars. */
 export const CAR_INTERVAL_MIN = 25;
@@ -519,7 +519,7 @@ export const CAR_SPEED = 260;
 /** Distance from her to each end of the line, in units. */
 export const CAR_HALF_LENGTH = 300;
 /** Damage of a car to her (grows with the lap) and to each enemy it touches. */
-export const CAR_DAMAGE = 15;
+export const CAR_DAMAGE = 20;
 
 /** A car picks among the roads that pass within this many units of her. */
 export const CAR_ROAD_RANGE = 400;
@@ -579,7 +579,7 @@ export const BRANCH_TOUCH_SLACK = 0.5;
 
 // Hail (forest and lake only).
 /** Health a second that a gust of hail takes from her and from every enemy inside. */
-export const HAIL_DPS = 3;
+export const HAIL_DPS = 10;
 /** Seconds of the shadow before a gust. It does nothing. */
 export const HAIL_WARN = 3;
 /** Seconds that a gust lasts after the shadow. */
@@ -638,6 +638,6 @@ export const ICE_DRAIN_RADIUS = 9;
 /** Seconds from 0 health until the cell falls apart. */
 export const ICE_BREAK_SECONDS = 0.6;
 /** Her health lost when the ice breaks under her. */
-export const ICE_FALL_DAMAGE = 15;
+export const ICE_FALL_DAMAGE = 20;
 /** Seconds that she takes no damage after a fall through the ice. */
 export const ICE_FALL_SAFE = 1;

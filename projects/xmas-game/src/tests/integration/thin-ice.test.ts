@@ -167,7 +167,7 @@ test('thick ice under her does not change in 10 seconds', () => {
   expect(state.player.health).toBe(state.player.maxHealth);
 });
 
-test('ice that breaks under her costs 15 health and puts her on ground that never breaks', () => {
+test('ice that breaks under her costs 20 health and puts her on ground that never breaks', () => {
   const state = onLake();
   stand(state, findSpot(state, 'thinIce'));
   const events: GameEvent[] = [];
