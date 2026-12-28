@@ -264,7 +264,7 @@ Pixel art. The items have finer pixels than the rest of the game, so that small 
 
 Art pipeline: a subagent on the most capable available model draws the sprites as data in the codebase. It runs a self-checking loop: render each sprite to an image, look at it, grade it against a rubric (reads as the intended object at game scale, consistent palette and outline, matches the description in this doc), and redraw until the grade reaches at least 7/10. Emily reviews the results.
 
-Effects: the screen shakes and flickers red when she loses more than 15 health in under 2 seconds. A pickup throws sparks, and power surges round her: a column of light on her and a shock wave over the ground, which hurts nobody. Confetti and stars fly round the banner of the item. An enemy that burns has an animated flame, and one that bleeds loses drops and leaves a trail. The red never flashes more than 3 times a second, and a phone that asks for reduced motion gets no shake, no flicker, no shock wave, and no confetti.
+Effects: the screen shakes and flickers red when she loses more than 15 health in under 2 seconds. A pickup throws sparks, and power surges round her: a column of light on her and a shock wave over the ground, which hurts nobody. Confetti and stars fly round the banner of the item. At a portal the run holds still for 0.65 seconds while a violet whirl grows out of the portal and pulls her in. It then opens on the new level, where she lands and the power of the gift surges. An enemy that burns has an animated flame, and one that bleeds loses drops and leaves a trail. The red never flashes more than 3 times a second, and a phone that asks for reduced motion gets no shake, no flicker, no shock wave, and no confetti, and at a portal the view only fades to violet and back.
 
 Audio: retro sound effects only, with no music. A mute button.
 
@@ -401,3 +401,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | She shows in four directions only, each with a run, in place of the 12 sprites. On a diagonal she snaps to the closest one | Emily's call |
 | 2026-12-28 | The banner of an item is always in the middle of the view. Confetti flies round it, and a power surge shows round her in place of the small sprite over her head | Emily's call. In landscape the banner may cover her while it shows |
 | 2026-12-28 | The pause menu says what each item does, for all her copies of it together | Emily's call |
+| 2026-12-28 | An animation of the passage through a portal | Emily's call. The whirl, and that the run holds still for its first half, are Claude's choice |

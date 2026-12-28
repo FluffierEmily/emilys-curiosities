@@ -102,6 +102,7 @@ export interface DebugSources {
   events(): GameEvent[];
   timer(): string;
   surging(): boolean;
+  warping(): boolean;
   give(item: ItemId): void;
   effects(): EffectCounts;
   turn(): number;
@@ -181,6 +182,10 @@ export interface XmasGameDebug {
   timer(): string;
   /** True while the power surge of a new item shows round her. */
   surging(): boolean;
+  /** True while the whirl of a portal shows. */
+  warping(): boolean;
+  /** Opens the portal at her right, a short walk away. */
+  portal(): void;
   /** Gives her one copy of an item, with its banner and its surge. */
   give(item: ItemId): void;
   /** How many enemies show a flame and how many bleed, the spots of blood and the sparks on show, and the heavy hits so far. */
@@ -283,6 +288,10 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     events: () => sources.events(),
     timer: () => sources.timer(),
     surging: () => sources.surging(),
+    warping: () => sources.warping(),
+    portal: () => {
+      state.portal = { id: state.nextId++, x: state.player.x + 40, y: state.player.y, radius: tuning.PORTAL_RADIUS };
+    },
     give: (item) => sources.give(item),
     effects: () => sources.effects(),
     turn: () => sources.turn(),

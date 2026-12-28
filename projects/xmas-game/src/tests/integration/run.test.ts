@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
+import { WARP_IN_MS, WARP_OUT_MS } from '../../engine/warp';
 import { OVER_DELAY_MS } from '../../engine/engine';
 import { ITEM_IDS, ITEMS, levelOf, tuning } from '../../game';
 import { type Harness, startHarness, stopHarness } from './harness';
@@ -160,8 +161,40 @@ test('walking into the open portal starts the frozen lake on an empty field, wit
   expect(legendaries()).toBe(before + 1);
 
   // The banner on show finishes first; then the name of the biome jumps ahead of the item.
-  h.advance(1.6);
+  // The run holds still for the first half of the passage.
+  h.advance(1.6 + WARP_IN_MS / 1000);
   expect(h.debug.banner()).toMatchObject({ text: 'FROZEN LAKE', visible: true });
+});
+
+test('the run holds still while the whirl of the portal closes, and goes on while it opens', async () => {
+  const h = await startHarness();
+  h.debug.portal();
+  while (h.debug.state().biome === 'forest') h.walk(1, 0, STEP);
+  const { time } = h.state;
+  h.advance(WARP_IN_MS / 1000 - 0.1);
+  expect(h.debug.warping()).toBe(true);
+  expect(h.state.time).toBe(time);
+  h.advance(0.3);
+  expect(h.debug.warping()).toBe(true);
+  expect(h.state.time).toBeGreaterThan(time);
+  h.advance(WARP_OUT_MS / 1000);
+  expect(h.debug.warping()).toBe(false);
+});
+
+test('a pause in the middle of the passage goes straight to the new level', async () => {
+  const onItem = vi.fn();
+  const h = await startHarness({ callbacks: { onItem } });
+  h.debug.portal();
+  while (h.debug.state().biome === 'forest') h.walk(1, 0, STEP);
+  h.advance(0.1);
+  expect(onItem).not.toHaveBeenCalled();
+  h.engine.setPaused(true);
+  expect(onItem).toHaveBeenCalledTimes(1);
+  expect(h.debug.warping()).toBe(false);
+  h.engine.setPaused(false);
+  const { time } = h.state;
+  h.advance(0.1);
+  expect(h.state.time).toBeGreaterThan(time);
 });
 
 test('the portal opens at the designed spot of the level, at its copy nearest her', async () => {

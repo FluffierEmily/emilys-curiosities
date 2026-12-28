@@ -121,6 +121,7 @@ import {
   treatContext,
 } from './draw';
 import { createSurge, drawSparkle } from './celebrate';
+import { createWarp } from './warp';
 import { createEffects } from './effects';
 import { GLYPH_HEIGHT, textPixels } from './font';
 import { createGroundSource } from './ground';
@@ -205,6 +206,8 @@ const ITEM_SIDE = 32;
 /** Height of an item's banner with its large sprite and a name on two lines. */
 const BANNER_ITEM_H =
   2 * BANNER_OUTLINE + ITEM_SIDE * BANNER_SPRITE_SCALE + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
+/** Seconds from the opening of the whirl after a portal until the power surges round her. */
+const LANDING_SECONDS = 0.35;
 /** Units that she covers in each frame of her run, so faster legs go with a faster walk. */
 const RUN_FRAME_UNITS = 7;
 /** Seconds that all enemies flash when they get a new power. */
@@ -616,6 +619,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const effects = createEffects(state, bodies, calm);
   const surge = createSurge(bodies, calm);
+  const warp = createWarp(calm);
   patches.addChild(water.fountains);
   world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, surge.wave, burst, portals, zones, marks, treats, bodies, glows, chain, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
@@ -767,6 +771,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     water.waves,
     ground,
     world,
+    warp.layer,
     redScreen,
     sparkle,
     arrows,
@@ -820,8 +825,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // Events pushed between steps, for example by a test, move here at the next update.
   const frameEvents: GameEvent[] = [];
   let lastEvents: GameEvent[] = [];
+  /** True from the step in which she goes through the portal until the next draw. */
+  let arriving = false;
   function takeEvents(): void {
     frameEvents.push(...state.events);
+    if (state.events.some((e) => e.type === 'stageStarted')) arriving = true;
     state.events.length = 0;
   }
   /** Until this clock time, ms, the staged scene holds still: no step runs. */
@@ -831,7 +839,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     // rounding of what is drawn.
     const held = { ...controls.read(), viewHalfW: Math.floor(viewW / 2) - 1, viewHalfH: Math.floor(viewH / 2) - 1 };
     takeEvents();
-    if (performance.now() < heldUntil) {
+    // The new level waits until the whirl covers the view. A dash pressed in it is dropped, so that a
+    // dash into the portal does not come again where she lands.
+    if (performance.now() < heldUntil || arriving || warp.entering()) {
       snapshot();
       strode = -1;
       return;
@@ -850,7 +860,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         break;
       }
       meetHunter();
-      if (paused) break;
+      if (paused || arriving) break;
     }
   }
 
@@ -902,6 +912,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   function setPaused(next: boolean): void {
     if (next === paused || reported) return;
     paused = next;
+    // A menu does not wait for the whirl: the new level and what she took show at once.
+    if (next && warp.entering()) warp.stop();
     controls.setPaused(next);
     loop.hold(next);
     // No frame comes in a pause, so this one shows the field at rest, without the banner.
@@ -1030,6 +1042,27 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     if (showFps) tickFps(now);
     lastAlpha = alpha;
+    const warping = warp.tick(now, paused);
+    if (arriving) {
+      arriving = false;
+      sounds.play('warp');
+      const door = portalPool[0];
+      // The end of lap 1 pauses the run for the cutscene. Then only the way out shows, after it.
+      if (paused || !door) warp.open();
+      else warp.enter(player.context, player.x + world.x, player.y + world.y, door.x + world.x, door.y + world.y);
+    }
+    if (warp.entering()) {
+      // Nothing of the new level is drawn yet, so the field stands as she left it.
+      player.visible = calm;
+      redScreen.alpha = 0;
+      redScreen.visible = false;
+      warp.draw(viewW, viewH);
+      dirty = true;
+      app.render();
+      return;
+    }
+    if (warp.on() || warping) dirty = true;
+    player.visible = true;
     // Per-step work (counts, facing, tint, HUD) runs only when the state changed.
     const refresh = dirty || steps > 0;
     let changed = refresh;
@@ -1083,6 +1116,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const dashing = p.dashTimer > 0;
       player.scale.x = (p.curled ? side : 1) * (dashing ? 1.25 : 1);
       player.scale.y = dashing ? 0.85 : 1;
+      const landing = warp.landing();
+      player.scale.x *= landing;
+      player.scale.y *= landing;
       player.zIndex = p.y;
       // Flicker red while she takes damage.
       player.tint = p.hurtTimer > 0 && Math.floor(state.time * 12) % 2 === 0 ? COLORS.hurt : 0xffffff;
@@ -1136,6 +1172,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawHud();
       drawBanner();
       surge.draw(state.time);
+      warp.draw(viewW, viewH);
     }
     changed = drawArrows(cx, cy, halfW, halfH) || changed;
 
@@ -1237,7 +1274,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** An item that she picks up: its banner waits its turn, and the power surges round her at once. */
   function pickUp(item: ItemId): void {
     queueBanner(itemBanner(item, BANNER_SECONDS), false);
-    surge.start(ITEMS[item].tier);
+    // After a portal the surge waits until she has landed.
+    surge.start(ITEMS[item].tier, warp.on() ? LANDING_SECONDS : 0);
   }
 
   /** Turns her to the cardinal direction closest to where she faces. */
@@ -1267,7 +1305,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     for (let i = first.length - 1; i >= 0; i--) queueBanner(first[i], true);
     for (const e of lastEvents) {
-      const sound = soundOf(e);
+      // The sound of the passage came at its start.
+      const sound = e.type === 'stageStarted' ? null : soundOf(e);
       if (sound) sounds.play(sound);
       if (e.type === 'itemFound') {
         pickUp(e.item);
@@ -2478,6 +2517,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const key = [fit.width, fit.height, fit.scale, fit.left, fit.top, ...Object.values(nextSafe)].join();
     if (key === fitted) return;
     fitted = key;
+    // The last picture of the old level does not fit another view.
+    if (warp.entering()) warp.stop();
     if (fit.width !== viewW || fit.height !== viewH) {
       viewW = fit.width;
       viewH = fit.height;
@@ -2590,6 +2631,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         events: () => [...lastEvents],
         timer: () => shownTime,
         surging: surge.on,
+        warping: warp.on,
         give: (item) => giveItem(state, item),
         effects: effects.counts,
         turn: () => turn,
@@ -2625,6 +2667,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       app.destroy({ removeView: true }, { children: true });
       effects.destroy();
       surge.destroy();
+      warp.destroy();
       for (const c of turnContexts) c.destroy();
       for (const run of runContexts) run.forEach((c) => c.destroy());
       for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
