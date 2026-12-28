@@ -132,6 +132,8 @@
 .cabin-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 1rem;
   animation: cabin-actions 1.2s ease-out 3.2s both;
 }

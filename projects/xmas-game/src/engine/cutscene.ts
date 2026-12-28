@@ -276,7 +276,7 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
     const height = Math.min(Math.ceil(devH / pixels), nightArt.height);
     const scale = pixels / ratio;
     near = Math.max(1, Math.floor(Math.min(devW / NEAR_WIDTH, devH / NEAR_HEIGHT)) / pixels);
-    lift = Math.min(LIFT_MAX, Math.max(0, Math.round((GREETING_HEIGHT - devH / (pixels * near)) / 2)));
+    lift = Math.min(LIFT_MAX, Math.max(0, Math.round((GREETING_HEIGHT - devH / (pixels * (calm ? 1 : near))) / 2)));
     const left = Math.floor((devW - width * pixels) / 2) / ratio;
     const top = Math.floor((devH - height * pixels) / 2) / ratio;
     const key = [width, height, scale, left, top, near, lift].join();
