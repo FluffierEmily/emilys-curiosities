@@ -101,7 +101,8 @@ export interface DebugSources {
   snowPatches(): number;
   events(): GameEvent[];
   timer(): string;
-  itemPopups(): ItemId[];
+  surging(): boolean;
+  give(item: ItemId): void;
   effects(): EffectCounts;
   turn(): number;
   shaken(): HitLook;
@@ -178,8 +179,10 @@ export interface XmasGameDebug {
   events(): GameEvent[];
   /** The time left in the stage, as the HUD shows it. */
   timer(): string;
-  /** The items whose sprites show over her head. */
-  itemPopups(): ItemId[];
+  /** True while the power surge of a new item shows round her. */
+  surging(): boolean;
+  /** Gives her one copy of an item, with its banner and its surge. */
+  give(item: ItemId): void;
   /** How many enemies show a flame and how many bleed, the spots of blood and the sparks on show, and the heavy hits so far. */
   effects(): EffectCounts;
   /** Which way she shows: 0 right, 1 down, 2 left, or 3 up. */
@@ -279,7 +282,8 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     showcase: (kind) => sources.showcase(kind),
     events: () => sources.events(),
     timer: () => sources.timer(),
-    itemPopups: () => sources.itemPopups(),
+    surging: () => sources.surging(),
+    give: (item) => sources.give(item),
     effects: () => sources.effects(),
     turn: () => sources.turn(),
     shaken: () => sources.shaken(),

@@ -6,7 +6,7 @@ import { type Harness, LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
 
-// The HUD: the time left in the stage, the item banner in each orientation, the sprite of a
+// The HUD: the time left in the stage, the item banner in each orientation, the surge of a
 // pickup, and the blink of her protection after a revive.
 
 for (const [name, screen] of [
@@ -23,10 +23,9 @@ for (const [name, screen] of [
     const { viewWidth, viewHeight } = h.debug.state();
     const banner = h.debug.banner();
     expect(banner).toMatchObject({ text: ITEMS.mocha.name, visible: true });
-    // Above her in portrait. In landscape it has no room there, so it is at her right.
-    if (viewHeight > viewWidth) expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 12);
-    else expect(banner.x).toBeGreaterThan(Math.floor(viewWidth / 2) + 40);
-    expect(banner.y + banner.height).toBeLessThan(viewHeight);
+    // Above her, in the middle of the view.
+    expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 12);
+    expect(Math.abs(banner.x + banner.width / 2 - viewWidth / 2)).toBeLessThanOrEqual(0.5);
     expect(banner.x).toBeGreaterThanOrEqual(1);
     expect(banner.x + banner.width).toBeLessThanOrEqual(viewWidth - 1);
     h.advance(2.05);
@@ -36,15 +35,14 @@ for (const [name, screen] of [
   });
 }
 
-test('a pickup shows its sprite at once, also while another banner is up, and then it goes', async () => {
+test('the power surges round her at a pickup, also while another banner is up, and then it goes', async () => {
   const h = await startHarness();
   h.giveItem('mocha');
-  h.giveItem('necklace');
   h.advance(STEP);
   expect(h.debug.banner().text).not.toBe(ITEMS.mocha.name);
-  expect(h.debug.itemPopups()).toEqual(['mocha', 'necklace']);
+  expect(h.debug.surging()).toBe(true);
   h.advance(1.3);
-  expect(h.debug.itemPopups()).toEqual([]);
+  expect(h.debug.surging()).toBe(false);
 });
 
 test('the timer shows the time left in the stage, and 0:00 while the portal is open', async () => {

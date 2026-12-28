@@ -2,7 +2,8 @@
 // a pickup, and the shake and the red flicker of a heavy hit. No rule of the game reads them.
 import { Container, Graphics, type GraphicsContext } from 'pixi.js';
 import { EFFECT_ART } from '../art/effects/index';
-import { ITEMS, type GameEvent, type GameState, type Snowman, type Tier } from '../game';
+import { ITEMS, type GameEvent, type GameState, type Snowman } from '../game';
+import { TIER_COLORS } from './celebrate';
 import { COLORS, spriteContext } from './draw';
 import { fillKinds, place } from './pool';
 
@@ -39,12 +40,6 @@ const SPOT_FADE_COUNT = 40;
 const SPARK_LIFE = 0.8;
 /** Units a second squared that a spark falls. */
 const SPARK_FALL = 60;
-/** The colors of the sparks of an item, by its tier. */
-const SPARK_COLORS: Record<Tier, readonly number[]> = {
-  common: [COLORS.gold, COLORS.red, COLORS.arrow],
-  rare: [COLORS.dash, COLORS.shield, 0x2a5fb0],
-  legendary: [COLORS.gold, COLORS.arrow, COLORS.red],
-};
 /** How many sparks an item throws, and how many a treat does. */
 const ITEM_SPARKS = 26;
 const TREAT_SPARKS = 7;
@@ -143,8 +138,8 @@ export interface Effects {
   destroy(): void;
 }
 
-/** The effects of one run. The flames and the drops go into `bodies`, sorted with them. */
-export function createEffects(state: GameState, bodies: Container): Effects {
+/** The effects of one run. With `calm`, for a phone that asks for reduced motion, nothing shakes or flickers. The flames and the drops go into `bodies`, sorted with them. */
+export function createEffects(state: GameState, bodies: Container, calm: boolean): Effects {
   const art = Object.fromEntries(
     Object.entries(EFFECT_ART).map(([name, sprite]) => [name, spriteContext(sprite)]),
   ) as Record<keyof typeof EFFECT_ART, GraphicsContext>;
@@ -175,7 +170,6 @@ export function createEffects(state: GameState, bodies: Container): Effects {
   const heavy = new HeavyHits();
   let heavyHits = 0;
   let hitAt = -Infinity;
-  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function addSpot(x: number, y: number): void {
     const slot = spotCount % SPOT_MAX;
@@ -277,7 +271,7 @@ export function createEffects(state: GameState, bodies: Container): Effects {
     read(events, now) {
       let lost = 0;
       for (const e of events) {
-        if (e.type === 'itemFound') burst(ITEM_SPARKS, SPARK_COLORS[ITEMS[e.item].tier], 95);
+        if (e.type === 'itemFound') burst(ITEM_SPARKS, TIER_COLORS[ITEMS[e.item].tier], 95);
         else if (e.type === 'healed') burst(TREAT_SPARKS, TREAT_COLORS, 55);
         else if (e.type === 'hurt') lost += e.amount;
         // The level of the stage before is gone, and its trail with it.
