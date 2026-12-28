@@ -3,17 +3,20 @@
 import { LEVEL_SIZE, type ExpandedLevel } from '../../game/levels/level.ts';
 import type { GroundKind } from '../../game/types.ts';
 import { hash, mix, shade } from '../canvas.ts';
-import { eachEdge, groundMap, lineUnits } from './areas.ts';
+import { eachEdge, groundMap, lineUnits, unitIndex } from './areas.ts';
 import { drawBridge } from './bridges.ts';
-import { lawnTile, parkingTile, parkTile, pathTile, roadTile, sandTile, shallowTile, snowTile, thickIceTile, thinIceTile, waterTile, woodTile } from './open.ts';
+import { lawnTile, parkingTile, parkTile, roadTile, sandTile, shallowTile, snowTile, thickIceTile, thinIceTile, waterTile, woodTile } from './open.ts';
+import { drawPaths } from './paths.ts';
 import { cobbleTile, mosaicTile, sidewalkTile, squareTile, stoneTile } from './stone.ts';
 import { DUSTING, TILE, tileIndex, type Tile } from './tile.ts';
 import { OPEN_SHALLOWS, OPEN_WATER, type GroundArt } from './waves.ts';
 
-/** The texture of each kind of ground. Rails have none: they lie on another ground. */
-const TILES: Record<Exclude<GroundKind, 'tram'>, () => Tile> = {
+/** The kinds that lie on another ground and have no texture of their own. */
+type Overlay = 'tram' | 'path';
+
+/** The texture of each kind of ground. */
+const TILES: Record<Exclude<GroundKind, Overlay>, () => Tile> = {
   snow: snowTile,
-  path: pathTile,
   road: roadTile,
   square: squareTile,
   ice: thickIceTile,
@@ -93,7 +96,6 @@ function edgeColor(kind: GroundKind, other: GroundKind, depth: number, x: number
       return depth === 1 && other === 'snow' ? SNOW_EDGE : color;
     case 'road':
     case 'parking':
-    case 'path':
     case 'grass':
       return other === 'snow' ? blown(color, x, y, depth) : color;
     default:
@@ -118,9 +120,12 @@ const DASH = 12;
 export function groundArt(level: ExpandedLevel): GroundArt {
   const pixels = new Int32Array(LEVEL_SIZE * LEVEL_SIZE);
   const sheer = new Uint8Array(LEVEL_SIZE * LEVEL_SIZE);
-  const map = groundMap(level);
+  // The paths are drawn over the ground that lies below them, so that it shows at their ragged sides.
+  const map = groundMap({ base: level.base, ground: level.ground.filter((g) => g.kind !== 'path') });
   const { kinds, units } = map;
-  const tiles = kinds.map((kind) => tileOf(TILES[kind as Exclude<GroundKind, 'tram'>]));
+  const whole = groundMap(level);
+  const isPath = (at: number) => whole.kinds[whole.units[at]!] === 'path';
+  const tiles = kinds.map((kind) => tileOf(TILES[kind as Exclude<GroundKind, Overlay>]));
   const wet = (at: number) => kinds[units[at]!] === 'water' || kinds[units[at]!] === 'shallow';
   for (let y = 0; y < LEVEL_SIZE; y++) {
     const row = (y % TILE) * TILE;
@@ -130,11 +135,16 @@ export function groundArt(level: ExpandedLevel): GroundArt {
       if (wet(at)) sheer[at] = kinds[units[at]!] === 'water' ? OPEN_WATER : OPEN_SHALLOWS;
     }
   }
+  const nearPath = (x: number, y: number, d: number) =>
+    isPath(unitIndex(x - d, y)) || isPath(unitIndex(x + d, y)) || isPath(unitIndex(x, y - d)) || isPath(unitIndex(x, y + d));
   eachEdge(map, EDGE_REACH, (at, depth, other) => {
     const x = at % LEVEL_SIZE;
+    // No snow lies on a road where a path runs into it.
+    if (kinds[units[at]!] === 'road' && nearPath(x, (at - x) / LEVEL_SIZE, depth)) return;
     pixels[at] = edgeColor(kinds[units[at]!]!, kinds[other]!, depth, x, (at - x) / LEVEL_SIZE, pixels[at]!);
     if (wet(at)) sheer[at] = sheerAt(kinds[units[at]!]!, kinds[other]!, depth);
   });
+  drawPaths(pixels, level, map, isPath);
   for (const bridge of level.bridges) drawBridge({ pixels, sheer, wet }, bridge);
   for (const g of level.ground) {
     if (g.kind !== 'tram' || g.shape.type !== 'line') continue;

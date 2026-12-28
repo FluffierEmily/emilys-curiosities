@@ -31,7 +31,8 @@ it.each(levels)('has a color for every unit of %s', (_name, level) => {
   expect(pixels.length).toBe(LEVEL_SIZE * LEVEL_SIZE);
   expect(pixels.every((color) => color > 0 && color <= 0xffffff)).toBe(true);
   // The waves lie under the whole level. Dry ground must hide them.
-  const { kinds, units } = groundMap(level);
+  // A trail that runs out over the shallows is drawn as water there.
+  const { kinds, units } = groundMap({ base: level.base, ground: level.ground.filter((g) => g.kind !== 'path') });
   const water = new Set(['water', 'shallow'].map((kind) => kinds.indexOf(kind as never)));
   expect(sheer.every((s, at) => s === 0 || water.has(units[at]!))).toBe(true);
   expect(sheer.some((s) => s > 0)).toBe(level.biome in WATER);

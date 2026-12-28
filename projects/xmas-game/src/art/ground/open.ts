@@ -1,4 +1,4 @@
-// The ground outside the old town: snow, ice, water, paths, grass, wood, and asphalt. The contrast
+// The ground outside the old town: snow, ice, water, grass, wood, and asphalt. The contrast
 // is low on purpose: she, the snowmen, and the snowballs must stand out from it.
 import { hash, mix, shade } from '../canvas.ts';
 import { choose, cutRow, DUSTING, makeTile, noise, stonePixel, TILE, tileIndex, type Tile } from './tile.ts';
@@ -23,22 +23,6 @@ export function snowTile(): Tile {
     tile[tileIndex(x, y)] = 0xcfdbe6;
     if (k % 2 === 0) tile[tileIndex(x + 1, y)] = 0xcfdbe6;
     if (k % 5 === 0) tile[tileIndex(x, y - 1)] = 0xffffff;
-  });
-  return tile;
-}
-
-/** A path of trodden, frozen earth with small stones and snow in its hollows. */
-export function pathTile(): Tile {
-  const tile = makeTile((x, y) => {
-    const n = noise(x, y, 20, 12, 111) * 0.6 + noise(x, y, 5, 5, 112) * 0.4;
-    if (n > 0.7) return mix(0xd6cdbd, DUSTING, 0.6);
-    return stepped(0xd2c8b7, n, 5, 0.09);
-  });
-  scatter(420, 113, (x, y, k) => {
-    const stone = choose([0xb3a895, 0xbeb3a0, 0xa89e8e], hash(k, 3, 113));
-    tile[tileIndex(x, y)] = shade(stone, 0.2);
-    tile[tileIndex(x + 1, y)] = stone;
-    if (k % 3 === 0) tile[tileIndex(x, y + 1)] = shade(stone, -0.1);
   });
   return tile;
 }
