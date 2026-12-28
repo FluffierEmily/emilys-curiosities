@@ -119,8 +119,8 @@ test('holding the curl button curls her up and charges; releasing it pushes a cl
   expect(h.state.player.curled).toBe(false);
   expect(h.state.player.curlCharge).toBe(0);
   expect(h.state.player.burstRadius).toBe(tuning.CURL_BURST_RADIUS_MAX);
-  // A full charge pushes it the full force; it then walks back for one step.
-  const pushed = touching + tuning.CURL_BURST_FORCE_MAX - h.state.enemySpeed * STEP;
+  // A full charge pushes it the full force. It is dazed from its touch, so it does not walk back.
+  const pushed = touching + tuning.CURL_BURST_FORCE_MAX;
   expect(snowman.x).toBeCloseTo(pushed, 2);
   expect(snowman.y).toBeCloseTo(0, 5);
 });
@@ -307,7 +307,7 @@ test('holding Shift curls and charges, and letting go pushes a close snowman awa
   expect(h.state.player.curled).toBe(false);
   expect(h.state.player.burstRadius).toBe(tuning.CURL_BURST_RADIUS_MAX);
   const touching = h.state.player.radius + snowman.radius;
-  expect(snowman.y).toBeCloseTo(-(touching + tuning.CURL_BURST_FORCE_MAX - h.state.enemySpeed * STEP), 2);
+  expect(snowman.y).toBeCloseTo(-(touching + tuning.CURL_BURST_FORCE_MAX), 2);
 });
 
 // Issue E4: the curl button sits above the move joystick in portrait and in the upper-left

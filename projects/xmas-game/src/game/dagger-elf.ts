@@ -70,7 +70,7 @@ export function stepDaggerElf(
     if (!s.hit && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 <= reach * reach) {
       // A stab that meets her while she is safe is dodged.
       s.hit = true;
-      hurtPlayer(state, T.DAGGER_DAMAGE * lapScale(state) * powerDamage(state), dodging);
+      hurtPlayer(state, T.DAGGER_DAMAGE * lapScale(state) * powerDamage(state), dodging, e);
     }
     if (!stopped && s.time < T.DAGGER_STAB_TIME) return busy;
     s.state = 'rest';

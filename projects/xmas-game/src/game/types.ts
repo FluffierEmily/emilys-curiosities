@@ -337,6 +337,8 @@ export interface Snowman extends Body {
   /** The burn of the air fryer and the bleed of the razor. Unset while it has none. */
   burn?: Wound;
   bleed?: Wound;
+  /** Seconds left of the daze after it hit her curled up. Unset while it has none. */
+  stun?: number;
 }
 
 export interface Snowball extends Body {
@@ -399,6 +401,8 @@ export type Portal = Body;
 /** Something that an elf threw at her. The biome decides the kind. */
 export interface Shot extends Body {
   kind: 'ornament' | 'clipboard' | 'letter' | 'battery';
+  /** The id of the elf that threw it. */
+  from?: number;
   vx: number;
   vy: number;
   damage: number;

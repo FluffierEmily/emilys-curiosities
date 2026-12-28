@@ -144,12 +144,21 @@ export const STICK = { side: 28, bottom: 30, base: 16, knob: 7 } as const;
 /** The curl button: radius, and the extra reach of its touch area, in base pixels. */
 export const CURL_BUTTON = { radius: 9, reach: 4 } as const;
 
+/** The top of each drawing of a body. */
+const tops = new WeakMap<GraphicsContext, number>();
+
+/** The top of a drawing of `spriteContext`, or of one that sets it by hand, in units from the body's place. */
+export function spriteTop(c: GraphicsContext): number {
+  return tops.get(c) ?? 0;
+}
+
 /**
  * Draws `sprite` into `c`, one unit for each pixel, with its anchor pixel at the origin: one
  * rectangle for each run, and one fill for each color.
  */
 export function spriteContext(sprite: Sprite, c = new GraphicsContext()): GraphicsContext {
   const byColor = new Map<number, SpriteRun[]>();
+  tops.set(c, -sprite.anchorY);
   for (const run of spriteRuns(sprite)) {
     const runs = byColor.get(run.color);
     if (runs) runs.push(run);
@@ -251,6 +260,7 @@ export function gingerbreadContext(): GraphicsContext {
   c.rect(-2, -2, 4, 5).fill(COLORS.ginger);
   c.circle(0, -4, 2.5).fill(COLORS.ginger).stroke({ width: 1, color: COLORS.outline });
   c.rect(0, -5, 1, 1).rect(2, -5, 1, 1).fill(COLORS.hair);
+  tops.set(c, -7);
   // Icing buttons and cuffs.
   c.rect(0, -1, 1, 1).rect(0, 1, 1, 1).rect(-5, -1, 1, 2).rect(4, -1, 1, 2).fill(COLORS.white);
   return c;
@@ -266,6 +276,7 @@ export function elfContext(): GraphicsContext {
   c.rect(1, -3, 1, 1).fill(COLORS.hair);
   c.poly([-3, -4, 3, -4, -1, -10]).fill(COLORS.red).stroke({ width: 1, color: COLORS.outline });
   c.rect(-3, -11, 2, 2).fill(COLORS.white);
+  tops.set(c, -11);
   return c;
 }
 

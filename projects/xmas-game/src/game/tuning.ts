@@ -94,6 +94,9 @@ export const DASH_RECHARGE = 3;
 export const CURL_CHARGE_TIME = 1.2;
 /** Share of contact damage that a curled-up she takes. */
 export const CURL_DAMAGE_TAKEN = 0.25;
+/** Seconds that an enemy is dazed each time that it hits her while she is curled up: a random time between these. */
+export const STUN_MIN = 3;
+export const STUN_MAX = 5;
 /** Reach of the push after an empty curl, in units. */
 export const CURL_BURST_RADIUS_MIN = 18;
 /** Reach of the push after a full curl, in units. */

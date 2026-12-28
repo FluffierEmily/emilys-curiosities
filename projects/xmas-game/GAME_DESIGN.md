@@ -73,6 +73,8 @@ Items stack. Effects and tiers below are first drafts; numbers come later in bal
 
 Their cats, Ricky and Blue (both orange), get called "shrimps" when they curl up. She can curl up like a shrimp as a chargeable defensive move (see Controls).
 
+An enemy that hits her while she is curled up is dazed for 3 to 5 seconds, each time. It stands still and hurts nobody, and stars circle over its head. Touches, stabs, leaps, and throws all count as hits.
+
 The Ricky & Blue legendary drops automatically once she has taken 100 total damage in a run. It turns the curl into an explosive knockback. It isn't in the chest or portal pool.
 
 ## Hazards and difficulty
@@ -409,4 +411,5 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | Thin ice breaks 50% faster, under a stand and under a held curl | Emily's call. It replaces the 2 to 3 seconds of a held curl |
 | 2026-12-28 | A healing treat is a little glowing heart that hovers and beats, in place of the red and white candy | Emily's call. With reduced motion it holds still: Claude's choice |
 | 2026-12-28 | A new item, the heated blanket: armor that takes a flat 3 damage off each hit, and nothing off a hazard | Emily's call. Claude's choices: it is rare, copies add up, a hit can go down to 0, it counts before the curl, and the hazards are those of the "environmental hazard" row above. The steady drain of an enemy that touches her is not a hit, so it stays as it was |
+| 2026-12-28 | An enemy that hits her while she is curled up is dazed for 3 to 5 seconds each time, with an animation of confusion over its head | Emily's call. Claude's choices: the time is random in that range, the thrower of a shot is dazed too, a dazed enemy hurts nobody, a dazed gull steals no dash, and the Yule Cat is still fooled in place of a hit. With reduced motion the stars hold still |
 | 2026-12-28 | The text of the HUD has four times as many pixels, at the same size | Emily's call. That it stays a pixel font is Claude's reading |

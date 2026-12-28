@@ -293,3 +293,17 @@ test('the hunters of every map have a drawing in everything they do', async () =
     }
   }
 });
+
+test('an enemy that hits her curled up has the stars of a daze over it, until the daze is over', async () => {
+  const h = await startHarness();
+  h.state.attackTimers.hail = Infinity;
+  const e = h.placeSnowman(14, 0);
+  h.placeSnowman(150, 0);
+  h.keyDown('ShiftLeft');
+  h.advance(0.5);
+  expect(e.stun).toBeGreaterThan(0);
+  expect(h.debug.effects().dazed).toBe(1);
+  h.keyUp('ShiftLeft');
+  h.advance(tuning.STUN_MAX);
+  expect(h.debug.effects().dazed).toBe(0);
+});

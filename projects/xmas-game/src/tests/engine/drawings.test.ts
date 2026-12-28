@@ -2,10 +2,12 @@
 import { vi } from 'vitest';
 import {
   BIOME_NAMES,
+  ENEMY_DRAWINGS,
   ITEM_TAGS,
   lapTag,
   PORTAL_BANNER,
   POWER_BANNERS,
+  spriteTop,
   turnOf,
 } from '../../engine/draw';
 import { missingGlyphs, textPixels } from '../../engine/font';
@@ -26,6 +28,12 @@ test('every way that she faces snaps to the closest cardinal direction, and near
     expect(at(next, turn * 90 + 42)).toBe(next);
     expect(at(turn, turn * 90 + 51)).toBe(next);
   }
+});
+
+test('the head of every enemy that can be dazed is known, so that its stars are over it', () => {
+  // A claim form is gone once it hits her.
+  const { form: _, ...rest } = ENEMY_DRAWINGS;
+  for (const [kind, draw] of Object.entries(rest)) expect(spriteTop(draw()), kind).toBeLessThan(-5);
 });
 
 test('every stage, milestone, and portal banner has its glyphs and fits a portrait view 167 units wide', () => {

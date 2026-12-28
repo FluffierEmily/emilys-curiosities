@@ -23,6 +23,7 @@ import { newHunt, stepHunter, updateHunters } from './hunters';
 import { giveBackDash, snowballShare } from './map-hunters';
 import { hitPump, startPumps, updatePumps } from './pumps';
 import { separate } from './separation';
+import { stepStunned, stunEnemy } from './stun';
 import { updateIce } from './thin-ice';
 import { newWolf, stepWolf, wolvesBusy } from './wolf';
 import { updateWounds, woundEnemy } from './wounds';
@@ -361,6 +362,13 @@ function contactShare(kind: EnemyKind): number {
   return kind === 'snowman' ? 1 : 0;
 }
 
+/** Share of the snowman touch damage that this enemy does now: 0 when it does not touch her, or is dazed. */
+function touchShare({ player }: GameState, e: Snowman): number {
+  const reach = player.radius + e.radius + 0.001;
+  if (e.stun || (player.x - e.x) ** 2 + (player.y - e.y) ** 2 > reach * reach) return 0;
+  return contactShare(e.kind);
+}
+
 /** She throws along the unit vector: one snowball there, and each extra one by turns on either side of it. */
 function throwSnowballs(state: GameState, dirX: number, dirY: number): void {
   const { player, stats } = state;
@@ -392,6 +400,7 @@ function throwShot(state: GameState, e: Snowman): void {
   state.shots.push({
     id: state.nextId++,
     kind: SHOT_KINDS[state.biome],
+    from: e.id,
     x: e.x,
     y: e.y,
     radius: T.SHOT_RADIUS,
@@ -701,7 +710,7 @@ export function step(state: GameState, input: Input, dt: number): void {
       // An enemy that returns to the ring is a new one: it gets today's health. A hunter stays the same one.
       if (e.hunt) e.hunt = newHunt(e.kind);
       else e.health = e.maxHealth = newEnemyHealth(state, e.kind);
-      e.burn = e.bleed = undefined;
+      e.burn = e.bleed = e.stun = undefined;
       if (e.wolf) {
         if (e.wolf.state === 'ready' || e.wolf.state === 'leap') wolfBusy--;
         e.wolf = newWolf();
@@ -715,6 +724,10 @@ export function step(state: GameState, input: Input, dt: number): void {
     const dx = player.x - e.x;
     const dy = player.y - e.y;
     const d = Math.sqrt(dx * dx + dy * dy);
+    if (e.stun) {
+      stepStunned(state, e, d, dt, dodging);
+      continue;
+    }
     if (d > 1e-6) {
       e.facingX = dx / d;
       e.facingY = dy / d;
@@ -770,12 +783,8 @@ export function step(state: GameState, input: Input, dt: number): void {
   // after the limit and after CONTACT_MAX_DPS. `topShares` is made once, so the step makes no array.
   topShares.fill(0);
   for (const e of state.enemies) {
-    const share = contactShare(e.kind);
-    if (share <= 0) continue;
-    const reach = player.radius + e.radius;
-    const ex = player.x - e.x;
-    const ey = player.y - e.y;
-    if (ex * ex + ey * ey <= (reach + 0.001) ** 2) {
+    const share = touchShare(state, e);
+    if (share > 0) {
       // Insert the share at its place, largest first; the smallest falls off the end.
       let held = share;
       for (let i = 0; i < topShares.length; i++) {
@@ -802,6 +811,8 @@ export function step(state: GameState, input: Input, dt: number): void {
     player.health -= lost;
     state.damageTaken += lost;
     player.hurtTimer = 0.15;
+    // A touch is a hit too: it dazes every enemy that touches her curled up.
+    if (player.curled) for (const e of state.enemies) if (touchShare(state, e) > 0) stunEnemy(state, e);
   } else if (player.hurtTimer > 0) {
     player.hurtTimer = Math.max(0, player.hurtTimer - dt);
   }
@@ -822,7 +833,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     const reach = player.radius + sh.radius;
     const hits =
       (sh.x - player.x) ** 2 + (sh.y - player.y) ** 2 <= reach * reach;
-    if (hits && hurtPlayer(state, sh.damage, dodging)) {
+    if (hits && hurtPlayer(state, sh.damage, dodging, state.enemies.find((e) => e.id === sh.from))) {
       if (sh.kind === 'battery') spawnCloud(state, sh.x, sh.y);
       continue;
     }

@@ -1,6 +1,7 @@
 // The effects that only please the eye: the flame and the blood of wounded enemies, the sparks of
 // a pickup, and the shake and the red flicker of a heavy hit. No rule of the game reads them.
 import { Container, Graphics, type GraphicsContext } from 'pixi.js';
+import { DIZZY } from '../art/effects/dizzy';
 import { EFFECT_ART } from '../art/effects/index';
 import { ITEMS, type GameEvent, type GameState, type Snowman } from '../game';
 import { TIER_COLORS } from './celebrate';
@@ -27,6 +28,10 @@ const RED_ALPHA = 0.75;
 /** Frames a second of the flame, and of the falling drops. */
 const FLAME_RATE = 10;
 const DRIP_RATE = 7;
+/** Frames a second of the stars over a dazed enemy. */
+const DIZZY_RATE = 12;
+/** Added to the place in the drawing order of the stars, so that no enemy or tree near by hides them. */
+const DIZZY_FRONT = 61;
 /** A bleeding enemy leaves a spot each time it has moved this far, in units. */
 const SPOT_DISTANCE = 7;
 /** Seconds that a spot lies, the seconds of its fade at the end, and the most spots at once. */
@@ -109,6 +114,8 @@ interface Spot {
 export interface EffectCounts {
   burning: number;
   bleeding: number;
+  /** Enemies with the stars of a daze over them. */
+  dazed: number;
   spots: number;
   sparks: number;
   /** Heavy hits so far. */
@@ -126,8 +133,8 @@ export interface Effects {
   read(events: readonly GameEvent[], now: number): void;
   /** Follows the state after a step. */
   refresh(): void;
-  /** Puts the flame and the drops of the enemy with this index of the list at its place. Returns whether they moved. */
-  follow(index: number, x: number, y: number): boolean;
+  /** Puts the flame, the drops, and the stars of the enemy with this index of the list at its place, with its head at `top`. Returns whether they moved. */
+  follow(index: number, x: number, y: number, top: number): boolean;
   /** The look of the last heavy hit now. */
   hit(now: number): HitLook;
   /** Adds one spot of the trail. */
@@ -138,13 +145,14 @@ export interface Effects {
   destroy(): void;
 }
 
-/** The effects of one run. With `calm`, for a phone that asks for reduced motion, nothing shakes or flickers. The flames and the drops go into `bodies`, sorted with them. */
+/** The effects of one run. With `calm`, for a phone that asks for reduced motion, nothing shakes, flickers, or circles. The flames, the drops, and the stars go into `bodies`, sorted with them. */
 export function createEffects(state: GameState, bodies: Container, calm: boolean): Effects {
   const art = Object.fromEntries(
     Object.entries(EFFECT_ART).map(([name, sprite]) => [name, spriteContext(sprite)]),
   ) as Record<keyof typeof EFFECT_ART, GraphicsContext>;
   const flames = [art.flameA, art.flameB, art.flameC, art.flameD];
   const drips = [art.dripA, art.dripB, art.dripC];
+  const stars = DIZZY.map((sprite) => spriteContext(sprite));
   const splats = [art.splatA, art.splatB, art.splatC];
 
   const ground = new Container();
@@ -152,12 +160,15 @@ export function createEffects(state: GameState, bodies: Container, calm: boolean
   const airContext = air.context;
   const flamePool: Graphics[] = [];
   const dripPool: Graphics[] = [];
+  const starPool: Graphics[] = [];
   const spotPool: Graphics[] = [];
-  /** The enemies that burn and that bleed, and for each index of the list its slot in the pool, or -1. */
+  /** The enemies that burn, that bleed, and that are dazed, and for each index of the list its slot in the pool, or -1. */
   let burning: Snowman[] = [];
   let bleeding: Snowman[] = [];
+  let dazed: Snowman[] = [];
   let flameSlot: number[] = [];
   let dripSlot: number[] = [];
+  let starSlot: number[] = [];
 
   /** The spots by their place in the pool. A new spot takes the place of the oldest, so the others stay as they are. */
   let spots: (Spot | undefined)[] = [];
@@ -225,11 +236,14 @@ export function createEffects(state: GameState, bodies: Container, calm: boolean
   function drawWounds(): void {
     burning = [];
     bleeding = [];
+    dazed = [];
     flameSlot = [];
     dripSlot = [];
+    starSlot = [];
     state.enemies.forEach((e, i) => {
       flameSlot[i] = e.burn ? burning.push(e) - 1 : -1;
       dripSlot[i] = e.bleed ? bleeding.push(e) - 1 : -1;
+      starSlot[i] = e.stun ? dazed.push(e) - 1 : -1;
       if (!e.bleed) return;
       const last = lastSpot.get(e);
       if (last && Math.hypot(e.x - last.x, e.y - last.y) < SPOT_DISTANCE) return;
@@ -242,6 +256,8 @@ export function createEffects(state: GameState, bodies: Container, calm: boolean
     // The drops fall in front of the flame, so that both show.
     burning.forEach((e, i) => (flamePool[i]!.zIndex = e.y + 0.1));
     bleeding.forEach((e, i) => (dripPool[i]!.zIndex = e.y + 0.2));
+    fillKinds(starPool, bodies, dazed, (e) => stars[calm ? 0 : Math.floor(state.time * DIZZY_RATE + e.id) % stars.length]!);
+    dazed.forEach((e, i) => (starPool[i]!.zIndex = e.y + DIZZY_FRONT));
   }
 
   function drawSpots(): void {
@@ -287,12 +303,14 @@ export function createEffects(state: GameState, bodies: Container, calm: boolean
       drawSpots();
       drawSparks();
     },
-    follow(index, x, y) {
+    follow(index, x, y, top) {
       let moved = false;
       const flame = flameSlot[index] ?? -1;
       const drip = dripSlot[index] ?? -1;
+      const star = starSlot[index] ?? -1;
       if (flame >= 0) moved = place(flamePool[flame]!, x, y);
       if (drip >= 0) moved = place(dripPool[drip]!, x, y) || moved;
+      if (star >= 0) moved = place(starPool[star]!, x, top - 3) || moved;
       return moved;
     },
     // The frame of the end of a run stays on the screen, so it is a still one.
@@ -306,12 +324,13 @@ export function createEffects(state: GameState, bodies: Container, calm: boolean
     counts: () => ({
       burning: burning.length,
       bleeding: bleeding.length,
+      dazed: dazed.length,
       spots: spots.filter((s) => s !== undefined).length,
       sparks: sparks.length,
       heavyHits,
     }),
     destroy() {
-      for (const c of Object.values(art)) c.destroy();
+      for (const c of [...Object.values(art), ...stars]) c.destroy();
       airContext.destroy();
     },
   };
