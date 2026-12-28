@@ -105,6 +105,10 @@ export type PartKind =
   | 'shop'
   /** A fence of a back yard: a thin, low wall. */
   | 'fence'
+  /** A gate in a fence that stands open: she walks through it. */
+  | 'gate'
+  /** A Christmas figure in a front yard: she walks past it. */
+  | 'decor'
   /** The swing set of the playground. */
   | 'swingSet'
   /** A park bench. */
@@ -137,7 +141,19 @@ export type GroundKind =
   /** Ice that is thin: it cracks. */
   | 'thinIce'
   /** A winter lawn. */
-  | 'lawn';
+  | 'lawn'
+  | LawnKind
+  /** The concrete of a driveway or a front walk. */
+  | 'driveway'
+  /** A garden bed. */
+  | 'garden'
+  /** The concrete sidewalk along a street of the suburb. */
+  | 'pavement'
+  /** Rough ground with dead grass that sticks out of thin snow. */
+  | 'field';
+
+/** The yards of the suburb, from the healthiest lawn to one that died. */
+export type LawnKind = 'lushLawn' | 'tiredLawn' | 'patchyLawn' | 'deadLawn';
 
 /** One rectangle of a building, with its sides along the axes. */
 export interface Part {
@@ -154,6 +170,8 @@ export interface Part {
   rise: number;
   /** False for the roof of a gas station and for the picture of the crown gate, which stands on two solid piers. */
   solid: boolean;
+  /** Which of the looks of its kind it has. Only for the drawing. */
+  style?: number;
 }
 
 /** The five stages of a lap, in order. */

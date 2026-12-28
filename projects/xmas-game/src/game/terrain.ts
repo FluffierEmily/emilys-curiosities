@@ -234,6 +234,7 @@ function scanParts(state: GameState, x: number, y: number, range: number): Part[
               slot.halfH = p.halfH;
               slot.rise = p.rise;
               slot.solid = p.solid;
+              slot.style = p.style;
               partScratch.push(slot);
             }
           }

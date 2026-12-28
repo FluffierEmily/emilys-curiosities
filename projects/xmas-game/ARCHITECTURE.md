@@ -73,6 +73,7 @@ A building has many sizes, so it is a function and not rows of characters. `src/
 
 - The front stands on the lower edge of the base, and the roof lies above it. The base, which blocks her, is the lowest part of the picture.
 - A kind without a picture falls back to a plain box.
+- `style` of a part chooses among the looks of its kind. The lights of a home follow from it (`homes-lights.ts`): the picture has the bulbs, and the engine lays halos over it that twinkle, or stay still with reduced motion.
 
 ## The ground is one picture
 
@@ -81,6 +82,10 @@ A building has many sizes, so it is a function and not rows of characters. `src/
 - A texture is a tile of 300 by 300 (`TILE`), which divides the level. So it has no seam, also where the level wraps. A new texture must repeat at that size.
 - `areas.ts` says which ground lies at each pixel, and `index.ts` draws the edges where two grounds meet: the curb of a sidewalk, the snow at the side of a road. A kind of ground needs no drawing of its edge in the level.
 - `areas.ts` fills the shapes with its own fast code, not with `groundAt`. A test compares the two.
+- The four lawns of the suburb (`lawns.ts`) are kinds of ground. A letter for each home in `suburb.ts` chooses one.
+- `suburb-yards.ts` fills the yards by code: each thing takes the first place that keeps the rules of a level, or is left out. So move a home, and its yard follows.
+- `suburb-ground.ts` holds the open ground of the suburb: sidewalks, park, paths, rough fields, snow heaps, and the paint on the asphalt (`Level.paint`). It is only for the picture.
+- On a map with yards, the edges of the lawns and fields reach 16 units instead of 6 (`SOFT_REACH`), so that snow and grass run into each other. The other maps keep their edges.
 - Keep the contrast of a texture low, and draw no cracks on the ice: a crack on the lake is a warning.
 - A path has no texture. `paths.ts` draws it along its line, over the finished ground below it, so its ragged sides are narrower than its area in the level.
 - A worker draws the ground of the next stage during the stage before it (`src/engine/ground.ts`), because a phone needs up to a second for one. With no worker, the engine draws it at the start of the stage.

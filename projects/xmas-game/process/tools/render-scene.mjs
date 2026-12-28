@@ -23,6 +23,8 @@ const load = (path) => import(new URL(path, ROOT).href);
 const { LEVELS } = await load('src/game/levels/index.ts');
 const { expandLevel, LEVEL_SIZE } = await load('src/game/levels/level.ts');
 const { BUILDING_ART } = await load('src/art/buildings/index.ts');
+const { BULBS, HALO, haloArt } = await load('src/art/buildings/homes-lights.ts');
+const { mix } = await load('src/art/canvas.ts');
 const { groundArt } = await load('src/art/ground/index.ts');
 const { overWave, WATER, waveFrames } = await load('src/art/ground/waves.ts');
 const { TILE } = await load('src/art/ground/tile.ts');
@@ -60,7 +62,7 @@ for (const f of level.fountains) drawArt(c, jet, f.x - FOUNTAIN_SIDE / 2 - left,
 /** Everything that stands, from back to front. */
 const things = [];
 for (const p of level.parts) {
-  const size = { w: Math.round(p.halfW * 2), d: Math.round(p.halfH * 2), rise: Math.round(p.rise) };
+  const size = { w: Math.round(p.halfW * 2), d: Math.round(p.halfH * 2), rise: Math.round(p.rise), style: p.style };
   const x = Math.round(p.x) - Math.round(p.halfW) - left;
   const foot = Math.round(p.y) + Math.round(p.halfH) - top;
   things.push({
@@ -68,6 +70,17 @@ for (const p of level.parts) {
     y: p.kind === 'gasRoof' ? Infinity : p.y + p.halfH,
     draw: () => {
       if (BUILDING_ART[p.kind]) drawArt(c, BUILDING_ART[p.kind](size), x, foot - size.d - size.rise);
+      // The halos of the Christmas lights, in one phase of their twinkle.
+      if (p.style !== undefined) {
+        const bulbs = BULBS[p.kind]?.(size) ?? [];
+        const halo = haloArt(size, bulbs, 0);
+        halo.pixels.forEach((color, at) => {
+          const gx = x - HALO + (at % halo.width);
+          const gy = foot - size.d - size.rise - HALO + Math.floor(at / halo.width);
+          if (color >= 0 && gx >= 0 && gy >= 0 && gx < width && gy < height) paint(c, gx, gy, mix(c.pixels[gy * width + gx], color, 0.34));
+        });
+        bulbs.forEach((b, i) => i % 2 === 0 && paint(c, x + b.x, foot - size.d - size.rise + b.y, mix(b.color, 0xffffff, 0.6)));
+      }
       if (!bases) return;
       for (let i = 0; i < size.w; i++) for (const y of [foot - size.d, foot - 1]) paint(c, x + i, y, 0xff0000);
       for (let i = 0; i < size.d; i++) for (const at of [x, x + size.w - 1]) paint(c, at, foot - 1 - i, 0xff0000);

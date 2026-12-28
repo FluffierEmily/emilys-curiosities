@@ -108,7 +108,9 @@ export function groundMap(level: Pick<ExpandedLevel, 'base' | 'ground'>): Ground
 export function eachEdge({ units }: GroundMap, reach: number, paint: (at: number, depth: number, other: number) => void): void {
   const depth = new Uint8Array(N * N);
   const other = new Uint8Array(N * N);
-  let front: number[] = [];
+  // Each unit comes into the queue once at most, in the order of its depth.
+  const queue = new Int32Array(N * N);
+  let end = 0;
   const beside = (at: number, k: number): number => {
     const x = at % N;
     if (k === 0) return x === 0 ? at + N - 1 : at - 1;
@@ -120,7 +122,7 @@ export function eachEdge({ units }: GroundMap, reach: number, paint: (at: number
     if (depth[a] !== 0) return;
     depth[a] = 1;
     other[a] = units[b]!;
-    front.push(a);
+    queue[end++] = a;
   };
   // The sides on the right and below find each edge once.
   for (let at = 0; at < units.length; at++) {
@@ -135,9 +137,11 @@ export function eachEdge({ units }: GroundMap, reach: number, paint: (at: number
       meet(below, at);
     }
   }
-  for (let d = 1; front.length > 0; d++) {
-    const next: number[] = [];
-    for (const at of front) {
+  let begin = 0;
+  for (let d = 1; begin < end; d++) {
+    const last = end;
+    for (; begin < last; begin++) {
+      const at = queue[begin]!;
       paint(at, d, other[at]!);
       if (d === reach) continue;
       for (let k = 0; k < 4; k++) {
@@ -145,9 +149,8 @@ export function eachEdge({ units }: GroundMap, reach: number, paint: (at: number
         if (depth[near] !== 0 || units[near] !== units[at]) continue;
         depth[near] = d + 1;
         other[near] = other[at]!;
-        next.push(near);
+        queue[end++] = near;
       }
     }
-    front = next;
   }
 }

@@ -9,8 +9,8 @@ function sizesOf(kind: PartKind) {
   const sizes = Object.values(LEVELS)
     .flatMap((level) => level.parts)
     .filter((p) => p.kind === kind)
-    .map((p) => ({ w: Math.round(p.halfW * 2), d: Math.round(p.halfH * 2), rise: Math.round(p.rise) }));
-  return [...new Map(sizes.map((s) => [`${s.w} ${s.d} ${s.rise}`, s])).values()];
+    .map((p) => ({ w: Math.round(p.halfW * 2), d: Math.round(p.halfH * 2), rise: Math.round(p.rise), style: p.style }));
+  return [...new Map(sizes.map((s) => [`${s.w} ${s.d} ${s.rise} ${s.style}`, s])).values()];
 }
 
 describe('the drawings of the buildings', () => {

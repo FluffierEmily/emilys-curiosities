@@ -5,7 +5,8 @@ import type { PartKind } from '../../game/types.ts';
 import { CLEAR, createArt, ellipse, getPixel, hash, hline, line, mix, outline, pixel, rect, shade, vline, type PixelArt } from '../canvas.ts';
 import { PALETTE } from '../palette.ts';
 import { CUT, INK, METAL, SNOW, shadow, tones } from './homes-kit.ts';
-import { frontTop, pictureHeight, type BuildingDrawer } from './types.ts';
+import { BULBS, paintBulbs } from './homes-lights.ts';
+import { frontTop, pictureHeight, type BuildingDrawer, type BuildingSize } from './types.ts';
 
 const BARK = tones(PALETTE.wood);
 /** The dark between two logs, and inside a boat. */
@@ -18,6 +19,8 @@ const FLOOR = tones(0x7a5b3d);
 const RIM = tones(0xb57f48);
 /** The weathered boards of a fence and of a bench. */
 const FENCE = tones(0xa88c6a);
+/** The paint of a fence and its gate, by style: weathered wood, white, dark iron, and faded green. */
+export const FENCE_PAINT = [FENCE, tones(0xe0ddd2), tones(0x56606e), tones(0x7d9a80)];
 const BENCH = tones(0x8f6a45);
 /** The faded blue tubes of the swing set, and its yellow seats. */
 const TUBE = tones(0x4f78a0);
@@ -237,25 +240,46 @@ const boat: BuildingDrawer = (size) => {
 // ---------------------------------------------------------------------------------------------
 // A picket fence.
 
-/** The fence runs from left to right: pointed boards with snow on each, and two rails behind them. */
+function withBulbs(art: PixelArt, size: BuildingSize): PixelArt {
+  paintBulbs(art, BULBS.fence!(size));
+  return art;
+}
+
+/** A fence that runs away from her, seen from above: the snow on its boards, and the last board from the front. */
+function sideFence(size: BuildingSize): PixelArt {
+  const { w, style = 0 } = size;
+  const h = pictureHeight(size);
+  const art = createArt(w, h);
+  const t = FENCE_PAINT[style % FENCE_PAINT.length]!;
+  rect(art, 0, 0, w, h, INK);
+  rect(art, 1, 1, w - 2, h - 2, (_px, py) => {
+    if (py > h - size.rise) return py % 4 === 0 ? t.lo : t.base;
+    return py % 5 === 0 ? t.dark : py % 5 === 1 ? SNOW.lit : hash(py, 5, style) < 0.6 ? SNOW.top : t.hi;
+  });
+  return art;
+}
+
+/** The fence runs from left to right: pointed boards with snow on each, and two rails behind them. A deep one runs away from her. */
 const fence: BuildingDrawer = (size) => {
-  const { w } = size;
+  if (size.d > size.w) return withBulbs(sideFence(size), size);
+  const { w, style } = size;
+  const paint = FENCE_PAINT[(style ?? 0) % FENCE_PAINT.length]!;
   const h = pictureHeight(size);
   const art = createArt(w, h);
   const count = Math.max(1, Math.floor((w - 1) / 5));
   const rails = [2 + Math.round((h - 3) * 0.28), 2 + Math.round((h - 3) * 0.72)];
-  /** One board has broken off. */
-  const broken = count >= 5 ? Math.floor(count * 0.6) : -1;
+  /** One board has broken off, but not at a home. */
+  const broken = style === undefined && count >= 5 ? Math.floor(count * 0.6) : -1;
 
-  for (let py = 2; py < h; py++) hline(art, 0, py, w, rails.includes(py) ? FENCE.lo : INK);
+  for (let py = 2; py < h; py++) hline(art, 0, py, w, rails.includes(py) ? paint.lo : INK);
   for (let i = 0; i < count; i++) {
     const left = 1 + Math.round((i * (w - 1)) / count);
     const wide = Math.round(((i + 1) * (w - 1)) / count) - Math.round((i * (w - 1)) / count) - 1;
-    const t = tones(mix(FENCE.base, hash(i, 3) < 0.5 ? FENCE.lo : FENCE.hi, hash(i, 4) * 0.5));
+    const t = tones(mix(paint.base, hash(i, 3) < 0.5 ? paint.lo : paint.hi, hash(i, 4) * 0.5));
     if (i === broken) {
       // What is left of it: a stump with a splintered top. The rails show above it.
       const stump = Math.round(h * 0.55);
-      rect(art, left, 2, wide, stump - 2, (_px, py) => (rails.includes(py) ? FENCE.lo : CLEAR));
+      rect(art, left, 2, wide, stump - 2, (_px, py) => (rails.includes(py) ? paint.lo : CLEAR));
       rect(art, left, stump, wide, h - stump, (px) => (px === left ? t.hi : px === left + wide - 1 ? t.lo : t.base));
       pixel(art, left, stump, CLEAR);
       continue;
@@ -270,7 +294,7 @@ const fence: BuildingDrawer = (size) => {
   }
 
   outline(art, INK);
-  return art;
+  return withBulbs(art, size);
 };
 
 // ---------------------------------------------------------------------------------------------

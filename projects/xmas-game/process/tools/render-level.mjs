@@ -44,6 +44,14 @@ const GROUND = {
   tram: 0xe4e2dc,
   thinIce: 0x8aa6b8,
   lawn: 0x8fa68a,
+  lushLawn: 0x7db36a,
+  tiredLawn: 0xa8ab6c,
+  patchyLawn: 0xa3a068,
+  deadLawn: 0xb39c78,
+  driveway: 0xb0aca3,
+  garden: 0x6d5441,
+  pavement: 0xb9b6af,
+  field: 0xdcd8c8,
 };
 
 const COBBLE_DOT = 0x6f685d;
@@ -79,6 +87,8 @@ const PARTS = {
   townHouse: [0x6c5f55, 0xc0b09e],
   shop: [0x555a6b, 0xa2a8c0],
   fence: [0x6d5a45, 0xa89275],
+  gate: [0x6d5a45, 0xa89275],
+  decor: [0x9a1b27, 0xd0262b],
   swingSet: [0x4f5f6f, 0x95a9bc],
   bench: [0x5a4632, 0x977a5c],
   frauenkirche: [0x8a7f6c, 0xe0d4b8],

@@ -9,8 +9,11 @@ import {
   RANCH_RISE,
   RANCH_W,
 } from '../tuning.ts';
-import { box, circle, line, rect } from './level.ts';
-import type { GroundArea, Level, LevelRoad, ObstacleRegion, ObstacleSpec, PartSpec } from './level.ts';
+import { box, circle, line, poly, rect } from './level.ts';
+import type { GroundArea, Level, LevelRoad, ObstacleRegion, ObstacleSpec, PartSpec, Shape } from './level.ts';
+import type { LawnKind } from '../types.ts';
+import { apron, backPath, crosswalk, fields, heaps, island, mallWalk, park, PAVEMENT_W, stalls, stopLine } from './suburb-ground.ts';
+import { fillYards, type Lot } from './suburb-yards.ts';
 
 // ---------------------------------------------------------------------------
 // The New Jersey suburb: the hectic finale. The most crowded of the five levels,
@@ -45,7 +48,7 @@ import type { GroundArea, Level, LevelRoad, ObstacleRegion, ObstacleSpec, PartSp
 // park are tall obstacles too: the format has no kind of their own for them.
 //
 // Sizes of the new kinds, for now: a shop of the strip mall is 70 by 40 with a
-// rise of 30, a fence 30 to 48 by 4 with a rise of 8, the swing set 40 by 10 with a
+// rise of 30, a fence 4 thick with a rise of 8, the swing set 40 by 10 with a
 // rise of 18, and a bench 20 by 6 with a rise of 4.
 // ---------------------------------------------------------------------------
 
@@ -182,31 +185,47 @@ function home(id: Home, left: number, top: number): PartSpec {
 const SETBACK = 24;
 /** A home below its road stands back by its rise and this, so that its roof does not cover the road. */
 const ROOF_CLEAR = 6;
+/** How far a yard reaches past its home, where no street and no neighbor's yard begins. */
+const YARD = 24;
+/** The same on the side away from the street, for the fence there. A home covers what lies behind it. */
+const YARD_FRONT = 42;
+const YARD_BEHIND = 14;
+
+/** The lawns of the homes, by the first letter: lush, tired, patchy, or dead. */
+const LAWNS: Record<string, LawnKind> = { l: 'lushLawn', t: 'tiredLawn', p: 'patchyLawn', d: 'deadLawn' };
+
+/** The yard round a home that stands in no row. The street is behind the home, or else in front of it. */
+function yard(p: PartSpec, streetBehind: boolean): Shape {
+  const [above, below] = streetBehind ? [YARD, YARD_FRONT] : [p.rise + YARD_BEHIND, YARD];
+  return rect(p.x - p.halfW - YARD, p.y - p.halfH - above, p.x + p.halfW + YARD, p.y + p.halfH + below);
+}
 
 interface RowOptions {
   /** Space between two homes along the road. */
   gap?: number;
   /** How far past the end of a home its mailbox stands, along the road. */
   mailPast?: number;
-  /** A fence at the right side of a home, in line with its front: [home, length], where 0 is the first home. */
-  fences?: [number, number][];
 }
 
 interface Row {
   parts: PartSpec[];
   mailboxes: ObstacleSpec[];
+  lots: Lot[];
 }
 
 /**
  * A row of homes along a path, on one side of it (`side` 1 is to the right of the way of the
  * path, as drawn on the screen with y down, -1 to the left), starting at distance `s0`.
  * Each stands `SETBACK` or more back from the edge of the road, so the row steps along the curve.
- * The front of every home and every fence is toward the camera, whatever the way of its road.
+ * The front of every home is toward the camera, whatever the way of its road.
+ * `lawns` has a letter of `LAWNS` for each home. Its yard runs from the road to behind the home,
+ * and meets the yard of the next home half way between the two.
  */
-function row(path: Path, roadW: number, side: 1 | -1, s0: number, homes: Home[], opts: RowOptions = {}): Row {
+function row(path: Path, roadW: number, side: 1 | -1, s0: number, homes: Home[], lawns: string, opts: RowOptions = {}): Row {
   const gap = opts.gap ?? 48;
   const parts: PartSpec[] = [];
   const mailboxes: ObstacleSpec[] = [];
+  const lots: Lot[] = [];
   let s = s0;
   homes.forEach((id, i) => {
     const h = homeSize(id);
@@ -221,39 +240,50 @@ function row(path: Path, roadW: number, side: 1 | -1, s0: number, homes: Home[],
     const extN = Math.abs(nx) * (W / 2) + Math.abs(ny) * (D / 2);
     const back = Math.max(SETBACK, ny * (h.rise + ROOF_CLEAR));
     const off = roadW / 2 + back + extN;
-    const cx = q.x + nx * off;
-    const cy = q.y + ny * off;
-    parts.push(box(h.kind, cx - W / 2, cy - D / 2, cx + W / 2, cy + D / 2, h.rise));
+    // Whole units, so that a fence touches the home with no sliver between them.
+    const cx = Math.round(q.x + nx * off);
+    const cy = Math.round(q.y + ny * off);
+    const p = box(h.kind, cx - W / 2, cy - D / 2, cx + W / 2, cy + D / 2, h.rise);
+    parts.push(p);
+    // The yard follows the bend of the road. It starts under the road, which is drawn over it.
+    const from = sc - extT - (i === 0 ? Math.min(YARD, s0) : gap / 2);
+    const to = sc + extT + (i === homes.length - 1 ? YARD : gap / 2);
+    const depth = off + extN + (Math.abs(ny) < 0.5 ? YARD : ny > 0 ? YARD_FRONT : h.rise + YARD_BEHIND);
+    const front: Pt[] = [];
+    const rear: Pt[] = [];
+    for (let k = 0; k <= 4; k++) {
+      const e = at(path, from + ((to - from) * k) / 4);
+      front.push([e.x, e.y]);
+      rear.unshift([e.x - e.ty * side * depth, e.y + e.tx * side * depth]);
+    }
+    lots.push({ home: p, lawn: LAWNS[lawns[i]!]!, yard: poly([...front, ...rear]), street: [q.x, q.y] });
     // The mailbox at the curb, past the end of the home along the road.
     const m = at(path, sc + extT + (opts.mailPast ?? 16));
     const mo = roadW / 2 + 14;
     mailboxes.push({ kind: 'low', x: m.x - m.ty * side * mo, y: m.y + m.tx * side * mo });
-    for (const [at, length] of opts.fences ?? []) {
-      if (at === i) parts.push(box('fence', cx + W / 2, cy + D / 2 - 5, cx + W / 2 + length, cy + D / 2 - 1, 8));
-    }
     s = sc + extT + gap;
   });
-  return { parts, mailboxes };
+  return { parts, mailboxes, lots };
 }
 
 const sx = (p: Path, x: number): number => sAt(p, 0, x);
 const sy = (p: Path, y: number): number => sAt(p, 1, y);
 
 // Upper left: both sides of the crescent, and the north side of the main road.
-const UL_NORTH = row(RES, RES_W, -1, sx(RES, 20), ['colonial0', 'ranch1', 'colonial3', 'ranch2'], { fences: [[3, 48]] });
-const UL_SOUTH = row(RES, RES_W, 1, sx(RES, 20), ['ranch3', 'colonial1', 'ranch0', 'colonial2'], { fences: [[3, 44]] });
-const UL_MAIN = row(MAIN, MAIN_W, -1, sx(MAIN, 55), ['colonial2', 'ranch2', 'colonial0', 'ranch1'], { fences: [[3, 30]] });
+const UL_NORTH = row(RES, RES_W, -1, sx(RES, 20), ['colonial0', 'ranch1', 'colonial3', 'ranch2'], 'tlpd');
+const UL_SOUTH = row(RES, RES_W, 1, sx(RES, 20), ['ranch3', 'colonial1', 'ranch0', 'colonial2'], 'dptl');
+const UL_MAIN = row(MAIN, MAIN_W, -1, sx(MAIN, 55), ['colonial2', 'ranch2', 'colonial0', 'ranch1'], 'pdlt');
 // Upper right: across the crescent from the strip mall, and one home before the mall.
-const UR_NORTH = row(RES, RES_W, -1, sx(RES, 650), ['colonial1', 'ranch0', 'colonial2', 'ranch3', 'colonial3']);
-const UR_SOUTH = row(RES, RES_W, 1, sx(RES, 630), ['ranch2'], { fences: [[0, 40]] });
+const UR_NORTH = row(RES, RES_W, -1, sx(RES, 650), ['colonial1', 'ranch0', 'colonial2', 'ranch3', 'colonial3'], 'ltdpt');
+const UR_SOUTH = row(RES, RES_W, 1, sx(RES, 630), ['ranch2'], 'p');
 // Lower left, along the main road, short of the gas station.
-const LL_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 30), ['ranch0', 'colonial3']);
+const LL_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 30), ['ranch0', 'colonial3'], 'td');
 // Lower right, along the main road, with the park behind them.
-const LR_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 650), ['colonial1', 'ranch3', 'colonial0', 'ranch2', 'colonial2']);
+const LR_MAIN = row(MAIN, MAIN_W, 1, sx(MAIN, 650), ['colonial1', 'ranch3', 'colonial0', 'ranch2', 'colonial2'], 'pltdp');
 // Lower right, three ranches along the side street, between it and the park.
-const LR_SIDE = row(SIDE, SIDE_W, -1, sy(SIDE, 800), ['ranch1', 'ranch0', 'ranch3'], { gap: 90, fences: [[0, 40], [1, 30]] });
+const LR_SIDE = row(SIDE, SIDE_W, -1, sy(SIDE, 800), ['ranch1', 'ranch0', 'ranch3'], 'dtp', { gap: 90 });
 // Lower left, two colonials on the west side of the side street, near the bottom edge.
-const LL_SIDE = row(SIDE, SIDE_W, 1, sy(SIDE, 1049), ['colonial0', 'colonial3'], { gap: 46, mailPast: 12 });
+const LL_SIDE = row(SIDE, SIDE_W, 1, sy(SIDE, 1049), ['colonial0', 'colonial3'], 'lp', { gap: 46, mailPast: 12 });
 
 // ---- The gas station, at the lower left corner of the crossing ----------------
 const GAS_X = 380;
@@ -328,8 +358,8 @@ const DEAD_END_W = 40;
 const DEAD_END = mkPath(
   sample((t) => [548 - (548 - TURN.x) * t, TURN.y - 50 * (1 - t) + 24 * Math.sin(2 * Math.PI * t)], 12),
 );
-const DE_NORTH = row(DEAD_END, DEAD_END_W, 1, 60, ['ranch2'], { mailPast: 40 });
-const DE_SOUTH = row(DEAD_END, DEAD_END_W, -1, 60, ['colonial1'], { mailPast: 40 });
+const DE_NORTH = row(DEAD_END, DEAD_END_W, 1, 60, ['ranch2'], 'p', { mailPast: 40 });
+const DE_SOUTH = row(DEAD_END, DEAD_END_W, -1, 60, ['colonial1'], 't', { mailPast: 40 });
 
 /** Five homes round the circle, at least 40 apart, so that the back yards are ways out. */
 const CUL_DE_SAC_HOMES: PartSpec[] = [
@@ -344,42 +374,72 @@ const CUL_DE_SAC_HOMES: PartSpec[] = [
 ];
 /** A second row of homes behind the main road homes of the lower left, to fill the corner. */
 const LL_BACK_HOMES: PartSpec[] = [home('ranch3', 90, 700)];
-/** Fences beside the two homes south of the circle. */
-const CUL_DE_SAC_FENCES: PartSpec[] = [box('fence', 170, 1043, 218, 1047, 8), box('fence', 384, 1031, 420, 1035, 8)];
-/**
- * The far back lot of the lower left, on the way through the yards: a broken corner of
- * fence, open on two sides, with an old car left in the snow.
- */
-const BACK_LOT_FENCES: PartSpec[] = [box('fence', 28, 1076, 76, 1080, 8), box('fence', 40, 1144, 88, 1148, 8)];
-/** Old cars left in back yards: one in the back lot, one behind the homes of the upper right. */
+/** Old cars left in the snow: one in the far corner of the lower left, one behind the homes of the upper right. */
 const OLD_CARS: ObstacleSpec[] = [
   { kind: 'tall', x: 92, y: 1100 },
   { kind: 'tall', x: 940, y: 70 },
 ];
 
 // ---- The park, in the lower right ---------------------------------------------
-const PARK = rect(710, 830, 1186, 1160);
 /** The playground: the swing set with a bench on each side. */
 const SWING = { x: ARRIVE.x, y: 905 };
 
-const ground: GroundArea[] = [
+const homeRows = [UL_NORTH, UL_SOUTH, UL_MAIN, UR_NORTH, UR_SOUTH, LL_MAIN, LR_MAIN, LR_SIDE, LL_SIDE, DE_NORTH, DE_SOUTH];
+
+/** The sidewalks. They run on over the driveways and the paths, and under the entrances of the lots. */
+const pavements: GroundArea[] = [
+  ...[...roads, { points: DEAD_END.pts, width: DEAD_END_W }].map((r): GroundArea => ({ kind: 'pavement', shape: line(r.width + 2 * PAVEMENT_W, ...r.points) })),
+  { kind: 'pavement', shape: circle(TURN.x, TURN.y, TURN.r + PAVEMENT_W) },
+];
+
+/** The ground of the lots, the park, and the dead end. It lies over the yards, and the roads over it. */
+const publicGround: GroundArea[] = [
+  ...park,
+  backPath,
+  ...pavements,
   { kind: 'parking', shape: LOT },
   // The forecourt of the gas station.
   { kind: 'parking', shape: rect(GAS_X - FORECOURT_W / 2, GAS_TOP, GAS_X + FORECOURT_W / 2, GAS_TOP + FORECOURT_D) },
-  { kind: 'grass', shape: PARK },
+  ...heaps,
+  // The entrances of the lot: from the side street, and two from the main road.
+  { kind: 'parking', shape: apron([596, 476], [540, 476], 36) },
+  { kind: 'parking', shape: apron([770, 590], [770, mainY(770)], 36) },
+  { kind: 'parking', shape: apron([1050, 590], [1050, mainY(1050)], 36) },
+  // Those of the gas station.
+  { kind: 'parking', shape: apron([302, 600], [302, mainY(302)], 30) },
+  { kind: 'parking', shape: apron([458, 600], [458, mainY(458)], 30) },
+  { kind: 'parking', shape: apron([470, 690], [sideX(690), 690], 34) },
+  mallWalk(MALL_LEFT, MALL_FRONT, MALL_RIGHT_SHOP + SHOP.w),
+  ...CAR_ROWS.flatMap((y) => CAR_BLOCKS.slice(1).map((x) => island(x - 30, y))),
   // The cul-de-sac is road ground with no road for cars.
   { kind: 'road', shape: line(DEAD_END_W, ...DEAD_END.pts) },
   { kind: 'road', shape: circle(TURN.x, TURN.y, TURN.r) },
 ];
 
-const homeRows = [UL_NORTH, UL_SOUTH, UL_MAIN, UR_NORTH, UR_SOUTH, LL_MAIN, LR_MAIN, LR_SIDE, LL_SIDE, DE_NORTH, DE_SOUTH];
+/** The white paint: crosswalks and stop lines where the streets meet, and the spaces of the parking lot. */
+const paint = (() => {
+  const main = sx(MAIN, CROSS.x);
+  const side = sy(SIDE, CROSS.y);
+  const resX = sx(RES, 572);
+  const sideAtRes = sy(SIDE, resY(572));
+  return [
+    ...([-1, 1] as const).flatMap((way) => [
+      ...crosswalk(at(MAIN, main + way * 42), MAIN_W),
+      ...crosswalk(at(SIDE, side + way * 49), SIDE_W),
+      stopLine(at(MAIN, main - way * 54), MAIN_W, way),
+      stopLine(at(SIDE, side - way * 61), SIDE_W, way),
+      stopLine(at(RES, resX - way * 36), RES_W, way),
+      stopLine(at(SIDE, sideAtRes - way * 38), SIDE_W, way),
+    ]),
+    stopLine(at(DEAD_END, 34), DEAD_END_W, -1),
+    ...CAR_ROWS.flatMap((y) => CAR_BLOCKS.flatMap((x) => stalls(x, y, CAR_STEP, 5))),
+  ];
+})();
 
-const parts: PartSpec[] = [
+const builtParts: PartSpec[] = [
   ...homeRows.flatMap((r) => r.parts),
   ...CUL_DE_SAC_HOMES,
   ...LL_BACK_HOMES,
-  ...CUL_DE_SAC_FENCES,
-  ...BACK_LOT_FENCES,
   ...GAS_PARTS,
   // The strip mall: a shop, the grocery store, a shop, in one row, their fronts in a line.
   box('shop', MALL_LEFT, MALL_FRONT - SHOP.d, MALL_GROCERY_LEFT, MALL_FRONT, SHOP.rise),
@@ -410,18 +470,19 @@ const regions: ObstacleRegion[] = [
     count: 16,
     seed: 71,
     gap: 36,
-    exclude: [circle(ARRIVE.x, ARRIVE.y, 100), circle(SWING.x, SWING.y, 75)],
+    // And clear of the gate of a back yard.
+    exclude: [circle(ARRIVE.x, ARRIVE.y, 100), circle(SWING.x, SWING.y, 75), circle(762, 845, 34)],
   },
   // Trash bags behind the homes, in the back yards.
-  bags(225, 415, 85),
-  bags(330, 380, 86),
-  bags(250, 90, 87),
+  bags(228, 420, 85),
+  bags(355, 385, 86),
+  bags(292, 92, 87),
   bags(470, 120, 88),
   bags(820, 120, 89),
   bags(1010, 115, 90),
   bags(130, 860, 91),
   bags(300, 1110, 92),
-  bags(1150, 790, 93),
+  bags(1092, 800, 93),
   bags(150, 1150, 97),
   bags(1080, 345, 96),
   bags(730, 360, 95),
@@ -429,12 +490,36 @@ const regions: ObstacleRegion[] = [
   bags(424, 1034, 84),
 ];
 
+// ---- The yards ----------------------------------------------------------------
+/** The homes that stand in no row, those of the dead end with its turning circle as their street. */
+const TURN_LAWNS = 'ptdlt';
+const lots: Lot[] = [
+  ...homeRows.flatMap((r) => r.lots),
+  ...CUL_DE_SAC_HOMES.map((home, i): Lot => ({ home, lawn: LAWNS[TURN_LAWNS[i]!]!, yard: yard(home, home.y > TURN.y - 20), street: [TURN.x, TURN.y] })),
+  ...LL_BACK_HOMES.map((home): Lot => ({ home, lawn: 'deadLawn', yard: yard(home, true) })),
+];
+// The dead end bends so tightly at its north side that a yard along it folds.
+for (const lot of lots) if (DE_NORTH.parts.includes(lot.home)) lot.yard = yard(lot.home, false);
+
+const yards = fillYards({
+  lots,
+  parts: builtParts,
+  obstacles,
+  roads,
+  over: publicGround,
+  open: [circle(TURN.x, TURN.y, TURN.r), ...regions.filter((r) => r.kind === 'branch').map((r) => r.shape)],
+});
+
+/** Each home has lights of its own: no two have the same style. */
+const parts: PartSpec[] = [...builtParts.map((p) => ({ ...p, ...(p.kind in HOME && { style: lots.findIndex((l) => l.home === p) }) })), ...yards.parts];
+
 export const SUBURB: Level = {
   biome: 'suburb',
   base: 'snow',
   arrive: ARRIVE,
   portal: PORTAL,
-  ground,
+  ground: [...fields, ...yards.ground, ...publicGround],
+  paint,
   parts,
   obstacles,
   regions,
