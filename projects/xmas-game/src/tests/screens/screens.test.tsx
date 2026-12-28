@@ -3,6 +3,7 @@ import '@curiosities/config/vitest-setup';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import App from '../../App';
+import { ALL_HUNTERS } from '../../game/hunter-kinds';
 import { ITEM_IDS } from '../../game/items';
 import type { ItemId } from '../../game/types';
 import { SAVE_KEY } from '../../save';
@@ -13,6 +14,7 @@ import {
   foundItem,
   getState,
   lapOne,
+  meetHunter,
   openAlbum,
   pauseRun,
   quitRun,
@@ -222,6 +224,68 @@ describe('Mute button', () => {
     expect(getState().screen).toBe('playing');
     expect(getState().save.muted).toBe(true);
     expect(stored()).toBe(true);
+  });
+});
+
+describe('Hunter card', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetStore();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const wait = () => act(() => vi.advanceTimersByTime(600));
+
+  const meet = (kind: (typeof ALL_HUNTERS)[number]) => {
+    act(() => {
+      startRun();
+      meetHunter(kind);
+    });
+  };
+
+  test('every hunter has a card with a picture, and it shows once, also on a new visit', () => {
+    render(<App />);
+    for (const kind of ALL_HUNTERS) {
+      meet(kind);
+      expect(screen.getByTestId('hunter-scene').childElementCount).toBeGreaterThan(1);
+      act(() => resumeRun());
+    }
+    act(() => resetStore());
+    meet('lemon');
+    expect(getState().overlay).toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('a tap or a key in the first half second does not close it, and later each does', () => {
+    render(<App />);
+    meet('yuleCat');
+    expect(screen.getByRole('dialog', { name: 'Yule Cat' })).toHaveTextContent('Shift to curl');
+    expect(screen.getByRole('dialog')).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(getState().overlay).toBe('hunter');
+    wait();
+    // A key that she still holds from the game is no answer.
+    fireEvent.keyDown(window, { key: ' ', repeat: true });
+    expect(getState().overlay).toBe('hunter');
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(getState().overlay).toBeNull();
+
+    meet('krampus');
+    act(() => meetHunter('krampus'));
+    wait();
+    fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+    expect(getState().overlay).toBeNull();
+  });
+
+  test('it does not take the place of another menu', () => {
+    startRun();
+    pauseRun();
+    meetHunter('lemon');
+    expect(getState().overlay).toBe('pause');
+    expect(getState().save.hunters).toEqual([]);
   });
 });
 

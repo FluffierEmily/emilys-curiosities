@@ -15,6 +15,9 @@ export const MAP_HUNTERS: Record<Biome, readonly MapHunterKind[]> = {
   suburb: ['jumperCables', 'mechanic', 'lemon'],
 };
 
+/** Every hunter there is. */
+export const ALL_HUNTERS: readonly HunterKind[] = [...HUNTERS, ...Object.values(MAP_HUNTERS).flat()];
+
 /** The mark of a hunter: 0 light, 1 middle, 2 heavy. */
 export function hunterMark(kind: HunterKind): number {
   const lists: readonly (readonly HunterKind[])[] = [HUNTERS, ...Object.values(MAP_HUNTERS)];

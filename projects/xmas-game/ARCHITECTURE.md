@@ -33,7 +33,7 @@ React draws every menu in `src/screens/`. `GameView.tsx` mounts the engine. Reac
 
 ## Progress is saved at once
 
-`save.ts` keeps the note flag, the found items, the best run, and the cabin flag under one key of the local storage.
+`save.ts` keeps the note flag, the found items, the hunters whose cards she has seen, the best run, and the cabin flag under one key of the local storage.
 
 - Every change is written when it happens, not when the run ends. A closed tab loses nothing.
 - A write first joins the save with what the storage holds, so a second tab never takes progress away.

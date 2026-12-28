@@ -2,16 +2,9 @@ import { useEffect } from 'react';
 import { formatTime } from '../engine/math';
 import { ITEM_IDS, ITEMS } from '../game/items';
 import { quitRun, resumeRun, useGameStore } from '../store';
+import { controlHint } from './controlHint';
 import { ItemPicture } from './ItemPicture';
 import { IconButton, MuteButton, PlayIcon, StopIcon } from './shared';
-
-function isTouch(): boolean {
-  try {
-    return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-  } catch {
-    return false;
-  }
-}
 
 export function PauseMenu() {
   useEffect(() => {
@@ -24,7 +17,6 @@ export function PauseMenu() {
 
   const { paused } = useGameStore();
   const held = paused ? ITEM_IDS.filter((id) => paused.items[id] > 0) : [];
-  const touch = isTouch();
   return (
     <div className="overlay" role="dialog" aria-label="Paused">
       {/* As high as the screen at most: only the item list gives way and scrolls. */}
@@ -59,8 +51,8 @@ export function PauseMenu() {
           <MuteButton />
         </div>
         <div className="space-y-1 text-slate-300">
-          <p>{touch ? 'Double tap the left half to dash' : 'Space to dash'}</p>
-          <p>{touch ? 'Hold the spiral button to curl' : 'Shift to curl'}</p>
+          <p>{controlHint('dash')}</p>
+          <p>{controlHint('curl')}</p>
         </div>
       </div>
     </div>

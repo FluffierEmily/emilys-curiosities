@@ -50,7 +50,7 @@ import {
   type Zone,
 } from '../game';
 import { SHOT_KINDS } from '../game/stages';
-import { passesOver } from '../game/hunter-kinds';
+import { ALL_HUNTERS, isHunter, passesOver } from '../game/hunter-kinds';
 import { hunterSpot, newHunt } from '../game/hunters';
 import { aimLength, noticeSpeed, withHerSpeed } from '../game/map-hunters';
 import { newStab } from '../game/dagger-elf';
@@ -67,6 +67,7 @@ import {
   startBreak,
   updateIce,
 } from '../game/thin-ice';
+import { HUNTER_TIPS } from '../hunter-tips';
 import type { RunResult, RunStatus } from '../store';
 import { STEP } from './clock';
 import {
@@ -154,6 +155,8 @@ const CURL_GAP = 4;
 const BANNER_SECONDS = 2;
 /** Seconds that an item's banner shows at least. It leaves then when another one waits, to give the field back sooner. */
 const BANNER_SHORT = 1.2;
+/** Units inside the edge of the view at which a hunter counts as seen. */
+const MEET_INSET = 4;
 /** Seconds that the dash hint shows. */
 const HINT_SECONDS = 3;
 /** Most banners that wait. */
@@ -211,27 +214,11 @@ const POPUP_RISE = 6;
 const POPUP_RISE_SECONDS = 0.6;
 /** Seconds that all enemies flash when they get a new power. */
 const POWER_FLASH = 0.5;
-/** The banner of a hunter: its name, and what beats it. */
-const HUNTER_BANNERS: Record<HunterKind, { title: string; tag: string }> = {
-  tinselSnake: { title: 'TINSEL SNAKE', tag: 'DASH FREE' },
-  yuleCat: { title: 'YULE CAT', tag: 'CURL UP' },
-  krampus: { title: 'KRAMPUS', tag: 'TAKE COVER' },
-  rollingWreath: { title: 'ROLLING WREATH', tag: 'STEP ASIDE' },
-  nutcracker: { title: 'NUTCRACKER', tag: 'OUTLAST IT' },
-  oldFir: { title: 'THE OLD FIR', tag: 'FACE IT' },
-  icePike: { title: 'ICE PIKE', tag: 'TURN AWAY' },
-  fluShot: { title: 'FLU SHOT', tag: 'DODGE 3 JABS' },
-  iceResurfacer: { title: 'ICE MACHINE', tag: 'HIT ITS BACK' },
-  finalNotice: { title: 'FINAL NOTICE', tag: 'KEEP HITTING' },
-  rubberStamp: { title: 'CLAIM DENIED', tag: 'LEAVE THE RING' },
-  moravianStar: { title: 'MORAVIAN STAR', tag: 'FIND THE GAP' },
-  gullThief: { title: 'GULL THIEF', tag: 'WIN YOUR DASH' },
-  captainKidd: { title: 'CAPTAIN KIDD', tag: 'ZIGZAG' },
-  lightKeeper: { title: 'LIGHT KEEPER', tag: 'CIRCLE HIM' },
-  jumperCables: { title: 'JUMPER CABLES', tag: 'DASH AWAY' },
-  mechanic: { title: 'THE MECHANIC', tag: 'DODGE TWICE' },
-  lemon: { title: 'THE LEMON', tag: 'STEP ASIDE' },
-};
+/** The banner of a hunter: its name, and what beats it. The font has capitals only. */
+function hunterBanner(kind: HunterKind): BannerEntry {
+  const { name, tip } = HUNTER_TIPS[kind];
+  return { title: name.toUpperCase(), tag: tip.toUpperCase(), seconds: BANNER_SECONDS };
+}
 /** Units that the Yule Cat is drawn above the ground at the top of a jump, and how far in front of what stands there. */
 const CAT_JUMP = 14;
 const CAT_JUMP_FRONT = 60;
@@ -329,6 +316,8 @@ export interface EngineOptions {
   onLapOne?: () => void;
   /** Called for every item she finds. */
   onItem?: (id: ItemId) => void;
+  /** Called for each kind of hunter when the first one of the run is in view. It may hold the engine. */
+  onHunter?: (kind: HunterKind) => void;
   /** Called with how far the run is when the page is hidden during a run. */
   onProgress?: (result: RunResult) => void;
   /** True shows the dash hint after the first banner. */
@@ -831,6 +820,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         reachLapOne();
         break;
       }
+      meetHunter();
+      if (paused) break;
     }
   }
 
@@ -838,6 +829,20 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   function finishedLapOne(): boolean {
     for (const e of state.events) if (e.type === 'lapCompleted' && e.lap === 1) return true;
     return false;
+  }
+
+  /** The hunters that have been in view in this run. */
+  const met = new Set<HunterKind>();
+  /** Reports a hunter once the middle of its body is well inside the view. */
+  function meetHunter(): void {
+    if (state.phase !== 'playing') return;
+    for (const { kind, x, y } of state.enemies) {
+      if (!isHunter(kind) || met.has(kind)) continue;
+      if (Math.abs(x - state.player.x) > viewW / 2 - MEET_INSET || Math.abs(y - state.player.y) > viewH / 2 - MEET_INSET) continue;
+      met.add(kind);
+      options.onHunter?.(kind);
+      return;
+    }
   }
 
   let lapOneReached = false;
@@ -1212,7 +1217,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (e.type === 'stageStarted') {
         first.push({ title: pick(BIOME_NAMES, e.biome), tag: lapTag(e.lap), seconds: BANNER_SECONDS });
       } else if (e.type === 'portalOpened') first.push({ ...PORTAL_BANNER, seconds: BANNER_SECONDS });
-      else if (e.type === 'hunterComing') first.push({ ...HUNTER_BANNERS[e.kind], seconds: BANNER_SECONDS });
+      else if (e.type === 'hunterComing') first.push(hunterBanner(e.kind));
       else if (e.type === 'enemiesPowered') {
         first.push({ title: 'ENEMIES', tag: POWER_TAGS[e.level], seconds: BANNER_SECONDS });
         poweredAt = state.time;
@@ -2019,6 +2024,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    */
   function showcase(kind: XmasGameShowcase): void {
     const p = state.player;
+    // The staged ones are no first meeting, so no card covers the scene.
+    for (const hunter of ALL_HUNTERS) met.add(hunter);
     if (kind === 'hunters') {
       // The three hunters that come everywhere in the pose that warns, and the chain of a second Krampus on her.
       const add = (hunter: HunterKind, dx: number, dy: number, phase: Partial<HunterPhase>) =>

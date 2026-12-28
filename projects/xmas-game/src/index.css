@@ -79,3 +79,8 @@
   background: rgb(15 23 42 / 0.85);
   color: #f1f5f9;
 }
+
+/* The card of a hunter leaves the field visible round it. */
+.hunter-overlay {
+  background: rgb(15 23 42 / 0.45);
+}

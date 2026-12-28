@@ -127,6 +127,7 @@ Each map has three of its own. They follow what the map is about, and each has a
 | | 0:45 | **The Lemon**, a bad used car | Drives at her through trees and leaks puddles that slow her | A step aside |
 
 - A red arrow, a banner with the hint that beats it, and a sound announce a hunter 2 seconds before it arrives. The sound tells a light, a middle, and a heavy hunter apart.
+- The first time that a kind of hunter comes into view, the run holds still and a card shows how to beat it: one small picture, with the attack in red dashes and her answer in blue, over two or three words. The dash and the curl also say how to do them. Each card comes once ever, and the save remembers it. For the first half second it can't be closed, so that a tap meant for the game does not lose it.
 - Its speed is a share of her own walking speed with all her items. When it falls far behind, it sprints at 130% until it has caught up, and its pounce or chain reaches farther as she gets faster. So she can't just walk away from it. A hunter that water or walls hold back for 5 seconds starts again from the edge. The enemy power at 2:00 does not make it faster.
 - A defeated hunter leaves a present.
 - The heavy hunters, those of 0:45, leave when the portal opens.
@@ -394,3 +395,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-26 | Sandy Hook is the fourth stage, so that the suburb stays the finale before the cabin. Lap 1 takes about 3 minutes more, and the suburb starts one step of difficulty higher (60 seconds of the difficulty clock). The deer are harmless. The dagger elf replaces the elf that throws in this level. All numbers are starting points | Claude's starting choices, for Emily to confirm by play |
 | 2026-12-27 | Three rare hunters that keep up with her: the Tinsel Snake at 2:30, the Yule Cat at 1:30, and Krampus at 0:45. The marks lie between the enemy powers, so that two spikes never meet | Emily's call. The numbers are starting points |
 | 2026-12-27 | Three more hunters for each map, 15 in all, each with a move of its own | Emily's call. Which ones, their moves, and the numbers are Claude's starting choices, for Emily to tune by play. The chance at a mark stays 35%, so that hunters stay rare |
+| 2026-12-28 | The run holds still for a card with a picture of how to beat a hunter, the first time each of the 18 comes into view | Emily's call. Once ever for each kind, and not once a run, is Claude's choice, so that it does not interrupt her again |
