@@ -5,6 +5,7 @@ import {
   ITEM_TAGS,
   lapTag,
   PORTAL_BANNER,
+  POWER_BANNERS,
   turnOf,
 } from '../../engine/draw';
 import { missingGlyphs, textPixels } from '../../engine/font';
@@ -27,8 +28,9 @@ test('every way that she faces snaps to the closest cardinal direction, and near
   }
 });
 
-test('every stage and portal banner has its glyphs and fits a portrait view 167 units wide', () => {
+test('every stage, milestone, and portal banner has its glyphs and fits a portrait view 167 units wide', () => {
   const lines = [...Object.values(BIOME_NAMES), lapTag(1), lapTag(99), PORTAL_BANNER.title, PORTAL_BANNER.tag];
+  for (const { title, tag } of Object.values(POWER_BANNERS)) lines.push(title, tag);
   const items = [...Object.values(ITEMS).map((i) => i.name.toUpperCase()), ...Object.values(ITEM_TAGS)];
   for (const text of items) expect(missingGlyphs(text), text).toEqual([]);
   for (const text of lines) {

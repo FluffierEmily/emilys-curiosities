@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
-import { ITEM_IDS, ITEMS, tuning } from '../../game';
+import { WARP_IN_MS } from '../../engine/warp';
+import { ITEM_IDS, ITEMS, levelOf, tuning } from '../../game';
 import { type Harness, LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
@@ -44,6 +45,49 @@ test('the power surges round her at a pickup, also while another banner is up, a
   expect(h.debug.surging()).toBe(true);
   h.advance(1.3);
   expect(h.debug.surging()).toBe(false);
+});
+
+test('the open portal takes the place of the banner on show, stays for 4 seconds, and goes when she is through', async () => {
+  const h = await startHarness();
+  h.advance(2.05);
+  h.giveItem('mocha');
+  h.advance(STEP);
+  expect(h.debug.banner().text).toBe(ITEMS.mocha.name);
+  h.state.enemyPower = 3;
+  h.state.stageTime = tuning.STAGE_DURATION;
+  h.advance(2 * STEP);
+  expect(h.debug.banner()).toMatchObject({ text: 'PORTAL OPEN', visible: true });
+  h.advance(3.8);
+  expect(h.debug.banner()).toMatchObject({ text: 'PORTAL OPEN', visible: true });
+  Object.assign(h.state.portal!, { x: h.state.player.x, y: h.state.player.y });
+  h.advance(4 * STEP);
+  expect(h.debug.warping()).toBe(true);
+  expect(h.debug.banner().visible).toBe(false);
+  h.advance(WARP_IN_MS / 1000);
+  expect(h.debug.banner()).toMatchObject({ text: 'FROZEN LAKE', visible: true });
+});
+
+test('no portal banner shows when she stands on the spot as the portal opens', async () => {
+  const h = await startHarness({ level: true });
+  h.advance(2.05);
+  Object.assign(h.state.player, levelOf(h.state).portal);
+  h.state.enemyPower = 3;
+  h.state.stageTime = tuning.STAGE_DURATION;
+  h.advance(WARP_IN_MS / 1000 + 4 * STEP);
+  expect(h.debug.state().biome).toBe('lake');
+  expect(h.debug.banner().text).toBe('FROZEN LAKE');
+});
+
+test('the arrow of a portal straight up stands beside the countdown, not under it', async () => {
+  const h = await startHarness({ screen: LANDSCAPE });
+  h.state.stageTime = tuning.STAGE_DURATION;
+  h.advance(2 * STEP);
+  Object.assign(h.state.portal!, { x: h.state.player.x + 5, y: h.state.player.y - 500 });
+  h.advance(STEP);
+  const arrow = h.debug.portalArrow()!;
+  // The plate is 80 units wide in landscape, in the middle of the view.
+  expect(Math.abs(arrow.x - h.debug.state().viewWidth / 2)).toBeGreaterThan(40 + 10);
+  expect(arrow.angle).toBeCloseTo(-Math.PI / 2, 1);
 });
 
 test('the timer shows the time left in the stage, and 0:00 while the portal is open', async () => {

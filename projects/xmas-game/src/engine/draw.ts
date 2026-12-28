@@ -102,7 +102,16 @@ export function lapTag(lap: number): string {
 }
 
 /** The banner when the portal opens. */
-export const PORTAL_BANNER = { title: 'PORTAL OPEN', tag: 'FIND THE ARROW' } as const;
+export const PORTAL_BANNER = { title: 'PORTAL OPEN', tag: 'FOLLOW THE ARROW' } as const;
+
+const percent = (factor: number) => `${Math.round((factor - 1) * 100)}%`;
+
+/** The banner at each mark of the countdown: what is different from now on, by the enemy power. */
+export const POWER_BANNERS = {
+  1: { title: 'ENEMIES', tag: `NOW ${percent(tuning.ENEMY_POWER_SPEED)} FASTER` },
+  2: { title: 'ENEMIES', tag: `NOW ${percent(tuning.ENEMY_POWER_HEALTH)} TOUGHER` },
+  3: { title: 'ENEMIES', tag: `NOW HIT ${percent(tuning.ENEMY_POWER_DAMAGE)} HARDER` },
+} as const;
 
 /** A short tag for the effect of each item, on its banner. */
 export const ITEM_TAGS: Record<ItemId, string> = {
