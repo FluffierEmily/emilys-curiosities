@@ -541,19 +541,9 @@ export function boulderContext(): GraphicsContext {
   return c.rect(-8, -2, 3, 1).rect(-7, -3, 1, 1).fill(COLORS.elf);
 }
 
-/** A fallen branch: a brown stick with a twig and a green sprig, low on the ground. */
+/** A small bunch of fallen twigs, low on the ground, 13 units wide and 8 tall. */
 export function branchContext(): GraphicsContext {
-  const c = baseShadow(tuning.BRANCH_RADIUS);
-  solid(
-    c,
-    [
-      [-5, -3, 10, 2],
-      [1, -5, 1, 2],
-      [-3, -4, 1, 1],
-    ],
-    COLORS.wood,
-  );
-  return c.rect(2, -6, 2, 1).rect(-4, -5, 1, 1).fill(COLORS.elf).rect(-4, -3, 3, 1).fill(COLORS.white);
+  return spriteContext(pick(SPRITES, 'twigs'), baseShadow(tuning.BRANCH_RADIUS + 1));
 }
 
 /**
@@ -655,20 +645,9 @@ export function needleTreeContext(): GraphicsContext {
   return spriteContext(pick(SPRITES, 'needleTree'), baseShadow(tuning.TALL_RADIUS));
 }
 
-/** Driftwood: a pale, bare piece of a tree that the sea has washed smooth, with two stumps of twigs. */
+/** A small bunch of driftwood twigs, pale and bare, 13 units wide and 8 tall. */
 export function driftwoodContext(): GraphicsContext {
-  const c = baseShadow(tuning.BRANCH_RADIUS);
-  solid(
-    c,
-    [
-      [-6, -3, 11, 2],
-      [-3, -5, 1, 2],
-      [3, -6, 1, 3],
-      [5, -4, 1, 1],
-    ],
-    0xb5a690,
-  );
-  return c.rect(-6, -3, 9, 1).fill(0xd8ccb8).rect(-1, -2, 4, 1).fill(0x8f8069);
+  return spriteContext(pick(SPRITES, 'driftwoodTwigs'), baseShadow(tuning.BRANCH_RADIUS + 1));
 }
 
 /** The drawing of each obstacle kind in each biome. Each stands on the centre of its base. */
