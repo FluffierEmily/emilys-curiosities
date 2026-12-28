@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { groundMap } from '../../art/ground/areas.ts';
 import { groundArt } from '../../art/ground/index.ts';
+import { WATER } from '../../art/ground/waves.ts';
 import { LEVELS } from '../../game/levels/index.ts';
 import { expandLevel, groundAt, LEVEL_SIZE } from '../../game/levels/level.ts';
 
 vi.unmock('../../art/ground/index');
+vi.unmock('../../art/ground/waves');
 const levels = Object.values(LEVELS).map((l) => [l.biome, expandLevel(l)] as const);
 
 // The picture of the ground fills its shapes with code of its own, which is fast. The rules ask
@@ -25,7 +27,12 @@ it.each(levels)('draws the ground of %s where the rules have it', (_name, level)
 });
 
 it.each(levels)('has a color for every unit of %s', (_name, level) => {
-  const { pixels } = groundArt(level);
+  const { pixels, sheer } = groundArt(level);
   expect(pixels.length).toBe(LEVEL_SIZE * LEVEL_SIZE);
   expect(pixels.every((color) => color > 0 && color <= 0xffffff)).toBe(true);
+  // The waves lie under the whole level. Dry ground must hide them.
+  const { kinds, units } = groundMap(level);
+  const water = new Set(['water', 'shallow'].map((kind) => kinds.indexOf(kind as never)));
+  expect(sheer.every((s, at) => s === 0 || water.has(units[at]!))).toBe(true);
+  expect(sheer.some((s) => s > 0)).toBe(level.biome in WATER);
 });

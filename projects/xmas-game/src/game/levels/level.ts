@@ -228,6 +228,8 @@ export interface Level {
   ground: GroundArea[];
   /** None when left out. */
   bridges?: Bridge[];
+  /** The centres of the fountains, for the picture only: their basins are ground areas. None when left out. */
+  fountains?: Spot[];
   parts: PartSpec[];
   obstacles: ObstacleSpec[];
   regions: ObstacleRegion[];
@@ -252,6 +254,7 @@ export interface ExpandedLevel {
   /** The designer's ground areas, then the ground of the roads. */
   ground: GroundArea[];
   bridges: Bridge[];
+  fountains: Spot[];
   parts: Part[];
   obstacles: Obstacle[];
   snowPatches: SnowPatch[];
@@ -568,6 +571,7 @@ export function expandLevel(level: Level): ExpandedLevel {
     portal: { ...level.portal },
     ground: allGround,
     bridges: level.bridges ?? [],
+    fountains: level.fountains ?? [],
     parts,
     obstacles,
     snowPatches,

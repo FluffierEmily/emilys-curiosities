@@ -129,6 +129,7 @@ import { startLoop } from './loop';
 import { formatTime, interpolate, mod } from './math';
 import { fillKinds, fillPool, place } from './pool';
 import { textureOf } from './texture';
+import { createWater } from './water';
 import { fitView, NO_INSETS, safeInsets, type Insets } from './view';
 
 /** Pause on her last frame before the end screen, ms. */
@@ -424,11 +425,14 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // The ground of the level: one texture of the whole tile, repeated and scrolled with the camera.
   const ground = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
   const grounds = createGroundSource();
+  const water = createWater(GROUND_SIDE);
   let groundBiome: Biome | null = null;
   let groundTexture: Texture | null = null;
   /** Shows the ground of the biome's level, one texel for each unit, and drops the texture of the biome before. */
   function setGround(biome: Biome): void {
-    const next = textureOf(grounds.take(biome), LEVEL_SIZE, LEVEL_SIZE);
+    const { texels, waves } = grounds.take(biome);
+    const next = textureOf(texels, LEVEL_SIZE, LEVEL_SIZE);
+    water.show(biome, waves);
     ground.texture = next;
     groundTexture?.destroy(true);
     groundTexture = next;
@@ -612,6 +616,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // The chain of Krampus, over the bodies.
   const chain = new Graphics();
   const effects = createEffects(state, bodies);
+  patches.addChild(water.fountains);
   world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, burst, portals, zones, marks, treats, bodies, chain, roofs, flashes, puffs, balls, shots, shield, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
@@ -740,6 +745,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const moveRing = new Graphics({ context: contexts.stickRing, visible: false });
   const aimRing = new Graphics({ context: contexts.stickRing, visible: false });
   app.stage.addChild(
+    water.waves,
     ground,
     world,
     redScreen,
@@ -1026,6 +1032,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     place(burst, cx, cy);
     place(popups, cx, cy);
 
+    // A new stage brings its ground and water before anything is placed on them.
+    if (groundBiome !== state.biome) {
+      setGround(state.biome);
+      prepareParts(state.biome);
+    }
+    water.update(state.time, left, top);
+
     if (refresh) {
       turnHer();
       const pose = p.curled ? contexts.curled : turnContexts[turn]!;
@@ -1041,10 +1054,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       player.alpha = state.protectionTimer > 0 && Math.floor(state.time * 10) % 2 === 0 ? 0.5 : 1;
       drawBurst();
       drawShield();
-      if (groundBiome !== state.biome) {
-        setGround(state.biome);
-        prepareParts(state.biome);
-      }
       uploadIce();
       fillKinds(enemyPool, bodies, state.enemies, enemyContext);
       fillKinds(deerPool, bodies, state.deer, deerDrawing);
@@ -2586,6 +2595,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of partContexts.values()) c.destroy();
       for (const c of wagonContexts.values()) c.destroy();
       grounds.destroy();
+      water.destroy();
       groundTexture?.destroy(true);
       iceTexture?.destroy(true);
       blinkTexture?.destroy(true);
