@@ -1,5 +1,6 @@
 // The sound of each game event, or null. A `switch` with no `default`: a new event type with no
 // decision here fails the type check.
+import { hunterMark } from '../game/hunter-kinds';
 import { ITEMS } from '../game/items';
 import type { GameEvent } from '../game/types';
 import type { SoundId } from './sounds.ts';
@@ -64,5 +65,29 @@ export function soundOf(event: GameEvent): SoundId | null {
       return 'leap';
     case 'stabbed':
       return 'stab';
+    case 'hunterComing':
+      return (['huntSnake', 'huntCat', 'huntKrampus'] as const)[hunterMark(event.kind)] ?? null;
+    case 'hunterLeft':
+      return null;
+    case 'wrapped':
+      return 'wrap';
+    case 'catFooled':
+      return 'purr';
+    case 'chainReady':
+      return 'leapReady';
+    case 'chainThrown':
+      return 'chain';
+    case 'hunterStrike':
+      return 'slam';
+    case 'cannon':
+      return 'cannon';
+    case 'dashStolen':
+      return 'steal';
+    case 'dashReturned':
+      return 'treat';
+    case 'clamped':
+      return 'wrap';
+    case 'shocked':
+      return 'zap';
   }
 }

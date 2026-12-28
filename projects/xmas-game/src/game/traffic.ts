@@ -1,3 +1,4 @@
+import { passesOver } from './hunter-kinds';
 import { hurtEnemy, hurtPlayer } from './attacks';
 import { LEVEL_SIZE } from './levels/level';
 import { random, randomBetween } from './random';
@@ -307,7 +308,8 @@ export function stageTram(state: GameState, t: Tram, s: number, offX: number, of
 export function holdTrams(state: GameState): void {
   if (state.trams.length === 0) return;
   pushOutOfTrams(state, state.player, state.player.radius);
-  for (const e of state.enemies) pushOutOfTrams(state, e, e.radius);
+  // The Yule Cat jumps over a tram, and other hunters fly over it.
+  for (const e of state.enemies) if (!passesOver(e.kind)) pushOutOfTrams(state, e, e.radius);
 }
 
 /**

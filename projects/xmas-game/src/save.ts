@@ -1,7 +1,8 @@
 // What the game keeps between visits, in the local storage of the browser. Nothing here
 // throws: a browser that refuses storage plays the game without saved progress.
+import { ALL_HUNTERS } from './game/hunter-kinds';
 import { ITEM_IDS } from './game/items';
-import type { ItemId } from './game/types';
+import type { HunterKind, ItemId } from './game/types';
 
 export interface BestRun {
   /** Survival time in seconds. */
@@ -17,6 +18,8 @@ export interface SaveData {
   noteSeen: boolean;
   /** The items whose album pages are open, in the order in which she found them. */
   items: ItemId[];
+  /** The hunters whose cards she has seen. */
+  hunters: HunterKind[];
   /** Her longest run, or null before the first run ends. */
   best: BestRun | null;
   /** True once she has reached the cabin. */
@@ -28,7 +31,7 @@ export interface SaveData {
 export const SAVE_KEY = 'xmas-game:save';
 
 export function emptySave(): SaveData {
-  return { noteSeen: false, items: [], best: null, cabin: false, muted: false };
+  return { noteSeen: false, items: [], hunters: [], best: null, cabin: false, muted: false };
 }
 
 function parseBest(value: unknown): BestRun | null {
@@ -42,6 +45,12 @@ function parseBest(value: unknown): BestRun | null {
   };
 }
 
+/** The ids of a stored list that the game knows, each once. */
+function parseIds<T extends string>(value: unknown, known: readonly T[]): T[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((id): id is T => known.includes(id as T)))];
+}
+
 /** Reads a stored value. Each field is checked alone, so one bad field does not lose the others. */
 export function parseSave(raw: string | null): SaveData {
   let data: unknown;
@@ -52,21 +61,23 @@ export function parseSave(raw: string | null): SaveData {
   }
   if (typeof data !== 'object' || data === null) return emptySave();
   const d = data as Record<string, unknown>;
-  const items: ItemId[] = [];
-  if (Array.isArray(d.items)) {
-    for (const id of d.items) {
-      if (ITEM_IDS.includes(id as ItemId) && !items.includes(id as ItemId)) items.push(id as ItemId);
-    }
-  }
-  return { noteSeen: d.noteSeen === true, items, best: parseBest(d.best), cabin: d.cabin === true, muted: d.muted === true };
+  return {
+    noteSeen: d.noteSeen === true,
+    items: parseIds(d.items, ITEM_IDS),
+    hunters: parseIds(d.hunters, ALL_HUNTERS),
+    best: parseBest(d.best),
+    cabin: d.cabin === true,
+    muted: d.muted === true,
+  };
 }
 
-/** Both saves in one: every item of either, the longer best run, and each flag that either has,
+/** Both saves in one: every item and hunter of either, the longer best run, and each flag that either has,
  * except `muted`: the choice of `b` (the storage) wins, so a second tab can't turn the sound back on. */
 export function mergeSaves(a: SaveData, b: SaveData): SaveData {
   const items = [...a.items, ...b.items.filter((id) => !a.items.includes(id))];
+  const hunters = [...new Set([...a.hunters, ...b.hunters])];
   const best = a.best === null ? b.best : b.best === null || a.best.time >= b.best.time ? a.best : b.best;
-  return { noteSeen: a.noteSeen || b.noteSeen, items, best, cabin: a.cabin || b.cabin, muted: b.muted };
+  return { noteSeen: a.noteSeen || b.noteSeen, items, hunters, best, cabin: a.cabin || b.cabin, muted: b.muted };
 }
 
 function storage(): Storage | null {
@@ -109,6 +120,10 @@ export function withNoteSeen(save: SaveData): SaveData {
 
 export function withItem(save: SaveData, id: ItemId): SaveData {
   return save.items.includes(id) ? save : { ...save, items: [...save.items, id] };
+}
+
+export function withHunter(save: SaveData, kind: HunterKind): SaveData {
+  return save.hunters.includes(kind) ? save : { ...save, hunters: [...save.hunters, kind] };
 }
 
 export function withCabin(save: SaveData): SaveData {

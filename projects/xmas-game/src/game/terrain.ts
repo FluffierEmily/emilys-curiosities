@@ -2,6 +2,7 @@ import { LEVELS } from './levels';
 import { LEVEL_SIZE, expandLevel, groundAt, shapeBounds } from './levels/level';
 import type { ExpandedLevel } from './levels/level';
 import { ICE_BROKEN, icePixelAt } from './thin-ice';
+import { passesOver } from './hunter-kinds';
 import * as T from './tuning';
 import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch, Tram, TramWagon } from './types';
 
@@ -520,12 +521,12 @@ function wearBranch(state: GameState, o: Obstacle, hits: number, touch: number):
   }
 }
 
-/** A gust of hail breaks every branch inside it. */
-export function breakBranchesIn(state: GameState, x: number, y: number, radius: number): void {
-  const list = scan(state, x, y, radius + T.BRANCH_RADIUS);
+/** A gust of hail breaks every branch inside it. A heavy hunter breaks every tall solid too, with `tall`. */
+export function breakObstaclesIn(state: GameState, x: number, y: number, radius: number, tall = false): void {
+  const list = scan(state, x, y, radius + MAX_BASE);
   for (let i = 0; i < list.length; i++) {
     const o = list[i]!;
-    if (o.kind !== 'branch') continue;
+    if (o.kind !== 'branch' && !(tall && o.kind === 'tall')) continue;
     if ((o.x - x) ** 2 + (o.y - y) ** 2 <= (radius + o.radius) ** 2) {
       breakObstacle(state, o);
     }
@@ -612,15 +613,17 @@ function holdOutOfWater(state: GameState, body: Point, ox: number, oy: number): 
 /**
  * Pushes a round body out of every obstacle and every solid part along the normal, and out of
  * water to the nearest dry place. It ends outside all of them, unless they are packed so tight
- * that no place is free. A body that `crossHoles` may stand in broken ice. Returns true if the body moved.
+ * that no place is free. A body that `crossHoles` may stand in broken ice, and one that goes
+ * `throughBranches` may stand in a branch. Returns true if the body moved.
  */
-export function pushOut(state: GameState, body: Point, radius: number, crossHoles = false): boolean {
+export function pushOut(state: GameState, body: Point, radius: number, crossHoles = false, throughBranches = false): boolean {
   let moved = false;
   for (let pass = 0; pass < 4; pass++) {
     let again = false;
     const list = scan(state, body.x, body.y, radius + MAX_BASE);
     for (let i = 0; i < list.length; i++) {
       const o = list[i]!;
+      if (throughBranches && o.kind === 'branch') continue;
       const dx = body.x - o.x;
       const dy = body.y - o.y;
       const reach = o.radius + radius;
@@ -771,7 +774,8 @@ export function slidePlayer(state: GameState, dx: number, dy: number): boolean {
  * walk that goes into the base turns to the side that points toward her, or to a side
  * fixed by its id when it walks straight at the centre. At a solid part it slides along
  * the wall toward the corner of that wall that is nearer to her. Water holds it at the
- * edge. A branch that it meets wears.
+ * edge. A branch that it meets wears. The tinsel snake and the wreath go through
+ * branches, and a hunter that flies meets nothing.
  */
 export function walkEnemy(
   state: GameState,
@@ -784,12 +788,18 @@ export function walkEnemy(
   const oy = e.y;
   const nx = ox + dx;
   const ny = oy + dy;
+  if (passesOver(e.kind)) {
+    e.x = nx;
+    e.y = ny;
+    return;
+  }
   const move = Math.hypot(dx, dy);
+  const through = goesThroughBranches(e);
   const part = solidPartAt(state, nx, ny, e.radius);
   if (part) {
     slideAlongWall(state, e, part, nx, ny, move);
     holdOutOfWater(state, e, ox, oy);
-    pushOut(state, e, e.radius);
+    pushOut(state, e, e.radius, false, through);
     wearTouched(state, e, scan(state, e.x, e.y, e.radius + MAX_BASE), dt);
     return;
   }
@@ -798,6 +808,7 @@ export function walkEnemy(
   let deepest = 0;
   for (let i = 0; i < list.length; i++) {
     const o = list[i]!;
+    if (through && o.kind === 'branch') continue;
     const reach = o.radius + e.radius;
     const sq = (o.x - nx) ** 2 + (o.y - ny) ** 2;
     if (sq < reach * reach && reach * reach - sq > deepest) {
@@ -831,7 +842,7 @@ export function walkEnemy(
   e.x += tx * move;
   e.y += ty * move;
   holdOutOfWater(state, e, ox, oy);
-  pushOut(state, e, e.radius);
+  pushOut(state, e, e.radius, false, through);
   // Every branch that it touches wears, not only the one that it overlaps most.
   wearTouched(state, e, scan(state, e.x, e.y, e.radius + MAX_BASE), dt);
 }
@@ -927,8 +938,13 @@ function slideAlongWall(
   else e.y += dir * move;
 }
 
-/** An enemy beside a branch touches it, and a touch wears it. */
+function goesThroughBranches(e: Snowman): boolean {
+  return e.kind === 'tinselSnake' || e.kind === 'rollingWreath';
+}
+
+/** An enemy beside a branch touches it, and a touch wears it. The tinsel snake and the wreath leave it whole. */
 function wearTouched(state: GameState, e: Snowman, list: readonly Obstacle[], dt: number): void {
+  if (goesThroughBranches(e)) return;
   for (let i = 0; i < list.length; i++) {
     const o = list[i]!;
     if (o.kind !== 'branch') continue;
@@ -942,7 +958,8 @@ function wearTouched(state: GameState, e: Snowman, list: readonly Obstacle[], dt
 /**
  * Moves an enemy by (dx, dy) in short steps, and stops it at the first obstacle, solid part,
  * or water. A strong push breaks a tall solid or a branch that it runs into, and the enemy
- * takes `damage`; a wall or water only stops it. Returns nothing: the caller reads the enemy.
+ * takes `damage`; a wall or water only stops it. A hunter that flies passes over all of them. Returns
+ * nothing: the caller reads the enemy.
  */
 export function pushEnemy(
   state: GameState,
@@ -952,6 +969,11 @@ export function pushEnemy(
   strong: boolean,
   damage: number,
 ): void {
+  if (passesOver(e.kind)) {
+    e.x += dx;
+    e.y += dy;
+    return;
+  }
   const len = Math.hypot(dx, dy);
   const n = Math.max(1, Math.ceil(len / 3));
   for (let i = 0; i < n; i++) {

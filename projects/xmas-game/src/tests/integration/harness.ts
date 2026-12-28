@@ -29,7 +29,7 @@ export interface HarnessOptions {
    */
   level?: boolean;
   /** The engine's reports and hints. Each callback does nothing by default. */
-  callbacks?: Partial<Pick<EngineOptions, 'onOver' | 'onPause' | 'onLapOne' | 'onItem' | 'onProgress' | 'hints' | 'audio'>>;
+  callbacks?: Partial<Pick<EngineOptions, 'onOver' | 'onPause' | 'onLapOne' | 'onItem' | 'onHunter' | 'onProgress' | 'hints' | 'audio'>>;
 }
 
 export interface Harness {
@@ -181,6 +181,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     run.treats.length = 0;
     run.spawnBudget = -Infinity;
     run.chestTimer = Infinity;
+    run.hunterMarks = tuning.HUNTER_TIMES.length;
   }
   if (!options.level) {
     run.player.x = 0;

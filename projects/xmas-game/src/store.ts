@@ -1,14 +1,14 @@
 // The bridge between the game loop and React. It changes only on what the menus care about:
 // a run starts, holds still, or ends, and she finds something for the album.
 import { useSyncExternalStore } from 'react';
-import type { ItemId } from './game/types';
+import type { HunterKind, ItemId } from './game/types';
 import { audio } from './audio/audio';
-import { loadSave, withBest, withCabin, withItem, withMuted, withNoteSeen, writeSave, type SaveData } from './save';
+import { loadSave, withBest, withCabin, withHunter, withItem, withMuted, withNoteSeen, writeSave, type SaveData } from './save';
 
 export type Screen = 'note' | 'title' | 'playing' | 'over' | 'album';
 
 /** What lies over a run that holds still. Null while she plays. */
-export type Overlay = 'pause' | 'cutscene' | 'prompt' | null;
+export type Overlay = 'pause' | 'hunter' | 'cutscene' | 'prompt' | null;
 
 /** What the engine reports about a run. */
 export interface RunResult {
@@ -36,6 +36,8 @@ export interface GameStoreState {
   newBest: boolean;
   /** How the run stands for the pause menu. Null when the engine gave nothing, and once the run goes on or ends. */
   paused: RunStatus | null;
+  /** The hunter whose card shows while `overlay` is `hunter`. */
+  hunter: HunterKind | null;
   /** Her best time when the run started, in seconds. 0 before the first run. */
   bestAtStart: number;
   /** Increases on every start, so each run mounts a fresh game view. */
@@ -58,6 +60,7 @@ function initial(): GameStoreState {
     lastRun: null,
     newBest: false,
     paused: null,
+    hunter: null,
     bestAtStart: 0,
     runId: 0,
     endedAtPrompt: false,
@@ -126,10 +129,17 @@ export function pauseRun(status?: RunStatus): void {
   set({ ...state, overlay: 'pause', paused: status ?? null });
 }
 
-/** The pause menu or the prompt lets the run go on. */
+/** The engine reports a hunter in view. The first one of its kind ever holds the run and shows its card. */
+export function meetHunter(kind: HunterKind): void {
+  if (state.screen !== 'playing' || state.overlay !== null || state.ending) return;
+  if (state.save.hunters.includes(kind)) return;
+  set({ ...state, save: stored(withHunter(state.save, kind)), overlay: 'hunter', hunter: kind });
+}
+
+/** The pause menu, a hunter's card, or the prompt lets the run go on. */
 export function resumeRun(): void {
   if (state.screen !== 'playing' || state.ending) return;
-  if (state.overlay !== 'pause' && state.overlay !== 'prompt') return;
+  if (state.overlay === null || state.overlay === 'cutscene') return;
   set({ ...state, overlay: null, paused: null });
 }
 

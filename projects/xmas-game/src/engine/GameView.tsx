@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { endRun, foundItem, getState, lapOne, pauseRun, reportProgress, subscribe } from '../store';
+import { endRun, foundItem, getState, lapOne, meetHunter, pauseRun, reportProgress, subscribe } from '../store';
 import { parseSpeed } from './clock';
 import type { Engine } from './engine';
 
@@ -72,6 +72,7 @@ export default function GameView() {
           onPause: pauseRun,
           onLapOne: lapOne,
           onItem: foundItem,
+          onHunter: meetHunter,
           onProgress: reportProgress,
           hints: getState().save.best === null,
           speed,

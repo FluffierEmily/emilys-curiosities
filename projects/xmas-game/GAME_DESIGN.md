@@ -88,11 +88,50 @@ Each biome has a distinct look and enemy mix. Christmas baddies appear in every 
 - **Dresden, insurance disputes:** swarms of claim forms, denial letters.
 - **NJ suburb, car maintenance:** scattered nails, AC-fluid leak puddles, battery-corrosion clouds, and reckless cars sweeping across the screen.
 
-The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest and Sandy Hook use plain festive attacks.
+The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) and the rare hunters are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest and Sandy Hook use plain festive attacks.
 
 **The wolf** is the fast one. It runs faster than she walks, stops near her, and gets ready for 1 second. Then it leaps at her in a straight line, and she has to step or dash out of the way. Only the leap hurts. After the leap it rests for a moment. Wolves are rare: at most 4 are alive at the same time.
 
 **The dagger elf** runs only in Sandy Hook, in place of the elf that throws. It is a little faster than she walks. It runs up to her, raises two daggers for about half a second, and lunges to where she stood when they went up. Only the stab hurts, and a step aside or a dash dodges it. After the stab it rests for a little over a second. It has half the health of a snowman. At most 5 are alive at the same time, and at most 2 of them attack at once.
+
+### Hunters
+
+A hunter is a rare enemy that keeps up with her. There are three marks on the countdown, and each brings a hunter with a chance of 35%, so about one comes in each stage. Two of three times it is the hunter that the map has for this mark, and else the one that comes on every map. Only one is alive at a time: a mark that finds one alive brings none. The marks lie between the times at which all enemies get stronger.
+
+These come on every map:
+
+| Countdown | Hunter | How it chases her | How she beats it |
+| --- | --- | --- | --- |
+| 2:30 | **Tinsel Snake**, a living string of colored lights | It winds toward her a little faster than she walks, through branches. When it touches her, it wraps round her for 2 seconds. She loses a little health and walks at 60% of her speed. | A dash breaks the wrap at once. It has the health of 2 snowmen. |
+| 1:30 | **Yule Cat**, the giant black cat of Icelandic folklore | It stalks her at 90% of her speed and jumps over trees, buildings, and water. It crouches for 0.8 seconds and pounces for 12 health. | When she is curled up as it lands, it sniffs at her, takes her for a cat, and wanders off for 6 seconds. |
+| 0:45 | **Krampus**, with horns, a chain, and a basket on his back | He walks at 95% of her speed and smashes branches and trees. Every 5 seconds he throws his chain in a straight line. It pulls her to him, and his touch hurts twice as much as that of a snowman. | A building, a tree, or a boulder stops the chain, and a dash dodges it or breaks the pull. He leaves when the portal opens. |
+
+Each map has three of its own. They follow what the map is about, and each has a move that no other enemy has:
+
+| Map | Countdown | Hunter | How it hunts her | How she beats it |
+| --- | --- | --- | --- | --- |
+| Winter forest | 2:30 | **Rolling Wreath** | Rolls at her in a long line, far past her, and comes again | A step aside. A tree or a boulder stops it |
+| | 1:30 | **Nutcracker** | Marches faster than she walks and bites | After 8 seconds its spring runs down. For 3 seconds it stands and takes 3 times the damage |
+| | 0:45 | **The Old Fir** | Looks like a tree. It runs at her when she turns her back, through everything | It stands still while she faces it |
+| Frozen lake | 2:30 | **Ice Pike** | Swims under the ice, where no snowball hits it, and bursts out where she will be | A turn. Then it lies on the ice and takes twice the damage |
+| | 1:30 | **Flu Shot**, a flying syringe | Jabs three times in a row | Three steps aside. Then it sticks in the ground |
+| | 0:45 | **Ice Machine**, driven by a snowman | Crushes trees, and its plow stops snowballs | It turns slowly: she hits it from behind. It sinks where the ice is broken, but then it leaves no present |
+| Dresden | 2:30 | **Final Notice**, an envelope with wings | Flies faster the longer she leaves it | Every hit makes it slow again |
+| | 1:30 | **Claim Denied**, a rubber stamp | Hops after her and stamps three circles, each larger than the last | A turn out of the circle |
+| | 0:45 | **Moravian Star** | Floats at a distance and throws ten rays | The gaps between the rays, or a wall |
+| Sandy Hook | 2:30 | **Gull Thief** | Steals a dash and flies round her with it for 7 seconds. No dash comes back in that time | She gets the dash back at once when she shoots it down |
+| | 1:30 | **Captain Kidd**, a ghost | Three cannon balls fall where she will be | She changes her way |
+| | 0:45 | **Light Keeper**, a ghost with a lantern | A beam turns after her | She goes near him and walks round him ahead of the beam. A wall or a tree stops it |
+| New Jersey suburb | 2:30 | **Jumper Cables** | Clamp onto her from a distance and shock her after 1.3 seconds | A dash breaks the hold at once, and so does something solid between them |
+| | 1:30 | **The Mechanic** | Throws a wrench that comes back to him | She dodges it twice |
+| | 0:45 | **The Lemon**, a bad used car | Drives at her through trees and leaks puddles that slow her | A step aside |
+
+- A red arrow, a banner with the hint that beats it, and a sound announce a hunter 2 seconds before it arrives. The sound tells a light, a middle, and a heavy hunter apart.
+- The first time that a kind of hunter comes into view, the run holds still and a card shows how to beat it: one small picture, with the attack in red dashes and her answer in blue, over two or three words. The dash and the curl also say how to do them. Each card comes once ever, and the save remembers it. For the first half second it can't be closed, so that a tap meant for the game does not lose it.
+- Its speed is a share of her own walking speed with all her items. When it falls far behind, it sprints at 130% until it has caught up, and its pounce or chain reaches farther as she gets faster. So she can't just walk away from it. A hunter that water or walls hold back for 5 seconds starts again from the edge. The enemy power at 2:00 does not make it faster.
+- A defeated hunter leaves a present.
+- The heavy hunters, those of 0:45, leave when the portal opens.
+- Krampus does not come in the first stage of a run. The Old Fir takes his place there.
 
 ### Difficulty curve
 
@@ -354,3 +393,6 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-26 | The bar of the stage sits under the time. In landscape the banner of an item sits at the right, because it has no room above her | Project manager's choice, for Emily to confirm by play |
 | 2026-12-26 | A fifth level, Sandy Hook in New Jersey, that approximates the real map. Shallow water is walkable. Deer, needle trees, and fast elves that attack with daggers | Emily's call |
 | 2026-12-26 | Sandy Hook is the fourth stage, so that the suburb stays the finale before the cabin. Lap 1 takes about 3 minutes more, and the suburb starts one step of difficulty higher (60 seconds of the difficulty clock). The deer are harmless. The dagger elf replaces the elf that throws in this level. All numbers are starting points | Claude's starting choices, for Emily to confirm by play |
+| 2026-12-27 | Three rare hunters that keep up with her: the Tinsel Snake at 2:30, the Yule Cat at 1:30, and Krampus at 0:45. The marks lie between the enemy powers, so that two spikes never meet | Emily's call. The numbers are starting points |
+| 2026-12-27 | Three more hunters for each map, 15 in all, each with a move of its own | Emily's call. Which ones, their moves, and the numbers are Claude's starting choices, for Emily to tune by play. The chance at a mark stays 35%, so that hunters stay rare |
+| 2026-12-28 | The run holds still for a card with a picture of how to beat a hunter, the first time each of the 18 comes into view | Emily's call. Once ever for each kind, and not once a run, is Claude's choice, so that it does not interrupt her again |

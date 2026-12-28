@@ -1,5 +1,6 @@
 import {
   drawChestTimer,
+  dropChest,
   maybeDropTreat,
   openChests,
   spawnChests,
@@ -17,6 +18,9 @@ import {
 } from './attacks';
 import { newStab, stabsBusy, stepDaggerElf } from './dagger-elf';
 import { startDeer, updateDeer } from './deer';
+import { isHunter } from './hunter-kinds';
+import { newHunt, stepHunter, updateHunters } from './hunters';
+import { giveBackDash, snowballShare } from './map-hunters';
 import { hitPump, startPumps, updatePumps } from './pumps';
 import { separate } from './separation';
 import { updateIce } from './thin-ice';
@@ -115,6 +119,8 @@ export function createGame(seed: number): GameState {
     stage: 0,
     stageTime: 0,
     enemyPower: 0,
+    hunterMarks: 0,
+    hunterComing: null,
     portal: null,
     shots: [],
     zones: [],
@@ -211,7 +217,9 @@ function newEnemyHealth(state: GameState, kind: EnemyKind): number {
           ? T.WOLF_HEALTH
           : kind === 'daggerElf'
             ? T.DAGGER_HEALTH
-            : 1;
+            : isHunter(kind)
+              ? T.HUNTER_HEALTH[kind]
+              : 1;
   const power = state.enemyPower >= 2 ? T.ENEMY_POWER_HEALTH : 1;
   return base * share * lapScale(state) * power;
 }
@@ -273,9 +281,11 @@ function nearestEnemyInRange(state: GameState): Snowman | null {
     const dx = e.x - player.x;
     const dy = e.y - player.y;
     const sq = dx * dx + dy * dy;
-    // A tall or low solid on the line blocks the throw; a branch does not.
+    // A tall or low solid on the line blocks the throw; a branch does not. Nor is a hunter a target
+    // that the throw can't hurt.
     if (
       sq <= bestSq &&
+      snowballShare(e, dx, dy) &&
       clearThrow(state, player.x, player.y, e.x, e.y, T.SNOWBALL_RADIUS)
     ) {
       bestSq = sq;
@@ -346,6 +356,7 @@ function kindSpeed(kind: EnemyKind, speed: number, faster: number): number {
 
 /** Share of the snowman touch damage that a kind does. */
 function contactShare(kind: EnemyKind): number {
+  if (kind === 'krampus') return T.KRAMPUS_CONTACT;
   if (kind === 'gingerbread') return T.GINGERBREAD_CONTACT;
   return kind === 'snowman' ? 1 : 0;
 }
@@ -581,6 +592,8 @@ export function step(state: GameState, input: Input, dt: number): void {
     }
   }
 
+  updateHunters(state, dt, (kind) => newEnemyHealth(state, kind));
+
   for (const e of state.enemies) {
     if (e.hitTimer > 0) e.hitTimer = Math.max(0, e.hitTimer - dt);
   }
@@ -611,7 +624,14 @@ export function step(state: GameState, input: Input, dt: number): void {
           dx * dx + dy * dy <= r * r &&
           !b.hitIds.includes(e.id)
         ) {
-          e.health -= b.damage;
+          const share = snowballShare(e, b.vx, b.vy);
+          // A pike under the ice is out of its way, and a plow stops it.
+          if (share === null) continue;
+          if (share === 0) {
+            hit = true;
+            break;
+          }
+          e.health -= b.damage * share;
           e.hitTimer = T.HIT_FLASH;
           b.hitIds.push(e.id);
           woundEnemy(state, e, b.damage);
@@ -656,6 +676,8 @@ export function step(state: GameState, input: Input, dt: number): void {
       state.defeated++;
       if (e.kind !== 'form') state.events.push({ type: 'enemyDefeated', kind: e.kind });
       if (e.kind !== 'form') maybeDropTreat(state, e.x, e.y, e.maxHealth);
+      if (isHunter(e.kind)) dropChest(state, e.x, e.y);
+      giveBackDash(state, e);
     }
   }
   state.enemies.length = alive;
@@ -674,8 +696,9 @@ export function step(state: GameState, input: Input, dt: number): void {
     const fx = e.x - player.x;
     const fy = e.y - player.y;
     if (fx * fx + fy * fy > DESPAWN_DISTANCE_SQ) {
-      // An enemy that returns to the ring is a new one: it gets today's health.
-      e.health = e.maxHealth = newEnemyHealth(state, e.kind);
+      // An enemy that returns to the ring is a new one: it gets today's health. A hunter stays the same one.
+      if (e.hunt) e.hunt = newHunt(e.kind);
+      else e.health = e.maxHealth = newEnemyHealth(state, e.kind);
       e.burn = e.bleed = undefined;
       if (e.wolf) {
         if (e.wolf.state === 'ready' || e.wolf.state === 'leap') wolfBusy--;
@@ -693,6 +716,13 @@ export function step(state: GameState, input: Input, dt: number): void {
     if (d > 1e-6) {
       e.facingX = dx / d;
       e.facingY = dy / d;
+    }
+    if (e.hunt) {
+      if (stepHunter(state, e, d, dt, dodging)) {
+        e.hunt = newHunt(e.kind);
+        placeOnRing(state, e);
+      }
+      continue;
     }
     if (e.wolf) {
       wolfBusy = stepWolf(state, e, d, dt, wolfBusy, dodging, d <= T.OBSTACLE_SIM_RANGE);

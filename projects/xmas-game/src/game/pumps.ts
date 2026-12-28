@@ -1,6 +1,6 @@
 import { hurtPlayer } from './attacks';
 import { wrapDelta, wrapDistance } from './levels/level';
-import { ballStoppedBy, breakBranchesIn, levelOf } from './terrain';
+import { ballStoppedBy, breakObstaclesIn, levelOf } from './terrain';
 import * as T from './tuning';
 import type { GameState, Pump } from './types';
 
@@ -59,7 +59,7 @@ function explode(state: GameState, pump: Pump, dodging: boolean): void {
     const reach = radius + e.radius;
     if ((e.x - x) ** 2 + (e.y - y) ** 2 <= reach * reach) e.health = 0;
   }
-  breakBranchesIn(state, x, y, radius);
+  breakObstaclesIn(state, x, y, radius);
   const { player } = state;
   const reach = radius + player.radius;
   if (state.pumpHurtTimer <= 0 && (player.x - x) ** 2 + (player.y - y) ** 2 <= reach * reach) {

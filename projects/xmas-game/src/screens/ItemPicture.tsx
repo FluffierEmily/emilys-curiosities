@@ -1,8 +1,15 @@
 import { ITEM_SPRITES } from '../art/item-icons';
-import { spriteRuns } from '../art/sprite';
+import { spriteRuns, type Sprite } from '../art/sprite';
 import type { ItemId } from '../game/types';
 
 const hex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
+
+/** The pixels of a sprite, for inside an SVG. */
+export function SpritePixels({ sprite }: { sprite: Sprite }) {
+  return spriteRuns(sprite).map((run) => (
+    <rect key={`${run.x},${run.y}`} x={run.x} y={run.y} width={run.width} height={1} fill={hex(run.color)} />
+  ));
+}
 
 /** An item's sprite as crisp rectangles, scaled up by a whole number to about 64 pixels. */
 export function ItemPicture({ id }: { id: ItemId }) {
@@ -19,9 +26,7 @@ export function ItemPicture({ id }: { id: ItemId }) {
       className="shrink-0"
       aria-hidden="true"
     >
-      {spriteRuns(sprite).map((run) => (
-        <rect key={`${run.x},${run.y}`} x={run.x} y={run.y} width={run.width} height={1} fill={hex(run.color)} />
-      ))}
+      <SpritePixels sprite={sprite} />
     </svg>
   );
 }

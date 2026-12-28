@@ -74,6 +74,14 @@ export function spawnChests(state: GameState, dt: number): void {
   state.chestTimer = drawChestTimer(state);
 }
 
+/** A defeated hunter leaves a chest, also when the field already holds the most. The timer of the others goes on. */
+export function dropChest(state: GameState, x: number, y: number): void {
+  const spot = freeSpot(state, x, y, T.CHEST_RADIUS);
+  const chest = { id: state.nextId++, x: spot.x, y: spot.y, radius: T.CHEST_RADIUS };
+  state.chests.push(chest);
+  state.events.push({ type: 'chestSpawned', id: chest.id, x: chest.x, y: chest.y });
+}
+
 /** She opens a chest by walking into it. It gives one item and is gone. */
 export function openChests(state: GameState): void {
   const { player } = state;

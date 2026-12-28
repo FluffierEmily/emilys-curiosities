@@ -4,6 +4,7 @@ import GameView from './engine/GameView';
 import CutsceneView from './engine/CutsceneView';
 import { AlbumScreen } from './screens/AlbumScreen';
 import { EndScreen } from './screens/EndScreen';
+import { HunterCard } from './screens/HunterCard';
 import { KeepGoingPrompt } from './screens/KeepGoingPrompt';
 import { NoteScreen } from './screens/NoteScreen';
 import { PauseMenu } from './screens/PauseMenu';
@@ -11,7 +12,7 @@ import { TitleScreen } from './screens/TitleScreen';
 import { cutsceneDone, useGameStore } from './store';
 
 export default function App() {
-  const { screen, overlay, runId } = useGameStore();
+  const { screen, overlay, hunter, runId } = useGameStore();
 
   // The player needs a first touch or key before it can play.
   useEffect(() => {
@@ -42,6 +43,7 @@ export default function App() {
         <>
           <GameView key={runId} />
           {overlay === 'pause' && <PauseMenu />}
+          {overlay === 'hunter' && hunter && <HunterCard kind={hunter} />}
           {overlay === 'cutscene' && <CutsceneView onDone={cutsceneDone} />}
           {overlay === 'prompt' && <KeepGoingPrompt />}
         </>

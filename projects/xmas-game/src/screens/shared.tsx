@@ -9,6 +9,7 @@ export function IconButton({
   icon,
   quiet = false,
   showLabel = false,
+  disabled = false,
 }: {
   label: string;
   onClick: () => void;
@@ -16,6 +17,7 @@ export function IconButton({
   quiet?: boolean;
   /** Shows the word next to the icon, for an action that cannot be undone. */
   showLabel?: boolean;
+  disabled?: boolean;
 }) {
   const look = quiet
     ? `${showLabel ? 'h-12 gap-2 px-4' : 'size-12'} bg-slate-700 hover:bg-slate-600 focus-visible:outline-slate-400`
@@ -25,11 +27,12 @@ export function IconButton({
       type="button"
       aria-label={label}
       title={label}
+      disabled={disabled}
       onClick={() => {
         onClick();
         audio.play('click');
       }}
-      className={`flex shrink-0 items-center justify-center rounded-md text-white focus-visible:outline-2 focus-visible:outline-offset-2 ${look}`}
+      className={`flex shrink-0 items-center justify-center rounded-md text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 ${look}`}
     >
       {icon}
       {showLabel && <span className="font-medium">{label}</span>}

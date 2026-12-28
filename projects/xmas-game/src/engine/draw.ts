@@ -8,7 +8,9 @@ import {
   tuning,
   type Biome,
   type EnemyKind,
+  type HunterKind,
   type ItemId,
+  type MapHunterKind,
   type Obstacle,
   type ObstacleKind,
   type PartKind,
@@ -329,6 +331,41 @@ export const DAGGER_ELF_DRAWINGS = {
   rest: () => daggerElfContext('daggerElfRest'),
 };
 
+/** A hunter in one of its poses, facing right, over a shadow of the radius. */
+function hunterContext(pose: string, shadow: number, warns = false): GraphicsContext {
+  const drawn = pick(SPRITES, pose);
+  const sprite = warns ? { ...drawn, palette: warnPalette(drawn.palette) } : drawn;
+  return shadow > 0 ? spriteContext(sprite, spriteShadow(sprite, shadow)) : spriteContext(sprite);
+}
+
+/** The poses of a hunter of a map. `Warns` is the other half of the blink of `Act`. */
+export type MapHunterPose = 'A' | 'B' | 'Act' | 'Rest' | 'Warns';
+
+/** A hunter of a map in a pose. One that has no drawing for it stands as in `A`. */
+export function mapHunterContext(kind: MapHunterKind, pose: MapHunterPose): GraphicsContext {
+  const name = `${kind}${pose === 'Warns' ? 'Act' : pose}`;
+  return hunterContext(name in SPRITES ? name : `${kind}A`, kind === 'icePike' && pose !== 'Rest' ? 0 : tuning.HUNTER_RADIUS[kind] + 1, pose === 'Warns');
+}
+
+/** One drawing for each pose of the hunters. The two of a walk, and the two of the lights, take turns. */
+export const HUNTER_DRAWINGS = {
+  snakeA: () => hunterContext('tinselSnakeA', 10),
+  snakeB: () => hunterContext('tinselSnakeB', 10),
+  wrapA: () => hunterContext('tinselWrapA', 0),
+  wrapB: () => hunterContext('tinselWrapB', 0),
+  catA: () => hunterContext('yuleCatStalkA', 13),
+  catB: () => hunterContext('yuleCatStalkB', 13),
+  catReady: () => hunterContext('yuleCatReady', 14),
+  /** The other half of the blink before the pounce. */
+  catWarns: () => hunterContext('yuleCatReady', 14, true),
+  catPounce: () => hunterContext('yuleCatPounce', 14),
+  catSit: () => hunterContext('yuleCatSit', 9),
+  krampusA: () => hunterContext('krampusWalkA', 10),
+  krampusB: () => hunterContext('krampusWalkB', 10),
+  krampusReady: () => hunterContext('krampusReady', 10),
+  krampusChain: () => hunterContext('krampusChain', 10),
+};
+
 /** The deer in one of its poses, facing right. */
 function deerContext(pose: string): GraphicsContext {
   const sprite = pick(SPRITES, pose);
@@ -343,8 +380,8 @@ export const DEER_DRAWINGS = {
   runB: () => deerContext('deerRunB'),
 };
 
-/** One drawing for each enemy kind. */
-export const ENEMY_DRAWINGS: Record<EnemyKind, () => GraphicsContext> = {
+/** One drawing for each enemy kind that is no hunter. */
+export const ENEMY_DRAWINGS: Record<Exclude<EnemyKind, HunterKind>, () => GraphicsContext> = {
   snowman: snowmanContext,
   gingerbread: gingerbreadContext,
   elf: elfContext,
