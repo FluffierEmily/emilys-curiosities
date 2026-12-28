@@ -198,7 +198,7 @@ export interface GroundArea {
 
 /** A bridge, for the picture only: its deck is also in the ground areas, which make it walkable. */
 export type Bridge = { left: number; top: number; right: number; bottom: number } & (
-  | { look: 'logs' }
+  | { look: 'logs' | 'trunks' }
   /** `ledge` is the width at each side of the roadway, with the wall. */
   | { look: 'stone' | 'road'; ledge: number }
 );
