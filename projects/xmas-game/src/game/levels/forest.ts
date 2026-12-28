@@ -45,6 +45,12 @@ const RIVER_POINTS: [number, number][] = Array.from({ length: 41 }, (_, i): [num
 ]);
 /** The three crossings, at the paths: the bridge, and the stones west and east. */
 const BRIDGE_X = 600;
+const BRIDGE = {
+  left: BRIDGE_X - 24,
+  top: riverY(BRIDGE_X) - 22,
+  right: BRIDGE_X + 24,
+  bottom: riverY(BRIDGE_X) + 22,
+};
 const STONES_WEST_X = 245;
 const STONES_EAST_X = 965;
 
@@ -139,7 +145,7 @@ const ground: GroundArea[] = [
   ...PATHS.map((shape): GroundArea => ({ kind: 'path', shape })),
   { kind: 'water', shape: line(RIVER_H * 2, ...RIVER_POINTS) },
   // The wooden bridge: its deck is wider than the river. It comes after the river, so it is walkable.
-  { kind: 'wood', shape: rect(BRIDGE_X - 24, riverY(BRIDGE_X) - 22, BRIDGE_X + 24, riverY(BRIDGE_X) + 22) },
+  { kind: 'wood', shape: rect(BRIDGE.left, BRIDGE.top, BRIDGE.right, BRIDGE.bottom) },
   // The stepping stones: two stones across the river at each of the two crossings.
   { kind: 'stone', shape: circle(STONES_WEST_X - 3, riverY(STONES_WEST_X) - 7, 9) },
   { kind: 'stone', shape: circle(STONES_WEST_X + 3, riverY(STONES_WEST_X) + 7, 9) },
@@ -258,6 +264,7 @@ export const FOREST: Level = {
   arrive: ARRIVE,
   portal: PORTAL,
   ground,
+  bridges: [{ look: 'logs', ...BRIDGE }],
   parts,
   obstacles,
   regions,

@@ -1,6 +1,6 @@
 import { SEMPEROPER_D, SEMPEROPER_RISE, SEMPEROPER_W } from '../tuning.ts';
 import { box, circle, line, part, rect } from './level.ts';
-import type { GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec } from './level.ts';
+import type { Bridge, GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec } from './level.ts';
 
 // ---------------------------------------------------------------------------
 // The Dresden old town. Level 3 of 4: cobblestone lanes, two tram streets, and
@@ -221,15 +221,12 @@ const ROADWAYS = [
   rect(540, 990, 612, 1020),
 ];
 
-/** A bridge: a wall of stone at each side, then a sidewalk, and the roadway in the middle. */
-function bridge(left: number, right: number, walk: number): GroundArea[] {
-  const [top, bottom] = [8, 112];
-  return [
-    { kind: 'stone', shape: rect(left, top, right, bottom) },
-    { kind: 'sidewalk', shape: rect(left + 3, top, right - 3, bottom) },
-    { kind: 'cobble', shape: rect(left + walk, top, right - walk, bottom) },
-  ];
-}
+/** The width at each side of a bridge: the wall and the sidewalk. The roadway is in the middle. */
+const BRIDGE_WALK = 15;
+/** The three bridges, by their left and right sides. The one in the middle carries the tram. */
+const BRIDGES = ([[240, 300], [500, 580], [910, 970]] as const).map(
+  ([left, right]): Bridge => ({ look: 'stone', left, top: 8, right, bottom: 112, ledge: BRIDGE_WALK }),
+);
 
 // ---- Ground -------------------------------------------------------------------------
 const ground: GroundArea[] = [
@@ -240,9 +237,10 @@ const ground: GroundArea[] = [
   ...ROADWAYS.map((shape): GroundArea => ({ kind: 'cobble', shape })),
   { kind: 'water', shape: line(70, ...ELBE_COURSE) },
   // The bridges lie on the water: the last area at a point decides.
-  ...bridge(240, 300, 14),
-  ...bridge(500, 580, 12), // the tram bridge
-  ...bridge(910, 970, 14),
+  ...BRIDGES.flatMap(({ left, top, right, bottom }): GroundArea[] => [
+    { kind: 'sidewalk', shape: rect(left, top, right, bottom) },
+    { kind: 'cobble', shape: rect(left + BRIDGE_WALK, top, right - BRIDGE_WALK, bottom) },
+  ]),
   { kind: 'square', shape: NEUMARKT },
   { kind: 'square', shape: THEATERPLATZ },
   { kind: 'square', shape: ALTMARKT },
@@ -325,6 +323,7 @@ export const DRESDEN: Level = {
   arrive: ARRIVE,
   portal: PORTAL,
   ground,
+  bridges: BRIDGES,
   parts,
   obstacles,
   regions,

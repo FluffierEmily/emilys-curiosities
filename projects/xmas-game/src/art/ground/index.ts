@@ -4,6 +4,7 @@ import { LEVEL_SIZE, type ExpandedLevel } from '../../game/levels/level.ts';
 import type { GroundKind } from '../../game/types.ts';
 import { hash, mix, shade, type PixelArt } from '../canvas.ts';
 import { eachEdge, groundMap, lineUnits } from './areas.ts';
+import { drawBridge } from './bridges.ts';
 import { lawnTile, parkingTile, parkTile, pathTile, roadTile, sandTile, shallowTile, snowTile, thickIceTile, thinIceTile, waterTile, woodTile } from './open.ts';
 import { cobbleTile, mosaicTile, sidewalkTile, squareTile, stoneTile } from './stone.ts';
 import { DUSTING, TILE, tileIndex, type Tile } from './tile.ts';
@@ -122,6 +123,8 @@ export function groundArt(level: ExpandedLevel): PixelArt {
     const x = at % LEVEL_SIZE;
     pixels[at] = edgeColor(kinds[units[at]!]!, kinds[other]!, depth, x, (at - x) / LEVEL_SIZE, pixels[at]!);
   });
+  const wet = (at: number) => kinds[units[at]!] === 'water' || kinds[units[at]!] === 'shallow';
+  for (const bridge of level.bridges) drawBridge({ pixels, wet }, bridge);
   for (const g of level.ground) {
     if (g.kind !== 'tram' || g.shape.type !== 'line') continue;
     // Two rails 8 apart, each of bright steel with a dark groove on its inner side. At a bend a unit

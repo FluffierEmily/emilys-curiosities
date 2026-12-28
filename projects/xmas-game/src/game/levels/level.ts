@@ -196,6 +196,13 @@ export interface GroundArea {
   shape: Shape;
 }
 
+/** A bridge, for the picture only: its deck is also in the ground areas, which make it walkable. */
+export type Bridge = { left: number; top: number; right: number; bottom: number } & (
+  | { look: 'logs' }
+  /** `ledge` is the width at each side of the roadway, with the wall. */
+  | { look: 'stone' | 'road'; ledge: number }
+);
+
 /**
  * A road on which the reckless cars drive: a path of `points` that is `width` wide. A point may
  * lie outside 0 to 1200 so that the road runs through an edge. Its two ends are on opposite edges
@@ -219,6 +226,8 @@ export interface Level {
   portal: Spot;
   /** Drawn in order: a later area lies on an earlier one. */
   ground: GroundArea[];
+  /** None when left out. */
+  bridges?: Bridge[];
   parts: PartSpec[];
   obstacles: ObstacleSpec[];
   regions: ObstacleRegion[];
@@ -242,6 +251,7 @@ export interface ExpandedLevel {
   portal: Spot;
   /** The designer's ground areas, then the ground of the roads. */
   ground: GroundArea[];
+  bridges: Bridge[];
   parts: Part[];
   obstacles: Obstacle[];
   snowPatches: SnowPatch[];
@@ -557,6 +567,7 @@ export function expandLevel(level: Level): ExpandedLevel {
     arrive: { ...level.arrive },
     portal: { ...level.portal },
     ground: allGround,
+    bridges: level.bridges ?? [],
     parts,
     obstacles,
     snowPatches,

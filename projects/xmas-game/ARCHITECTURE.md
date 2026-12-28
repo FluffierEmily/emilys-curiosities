@@ -103,6 +103,7 @@ Each biome has one designed level of 1200 by 1200 units, written as data in `src
 - **No position wraps.** `terrain.ts` reads the level at the position modulo 1200, so the level repeats in every direction and her, the snowmen, and the camera need no special case at an edge.
 - **One state for all copies.** A broken branch, a pump that is gone, and the ice are stored once (`broken`, `goneParts`, `ice`).
 - **The last ground area at a point decides.** A bridge is a ground area that lies on the river, later in the list. Water ground and solid parts block.
+- **The look of a bridge is separate.** `bridges` of a level says where one is and which look it has, and `src/art/ground/bridges.ts` draws it over the ground. It changes nothing for the rules.
 - **A coast is a `poly`**, a polygon of straight edges. `sandy-hook.ts` makes one from a table of rows.
 - **Deer use no random number** (`deer.ts`), so they never change a run.
 - **The hunters go by her speed** (`hunters.ts`). Items make her faster, and an enemy with a speed of its own falls behind late in a run. They also skip the push-apart, or the crowd would hold them back. `hunter-kinds.ts` says which one comes where, and `map-hunters.ts` has one step function for each hunter of a map. What such a hunter throws or marks lies in its own `hunt`, so it is gone when the hunter is.

@@ -118,7 +118,7 @@ export type GroundKind =
   | 'square'
   | 'ice'
   | 'wood'
-  /** Stepping stones, and the stone of a bridge. */
+  /** Stepping stones, the rims of the fountains, and old concrete. */
   | 'stone'
   | 'grass'
   | 'parking'

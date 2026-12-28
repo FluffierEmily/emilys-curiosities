@@ -94,7 +94,7 @@ export function mosaicTile(): Tile {
   });
 }
 
-/** Rough grey stone: a stepping stone, the rim of a fountain, and the wall of a bridge. */
+/** Rough grey stone: a stepping stone, and the rim of a fountain. */
 export function stoneTile(): Tile {
   return makeTile((x, y) => {
     const grain = hash(x, y, 51);
