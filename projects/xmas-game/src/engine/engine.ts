@@ -114,7 +114,6 @@ import {
   stickBaseContext,
   stickRingContext,
   turnOf,
-  turnStep,
   stickKnobContext,
   wagonContext,
   type WagonPlace,
@@ -208,8 +207,6 @@ const BANNER_ITEM_H =
   2 * BANNER_OUTLINE + ITEM_SIDE * BANNER_SPRITE_SCALE + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
 /** Units that she covers in each frame of her run, so faster legs go with a faster walk. */
 const RUN_FRAME_UNITS = 7;
-/** Seconds that she takes for each 30 degrees of a turn. */
-const TURN_SECONDS = 0.025;
 /** Seconds that an item sprite shows over her head, the units it rises, and the seconds of the rise. */
 const POPUP_SECONDS = 1.2;
 const POPUP_RISE = 6;
@@ -379,7 +376,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
   const turnContexts = PLAYER_TURNS.map(playerContext);
-  // Her run, for the four cardinal turns only.
+  // Her run, for the four cardinal turns: the only ones that the game shows.
   const runContexts = PLAYER_TURNS.map((_, k) => PLAYER_RUNS[k]?.map(playerContext));
   const contexts = {
     curled: curledContext(),
@@ -1011,10 +1008,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** True while the push ring on show is a Ricky & Blue blast. */
   let blastOn = false;
   const shownArrows: XmasGameArrow[] = [];
-  /** The side that she faces curled up, 1 right and -1 left, and the entry of `PLAYER_TURNS` that shows, with the time it came. */
+  /** The side that she faces curled up, 1 right and -1 left, and the entry of `PLAYER_TURNS` that shows. */
   let side = 1;
   let turn = turnOf(-1, state.player.facingX, state.player.facingY);
-  let turnedAt = 0;
   // The curl button's centre, base pixels; `layout` sets it.
   let curlX = 0;
   let curlY = 0;
@@ -1250,15 +1246,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     popupList.push({ item, at: state.time });
   }
 
-  /** Turns her by at most one drawing at a time toward where she faces, the short way round. */
+  /** Turns her to the cardinal direction closest to where she faces. */
   function turnHer(): void {
     const p = state.player;
-    const goal = turnOf(turn, p.facingX, p.facingY);
+    turn = turnOf(turn, p.facingX, p.facingY);
     if (p.facingX > FACE_TURN) side = 1;
     else if (p.facingX < -FACE_TURN) side = -1;
-    if (goal === turn || state.time - turnedAt < TURN_SECONDS) return;
-    turn = turnStep(turn, goal);
-    turnedAt = state.time;
   }
 
   /** Takes the events of the steps since the last draw. */

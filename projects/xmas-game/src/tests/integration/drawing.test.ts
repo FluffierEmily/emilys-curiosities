@@ -149,7 +149,7 @@ test('a pickup throws sparks, and they are gone after a second', async () => {
   expect(h.debug.effects().sparks).toBe(0);
 });
 
-test('she turns to where she walks, through the drawings in between', async () => {
+test('she turns straight to where she walks, with no drawing in between', async () => {
   const h = await startHarness();
   expect(h.debug.turn()).toBe(3);
   h.walk(1, 0, 0.5);
@@ -160,7 +160,7 @@ test('she turns to where she walks, through the drawings in between', async () =
     seen.add(h.debug.turn());
   }
   expect(h.debug.turn()).toBe(6);
-  expect([...seen].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+  expect([...seen]).toEqual([6]);
 });
 
 /** How many drawings of her show while `move` runs for each of 40 steps. */
@@ -175,7 +175,7 @@ function drawingsOfHer(move: () => void): number {
   return seen.size;
 }
 
-test('her legs run in the four cardinal directions only, and stop when she stands', async () => {
+test('her legs run in the four cardinal directions, and stop when she stands', async () => {
   const h = await startHarness();
   h.state.player.y = 100;
   for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
@@ -184,8 +184,15 @@ test('her legs run in the four cardinal directions only, and stop when she stand
     h.advance(0.2);
     expect(drawingsOfHer(() => h.advance(STEP))).toBe(1);
   }
-  h.walk(1, 1, 0.5);
-  expect(drawingsOfHer(() => h.walk(1, 1, STEP))).toBe(1);
+});
+
+test('on a diagonal she runs in the closest cardinal direction', async () => {
+  const h = await startHarness();
+  for (const [x, y, turn] of [[3, 2, 0], [2, 3, 3], [-2, 3, 3], [-3, 2, 6], [-3, -2, 6], [-2, -3, 9], [2, -3, 9], [3, -2, 0]] as const) {
+    h.walk(x, y, 0.5);
+    expect(h.debug.turn()).toBe(turn);
+    expect(drawingsOfHer(() => h.walk(x, y, STEP))).toBe(4);
+  }
 });
 
 // What the engine draws for a wolf in each state, and for each wagon of a tram.

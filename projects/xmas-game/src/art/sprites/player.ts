@@ -308,7 +308,8 @@ export const PLAYER_TURNS: Sprite[] = [
 /** Her, facing the viewer: the turn for a menu, and for a picture of her alone. */
 export const PLAYER: Sprite = TURN_3;
 
-// Her run, in the four cardinal directions only. The other eight turns have no run.
+// Her run, in the four cardinal directions. The game shows no other direction: on a diagonal she
+// snaps to the closest of the four.
 //
 // Each run is four frames: a long step, a passing step, the long step of the other leg, and
 // its passing step. In a passing step her body sinks by 1 pixel over the leg that carries her.

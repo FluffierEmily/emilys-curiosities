@@ -182,7 +182,7 @@ export interface XmasGameDebug {
   itemPopups(): ItemId[];
   /** How many enemies show a flame and how many bleed, the spots of blood and the sparks on show, and the heavy hits so far. */
   effects(): EffectCounts;
-  /** Which of her 12 drawings shows: 0 faces right, 3 down, 6 left, and 9 up. */
+  /** Which way she shows: 0 right, 3 down, 6 left, or 9 up. */
   turn(): number;
   /** How far the last heavy hit moves the screen now, and the opacity of the red over it. */
   shaken(): HitLook;

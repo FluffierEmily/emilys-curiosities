@@ -179,30 +179,25 @@ function spriteShadow(sprite: Sprite, radius: number): GraphicsContext {
  */
 export const FACE_TURN = 0.35;
 
-/** Her drawings go round in this many steps of 30 degrees. */
-const TURNS = 12;
-/** How far past the middle between two drawings she turns before the next one shows, as a share of a step. */
-const TURN_HOLD = 0.15;
+/** She shows one of this many directions: right, down, left, and up. */
+const SIDES = 4;
+/** The entries of `PLAYER_TURNS` from one of these directions to the next. */
+const TURNS_PER_SIDE = 3;
+/** How far past the middle between two directions she turns before the next one shows, as a share of a quarter turn. */
+const TURN_HOLD = 0.05;
 
 /**
- * The drawing of `PLAYER_TURNS` for the way that she faces: 0 right, 3 down, 6 left, 9 up. Near
- * the middle between two drawings the `last` one stays, so a thumb that wobbles does not make
- * her flicker.
+ * The entry of `PLAYER_TURNS` for the way that she faces, which is always the closest of the four
+ * cardinal ones: 0 right, 3 down, 6 left, 9 up. Near the middle between two of them the `last` one
+ * stays, so a thumb that wobbles on a diagonal does not make her flicker.
  */
 export function turnOf(last: number, facingX: number, facingY: number): number {
-  const at = (Math.atan2(facingY, facingX) / (2 * Math.PI)) * TURNS;
+  const at = (Math.atan2(facingY, facingX) / (2 * Math.PI)) * SIDES;
   if (last >= 0) {
-    const off = Math.abs(at - last) % TURNS;
-    if (Math.min(off, TURNS - off) <= 0.5 + TURN_HOLD) return last;
+    const off = Math.abs(at - last / TURNS_PER_SIDE) % SIDES;
+    if (Math.min(off, SIDES - off) <= 0.5 + TURN_HOLD) return last;
   }
-  return (Math.round(at) + TURNS) % TURNS;
-}
-
-/** The next drawing on the short way round from one drawing to another. */
-export function turnStep(from: number, to: number): number {
-  const ahead = (to - from + TURNS) % TURNS;
-  if (ahead === 0) return from;
-  return (from + (ahead <= TURNS / 2 ? 1 : TURNS - 1)) % TURNS;
+  return ((Math.round(at) + SIDES) % SIDES) * TURNS_PER_SIDE;
 }
 
 /** Her in one of her 12 turns, centred on her body. */
