@@ -1,5 +1,5 @@
 import { passesOver } from './hunter-kinds';
-import { hurtEnemy, hurtPlayer } from './attacks';
+import { hurtByHazard, hurtEnemy } from './attacks';
 import { LEVEL_SIZE } from './levels/level';
 import { random, randomBetween } from './random';
 import { lapScale } from './stages';
@@ -225,7 +225,7 @@ export function updateCars(state: GameState, dt: number, dashing: boolean): void
     const hit = car.hitIds;
     if (!hit.includes(0) && overlaps(car.x, car.y, car.radius, player.x, player.y, player.radius)) {
       hit.push(0);
-      hurtPlayer(state, T.CAR_DAMAGE * lap, dashing);
+      hurtByHazard(state, T.CAR_DAMAGE * lap, dashing);
     }
     for (const e of state.enemies) {
       if (!hit.includes(e.id) && overlaps(car.x, car.y, car.radius, e.x, e.y, e.radius)) {

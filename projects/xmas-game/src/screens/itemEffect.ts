@@ -26,6 +26,7 @@ export function effectText(effect: ItemEffect): string {
   if (effect.burn) parts.push(`Snowballs set enemies on fire for ${T.BURN_TIME} seconds: ${percent(effect.burn)} of a hit each second`);
   if (effect.bleed) parts.push(`Snowballs make enemies bleed for ${T.BLEED_TIME} seconds: ${percent(effect.bleed)} of a hit each second`);
   if (effect.extraBalls) parts.push(`+${effect.extraBalls} ${times(effect.extraBalls, 'snowball', 'snowballs')} each throw`);
+  if (effect.armor) parts.push(`Each enemy hit does ${effect.armor} less damage`);
   if (effect.blast) {
     parts.push(
       `The curl is a blast: +${percent(effect.blast * T.BLAST_REACH_PER_COPY)} reach, +${percent(T.BLAST_FORCE_BONUS)} force`,

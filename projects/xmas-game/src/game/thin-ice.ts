@@ -1,5 +1,5 @@
 import { passesOver } from './hunter-kinds';
-import { hurtPlayer } from './attacks';
+import { hurtByHazard } from './attacks';
 import { LEVEL_SIZE, groundAt } from './levels/level';
 import { levelOf, spotFree } from './terrain';
 import * as T from './tuning';
@@ -245,7 +245,7 @@ function stableAt(state: GameState, ice: IceLayer, x: number, y: number): boolea
 function fallIn(state: GameState, ice: IceLayer): void {
   const p = state.player;
   state.events.push({ type: 'fellThroughIce', x: p.x, y: p.y });
-  hurtPlayer(state, T.ICE_FALL_DAMAGE, false);
+  hurtByHazard(state, T.ICE_FALL_DAMAGE, false);
   p.vx = 0;
   p.vy = 0;
   p.slideTimer = 0;

@@ -535,6 +535,7 @@ export type ItemId =
   | 'airFryer'
   | 'razor'
   | 'lintRoller'
+  | 'heatedBlanket'
   | 'necklace'
   | 'rickyBlue';
 
@@ -564,6 +565,8 @@ export interface Stats {
   bleed: number;
   /** Snowballs that each throw adds to the first. */
   extraBalls: number;
+  /** Damage that she takes off each hit of an enemy. A hazard goes past it. */
+  armor: number;
 }
 
 /** What happened in the last step. */
