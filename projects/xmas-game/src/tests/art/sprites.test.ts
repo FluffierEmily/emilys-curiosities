@@ -5,7 +5,7 @@ import { ITEM_ART } from '../../art/items/index';
 import { spriteProblems } from '../../art/sprite';
 import type { Sprite } from '../../art/sprite';
 import { SPRITES } from '../../art/sprites/index';
-import { PLAYER_TURNS } from '../../art/sprites/player';
+import { PLAYER_RUNS, PLAYER_TURNS } from '../../art/sprites/player';
 
 function problemsOf(sprites: Record<string, Sprite>): string[] {
   return Object.entries(sprites).flatMap(([name, sprite]) =>
@@ -22,4 +22,14 @@ test('she has 12 turns, and she stands on the same place in each', () => {
   const frames = PLAYER_TURNS.map((s) => [s.rows[0]!.length, s.rows.length, s.anchorX, s.anchorY]);
   expect(frames).toEqual(Array.from({ length: 12 }, () => [21, 18, 10, 12]));
   expect(new Set(PLAYER_TURNS.map((s) => s.rows.join())).size).toBe(12);
+});
+
+test('she has a run in the four cardinal directions only, and each frame fits her turns', () => {
+  expect(Object.keys(PLAYER_RUNS)).toEqual(['0', '3', '6', '9']);
+  for (const frames of Object.values(PLAYER_RUNS)) {
+    expect(problemsOf(Object.fromEntries(frames.entries()))).toEqual([]);
+    expect(frames.map((s) => [s.rows[0]!.length, s.rows.length, s.anchorX, s.anchorY])).toEqual(
+      Array.from({ length: 4 }, () => [21, 18, 10, 12]),
+    );
+  }
 });

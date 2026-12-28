@@ -11,7 +11,7 @@ import {
 import { audio, type Audio } from '../audio/audio.ts';
 import { soundOf } from '../audio/events.ts';
 import { ITEM_SPRITES } from '../art/item-icons';
-import { PLAYER_TURNS } from '../art/sprites/player.ts';
+import { PLAYER_RUNS, PLAYER_TURNS } from '../art/sprites/player.ts';
 import {
   createGame,
   giveItem,
@@ -206,6 +206,8 @@ const POPUP_SCALE = 0.5;
 /** Height of an item's banner with its large sprite and a name on two lines. */
 const BANNER_ITEM_H =
   2 * BANNER_OUTLINE + ITEM_SIDE * BANNER_SPRITE_SCALE + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
+/** Units that she covers in each frame of her run, so faster legs go with a faster walk. */
+const RUN_FRAME_UNITS = 7;
 /** Seconds that she takes for each 30 degrees of a turn. */
 const TURN_SECONDS = 0.025;
 /** Seconds that an item sprite shows over her head, the units it rises, and the seconds of the rise. */
@@ -377,6 +379,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
   const turnContexts = PLAYER_TURNS.map(playerContext);
+  // Her run, for the four cardinal turns only.
+  const runContexts = PLAYER_TURNS.map((_, k) => PLAYER_RUNS[k]?.map(playerContext));
   const contexts = {
     curled: curledContext(),
     snowball: snowballContext(tuning.SNOWBALL_RADIUS),
@@ -836,12 +840,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     takeEvents();
     if (performance.now() < heldUntil) {
       snapshot();
+      strode = -1;
       return;
     }
     for (let i = 0; i < steps && state.phase === 'playing'; i++) {
       if (i === steps - 1) snapshot();
       lastInput = i === 0 ? held : { ...held, dash: false };
+      const { x, y } = state.player;
       step(state, lastInput, STEP);
+      stride(x, y);
       syncIce();
       const lapOne = finishedLapOne();
       takeEvents();
@@ -852,6 +859,20 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       meetHunter();
       if (paused) break;
     }
+  }
+
+  /** The units of her run so far, or -1 while she does not run. */
+  let strode = -1;
+  /**
+   * Counts the way that she ran in the last step, from where she was before it. She runs only on her
+   * own legs: not in a dash, in a slide or a drift on the ice, in a curl, or against a wall.
+   */
+  function stride(fromX: number, fromY: number): void {
+    const p = state.player;
+    const way = Math.hypot(p.x - fromX, p.y - fromY);
+    const walks = Math.hypot(lastInput.moveX, lastInput.moveY) > 1e-6 || p.coastX !== 0 || p.coastY !== 0;
+    const runs = walks && !p.curled && p.dashTimer <= 0 && p.slideTimer <= 0 && way > 0.01 && way < SNAP_DISTANCE;
+    strode = runs ? Math.max(strode, 0) + way : -1;
   }
 
   /** Whether the events of the last step end lap 1. */
@@ -1064,7 +1085,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
     if (refresh) {
       turnHer();
-      const pose = p.curled ? contexts.curled : turnContexts[turn]!;
+      const run = strode >= 0 ? runContexts[turn] : undefined;
+      const upright = run ? run[Math.floor(strode / RUN_FRAME_UNITS) % run.length]! : turnContexts[turn]!;
+      const pose = p.curled ? contexts.curled : upright;
       if (player.context !== pose) player.context = pose;
       // A dash stretches her along the ground.
       const dashing = p.dashTimer > 0;
@@ -2627,6 +2650,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       app.destroy({ removeView: true }, { children: true });
       effects.destroy();
       for (const c of turnContexts) c.destroy();
+      for (const run of runContexts) run?.forEach((c) => c.destroy());
       for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }

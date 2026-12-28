@@ -22,7 +22,7 @@ Target run length: 10–15 minutes for a typical run, with a full build-up of po
 
 ## Player character
 
-Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her: an open heart of woven metal in white and gold, with no other color. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes. She has 12 sprites, one for each 30 degrees, and turns to where she walks.
+Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her: an open heart of woven metal in white and gold, with no other color. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes. She has 12 sprites, one for each 30 degrees, and turns to where she walks. Her legs, arms, and scarf move in a run when she goes right, down, left, or up.
 
 Her starting attack is snowballs, thrown in the aim direction.
 

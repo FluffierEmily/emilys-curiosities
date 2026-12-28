@@ -307,3 +307,189 @@ export const PLAYER_TURNS: Sprite[] = [
 
 /** Her, facing the viewer: the turn for a menu, and for a picture of her alone. */
 export const PLAYER: Sprite = TURN_3;
+
+// Her run, in the four cardinal directions only. The other eight turns have no run.
+//
+// Each run is four frames: a long step, a passing step, the long step of the other leg, and
+// its passing step. In a passing step her body sinks by 1 pixel over the leg that carries her.
+// In profile, the near leg and arm are in the light and the far leg is in the shade.
+// The frames keep the size, the anchor, and the ground line of the turns.
+
+const EMPTY = '.....................';
+
+/** A frame of the run: the standing drawing, `sink` pixels lower, with `lower` as its lowest rows. */
+function stride(standing: Sprite, sink: 0 | 1, lower: string[]): Sprite {
+  const top = standing.rows.slice(0, standing.rows.length - sink - lower.length);
+  return turn([...(sink ? [EMPTY] : []), ...top, ...lower]);
+}
+
+const RUN_RIGHT = [
+  stride(TURN_0, 0, [
+    '.orrRrroWWWwwo.......',
+    '..ooooWwWWWwwo.......',
+    '.....oSWoWWwwo.......',
+    '......ooWWWWwoo......',
+    '.....oowwwoWWWWo.....',
+    '...oowwwwo.oWWWo.....',
+    '..oKwwoo...oWWo......',
+    '..oKKo.....oKKKo.....',
+    '...oo......ooooo.....',
+  ]),
+  stride(TURN_0, 1, [
+    '...oooKKKqqRRRro.....',
+    '.ooRRRrRRRRRRrro.....',
+    'oqRRrrroWWWwwo.......',
+    '.oooooooWwWwwo.......',
+    '.......oWwSwwo.......',
+    '.......oWWWwwo.......',
+    '.....ooowwWWo........',
+    '....oKwwwoWWo........',
+    '....oKooooKKKo.......',
+    '.....o...ooooo.......',
+  ]),
+  stride(TURN_0, 0, [
+    '.orrRrroWWWwwo.......',
+    '..ooooooWWwWWoo......',
+    '.......oWWwoWWSo.....',
+    '......ooWWWwwoo......',
+    '.....oWWWoowwwwo.....',
+    '...ooWWWo..owwwo.....',
+    '..oKWWoo...owwo......',
+    '..oKKo.....oKKKo.....',
+    '...oo......ooooo.....',
+  ]),
+  stride(TURN_0, 1, [
+    '...oooKKKqqRRRro.....',
+    '.ooRRRrRRRRRRrro.....',
+    'oqRRrrroWWWwwo.......',
+    '.oooooooWwWwwo.......',
+    '.......oWwSwwo.......',
+    '.......oWWWwwo.......',
+    '.....ooWWWwwo........',
+    '....oKWWWowwo........',
+    '....oKooooKKKo.......',
+    '.....o...ooooo.......',
+  ]),
+];
+
+const RUN_DOWN = [
+  stride(TURN_3, 0, [
+    '......oWwrGrwSo......',
+    '......oWwWWWwwo......',
+    '......oSWWWWwoo......',
+    '.......oWwoWwo.......',
+    '.......oWwoKKo.......',
+    '.......oWwoooo.......',
+    '.......oKKo..........',
+    '.......oooo..........',
+  ]),
+  stride(TURN_3, 1, [
+    '.......oWwoWwo.......',
+    '.......oWwoWwo.......',
+    '.......oKKoKKo.......',
+    '.......ooooooo.......',
+  ]),
+  stride(TURN_3, 0, [
+    '......oSwrGrwwo......',
+    '......oWwWWWwwo......',
+    '......ooWWWWwso......',
+    '.......oWwoWwo.......',
+    '.......oKKoWwo.......',
+    '.......ooooWwo.......',
+    '..........oKKo.......',
+    '..........oooo.......',
+  ]),
+  stride(TURN_3, 1, [
+    '.......oWwoWwo.......',
+    '.......oWwoWwo.......',
+    '.......oKKoKKo.......',
+    '.......ooooooo.......',
+  ]),
+];
+
+const RUN_LEFT = [
+  stride(TURN_6, 0, [
+    '.......oWWWwworrRrro.',
+    '.......oWWWWwWwoooo..',
+    '.......oWWWwoWSo.....',
+    '......ooWWWWwoo......',
+    '.....oWWWWowwwoo.....',
+    '.....oWWWo.owwwwoo...',
+    '......oWWo...oowwKo..',
+    '.....oKKKo.....oKKo..',
+    '.....ooooo......oo...',
+  ]),
+  stride(TURN_6, 1, [
+    '.....oqqRRRRKKKooo...',
+    '.....oqRRRRRRRrRRRoo.',
+    '.......oWWWwworrRRrro',
+    '.......oWwWwwooooooo.',
+    '.......oWwSwwo.......',
+    '.......oWWWwwo.......',
+    '........oWWwwooo.....',
+    '........oWWowwwKo....',
+    '.......oKKKooooKo....',
+    '.......ooooo...o.....',
+  ]),
+  stride(TURN_6, 0, [
+    '.......oWWWwworrRrro.',
+    '......ooWWwWwwooooo..',
+    '.....oSWWowWwo.......',
+    '......ooWWWwwoo......',
+    '.....owwwwooWWWo.....',
+    '.....owwwo..oWWWoo...',
+    '......owwo...ooWWKo..',
+    '.....oKKKo.....oKKo..',
+    '.....ooooo......oo...',
+  ]),
+  stride(TURN_6, 1, [
+    '.....oqqRRRRKKKooo...',
+    '.....oqRRRRRRRrRRRoo.',
+    '.......oWWWwworrRRrro',
+    '.......oWwWwwooooooo.',
+    '.......oWwSwwo.......',
+    '.......oWWWwwo.......',
+    '........owwWWWoo.....',
+    '........owwoWWWKo....',
+    '.......oKKKooooKo....',
+    '.......ooooo...o.....',
+  ]),
+];
+
+const RUN_UP = [
+  stride(TURN_9, 0, [
+    '......oWwRRrwwo......',
+    '......oWRRrwwSo......',
+    '......oSRrWWwoo......',
+    '.......oWwoWwo.......',
+    '.......oWwoKKo.......',
+    '.......oWwoKKo.......',
+    '.......oKKooo........',
+    '.......oooo..........',
+  ]),
+  stride(TURN_9, 1, [
+    '.......oWwoWwo.......',
+    '.......oWwoWwo.......',
+    '.......oKKoKKo.......',
+    '.......ooooooo.......',
+  ]),
+  stride(TURN_9, 0, [
+    '......oWwRRrwwo......',
+    '......oSwWRRrwo......',
+    '......ooWWwRrso......',
+    '.......oWwoWwo.......',
+    '.......oKKoWwo.......',
+    '.......oKKoWwo.......',
+    '........oooKKo.......',
+    '..........oooo.......',
+  ]),
+  stride(TURN_9, 1, [
+    '.......oWwoWwo.......',
+    '.......oWwoWwo.......',
+    '.......oKKoKKo.......',
+    '.......ooooooo.......',
+  ]),
+];
+
+/** The four frames of her run for the turns 0 right, 3 down, 6 left, and 9 up. No other turn has a run. */
+export const PLAYER_RUNS: Record<number, Sprite[]> = { 0: RUN_RIGHT, 3: RUN_DOWN, 6: RUN_LEFT, 9: RUN_UP };

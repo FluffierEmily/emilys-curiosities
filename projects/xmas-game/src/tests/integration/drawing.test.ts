@@ -163,6 +163,31 @@ test('she turns to where she walks, through the drawings in between', async () =
   expect([...seen].sort()).toEqual([1, 2, 3, 4, 5, 6]);
 });
 
+/** How many drawings of her show while `move` runs for each of 40 steps. */
+function drawingsOfHer(move: () => void): number {
+  const { world } = picture();
+  const seen = new Set<unknown>();
+  for (let i = 0; i < 40; i++) {
+    move();
+    const her = everyGraphic(world).find((g) => g.zIndex !== 0 && g.visible) as Graphics;
+    seen.add(her.context);
+  }
+  return seen.size;
+}
+
+test('her legs run in the four cardinal directions only, and stop when she stands', async () => {
+  const h = await startHarness();
+  h.state.player.y = 100;
+  for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+    h.walk(x, y, 0.5);
+    expect(drawingsOfHer(() => h.walk(x, y, STEP))).toBe(4);
+    h.advance(0.2);
+    expect(drawingsOfHer(() => h.advance(STEP))).toBe(1);
+  }
+  h.walk(1, 1, 0.5);
+  expect(drawingsOfHer(() => h.walk(1, 1, STEP))).toBe(1);
+});
+
 // What the engine draws for a wolf in each state, and for each wagon of a tram.
 
 /** The visible drawings within `reach` units of a place of the world. A body is drawn between two steps. */

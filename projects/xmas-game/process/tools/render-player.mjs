@@ -1,4 +1,4 @@
-// Renders the 12 turns of her to PNG files, so that the artist can judge the rotation.
+// Renders the 12 turns and the 4 runs of her to PNG files, so that the artist can judge the rotation.
 //
 // Run from projects/xmas-game:
 //   node process/tools/render-player.mjs [output folder]
@@ -15,6 +15,8 @@
 //   detail-b.png   the turns 6 to 11 and 0, in the same way.
 //   back-3x.png    the turns 6 to 11 and 0 once more, at 3 times their size: the half of the
 //                  rotation that shows her back, to judge that each step is equally large.
+//   run-8x.png     her run to the right, down, left, and up, one below the other, at 8 times
+//                  its size: in each row she stands first, and then come the frames of the run.
 //
 // Node loads the .ts files directly, because they hold only TypeScript that Node can erase.
 import { spawnSync } from 'node:child_process';
@@ -29,7 +31,7 @@ if (!process.features.typescript && !process.execArgv.includes('--experimental-s
 }
 
 const ROOT = new URL('../../', import.meta.url);
-const { PLAYER, PLAYER_TURNS } = await import(new URL('src/art/sprites/player.ts', ROOT).href);
+const { PLAYER, PLAYER_RUNS, PLAYER_TURNS } = await import(new URL('src/art/sprites/player.ts', ROOT).href);
 const { spriteProblems } = await import(new URL('src/art/sprite.ts', ROOT).href);
 const { PALETTE } = await import(new URL('src/art/palette.ts', ROOT).href);
 
@@ -150,6 +152,17 @@ function detail(list) {
   return c;
 }
 
+/** Her run in each direction that has one, a row for each, after the standing drawing. */
+function runs() {
+  const r = reach();
+  const cell = r.left + r.right + MARGIN;
+  const height = r.up + r.down + 2 * MARGIN;
+  const rows = Object.entries(PLAYER_RUNS).map(([k, frames]) => [PLAYER_TURNS[k], ...frames]);
+  const c = canvas(rows[0].length * cell + MARGIN, height * rows.length, GROUNDS[0]);
+  rows.forEach((row, y) => row.forEach((sprite, i) => stand(c, sprite, MARGIN + i * cell + r.left, y * height + MARGIN + r.up)));
+  return c;
+}
+
 check();
 const outDir = new URL(`${process.argv[2] ?? 'process/art/I-i3/player'}/`, ROOT);
 mkdirSync(outDir, { recursive: true });
@@ -162,3 +175,4 @@ for (const scale of SHEET_SCALES) write(`turns-${scale}x.png`, turns, scale);
 write('detail-a.png', detail([0, 1, 2, 3, 4, 5, 6]), DETAIL_SCALE);
 write('detail-b.png', detail([6, 7, 8, 9, 10, 11, 0]), DETAIL_SCALE);
 write('back-3x.png', detail([6, 7, 8, 9, 10, 11, 0]), SHEET_SCALES[0]);
+write('run-8x.png', runs(), DETAIL_SCALE);
