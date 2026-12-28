@@ -98,6 +98,7 @@ import {
   ITEM_TAGS,
   LOOK_DRAWINGS,
   OBSTACLE_DRAWINGS,
+  glowContext,
   partContext,
   lapTag,
   pick,
@@ -263,6 +264,8 @@ const SEE_THROUGH_ALPHA = 0.5;
 /** Opacity of a building while someone stands behind it, and of a roof while she is under it. */
 const PART_SEE_THROUGH_ALPHA = 0.45;
 const ROOF_SEE_THROUGH_ALPHA = 0.3;
+/** How long each of the two phases of the Christmas lights lasts. */
+const TWINKLE_SECONDS = 0.8;
 /** The tallest rise of any part; the lookup of parts reaches this far past the view. */
 const PART_RISE_MAX = 140;
 /** Side of the ground sprite: the largest view, with a margin. */
@@ -613,9 +616,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const flashes = new Graphics();
   // The chain of Krampus, over the bodies.
   const chain = new Graphics();
+  const glows = new Container();
   const effects = createEffects(state, bodies);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, burst, portals, zones, marks, treats, bodies, chain, roofs, flashes, puffs, balls, shots, shield, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, burst, portals, zones, marks, treats, bodies, glows, chain, roofs, flashes, puffs, balls, shots, shield, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -642,15 +646,36 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const [, standingParts, roofParts] = partGroups;
   const partContexts = new Map<string, GraphicsContext>();
   function contextOfPart(p: Part): GraphicsContext {
-    const key = `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}`;
+    const key = `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}:${p.style}`;
     let c = partContexts.get(key);
-    if (!c) partContexts.set(key, (c = partContext(p.kind, p.halfW, p.halfH, p.rise)));
+    if (!c) partContexts.set(key, (c = partContext(p.kind, p.halfW, p.halfH, p.rise, p.style)));
     return c;
   }
+  // The halos of the Christmas lights, over the bodies: for each standing part in view that has
+  // lights, its place in `standingParts`, its style, and one drawing for each of the two phases of the twinkle.
+  const glowPool: Graphics[] = [];
+  const glowing: { at: number; style: number; pair: [GraphicsContext, GraphicsContext] }[] = [];
+  const glowContexts = new Map<string, [GraphicsContext, GraphicsContext] | null>();
+  function glowOf(p: Part): [GraphicsContext, GraphicsContext] | null {
+    const key = `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}:${p.style}`;
+    let pair = glowContexts.get(key);
+    if (pair === undefined) {
+      const [first, second] = [glowContext(p, 0), glowContext(p, 1)];
+      pair = first && second ? [first, second] : null;
+      glowContexts.set(key, pair);
+    }
+    return pair;
+  }
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Which bulbs of a part are bright now. The homes don't change all at once. */
+  const phaseOf = (style: number) => (calm ? 0 : Math.floor(state.time / TWINKLE_SECONDS + style * 0.37) % 2);
 
   /** Draws every building of the biome ahead of time, so that none is drawn first in the middle of play. */
   function prepareParts(biome: Biome): void {
-    levelOf({ biome }).parts.forEach(contextOfPart);
+    levelOf({ biome }).parts.forEach((p) => {
+      contextOfPart(p);
+      glowOf(p);
+    });
   }
   prepareParts(state.biome);
 
@@ -1288,6 +1313,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (let k = 0; !behind && k < state.enemies.length; k++) behind = isBehindPart(part, state.enemies[k]);
       standingParts.pool[i].alpha = behind ? PART_SEE_THROUGH_ALPHA : 1;
     }
+    glowing.forEach(({ at, style, pair }, i) => {
+      const context = pair[phaseOf(style)];
+      if (glowPool[i].context !== context) glowPool[i].context = context;
+      glowPool[i].alpha = standingParts.pool[at].alpha;
+    });
     for (let i = 0; i < roofParts.shown.length; i++) {
       const roof = roofParts.shown[i];
       const under =
@@ -1313,6 +1343,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const slot = (g.parts[used[at]] ??= { ...src });
       used[at]++;
       Object.assign(slot, src);
+      // A part without a style must not keep the one of the part before it.
+      slot.style = src.style;
       g.shown.push(slot);
     }
     for (const g of partGroups) {
@@ -1324,6 +1356,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         g.pool[i].alpha = 1;
       });
     }
+    glowing.length = 0;
+    standingParts.shown.forEach((p, at) => {
+      const pair = glowOf(p);
+      if (pair) glowing.push({ at, style: p.style ?? 0, pair });
+    });
+    fillKinds(glowPool, glows, glowing, (g) => g.pair[phaseOf(g.style)]);
+    glowing.forEach((g, i) => place(glowPool[i], standingParts.shown[g.at].x, standingParts.shown[g.at].y));
   }
 
   /** True when a body stands behind a building: inside the box that its rise covers above its base. */

@@ -9,6 +9,7 @@ import { lawnTile, parkingTile, parkTile, roadTile, sandTile, shallowTile, snowT
 import { drawPaths } from './paths.ts';
 import { deadLawnTile, lushLawnTile, patchyLawnTile, tiredLawnTile } from './lawns.ts';
 import { cobbleTile, mosaicTile, sidewalkTile, squareTile, stoneTile } from './stone.ts';
+import { drivewayTile, gardenTile } from './yards.ts';
 import { DUSTING, noise, TILE, tileIndex, type Tile } from './tile.ts';
 import { OPEN_SHALLOWS, OPEN_WATER, type GroundArt } from './waves.ts';
 
@@ -36,6 +37,8 @@ const TILES: Record<Exclude<GroundKind, Overlay>, () => Tile> = {
   tiredLawn: tiredLawnTile,
   patchyLawn: patchyLawnTile,
   deadLawn: deadLawnTile,
+  driveway: drivewayTile,
+  garden: gardenTile,
 };
 
 /** Each texture is made at its first use and kept. */
@@ -102,6 +105,12 @@ function edgeColor(kind: GroundKind, other: GroundKind, depth: number, x: number
       return depth === 1 ? 0x4a3020 : depth === 2 ? 0xb07d4e : color;
     case 'lawn':
       return depth === 1 ? shade(color, -0.3) : depth === 2 ? blown(color, x, y, 1) : color;
+    case 'driveway':
+      // Snow lies at its sides, where the shovel threw it.
+      return other === 'road' ? color : blown(color, x, y, depth + 1);
+    case 'garden':
+      // A frame of boards.
+      return depth === 1 ? 0x5a4029 : depth === 2 ? (hash(x >> 2, y >> 2, 206) < 0.35 ? DUSTING : 0x9b7650) : color;
     case 'lushLawn':
     case 'tiredLawn':
     case 'patchyLawn':

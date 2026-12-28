@@ -29,6 +29,7 @@ import {
   windowAt,
   type Tones,
 } from './homes-kit.ts';
+import { BULBS, paintBulbs } from './homes-lights.ts';
 import { frontTop, pictureHeight, type BuildingDrawer } from './types.ts';
 
 const LOG = tones(PALETTE.wood);
@@ -323,11 +324,11 @@ function wreath(art: PixelArt, x: number, y: number, door: number): void {
   pixel(art, x + 3, y + 5, PALETTE.red);
 }
 
-const BULBS = [PALETTE.red, PALETTE.gold, PALETTE.pineLight, 0x6fa3cf];
+const OLD_BULBS = [PALETTE.red, PALETTE.gold, PALETTE.pineLight, 0x6fa3cf];
 
 /** A string of Christmas lights below an eave: a bulb each 3 pixels, each second one lower. */
 function lights(art: PixelArt, x: number, y: number, width: number): void {
-  for (let i = 0; x + 1 + i * 3 < x + width - 1; i++) pixel(art, x + 1 + i * 3, y + (i % 2), BULBS[i % BULBS.length]!);
+  for (let i = 0; x + 1 + i * 3 < x + width - 1; i++) pixel(art, x + 1 + i * 3, y + (i % 2), OLD_BULBS[i % OLD_BULBS.length]!);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -348,6 +349,7 @@ interface ColonialLook {
   /** What lies on the roof at the end away from the chimney. */
   onRoof?: 'tarp' | 'patch' | 'antenna';
   wreath?: boolean;
+  /** A string of lights on a home without a `style`, which has no lights of its own. */
   lights?: boolean;
   bushes?: boolean;
 }
@@ -435,7 +437,7 @@ const colonial: BuildingDrawer = (size) => {
     bush(art, w - 14, base - 5, 10, 4);
   }
   eaveShadow(art, WALL_INSET, f, w - 2 * WALL_INSET);
-  if (look.lights === true) lights(art, WALL_INSET, f + 2, w - 2 * WALL_INSET);
+  if (look.lights === true && size.style === undefined) lights(art, WALL_INSET, f + 2, w - 2 * WALL_INSET);
 
   ridgeRoof(art, w, d, Math.round(d * 0.36), { shingle: look.roof, trim: TRIM, bare: look.bare, seed: look.seed });
   const right = look.chimney === 'right';
@@ -447,6 +449,7 @@ const colonial: BuildingDrawer = (size) => {
   if (look.onRoof === 'antenna') antenna(art, far + 4, 2);
 
   outline(art, INK);
+  paintBulbs(art, BULBS.colonial!(size));
   return art;
 };
 
@@ -471,6 +474,7 @@ interface RanchLook {
   onRoof?: 'tarp' | 'patch';
   antenna?: boolean;
   wreath?: boolean;
+  /** A string of lights on a home without a `style`, which has no lights of its own. */
   lights?: boolean;
   bushes: number;
 }
@@ -580,7 +584,7 @@ const ranch: BuildingDrawer = (size) => {
   if (look.bushes >= 1) bush(art, wx + 1, base - 5, 7, 4);
   if (look.bushes >= 2) bush(art, wx + 11, base - 5, 7, 4);
   eaveShadow(art, WALL_INSET, f, w - 2 * WALL_INSET);
-  if (look.lights === true) lights(art, WALL_INSET, f + 2, w - 2 * WALL_INSET);
+  if (look.lights === true && size.style === undefined) lights(art, WALL_INSET, f + 2, w - 2 * WALL_INSET);
 
   ridgeRoof(art, w, d, Math.round(d * 0.36), { shingle: look.roof, trim: TRIM, bare: look.bare, seed: look.seed });
   if (look.onRoof === 'patch') patch(art, X(24, 8), d - 7, 8, 5);
@@ -606,6 +610,7 @@ const ranch: BuildingDrawer = (size) => {
   }
 
   outline(art, INK);
+  paintBulbs(art, BULBS.ranch!(size));
   return art;
 };
 

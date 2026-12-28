@@ -4,7 +4,7 @@ import { hash, mix, shade } from '../canvas.ts';
 import { choose, cutRow, DUSTING, makeTile, noise, stonePixel, TILE, tileIndex, type Tile } from './tile.ts';
 
 /** Shifts the color in steps, so that a soft change shows as flat patches of pixel art. */
-function stepped(color: number, n: number, steps: number, reach: number): number {
+export function stepped(color: number, n: number, steps: number, reach: number): number {
   return shade(color, (Math.round((n - 0.5) * steps) / steps) * 2 * reach);
 }
 

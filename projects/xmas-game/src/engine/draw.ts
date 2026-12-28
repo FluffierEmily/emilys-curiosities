@@ -1,6 +1,7 @@
 // Shapes, sprites and buildings, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
 import { GraphicsContext } from 'pixi.js';
 import { BUILDING_ART } from '../art/buildings/index';
+import { BULBS, HALO, haloArt } from '../art/buildings/homes-lights';
 import { artRects, type ArtRect, type PixelArt } from '../art/canvas';
 import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
@@ -13,7 +14,7 @@ import {
   type MapHunterKind,
   type Obstacle,
   type ObstacleKind,
-  type PartKind,
+  type Part, type PartKind,
   type Shot,
   type Zone,
 } from '../game';
@@ -151,7 +152,7 @@ export function spriteContext(sprite: Sprite, c = new GraphicsContext()): Graphi
 }
 
 /** Draws a picture with its upper left corner at (left, top), over what `c` holds: one fill for each color. */
-function artContext(art: PixelArt, left: number, top: number, c = new GraphicsContext()): GraphicsContext {
+function artContext(art: PixelArt, left: number, top: number, c = new GraphicsContext(), alpha = 1): GraphicsContext {
   const byColor = new Map<number, ArtRect[]>();
   for (const rect of artRects(art)) {
     const rects = byColor.get(rect.color);
@@ -160,7 +161,7 @@ function artContext(art: PixelArt, left: number, top: number, c = new GraphicsCo
   }
   for (const [color, rects] of byColor) {
     for (const r of rects) c.rect(left + r.x, top + r.y, r.width, r.height);
-    c.fill(color);
+    c.fill({ color, alpha });
   }
   return c;
 }
@@ -747,6 +748,8 @@ const PART_COLORS: Record<PartKind, [number, number]> = {
   townHouse: [0x6c5f55, 0xc0b09e],
   shop: [0x555a6b, 0xa2a8c0],
   fence: [0x6d5a45, 0xa89275],
+  gate: [0x6d5a45, 0xa89275],
+  decor: [0x9a1b27, 0xd0262b],
   swingSet: [0x4f5f6f, 0x95a9bc],
   bench: [0x5a4632, 0x977a5c],
   frauenkirche: [0x8a7f6c, 0xe0d4b8],
@@ -770,16 +773,16 @@ const PART_COLORS: Record<PartKind, [number, number]> = {
  * kind is a plain box: the base in the dark tone, and above it (toward the top of the screen)
  * the front in the light tone, `rise` units tall. A plain stall has red and white stripes.
  */
-export function partContext(kind: PartKind, halfW: number, halfH: number, rise: number): GraphicsContext {
+export function partContext(kind: PartKind, halfW: number, halfH: number, rise: number, style?: number): GraphicsContext {
   const drawer = BUILDING_ART[kind];
   if (drawer) {
-    const size = { w: Math.round(halfW * 2), d: Math.round(halfH * 2), rise: Math.round(rise) };
+    const size = { w: Math.round(halfW * 2), d: Math.round(halfH * 2), rise: Math.round(rise), style };
     const left = -Math.round(halfW);
     const foot = Math.round(halfH);
     const c = new GraphicsContext();
     // The light comes from the upper left: a shadow on the ground at the foot and at the right side.
-    // The roof over the pumps stands on thin posts and has none.
-    if (kind !== 'gasRoof') {
+    // The roof over the pumps, a gate, and a Christmas figure stand on thin posts and have none.
+    if (kind !== 'gasRoof' && kind !== 'gate' && kind !== 'decor') {
       const reach = Math.min(4, Math.ceil(size.rise / 8));
       const side = Math.min(size.d, 4 * reach);
       c.rect(left + 1, foot, size.w - 1 + reach, reach - 1).rect(left + size.w, foot - side, reach, side);
@@ -800,6 +803,23 @@ export function partContext(kind: PartKind, halfW: number, halfH: number, rise: 
     c.rect(-halfW, top, w, 1).rect(-halfW, top, 1, rise).rect(halfW - 1, top, 1, rise).fill(dark);
   }
   return c.rect(-halfW, -halfH, w, halfH * 2).fill(dark);
+}
+
+/**
+ * The halos of the lights of a part, placed as its picture is, or nothing for a part without lights.
+ * The bulbs take turns: in each of the two phases every second one is bright.
+ */
+export function glowContext({ kind, halfW, halfH, rise, style }: Omit<Part, 'id' | 'x' | 'y' | 'solid'>, phase: number): GraphicsContext | null {
+  const size = { w: Math.round(halfW * 2), d: Math.round(halfH * 2), rise: Math.round(rise), style };
+  const bulbs = style === undefined ? [] : (BULBS[kind]?.(size) ?? []);
+  if (bulbs.length === 0) return null;
+  const left = -Math.round(halfW);
+  const top = Math.round(halfH) - size.d - size.rise;
+  const c = artContext(haloArt(size, bulbs, phase), left - HALO, top - HALO, new GraphicsContext(), 0.34);
+  bulbs.forEach((b, i) => {
+    if (i % 2 === phase) c.rect(left + b.x, top + b.y, 1, 1);
+  });
+  return c.fill({ color: COLORS.white, alpha: 0.6 });
 }
 
 /** A simple traffic light on its base: a dark pole, and a box with three small lights at the top. */

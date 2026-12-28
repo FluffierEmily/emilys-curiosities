@@ -23,6 +23,8 @@ export interface BuildingSize {
   d: number;
   /** The height of the front. */
   rise: number;
+  /** Which of the looks of its kind it has: the lights of a home, the paint of a fence, the figure of a decoration. */
+  style?: number;
 }
 
 export type BuildingDrawer = (size: BuildingSize) => PixelArt;
