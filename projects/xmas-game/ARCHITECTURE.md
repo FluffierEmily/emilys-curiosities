@@ -72,7 +72,7 @@ The text of the HUD is finer than the game as well. The drawings of the game hav
 
 ## Buildings are pure functions
 
-A building has many sizes, so it is a function and not rows of characters. `src/art/buildings/` gives for each kind a function from width, depth, and rise to a picture (`src/art/canvas.ts`), with no import from the browser. The engine turns the picture into rectangles. `node process/tools/render-buildings.mjs` writes each building as a PNG. The engine adds a shadow on the ground. The camera sees the front and the roof, so a base in a level is wider than deep: a deep one shows only roof. The four styles of a home differ by their width.
+A building has many sizes, so it is a function and not rows of characters. `src/art/buildings/` gives for each kind a function from width, depth, and rise to a picture (`src/art/canvas.ts`), with no import from the browser. The engine turns the picture into rectangles, or into a texture on a map at night. `node process/tools/render-buildings.mjs` writes each building as a PNG. The engine adds a shadow on the ground. The camera sees the front and the roof, so a base in a level is wider than deep: a deep one shows only roof. The four styles of a home differ by their width.
 
 - The front stands on the lower edge of the base, and the roof lies above it. The base, which blocks her, is the lowest part of the picture.
 - A kind without a picture falls back to a plain box.

@@ -65,7 +65,7 @@ const wildlife: Detail[] = [
 const below: Detail[] = (
   [
     ['bubbles', 638, 452], ['bubbles', 440, 700], ['bubbles', 800, 624], ['bubbles', 640, 776], ['bubbles', 1100, 252],
-    ['fish', 484, 734], ['fish', 508, 748], ['fish', 470, 754], ['fish', 656, 410], ['fish', 644, 500], ['fish', 416, 560],
+    ['fish', 484, 734], ['fish', 508, 748], ['fish', 470, 754], ['fish', 656, 410], ['fish', 644, 500],
   ] as const
 ).map(([of, x, y]) => ({ look: 'picture', of, x, y }));
 

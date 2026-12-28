@@ -1,5 +1,6 @@
 // What draws the traces on the finished ground. A pen paints on dry ground only, so a trail that
-// comes to water ends there, or with `wet` only on the bottom of the shallows. No trace lies on wood.
+// comes to water ends there, or with `wet` only on the bottom of the shallows. No trace lies on wood,
+// or on thin ice, where only a crack may show.
 import { LEVEL_SIZE } from '../../../game/levels/level.ts';
 import { hash, mix, shade } from '../../canvas.ts';
 import { unitIndex, type GroundMap } from '../areas.ts';
@@ -13,7 +14,7 @@ const SNOW_SHADE = 0x75809a;
 export interface Pen {
   /** Paints a unit. `alpha` is how much of the ground it covers. */
   dab(x: number, y: number, color: Paint, alpha?: number): void;
-  /** Presses a unit into the ground: blue in snow, and darker on anything else. */
+  /** Presses a unit into the ground: blue in snow, a white scratch on ice, and darker on anything else. */
   press(x: number, y: number, depth?: number): void;
   /** Makes a unit lighter: the edge of a print that catches the light, or a scratch in ice. */
   lift(x: number, y: number, amount?: number): void;
@@ -24,8 +25,9 @@ export interface Pen {
 }
 
 export function createPen(pixels: Int32Array, { kinds, units }: GroundMap, wet = false): Pen {
-  const takes = kinds.map((k) => (wet ? k === 'shallow' : k !== 'water' && k !== 'shallow' && k !== 'wood'));
-  const pale = kinds.map((k) => k === 'snow' || k === 'ice' || k === 'thinIce');
+  const takes = kinds.map((k) => (wet ? k === 'shallow' : k !== 'water' && k !== 'shallow' && k !== 'wood' && k !== 'thinIce'));
+  const snow = kinds.map((k) => k === 'snow');
+  const ice = kinds.map((k) => k === 'ice');
   const on = (x: number, y: number): number => {
     const at = unitIndex(Math.round(x), Math.round(y));
     return takes[units[at]!] ? at : -1;
@@ -40,7 +42,11 @@ export function createPen(pixels: Int32Array, { kinds, units }: GroundMap, wet =
     },
     press(x, y, depth = 0.3) {
       const at = on(x, y);
-      if (at >= 0) pixels[at] = pale[units[at]!] ? mix(pixels[at]!, SNOW_SHADE, depth) : shade(pixels[at]!, -depth * 0.6);
+      if (at < 0) return;
+      const kind = units[at]!;
+      // A dark line on the ice is a crack, so what presses on ice leaves a white scratch.
+      if (ice[kind]) pixels[at] = shade(pixels[at]!, depth);
+      else pixels[at] = snow[kind] ? mix(pixels[at]!, SNOW_SHADE, depth) : shade(pixels[at]!, -depth * 0.6);
     },
     lift(x, y, amount = 0.4) {
       const at = on(x, y);

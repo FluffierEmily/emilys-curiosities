@@ -44,6 +44,12 @@ export interface Night {
   destroy(): void;
 }
 
+/** Whether the drawing of a building covers the lantern of a lamp, or the middle of a tree. */
+function isBehind(o: Obstacle, p: Part): boolean {
+  const y = o.y - (o.look === 'tree' ? TREE_UP : LANTERN_UP);
+  return o.y < p.y + p.halfH && Math.abs(o.x - p.x) < p.halfW && y > p.y - p.halfH - p.rise;
+}
+
 /** With `calm` no light flickers. */
 export function createNight(calm: boolean): Night {
   const ground = new Container();
@@ -62,6 +68,8 @@ export function createNight(calm: boolean): Night {
   let textures: Texture[] = [];
   let garlands: { graphics: Graphics; context: GraphicsContext; x: number; y: number }[] = [];
   const parts = new Map<string, GraphicsContext>();
+  /** The lamps that stand behind a building. Their glow would lie on its front. */
+  let hidden = new Set<string>();
 
   function clear(): void {
     for (const g of garlands) {
@@ -91,6 +99,7 @@ export function createNight(calm: boolean): Night {
         textures.push(texture);
         parts.set(b.id, litPartContext(byId.get(b.id)!, texture, b.height));
       }
+      hidden = new Set(level.obstacles.filter((o) => o.kind === 'tall' && level.parts.some((p) => isBehind(o, p))).map((o) => o.id));
       garlands = level.garlands.map((g) => {
         const context = garlandContext(g);
         return { graphics: strings.addChild(new Graphics(context)), context, x: g.from[0], y: g.from[1] };
@@ -104,7 +113,7 @@ export function createNight(calm: boolean): Night {
     },
     update(time, x, y, reach, lamps, trams) {
       if (!tints) return;
-      const lit = lamps.filter((o) => o.kind === 'tall');
+      const lit = lamps.filter((o) => o.kind === 'tall' && !hidden.has(o.id));
       fillKinds(glowPool, glows, lit, (o) => (o.look === 'tree' ? treeGlow : lamp));
       lit.forEach((o, i) => {
         const g = glowPool[i]!;
