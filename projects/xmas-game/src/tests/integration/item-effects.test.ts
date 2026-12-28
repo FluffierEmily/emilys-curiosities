@@ -181,6 +181,7 @@ for (const [name, item, time, share] of [
   test(`${name} one hit goes on hurting for ${time} seconds, more with each copy, and then it stops`, async () => {
     const lost = async (copies: number) => {
       const h = await runWith(null);
+      h.state.attackTimers.hail = Infinity;
       for (let i = 0; i < copies; i++) h.giveItem(item);
       const s = h.placeSnowman(0, 40);
       // One throw only.
@@ -271,6 +272,7 @@ test('bleed: a snowman with just as much health as one hit and its bleed take fa
 
 test('100 damage from a snowman at her side drops Ricky & Blue, and her next curl release is a blast that hurts every snowman in reach', async () => {
   const h = await startHarness();
+  h.state.attackTimers.hail = Infinity;
   // Sprouts, as from a chest, give her the health to live through the damage.
   h.giveItem('sprouts');
   expect(h.state.player.health).toBeGreaterThan(tuning.RICKY_BLUE_DAMAGE_STEP);

@@ -71,10 +71,11 @@ function viewHalf(half: number | undefined): number {
 
 /** A random gust of hail with its whole circle inside the view round her: a shadow now, a gust after it. */
 function dropHail(state: GameState, input: Input): void {
-  const radius = randomBetween(state, T.HAIL_RADIUS_MIN, T.HAIL_RADIUS_MAX);
-  // A view smaller than the circle leaves only its middle.
-  const reachX = Math.max(0, viewHalf(input.viewHalfW) - radius);
-  const reachY = Math.max(0, viewHalf(input.viewHalfH) - radius);
+  const halfW = viewHalf(input.viewHalfW);
+  const halfH = viewHalf(input.viewHalfH);
+  const radius = Math.min(randomBetween(state, T.HAIL_RADIUS_MIN, T.HAIL_RADIUS_MAX), halfW, halfH);
+  const reachX = halfW - radius;
+  const reachY = halfH - radius;
   addZone(
     state,
     'hail',

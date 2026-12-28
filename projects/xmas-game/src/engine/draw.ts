@@ -78,9 +78,6 @@ export const COLORS = {
   brick: 0xa0523d,
   /** A trash bag: dark green, apart from the dark battery that an elf throws. */
   bag: 0x2f4a3a,
-  /** A gust of hail: a storm-blue fill, darker than ice and snow, and a dark rim. */
-  hailIce: 0x4a6480,
-  hailRim: 0x2f4560,
 } as const;
 
 /** Looks up the drawing of `kind`, and fails loudly when a kind has none. */
@@ -445,52 +442,6 @@ export const SHOT_DRAWINGS: Record<Shot['kind'], () => GraphicsContext> = {
       .fill(COLORS.metal),
 };
 
-/**
- * The shadow of hail that is about to fall: a dark ground shadow with a darker core and a dark
- * blue rim, the rim of the gust to come. It shows how far the gust reaches, and it is not the
- * red circle of a clock.
- */
-export function hailShadowContext(radius: number): GraphicsContext {
-  const r = Math.round(radius);
-  return new GraphicsContext()
-    .circle(0, 0, r)
-    .fill({ color: COLORS.shadow, alpha: 0.3 })
-    .stroke({ width: 1, color: COLORS.hailRim, alpha: 0.8 })
-    .circle(0, 0, Math.max(1, Math.round(r * 0.6)))
-    .fill({ color: COLORS.shadow, alpha: 0.25 });
-}
-
-/**
- * A gust of hail: a storm-blue circle with a dark rim, full of white hailstones with dark
- * edges and a short dark streak above each, the trail of its fall. `frame` 0 or 1 shifts the
- * stones down, so two contexts in turn make them fall.
- */
-export function hailGustContext(radius: number, frame = 0): GraphicsContext {
-  const r = Math.round(radius);
-  const c = new GraphicsContext()
-    .circle(0, 0, r)
-    .fill({ color: COLORS.hailIce, alpha: 0.45 })
-    .circle(0, 0, r)
-    .stroke({ width: 1, color: COLORS.hailRim, alpha: 0.9 });
-  // Stones spread evenly over the circle on a golden-angle spiral, so every size looks alike.
-  const n = Math.max(3, Math.round((r * r) / 30));
-  const stones: [number, number][] = [];
-  for (let k = 0; k < n; k++) {
-    const a = k * 2.39996;
-    const d = (r - 3) * Math.sqrt((k + 0.5) / n);
-    const x = Math.round(Math.cos(a) * d);
-    const y = Math.round(Math.sin(a) * d) + ((k + frame) % 2) * 2 - 1;
-    if (x * x + (y - 4) * (y - 4) < (r - 2) * (r - 2) && x * x + y * y < (r - 2) * (r - 2)) stones.push([x, y]);
-  }
-  for (const [x, y] of stones) c.rect(x, y - 4, 1, 3);
-  c.fill({ color: COLORS.outline, alpha: 0.35 });
-  for (const [x, y] of stones) c.rect(x - 1, y - 1, 3, 3);
-  c.fill(COLORS.outline);
-  for (const [x, y] of stones) c.rect(x, y, 1, 1);
-  c.fill(COLORS.white);
-  return c;
-}
-
 /** Rectangles as [x, y, w, h], filled with `color` inside a dark one-unit outline. */
 function solid(c: GraphicsContext, rects: [number, number, number, number][], color: number): GraphicsContext {
   for (const [x, y, w, h] of rects) c.rect(x - 1, y - 1, w + 2, h + 2);
@@ -668,9 +619,8 @@ export const OBSTACLE_DRAWINGS: Record<Biome, Partial<Record<ObstacleKind, () =>
   suburb: { tall: parkedCarContext, low: mailboxContext, branch: trashBagContext },
 };
 
-/** One drawing for each zone kind, for a zone of `radius` units. A hail zone that warns draws `hailShadowContext`. */
-export const ZONE_DRAWINGS: Record<Zone['kind'], (radius: number) => GraphicsContext> = {
-  hail: (r) => hailGustContext(r, 0),
+/** One drawing for each zone kind, for a zone of `radius` units. `hail.ts` draws the hail. */
+export const ZONE_DRAWINGS: Record<Exclude<Zone['kind'], 'hail'>, (radius: number) => GraphicsContext> = {
   // The clock itself; its warning circle is drawn apart, while it ticks.
   clock: () =>
     new GraphicsContext()

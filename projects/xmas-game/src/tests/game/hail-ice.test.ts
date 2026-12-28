@@ -97,15 +97,15 @@ describe('hail', () => {
         continue;
       }
       expect(z).toHaveLength(1);
-      expect(z[0]!.warn).toBeGreaterThan(2.9);
-      expect(z[0]!.radius).toBeGreaterThanOrEqual(10);
-      expect(z[0]!.radius).toBeLessThanOrEqual(30);
+      expect(z[0]!.warn).toBeCloseTo(2, 1);
+      expect(z[0]!.radius).toBeGreaterThanOrEqual(30);
+      expect(z[0]!.radius).toBeLessThanOrEqual(90);
       expect(s.attackTimers.hail).toBeCloseTo(4, 1);
     }
   });
 
   it('lands every whole circle inside the view, upright or on its side', () => {
-    for (const [viewHalfW, viewHalfH] of [[90, 195], [195, 90]] as const) {
+    for (const [viewHalfW, viewHalfH] of [[83, 195], [195, 83]] as const) {
       const s = field();
       for (let i = 0; i < 500; i++) {
         s.zones.length = 0;
@@ -134,7 +134,7 @@ describe('hail', () => {
     run(s, DT);
     expect(hailZones(s)).toHaveLength(1);
     const first = hailZones(s)[0]!;
-    expect([first.x, first.y, first.radius]).toEqual([40, 30, 20]);
+    expect([first.x, first.y, first.radius]).toEqual([40, 30, 30]);
     first.warn = 0;
     first.life = 0.01;
     s.player.x = 500;
