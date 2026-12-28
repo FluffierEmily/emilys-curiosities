@@ -13,6 +13,7 @@ import { box, circle, line, poly, rect } from './level.ts';
 import type { GroundArea, Level, LevelRoad, ObstacleRegion, ObstacleSpec, PartSpec, Shape } from './level.ts';
 import type { LawnKind } from '../types.ts';
 import { apron, backPath, crosswalk, fields, heaps, island, mallWalk, park, PAVEMENT_W, stalls, stopLine } from './suburb-ground.ts';
+import { suburbStory } from './suburb-story.ts';
 import { fillYards, type Lot } from './suburb-yards.ts';
 
 // ---------------------------------------------------------------------------
@@ -524,4 +525,5 @@ export const SUBURB: Level = {
   obstacles,
   regions,
   roads,
+  details: suburbStory,
 };

@@ -45,7 +45,7 @@ function house(art: PixelArt, x: number, f: number, w: number, rise: number, t: 
         vline(art, left - 1, wy, 8, SHUTTER);
         vline(art, left + 4, wy, 8, SHUTTER);
       }
-      win(art, left, wy, 4, 8, t, { lit: hash(left, wy, seed) < 0.25, sill: style !== 0 });
+      win(art, left, wy, 4, 8, t, { lit: hash(left, wy, seed) < 0.5, sill: style !== 0 });
     });
   }
   const ground = style === 2 ? SAND : tones(t.shade);
@@ -56,7 +56,7 @@ function house(art: PixelArt, x: number, f: number, w: number, rise: number, t: 
   const doorSlot = Math.floor(hash(seed, 2) * slots);
   repeat(x + 1, w - 2, 8, slots, (left, j) => {
     if (j === doorSlot) door(art, left, f + rise - 15, 8, 14, ground, hash(seed, 4) < 0.6);
-    else win(art, left, f + 33, 8, 9, ground, { lit: hash(left, seed, 9) < 0.6 });
+    else win(art, left, f + 33, 8, 9, ground, { lit: hash(left, seed, 9) < 0.75 });
   });
 }
 

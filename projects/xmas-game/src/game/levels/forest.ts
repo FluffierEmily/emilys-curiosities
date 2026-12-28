@@ -1,5 +1,6 @@
 import { BOULDERS } from '../tuning.ts';
 import type { BoulderKind } from '../types.ts';
+import { forestStory } from './forest-story.ts';
 import { box, circle, line, rect } from './level.ts';
 import type { Bridge, GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec, Shape } from './level.ts';
 
@@ -302,4 +303,5 @@ export const FOREST: Level = {
   obstacles,
   regions,
   roads: [],
+  details: forestStory,
 };

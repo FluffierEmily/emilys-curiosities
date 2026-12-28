@@ -6,5 +6,5 @@ import type { Biome } from '../game/types';
 
 self.onmessage = (event: MessageEvent<Biome>) => {
   const drawn = drawGround(expandLevel(LEVELS[event.data]));
-  self.postMessage(drawn, { transfer: [drawn.texels, ...drawn.waves].map((t) => t.buffer) });
+  self.postMessage(drawn, { transfer: [drawn.texels, ...drawn.waves, ...(drawn.night ? [drawn.night.tints, ...drawn.night.buildings.map((b) => b.texels)] : [])].map((t) => t.buffer) });
 };

@@ -100,8 +100,19 @@ A building has many sizes, so it is a function and not rows of characters. `src/
 - On a map with yards, the edges of the lawns and fields reach 16 units instead of 6 (`SOFT_REACH`), so that snow and grass run into each other. The other maps keep their edges.
 - Keep the contrast of a texture low, and draw no cracks on the ice: a crack on the lake is a warning.
 - A path has no texture. `paths.ts` draws it along its line, over the finished ground below it, so its ragged sides are narrower than its area in the level.
+- **The traces on the ground tell stories.** `details` of a level lists prints, grooves, litter, and small pictures, and `src/art/ground/details/` draws them into the finished ground. So they block nothing and cost nothing in a frame. The stories of each map are in a file of their own (`forest-story.ts`). Each one starts or ends at a thing of the level. A test fails when a trail runs through a boulder.
 - A worker draws the ground of the next stage during the stage before it (`src/engine/ground.ts`), because a phone needs up to a second for one. With no worker, the engine draws it at the start of the stage.
 - The engine tests get a stub of one pixel (`src/tests/setup.ts`), because the picture takes time.
+
+## Night is baked, not laid over the screen
+
+A level with `night: true` (Dresden) gets its light from its own windows, lamps, stalls, trees, candles, and garlands. `src/art/night/light.ts` works it out with no import from the browser.
+
+- The ground and each building are drawn once in the light of their place. `lightGrid` gives the tint of a body for each 10 units, and `src/engine/night.ts` reads it.
+- Nothing darkens the finished screen. Shots, warnings, chests, hearts, the portal, and the HUD keep their full color, so that she can read them.
+- The light is worked out for each 4 units and blended between them, because one value for each pixel took twice as long.
+- The glow of a lamp flickers a little. With reduced motion it holds still.
+- A new lamp or building at night needs no light of its own: its kind has one.
 
 ## Icons
 

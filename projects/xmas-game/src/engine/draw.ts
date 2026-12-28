@@ -3,9 +3,11 @@ import { GraphicsContext, type Texture } from 'pixi.js';
 import { BUILDING_ART } from '../art/buildings/index';
 import { BULBS, HALO, haloArt } from '../art/buildings/homes-lights';
 import { BOULDER_DETAIL, type BoulderArt } from '../art/boulders';
-import { artRects, type ArtRect, type PixelArt } from '../art/canvas';
+import { artRects, shade, type ArtRect, type PixelArt } from '../art/canvas';
 import { HEART_BEAT, HEART_REST } from '../art/effects/heart';
 import { NAIL_BENT, NAIL_LEFT, NAIL_RIGHT, NAIL_STRAIGHT } from '../art/effects/nail';
+import { bulbColor, garlandPoints, litColor } from '../art/night/light';
+import { PALETTE } from '../art/palette';
 import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
 import {
@@ -22,6 +24,7 @@ import {
   type Shot,
   type Zone,
 } from '../game';
+import type { Garland } from '../game/levels/level';
 
 export const COLORS = {
   snow: 0xe4ecf3,
@@ -815,6 +818,61 @@ export function glowContext({ kind, halfW, halfH, rise, style }: Omit<Part, 'id'
     if (i % 2 === phase) c.rect(left + b.x, top + b.y, 1, 1);
   });
   return c.fill({ color: COLORS.white, alpha: 0.6 });
+}
+
+/** A picture as a texture, placed as `partContext` places the picture of a building. For pictures with a color of its own for most pixels, where rectangles would be too many. */
+export function litPartContext({ halfW, halfH, kind }: Part, texture: Texture, height: number): GraphicsContext {
+  const c = new GraphicsContext();
+  const [left, foot] = [-Math.round(halfW), Math.round(halfH)];
+  if (kind !== 'zwingerGate') c.rect(left + 1, foot, Math.round(halfW * 2) - 1, 2).fill({ color: COLORS.shadow, alpha: 0.35 });
+  // A texture takes the alpha of the last fill.
+  c.rect(0, 0, 0, 0).fill({ color: COLORS.white, alpha: 1 });
+  return c.texture(texture, 0xffffff, left, foot - height);
+}
+
+/** The Christmas tree at night: its needles and its snow are dim, and its baubles, its star, and a string of bulbs shine. */
+export function nightTreeContext(): GraphicsContext {
+  const tree = pick(SPRITES, 'tree');
+  const shining = new Set<number>([PALETTE.gold, PALETTE.goldLight, PALETTE.red]);
+  const palette = Object.fromEntries(Object.entries(tree.palette).map(([key, color]) => [key, shining.has(color) ? shade(color, 0.12) : litColor(color, [0.62, 0.58, 0.6], 0, 0)]));
+  const c = spriteContext({ ...tree, palette }, baseShadow(tuning.TALL_RADIUS));
+  return c.rect(-3, -15, 1, 1).rect(2, -12, 1, 1).rect(-5, -9, 1, 1).rect(5, -7, 1, 1).rect(-1, -5, 1, 1).fill(PALETTE.goldLight);
+}
+
+/** A soft round light in the air, for a layer that adds its colors: weak steps that lie on each other. */
+export function haloContext(radius: number, color: number): GraphicsContext {
+  const c = new GraphicsContext();
+  for (const share of [1, 0.74, 0.5, 0.28]) c.circle(0, 0, Math.round(radius * share)).fill({ color, alpha: 0.1 });
+  return c;
+}
+
+/** The light that the first wagon of a tram throws ahead of it, along the x axis. */
+export function headlightContext(): GraphicsContext {
+  const c = new GraphicsContext();
+  for (const [length, half] of [[96, 26], [72, 19], [46, 13]] as const) c.poly([0, -5, length, -half, length + 6, 0, length, half, 0, 5]).fill({ color: 0xffd58a, alpha: 0.11 });
+  return c;
+}
+
+/** The light that falls out of the windows of a wagon, at both sides. */
+export function wagonLightContext(length: number, width: number): GraphicsContext {
+  const c = new GraphicsContext();
+  for (const out of [16, 10, 5]) c.roundRect(-length / 2 - out / 2, -width / 2 - out, length + out, width + 2 * out, out).fill({ color: 0xffb95e, alpha: 0.09 });
+  return c;
+}
+
+/** The bulbs of a garland, from its first end, with the wire between them. */
+export function garlandContext(garland: Garland): GraphicsContext {
+  const c = new GraphicsContext();
+  const [x0, y0] = garland.from;
+  const at = (b: { x: number; y: number; z: number }) => [Math.round(b.x - x0), Math.round(b.y - b.z - y0)] as const;
+  for (const b of garlandPoints(garland, 1.5)) c.rect(...at(b), 1, 1);
+  c.fill({ color: COLORS.outline, alpha: 0.6 });
+  garlandPoints(garland, 6).forEach((b, k) => {
+    const [x, y] = at(b);
+    c.circle(x + 0.5, y + 1.5, 3).fill({ color: bulbColor(k), alpha: 0.22 });
+    c.rect(x, y + 1, 1, 2).fill(bulbColor(k));
+  });
+  return c;
 }
 
 /** A simple traffic light on its base: a dark pole, and a box with three small lights at the top. */

@@ -5,11 +5,13 @@ import type { GroundKind } from '../../game/types.ts';
 import { hash, mix, shade } from '../canvas.ts';
 import { eachEdge, groundMap, lineUnits, unitIndex } from './areas.ts';
 import { drawBridge } from './bridges.ts';
+import { drawDetails } from './details/index.ts';
 import { deadLawnTile, lushLawnTile, patchyLawnTile, tiredLawnTile } from './lawns.ts';
 import { lawnTile, parkingTile, parkTile, roadTile, sandTile, shallowTile, snowTile, thickIceTile, thinIceTile, waterTile, woodTile } from './open.ts';
 import { drawPaths } from './paths.ts';
 import { cobbleTile, mosaicTile, sidewalkTile, squareTile, stoneTile } from './stone.ts';
 import { drivewayTile, fieldTile, gardenTile, pavementTile } from './yards.ts';
+import { litGround } from '../night/ground.ts';
 import { DUSTING, noiseField, TILE, tileIndex, type Tile } from './tile.ts';
 import { OPEN_SHALLOWS, OPEN_WATER, type GroundArt } from './waves.ts';
 
@@ -266,5 +268,7 @@ export function groundArt(level: ExpandedLevel): GroundArt {
       if (others.every((r) => roadDistance(r, x, (at - x) / LEVEL_SIZE) > LINE_END)) pixels[at] = CENTRE_LINE;
     });
   }
+  drawDetails(pixels, level, map);
+  if (level.night) litGround(pixels, level);
   return { width: LEVEL_SIZE, height: LEVEL_SIZE, pixels, sheer };
 }

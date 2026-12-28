@@ -30,6 +30,7 @@ const { groundArt } = await load('src/art/ground/index.ts');
 const { overWave, WATER, waveFrames } = await load('src/art/ground/waves.ts');
 const { TILE } = await load('src/art/ground/tile.ts');
 const { FOUNTAIN_SIDE, fountainFrames } = await load('src/art/fountain.ts');
+const { garlandPoints, litBuilding, bulbColor } = await load('src/art/night/light.ts');
 const { SPRITES } = await load('src/art/sprites/index.ts');
 
 const MARK = { tall: 0x2f6d3a, low: 0x8e6a4a, branch: 0xb98a4e };
@@ -60,6 +61,12 @@ for (let y = 0; y < height; y++) {
 const jet = fountainFrames()[0];
 for (const f of level.fountains) drawArt(c, jet, f.x - FOUNTAIN_SIDE / 2 - left, f.y - FOUNTAIN_SIDE / 2 - top);
 
+/** Paints a unit when the picture has it. */
+function paintIn(x, y, color) {
+  const [px, py] = [Math.round(x), Math.round(y)];
+  if (px >= 0 && py >= 0 && px < width && py < height) paint(c, px, py, color);
+}
+
 /** Everything that stands, from back to front. */
 const things = [];
 for (const p of level.parts) {
@@ -70,7 +77,10 @@ for (const p of level.parts) {
     // A roof that she can walk under hangs over everything.
     y: p.kind === 'gasRoof' ? Infinity : p.y + p.halfH,
     draw: () => {
-      if (BUILDING_ART[p.kind]) drawArt(c, BUILDING_ART[p.kind](size), x, foot - size.d - size.rise);
+      if (BUILDING_ART[p.kind]) {
+        const art = BUILDING_ART[p.kind](size);
+        drawArt(c, level.night ? litBuilding(level, p, art) : art, x, foot - size.d - size.rise);
+      }
       // The halos of the Christmas lights, in one phase of their twinkle.
       if (p.style !== undefined) {
         const bulbs = BULBS[p.kind]?.(size) ?? [];
@@ -119,5 +129,6 @@ for (const [spot, name] of [[level.arrive, 'player'], [level.portal, 'present']]
   const s = SPRITES[name];
   drawSprite(c, s, Math.round(spot.x - left) - s.anchorX, Math.round(spot.y - top) - s.anchorY);
 }
+for (const g of level.garlands) garlandPoints(g, 5).forEach((b, i) => paintIn(b.x - left, b.y - b.z - top, bulbColor(i)));
 writeFileSync(resolve(file), png(c, scale));
 console.log(`${file}: ${width * scale} x ${height * scale} pixels`);

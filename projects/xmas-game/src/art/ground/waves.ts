@@ -42,8 +42,8 @@ interface WaterStyle {
 export const WATER: Partial<Record<Biome, WaterStyle>> = {
   // A quick, narrow stream with many short glints.
   forest: { flow: 16, rate: 8, swellW: 20, swellH: 6, crest: 60, glints: 900, glint: 6, curved: false },
-  // The Elbe: long, slow ripples.
-  dresden: { flow: 6, rate: 5, swellW: 60, swellH: 10, crest: 60, glints: 620, glint: 11, curved: false },
+  // The Elbe at night: long, slow ripples that shine only a little.
+  dresden: { flow: 6, rate: 5, swellW: 60, swellH: 10, crest: 26, glints: 420, glint: 11, curved: false },
   // The sea rolls in place, and its swell breaks on the beaches.
   sandyHook: { flow: 0, rate: 5, swellW: 20, swellH: 12, crest: 64, glints: 520, glint: 9, curved: true },
 };
