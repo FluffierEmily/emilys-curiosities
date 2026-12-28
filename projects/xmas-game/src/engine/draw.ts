@@ -15,7 +15,6 @@ import {
   type ObstacleKind,
   type PartKind,
   type Shot,
-  type Tier,
   type Zone,
 } from '../game';
 
@@ -46,7 +45,7 @@ export const COLORS = {
   blast: 0xf28c28,
   /** The pause button. */
   banner: 0x2b3440,
-  /** Behind the text of a banner and of the countdown: nearly black, so that white and gold stand out. */
+  /** Round the letters of a banner and behind the countdown: nearly black, so that white and gold stand out. */
   bannerDark: 0x141b26,
   ginger: 0xa0622d,
   elf: 0x2e8b3a,
@@ -103,9 +102,6 @@ export function lapTag(lap: number): string {
 
 /** The banner when the portal opens. */
 export const PORTAL_BANNER = { title: 'PORTAL OPEN', tag: 'FIND THE ARROW' } as const;
-
-/** The edge of the banner of an item, by its tier. */
-export const TIER_COLORS: Record<Tier, number> = { common: 0xb8c8dc, rare: 0x3d8fd6, legendary: 0xf2c14e };
 
 /** A short tag for the effect of each item, on its banner. */
 export const ITEM_TAGS: Record<ItemId, string> = {
