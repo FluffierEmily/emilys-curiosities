@@ -159,6 +159,8 @@ export function fillYards({ lots, neighbors, parts: standing, obstacles, roads, 
     if (standing.some((q) => partGap(area, q) < 3) || parts.some((q) => partGap(area, q) < 3)) return false;
     // A home in front hides what lies behind it, and two figures need room for their height.
     if (homes.some((h) => bottom > h.y - h.halfH - h.rise && area.y < h.y && Math.abs(h.x - area.x) < h.halfW + area.halfW)) return false;
+    // Nor may a fence in front hide it.
+    if (parts.some((q) => q.kind !== 'decor' && q.y > area.y && q.y - q.halfH - q.rise < bottom && Math.abs(q.x - area.x) < q.halfW + area.halfW)) return false;
     if (parts.some((q) => q.kind === 'decor' && Math.abs(q.x - area.x) < DECOR.w && Math.abs(q.y - area.y) < DECOR.d + DECOR.rise)) return false;
     if (obstacles.some((o) => partDistance(area, o.x, o.y) < LOW_RADIUS + 3)) return false;
     const own = { base, ground: [{ kind: lot.lawn, shape: lot.yard }] };
@@ -220,19 +222,25 @@ export function fillYards({ lots, neighbors, parts: standing, obstacles, roads, 
     const places: [number, number][] = [];
     for (const y of [s.bottom + 4, s.bottom + 9, s.bottom + 14, s.bottom + 20]) for (const x of [s.right - 22, s.left + 2, lot.home.x + 5, lot.home.x - 27, s.right + 4, s.left - 26]) places.push([x, y]);
     for (const y of [s.bottom - 8, s.bottom - 16]) for (const x of [s.right + 4, s.left - 26]) places.push([x, y]);
-    // Two of three homes have a garden, and nobody with a dead lawn is a gardener.
-    if (i % 3 !== 2 && lot.lawn !== 'deadLawn') {
-      const at = [...places].reverse().find(([x, y]) => onLawn(lot, x, y, x + 24, y + 12));
-      if (at) {
-        beds.push({ kind: 'garden', shape: rect(at[0], at[1], at[0] + 24, at[1] + 12) });
-        laid.push(beds[beds.length - 1]!);
-      }
-    }
-    // One figure for each home, and a second one for every third.
-    for (let k = 0; k < (i % 3 === 0 ? 2 : 1); k++) {
+    const decorate = (k: number) => {
       const at = places.find(([x, y]) => onLawn(lot, x, y, x + DECOR.w, y + DECOR.d));
       if (at) parts.push({ ...box('decor', at[0], at[1], at[0] + DECOR.w, at[1] + DECOR.d, DECOR.rise, false), style: i + k * lots.length });
+    };
+    // One figure for each home, then the garden, and then a second figure for every third home.
+    decorate(0);
+    // Two of three homes have a garden, and nobody with a dead lawn is a gardener.
+    if (i % 3 !== 2 && lot.lawn !== 'deadLawn') {
+      const outside = [...places].reverse();
+      // A smaller bed where a large one has no room.
+      for (const [w, h] of [[24, 12], [18, 6]] as const) {
+        const at = outside.find(([x, y]) => onLawn(lot, x, y, x + w, y + h));
+        if (!at) continue;
+        beds.push({ kind: 'garden', shape: rect(at[0], at[1], at[0] + w, at[1] + h) });
+        laid.push(beds[beds.length - 1]!);
+        break;
+      }
     }
+    if (i % 3 === 0) decorate(1);
     // What is left of the snow.
     for (let k = 0; k < 3; k++) {
       const seed = i * 3 + k;

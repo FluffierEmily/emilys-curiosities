@@ -36,6 +36,34 @@ export function noise(x: number, y: number, cellW: number, cellH: number, seed: 
   return top + (low - top) * t;
 }
 
+/** `noise` for a whole tile, worked out once at its first use. Much faster than `noise` for each unit. */
+export function noiseField(cellW: number, cellH: number, seed: number): () => Float64Array {
+  let field: Float64Array | undefined;
+  return () => (field ??= makeField(cellW, cellH, seed));
+}
+
+function makeField(cellW: number, cellH: number, seed: number): Float64Array {
+  const [cols, rows] = [TILE / cellW, TILE / cellH];
+  const field = new Float64Array(TILE * TILE);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const at = (a: number, b: number) => hash((i + a) % cols, (j + b) % rows, seed);
+      const [a, b, c, d] = [at(0, 0), at(1, 0), at(0, 1), at(1, 1)];
+      for (let y = 0; y < cellH; y++) {
+        const v = y / cellH;
+        const t = v ** 2 * (3 - 2 * v);
+        for (let x = 0; x < cellW; x++) {
+          const u = x / cellW;
+          const s = u ** 2 * (3 - 2 * u);
+          const top = a + (b - a) * s;
+          field[(j * cellH + y) * TILE + i * cellW + x] = top + (c + (d - c) * s - top) * t;
+        }
+      }
+    }
+  }
+  return field;
+}
+
 /** One of the colors, by a number from 0 to under 1. */
 export function choose(colors: readonly number[], at: number): number {
   return colors[Math.floor(at * colors.length)]!;

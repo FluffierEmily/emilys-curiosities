@@ -146,7 +146,11 @@ export type GroundKind =
   /** The concrete of a driveway or a front walk. */
   | 'driveway'
   /** A garden bed. */
-  | 'garden';
+  | 'garden'
+  /** The concrete sidewalk along a street of the suburb. */
+  | 'pavement'
+  /** Rough ground with dead grass that sticks out of thin snow. */
+  | 'field';
 
 /** The yards of the suburb, from the healthiest lawn to one that died. */
 export type LawnKind = 'lushLawn' | 'tiredLawn' | 'patchyLawn' | 'deadLawn';

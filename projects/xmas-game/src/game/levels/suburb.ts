@@ -12,6 +12,7 @@ import {
 import { box, circle, line, poly, rect } from './level.ts';
 import type { GroundArea, Level, LevelRoad, ObstacleRegion, ObstacleSpec, PartSpec, Shape } from './level.ts';
 import type { LawnKind } from '../types.ts';
+import { apron, backPath, crosswalk, fields, heaps, island, mallWalk, park, PAVEMENT_W, stalls, stopLine } from './suburb-ground.ts';
 import { fillYards, type Lot } from './suburb-yards.ts';
 
 // ---------------------------------------------------------------------------
@@ -398,16 +399,55 @@ const SWING = { x: ARRIVE.x, y: 905 };
 
 const homeRows = [UL_NORTH, UL_SOUTH, UL_MAIN, UR_NORTH, UR_SOUTH, LL_MAIN, LR_MAIN, LR_SIDE, LL_SIDE, DE_NORTH, DE_SOUTH];
 
+/** The sidewalks. They run on over the driveways and the paths, and under the entrances of the lots. */
+const pavements: GroundArea[] = [
+  ...[...roads, { points: DEAD_END.pts, width: DEAD_END_W }].map((r): GroundArea => ({ kind: 'pavement', shape: line(r.width + 2 * PAVEMENT_W, ...r.points) })),
+  { kind: 'pavement', shape: circle(TURN.x, TURN.y, TURN.r + PAVEMENT_W) },
+];
+
 /** The ground of the lots, the park, and the dead end. It lies over the yards, and the roads over it. */
 const publicGround: GroundArea[] = [
+  ...park,
+  backPath,
+  ...pavements,
   { kind: 'parking', shape: LOT },
   // The forecourt of the gas station.
   { kind: 'parking', shape: rect(GAS_X - FORECOURT_W / 2, GAS_TOP, GAS_X + FORECOURT_W / 2, GAS_TOP + FORECOURT_D) },
-  { kind: 'grass', shape: PARK },
+  ...heaps,
+  // The entrances of the lot: from the side street, and two from the main road.
+  { kind: 'parking', shape: apron([596, 476], [540, 476], 36) },
+  { kind: 'parking', shape: apron([770, 590], [770, mainY(770)], 36) },
+  { kind: 'parking', shape: apron([1050, 590], [1050, mainY(1050)], 36) },
+  // Those of the gas station.
+  { kind: 'parking', shape: apron([302, 600], [302, mainY(302)], 30) },
+  { kind: 'parking', shape: apron([458, 600], [458, mainY(458)], 30) },
+  { kind: 'parking', shape: apron([470, 690], [sideX(690), 690], 34) },
+  mallWalk(MALL_LEFT, MALL_FRONT, MALL_RIGHT_SHOP + SHOP.w),
+  ...CAR_ROWS.flatMap((y) => CAR_BLOCKS.slice(1).map((x) => island(x - 30, y))),
   // The cul-de-sac is road ground with no road for cars.
   { kind: 'road', shape: line(DEAD_END_W, ...DEAD_END.pts) },
   { kind: 'road', shape: circle(TURN.x, TURN.y, TURN.r) },
 ];
+
+/** The white paint: crosswalks and stop lines where the streets meet, and the spaces of the parking lot. */
+const paint = (() => {
+  const main = sx(MAIN, CROSS.x);
+  const side = sy(SIDE, CROSS.y);
+  const resX = sx(RES, 572);
+  const sideAtRes = sy(SIDE, resY(572));
+  return [
+    ...([-1, 1] as const).flatMap((way) => [
+      ...crosswalk(at(MAIN, main + way * 42), MAIN_W),
+      ...crosswalk(at(SIDE, side + way * 49), SIDE_W),
+      stopLine(at(MAIN, main - way * 54), MAIN_W, way),
+      stopLine(at(SIDE, side - way * 61), SIDE_W, way),
+      stopLine(at(RES, resX - way * 36), RES_W, way),
+      stopLine(at(SIDE, sideAtRes - way * 38), SIDE_W, way),
+    ]),
+    stopLine(at(DEAD_END, 34), DEAD_END_W, -1),
+    ...CAR_ROWS.flatMap((y) => CAR_BLOCKS.flatMap((x) => stalls(x, y, CAR_STEP, 5))),
+  ];
+})();
 
 const builtParts: PartSpec[] = [
   ...homeRows.flatMap((r) => r.parts),
@@ -498,7 +538,8 @@ export const SUBURB: Level = {
   base: 'snow',
   arrive: ARRIVE,
   portal: PORTAL,
-  ground: [...yards.ground, ...publicGround],
+  ground: [...fields, ...yards.ground, ...publicGround],
+  paint,
   parts,
   obstacles,
   regions,

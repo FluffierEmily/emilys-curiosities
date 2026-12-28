@@ -44,6 +44,14 @@ const GROUND = {
   tram: 0xe4e2dc,
   thinIce: 0x8aa6b8,
   lawn: 0x8fa68a,
+  lushLawn: 0x7db36a,
+  tiredLawn: 0xa8ab6c,
+  patchyLawn: 0xa3a068,
+  deadLawn: 0xb39c78,
+  driveway: 0xb0aca3,
+  garden: 0x6d5441,
+  pavement: 0xb9b6af,
+  field: 0xdcd8c8,
 };
 
 const COBBLE_DOT = 0x6f685d;
