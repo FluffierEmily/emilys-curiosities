@@ -6,27 +6,25 @@ import {
   lapTag,
   PORTAL_BANNER,
   turnOf,
-  turnStep,
 } from '../../engine/draw';
 import { missingGlyphs, textPixels } from '../../engine/font';
 import { ITEMS } from '../../game';
 
 vi.mock('pixi.js', () => import('./pixi-stub'));
 
-test('each of the 12 directions has its drawing, and near the middle between two the last one stays', () => {
+test('every way that she faces snaps to the closest cardinal direction, and near a diagonal the last one stays', () => {
   const at = (last: number, degrees: number) => turnOf(last, Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180));
-  for (let k = 0; k < 12; k++) {
-    expect(at(-1, k * 30)).toBe(k);
-    expect(at((k + 5) % 12, k * 30)).toBe(k);
-    // 15 degrees is the middle.
-    expect(at(k, k * 30 + 18)).toBe(k);
-    expect(at(k, k * 30 - 18)).toBe(k);
-    expect(at(k, k * 30 + 21)).toBe((k + 1) % 12);
+  for (let turn = 0; turn < 4; turn++) {
+    const next = (turn + 1) % 4;
+    for (const off of [-40, 0, 40]) {
+      expect(at(-1, turn * 90 + off)).toBe(turn);
+      expect(at((turn + 2) % 4, turn * 90 + off)).toBe(turn);
+    }
+    // 45 degrees is the diagonal.
+    expect(at(turn, turn * 90 + 48)).toBe(turn);
+    expect(at(next, turn * 90 + 42)).toBe(next);
+    expect(at(turn, turn * 90 + 51)).toBe(next);
   }
-});
-
-test('she turns the short way round', () => {
-  expect([turnStep(0, 3), turnStep(0, 10), turnStep(11, 2), turnStep(4, 4)]).toEqual([1, 11, 0, 4]);
 });
 
 test('every stage and portal banner has its glyphs and fits a portrait view 167 units wide', () => {

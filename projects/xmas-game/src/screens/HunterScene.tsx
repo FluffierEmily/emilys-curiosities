@@ -16,9 +16,9 @@ const RED = '#d0262b';
 const BLUE = '#2563a8';
 const DARK = '#2b3440';
 const RIGHT = 0;
-const DOWN = 3;
-const LEFT = 6;
-const UP = 9;
+const DOWN = 1;
+const LEFT = 2;
+const UP = 3;
 
 /** A sprite with its middle at (x, y). `flip` turns it to the left. */
 function Pic({ sprite, x, y, flip = false, faded = false }: { sprite: Sprite; x: number; y: number; flip?: boolean; faded?: boolean }) {

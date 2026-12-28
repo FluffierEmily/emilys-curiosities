@@ -61,7 +61,8 @@ A sprite has no size of its own: the reader picks the size of a pixel. An item (
 
 - The shake moves the corner of the view, never a body, so aim and touch don't shift.
 - The red has a limit of 3 flashes a second, which is a safety limit for people who react to flashing light. Don't raise it.
-- Her 12 drawings are `PLAYER_TURNS`. `turnOf` in `draw.ts` picks one, and she passes through the ones in between.
+- The game shows her in the four cardinal directions only. `turnOf` in `draw.ts` snaps every way that she faces to the closest one.
+- Her run is `PLAYER_RUNS`: four frames for each of the four. The way that she covers picks the frame, so her legs follow her speed, and they stand still in a slide or against a wall.
 
 ## The ending is data
 

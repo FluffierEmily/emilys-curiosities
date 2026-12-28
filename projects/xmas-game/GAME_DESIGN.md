@@ -22,7 +22,7 @@ Target run length: 10–15 minutes for a typical run, with a full build-up of po
 
 ## Player character
 
-Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her: an open heart of woven metal in white and gold, with no other color. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes. She has 12 sprites, one for each 30 degrees, and turns to where she walks.
+Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her: an open heart of woven metal in white and gold, with no other color. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes. She shows in four directions: right, down, left, and up. On a diagonal she snaps to the closest one. Her legs, arms, and scarf move when she runs.
 
 Her starting attack is snowballs, thrown in the aim direction.
 
@@ -398,3 +398,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | The run holds still for a card with a picture of how to beat a hunter, the first time each of the 18 comes into view | Emily's call. Once ever for each kind, and not once a run, is Claude's choice, so that it does not interrupt her again |
 | 2026-12-28 | There is always at least one chest on the map, from the moment she spawns | Emily's call |
 | 2026-12-28 | Every environmental hazard takes at least 10 health a second or 20 a hit: hail and corrosion clouds take 10 a second, and clocks, nails, cars, falls through the ice, and pump blasts take 20. The curl still cuts it | Emily's call. Claim forms count as enemies, because snowballs defeat them, and stay as they were: Claude's reading |
+| 2026-12-28 | She shows in four directions only, each with a run, in place of the 12 sprites. On a diagonal she snaps to the closest one | Emily's call |

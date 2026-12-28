@@ -179,15 +179,15 @@ function spriteShadow(sprite: Sprite, radius: number): GraphicsContext {
  */
 export const FACE_TURN = 0.35;
 
-/** Her drawings go round in this many steps of 30 degrees. */
-const TURNS = 12;
-/** How far past the middle between two drawings she turns before the next one shows, as a share of a step. */
-const TURN_HOLD = 0.15;
+/** She shows one of this many directions: right, down, left, and up. */
+const TURNS = 4;
+/** How far past the middle between two directions she turns before the next one shows, as a share of a quarter turn. */
+const TURN_HOLD = 0.05;
 
 /**
- * The drawing of `PLAYER_TURNS` for the way that she faces: 0 right, 3 down, 6 left, 9 up. Near
- * the middle between two drawings the `last` one stays, so a thumb that wobbles does not make
- * her flicker.
+ * The entry of `PLAYER_TURNS` for the way that she faces, the closest of the four cardinal
+ * directions: 0 right, 1 down, 2 left, 3 up. Near the middle between two of them the `last` one
+ * stays, so a thumb that wobbles on a diagonal does not make her flicker.
  */
 export function turnOf(last: number, facingX: number, facingY: number): number {
   const at = (Math.atan2(facingY, facingX) / (2 * Math.PI)) * TURNS;
@@ -198,14 +198,7 @@ export function turnOf(last: number, facingX: number, facingY: number): number {
   return (Math.round(at) + TURNS) % TURNS;
 }
 
-/** The next drawing on the short way round from one drawing to another. */
-export function turnStep(from: number, to: number): number {
-  const ahead = (to - from + TURNS) % TURNS;
-  if (ahead === 0) return from;
-  return (from + (ahead <= TURNS / 2 ? 1 : TURNS - 1)) % TURNS;
-}
-
-/** Her in one of her 12 turns, centred on her body. */
+/** Her in one of her drawings, centred on her body. */
 export function playerContext(sprite: Sprite): GraphicsContext {
   return spriteContext(sprite, spriteShadow(sprite, 5));
 }
