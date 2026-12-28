@@ -8,8 +8,8 @@ import { pictureTexture, textureOf } from './texture';
 export interface CutsceneOptions {
   /** Aborted when the caller no longer wants the scene, for example on an unmount. */
   signal: AbortSignal;
-  /** Called once: at the end of the scene, or on a tap, a click, or a key after the first second. */
-  onDone(): void;
+  /** Called once, when the greeting is due. A tap, a click, or a key after the first second jumps to it. The room plays on until `destroy`. */
+  onGreeting(): void;
 }
 
 export interface Cutscene {
@@ -35,14 +35,13 @@ export const BEATS = {
   /** On a screen with room for it, the picture grows toward the couch between these two. */
   nearFrom: 10500,
   nearTo: 17000,
-  /** The room fades to black from here until `end`. */
-  endFade: 21000,
-  end: 22000,
+  /** The greeting comes down, 2 seconds after the room is in full light. From here the room plays on and on. */
+  greeting: 8300,
 } as const;
 
-/** A tap in the first second is the thumb that was steering, so it does not skip. */
+/** A tap in the first second is the thumb that was steering, so it does not jump ahead. */
 export const SKIP_AFTER_MS = 1000;
-/** Keys that only change other keys, so alone they do not skip. */
+/** Keys that only change other keys, so alone they do not jump ahead. */
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 /** A longer frame counts as this long, so a stall does not jump the scene. */
 const MAX_FRAME_MS = 250;
@@ -53,6 +52,9 @@ const NEAR_WIDTH = 130;
 const NEAR_HEIGHT = 190;
 /** How far above its place the camera starts in the room, in scene pixels. Less on a screen as tall as the scene. */
 const SETTLE_RISE = 12;
+/** The greeting needs this many scene pixels from top to bottom. On a lower screen the camera stays up to `LIFT_MAX` higher, so that the text lies over the TV and not on it. */
+const GREETING_HEIGHT = 230;
+const LIFT_MAX = 20;
 /** A flake for each of this many pixels of a box of snow, and the fewest and the most in one box. */
 const FLAKE_AREA = 1100;
 const FLAKES_MIN = 6;
@@ -73,14 +75,13 @@ function noise(n: number): number {
 
 /** How dark the black veil is at scene time `t` ms. */
 function veilAt(t: number): number {
-  const { fadeIn, outFade, inside, inFade, fade, endFade, end } = BEATS;
+  const { fadeIn, outFade, inside, inFade, fade } = BEATS;
   if (t < fadeIn) return 1 - t / fadeIn;
   if (t < outFade) return 0;
   if (t < inside) return (t - outFade) / (inside - outFade);
   if (t < inFade) return 1;
   if (t < inFade + fade) return 1 - (t - inFade) / fade;
-  if (t < endFade) return 0;
-  return Math.min(1, (t - endFade) / (end - endFade));
+  return 0;
 }
 
 /** From 0 to 1 with a soft start and a soft end, while `t` goes from `from` to `to`. */
@@ -194,7 +195,7 @@ function playScene(art: CutsceneArt): PlayedScene {
 
 /** Starts the cabin cutscene in a new canvas inside `host`. */
 export async function startCutscene(host: HTMLElement, options: CutsceneOptions): Promise<Cutscene | null> {
-  const { signal, onDone } = options;
+  const { signal, onGreeting } = options;
   const app = new Application();
   let viewW = CORE;
   let viewH = CORE;
@@ -242,6 +243,8 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
   let elapsed = 0;
   /** How many times larger the closer look is. */
   let near = 1;
+  /** How far above the middle of the room the camera ends, in scene pixels. */
+  let lift = 0;
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   function draw(): void {
@@ -251,7 +254,7 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
     room.visible = !out;
     const { art, play } = out ? { art: nightArt, play: nightPlay } : theRoom();
     // In the room the camera starts at the TV and sinks slowly to the couch.
-    const rise = out ? 0 : Math.round(SETTLE_RISE * (1 - ease(t, BEATS.inFade, BEATS.settle)));
+    const rise = out ? 0 : lift + Math.round(SETTLE_RISE * (1 - ease(t, BEATS.inFade, BEATS.settle)));
     (out ? night : room).position.set(corner(viewW, art.width, art.centreX), corner(viewH, art.height, art.centreY - rise));
     // The browser scales the finished picture, which costs nothing here. At the end its pixels are whole again.
     const zoom = calm ? 1 : 1 + (near - 1) * ease(t, BEATS.nearFrom, BEATS.nearTo);
@@ -273,9 +276,10 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
     const height = Math.min(Math.ceil(devH / pixels), nightArt.height);
     const scale = pixels / ratio;
     near = Math.max(1, Math.floor(Math.min(devW / NEAR_WIDTH, devH / NEAR_HEIGHT)) / pixels);
+    lift = Math.min(LIFT_MAX, Math.max(0, Math.round((GREETING_HEIGHT - devH / (pixels * near)) / 2)));
     const left = Math.floor((devW - width * pixels) / 2) / ratio;
     const top = Math.floor((devH - height * pixels) / 2) / ratio;
-    const key = [width, height, scale, left, top, near].join();
+    const key = [width, height, scale, left, top, near, lift].join();
     if (key === fitted) return;
     fitted = key;
     if (width !== viewW || height !== viewH) {
@@ -290,35 +294,29 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
     draw();
   }
 
-  let done = false;
+  let greeted = false;
   let destroyed = false;
   let raf = 0;
   let last: number | null = null;
 
-  function finish(): void {
-    if (done) return;
-    done = true;
-    stopFrames();
-    onDone();
+  function greet(): void {
+    if (greeted || destroyed) return;
+    greeted = true;
+    onGreeting();
   }
 
   function frame(now: number): void {
     raf = 0;
-    if (destroyed || done) return;
+    if (destroyed) return;
     elapsed += last === null ? 0 : Math.min(MAX_FRAME_MS, Math.max(0, now - last));
     last = now;
-    if (elapsed >= BEATS.end) {
-      elapsed = BEATS.end;
-      draw();
-      finish();
-      return;
-    }
     draw();
+    if (elapsed >= BEATS.greeting) greet();
     raf = requestAnimationFrame(frame);
   }
 
   function resume(): void {
-    if (destroyed || done || raf || document.hidden) return;
+    if (destroyed || raf || document.hidden) return;
     last = null;
     raf = requestAnimationFrame(frame);
   }
@@ -334,10 +332,13 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
   }
 
   function onInput(): void {
-    if (elapsed >= SKIP_AFTER_MS) finish();
+    if (greeted || elapsed < SKIP_AFTER_MS) return;
+    elapsed = Math.max(elapsed, BEATS.greeting);
+    draw();
+    greet();
   }
 
-  /** A held key that repeats, or a lone modifier, is not a wish to skip. */
+  /** A held key that repeats, or a lone modifier, is not a wish to jump ahead. */
   function onKey(e: KeyboardEvent): void {
     if (e.repeat || MODIFIER_KEYS.has(e.key)) return;
     onInput();
@@ -350,7 +351,7 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
   window.addEventListener('orientationchange', layout);
   viewport?.addEventListener('resize', layout);
   document.addEventListener('visibilitychange', onVisibility);
-  // The click, not the finger going down: a tap is over before the prompt shows its buttons.
+  // The click, not the finger going down: a tap is over before the greeting shows its buttons.
   host.addEventListener('click', onInput);
   window.addEventListener('keydown', onKey);
   layout();
@@ -361,7 +362,6 @@ export async function startCutscene(host: HTMLElement, options: CutsceneOptions)
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      done = true;
       stopFrames();
       observer?.disconnect();
       window.removeEventListener('resize', layout);

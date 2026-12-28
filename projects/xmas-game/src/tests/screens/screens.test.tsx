@@ -1,6 +1,7 @@
 // The menus round the game, from the note to the album. The engine and the cutscene are stand-ins.
 import '@curiosities/config/vitest-setup';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import App from '../../App';
 import { ALL_HUNTERS } from '../../game/hunter-kinds';
@@ -9,7 +10,6 @@ import type { ItemId } from '../../game/types';
 import { SAVE_KEY } from '../../save';
 import { PauseMenu } from '../../screens/PauseMenu';
 import {
-  cutsceneDone,
   endRun,
   foundItem,
   getState,
@@ -25,11 +25,7 @@ import {
 
 vi.mock('../../engine/GameView', () => ({ default: () => <div data-testid="game" /> }));
 vi.mock('../../engine/CutsceneView', () => ({
-  default: ({ onDone }: { onDone: () => void }) => (
-    <button type="button" data-testid="cutscene" onClick={onDone}>
-      cutscene
-    </button>
-  ),
+  default: ({ children }: { children: ReactNode }) => <div data-testid="cutscene">{children}</div>,
 }));
 
 describe('App', () => {
@@ -80,32 +76,17 @@ describe('App', () => {
     expect(getState().ending).toBe(true);
   });
 
-  test('lapOne mounts the cutscene, and its end shows the prompt', () => {
+  test('lapOne mounts the cutscene, which goes on with one button and ends the run with the other', () => {
     render(<App />);
     click('Play');
     act(() => lapOne());
     expect(screen.getByTestId('game')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('cutscene'));
-    expect(getState().overlay).toBe('prompt');
-    expect(screen.queryByTestId('cutscene')).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Keep going?' })).toBeInTheDocument();
-  });
-
-  test('the prompt goes on with one button and ends the run with the other', () => {
-    render(<App />);
-    click('Play');
-    act(() => {
-      lapOne();
-      cutsceneDone();
-    });
-    click('Keep going');
+    click('Play next lap');
     expect(getState().overlay).toBeNull();
+    expect(screen.queryByTestId('cutscene')).not.toBeInTheDocument();
     expect(getState().ending).toBe(false);
 
-    act(() => {
-      lapOne();
-      cutsceneDone();
-    });
+    act(() => lapOne());
     click('End run');
     expect(getState().ending).toBe(true);
   });
@@ -150,7 +131,7 @@ describe('Album', () => {
   test('the cabin entry plays the cutscene and returns to the list', () => {
     openAfterRun(() => lapOne());
     fireEvent.click(screen.getByRole('button', { name: 'Cabin' }));
-    fireEvent.click(screen.getByTestId('cutscene'));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.queryByTestId('cutscene')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Items found')).toBeInTheDocument();
   });
@@ -181,12 +162,11 @@ describe('End screen', () => {
     expect(screen.getByRole('button', { name: 'Album' })).toBeInTheDocument();
   });
 
-  test('a run that ended at the Keep going prompt shows Cabin in place of the lap', () => {
+  test('a run that ended in the cabin shows Cabin in place of the lap', () => {
     render(<App />);
     act(() => {
       startRun();
       lapOne();
-      cutsceneDone();
       quitRun();
       endRun({ time: 120, defeated: 9, lap: 2 });
     });

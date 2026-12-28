@@ -21,6 +21,7 @@
   "dependencies": {
     "@curiosities/firebase": "workspace:*",
     "@curiosities/theme": "workspace:*",
+    "@fontsource/great-vibes": "^6.0.2",
     "pixi.js": "^8.23.0",
     "react": "catalog:",
     "react-dom": "catalog:"

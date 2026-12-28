@@ -4,7 +4,7 @@ import { CENTRE, SCENE, sameBox, trim } from './kit.ts';
 import { fireLayer, steamLayer, tvLayer, twinkleLayer } from './room-anim.ts';
 import { BACK_EDGE, drawCouch, drawRug, drawSeatShade, drawTable } from './room-couch.ts';
 import { FIREBOX, GARLAND_LIGHTS, TV_BOX, drawHearth } from './room-hearth.ts';
-import { drawCat, drawCouple, drawHand } from './room-people.ts';
+import { HAND_ORDER, HAND_POSES, drawCat, drawCouple, drawHand } from './room-people.ts';
 import { BEAM_LIGHTS, TREE_LIGHTS, WINDOW, drawFirewood, drawTree, drawTrusses, drawWindow } from './room-props.ts';
 import { drawShell } from './room-shell.ts';
 import { SIDE_WINDOW, drawBehind, drawBookshelf, drawRightWall, drawSideTable, drawThrow } from './room-sides.ts';
@@ -41,11 +41,11 @@ export function roomScene(): CutsceneArt {
   drawCouple(coupleArt, BACK_EDGE);
   const couple = trim(coupleArt);
 
-  // Emily's hand strokes her wife's hair: out, a rest, and back.
+  // Emily's hand pats her wife's head, strokes her hair, and plays with it.
   const hand = sameBox(
-    [0, 1, 2, 3].map((reach) => {
+    HAND_POSES.map((pose) => {
       const art = createArt(SCENE, SCENE);
-      drawHand(art, reach);
+      drawHand(art, pose);
       return art;
     }),
   );
@@ -60,7 +60,7 @@ export function roomScene(): CutsceneArt {
     twinkleLayer('treeLights', base, TREE_LIGHTS, 4, 430),
     steamLayer(base),
     { name: 'couple', x: couple.x, y: couple.y, frames: [couple.art] },
-    { name: 'emilyHand', ...hand, order: [...hold(0, 5), 1, 2, ...hold(3, 4), 2, 1], beat: 340 },
+    { name: 'emilyHand', ...hand, order: [...HAND_ORDER], beat: 140 },
     // Ricky breathes. Blue breathes too, and now and then flicks her tail or turns an ear.
     { name: 'ricky', x: 158, y: catY, frames: [drawCat({}, true, false), drawCat({ breath: true }, true, false)], order: [...hold(0, 5), ...hold(1, 5)], beat: 330 },
     {

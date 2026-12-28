@@ -28,7 +28,7 @@ function play(from: number, to: number): void {
 
 let host: HTMLElement;
 let scene: Cutscene | null = null;
-let onDone: Mock<() => void>;
+let onGreeting: Mock<() => void>;
 
 beforeEach(() => {
   queued = null;
@@ -45,7 +45,7 @@ beforeEach(() => {
   Object.defineProperty(host, 'clientWidth', { configurable: true, get: () => 390 });
   Object.defineProperty(host, 'clientHeight', { configurable: true, get: () => 844 });
   document.body.appendChild(host);
-  onDone = vi.fn<() => void>();
+  onGreeting = vi.fn<() => void>();
 });
 
 afterEach(() => {
@@ -56,7 +56,7 @@ afterEach(() => {
 });
 
 async function start(): Promise<Cutscene> {
-  const started = await startCutscene(host, { signal: new AbortController().signal, onDone });
+  const started = await startCutscene(host, { signal: new AbortController().signal, onGreeting });
   expect(started).not.toBeNull();
   scene = started;
   return started!;
@@ -109,12 +109,13 @@ test('the room is not drawn before the night has gone black, and both scenes hav
 /** A finished tap. The click is its last event, after the finger has lifted. */
 const tap = () => host.dispatchEvent(new Event('click'));
 
-test('calls onDone once at the end of the scene', async () => {
+test('calls onGreeting once when the greeting is due, and the room plays on', async () => {
   await start();
-  play(0, BEATS.end - 100);
-  expect(onDone).not.toHaveBeenCalled();
-  play(BEATS.end, BEATS.end + 1000);
-  expect(onDone).toHaveBeenCalledTimes(1);
+  play(0, BEATS.greeting - 100);
+  expect(onGreeting).not.toHaveBeenCalled();
+  play(BEATS.greeting, BEATS.greeting + 60_000);
+  expect(onGreeting).toHaveBeenCalledTimes(1);
+  expect(queued).not.toBeNull();
 });
 
 test('a tap in the first second does nothing', async () => {
@@ -122,33 +123,34 @@ test('a tap in the first second does nothing', async () => {
   play(0, SKIP_AFTER_MS - 100);
   tap();
   window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
-  expect(onDone).not.toHaveBeenCalled();
+  expect(onGreeting).not.toHaveBeenCalled();
 });
 
-test('after the first second a held key repeating or a lone Shift does not end the scene', async () => {
+test('after the first second a held key repeating or a lone Shift does not jump ahead', async () => {
   await start();
   play(0, SKIP_AFTER_MS + 100);
   window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true }));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
-  expect(onDone).not.toHaveBeenCalled();
+  expect(onGreeting).not.toHaveBeenCalled();
   window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
-  expect(onDone).toHaveBeenCalledTimes(1);
+  expect(onGreeting).toHaveBeenCalledTimes(1);
 });
 
-test('a tap after the first second ends the scene, and destroy calls nothing more', async () => {
+test('a tap after the first second jumps to the greeting in the room, and destroy calls nothing more', async () => {
   const started = await start();
   play(0, SKIP_AFTER_MS + 100);
-  // The finger that goes down does not end the scene. The click of the same tap would
-  // otherwise land on the button that the prompt puts under the finger.
+  // The finger that goes down does not jump ahead. The click of the same tap would
+  // otherwise land on the button that the greeting puts under the finger.
   host.dispatchEvent(new Event('pointerdown'));
-  expect(onDone).not.toHaveBeenCalled();
+  expect(onGreeting).not.toHaveBeenCalled();
   tap();
   tap();
-  expect(onDone).toHaveBeenCalledTimes(1);
+  expect(onGreeting).toHaveBeenCalledTimes(1);
+  expect(pixi.apps[0]!.stage.children[1]!.visible).toBe(true);
   started.destroy();
   started.destroy();
-  play(SKIP_AFTER_MS + 200, BEATS.end + 1000);
+  play(SKIP_AFTER_MS + 200, BEATS.greeting + 1000);
   tap();
-  expect(onDone).toHaveBeenCalledTimes(1);
+  expect(onGreeting).toHaveBeenCalledTimes(1);
   expect(host.querySelector('canvas')).toBeNull();
 });

@@ -5,11 +5,11 @@ import CutsceneView from './engine/CutsceneView';
 import { AlbumScreen } from './screens/AlbumScreen';
 import { EndScreen } from './screens/EndScreen';
 import { HunterCard } from './screens/HunterCard';
-import { KeepGoingPrompt } from './screens/KeepGoingPrompt';
+import { IconButton, PlayIcon, StopIcon } from './screens/shared';
 import { NoteScreen } from './screens/NoteScreen';
 import { PauseMenu } from './screens/PauseMenu';
 import { TitleScreen } from './screens/TitleScreen';
-import { cutsceneDone, useGameStore } from './store';
+import { quitRun, resumeRun, useGameStore } from './store';
 
 export default function App() {
   const { screen, overlay, hunter, runId } = useGameStore();
@@ -44,8 +44,12 @@ export default function App() {
           <GameView key={runId} />
           {overlay === 'pause' && <PauseMenu />}
           {overlay === 'hunter' && hunter && <HunterCard kind={hunter} />}
-          {overlay === 'cutscene' && <CutsceneView onDone={cutsceneDone} />}
-          {overlay === 'prompt' && <KeepGoingPrompt />}
+          {overlay === 'cutscene' && (
+            <CutsceneView>
+              <IconButton label="Play next lap" onClick={resumeRun} icon={<PlayIcon />} showLabel />
+              <IconButton label="End run" onClick={quitRun} icon={<StopIcon />} quiet showLabel />
+            </CutsceneView>
+          )}
         </>
       );
   }

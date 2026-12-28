@@ -34,7 +34,13 @@ export function AlbumScreen() {
   const [view, setView] = useState<View>('list');
   const toList = () => setView('list');
 
-  if (view === 'cabin') return <CutsceneView onDone={toList} />;
+  if (view === 'cabin') {
+    return (
+      <CutsceneView>
+        <IconButton label="Back" onClick={toList} icon={<BackIcon />} quiet showLabel />
+      </CutsceneView>
+    );
+  }
 
   return (
     <main className="screen flex flex-col items-center px-4 py-4">
