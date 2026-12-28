@@ -1,6 +1,6 @@
 // The bridges, drawn over the ground that they lie on: a footbridge of logs and two bridges of
-// split trunks in the forest, the sandstone bridges of Dresden, and the road bridge of Sandy Hook. Only the picture is here: where
-// she can walk follows from the ground areas of the level.
+// split trunks in the forest, the sandstone bridges of Dresden, and the road bridge of Sandy Hook.
+// Only the picture is here: where she can walk follows from the ground areas of the level.
 import type { Bridge } from '../../game/levels/level.ts';
 import { hash, mix, shade } from '../canvas.ts';
 import { unitIndex } from './areas.ts';
@@ -120,7 +120,7 @@ function trunkBridge(put: Put, w: number, h: number, seed: number): void {
         else if (!rim && end === 1) c = 0xd8b483;
         else if (x > 1 && x < size - 2) {
           // The grain runs along the trunk.
-          if (noise(left + x, y, 1, 14, seed) > 0.66) c = shade(c, -0.14);
+          if (noise(left + x, y, 1, 15, seed) > 0.66) c = shade(c, -0.14);
           if (Math.abs(y - knot) <= 1 && x === size >> 1) c = shade(color, y === knot ? -0.45 : -0.28);
         }
         // Snow lies in the grooves between the trunks, on the outer trunks, and at both ends.
