@@ -1,3 +1,4 @@
+import { lakeStory } from './lake-story.ts';
 import { blob, circle, line, part, rect } from './level.ts';
 import type { GroundArea, Level, ObstacleSpec, PartSpec, Shape } from './level.ts';
 
@@ -330,4 +331,5 @@ export const LAKE: Level = {
   obstacles,
   regions: [],
   roads: [],
+  details: lakeStory,
 };

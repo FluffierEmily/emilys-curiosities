@@ -13,6 +13,7 @@ export class Container {
   rotation = 0;
   zIndex = 0;
   tint = 0xffffff;
+  blendMode = 'normal';
   scale = { x: 1, y: 1 };
   children: Container[] = [];
   position = {
@@ -165,6 +166,9 @@ export class GraphicsContext {
     return this;
   }
   ellipse() {
+    return this;
+  }
+  roundRect() {
     return this;
   }
   poly() {

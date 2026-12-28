@@ -210,6 +210,38 @@ export type Bridge = { left: number; top: number; right: number; bottom: number 
   | { look: 'stone' | 'road'; ledge: number }
 );
 
+/** Who walked here, by the prints. */
+export type Walker = 'boot' | 'child' | 'deer' | 'rabbit' | 'fox' | 'dog' | 'bird' | 'gull';
+/** What was pulled, pushed, or driven here, by its grooves. */
+export type Groove = 'sled' | 'ski' | 'skate' | 'tire' | 'cart' | 'drag' | 'roll' | 'skid';
+/** A flat thing on the ground, with a drawing of its own in `src/art/ground/details/pictures.ts`. */
+export type PictureName =
+  | 'campfire' | 'stump' | 'angel' | 'smallAngel' | 'heart' | 'carrot' | 'coal' | 'packedSnow' | 'wingPrint' | 'bed'
+  | 'rink' | 'fish' | 'fishBone' | 'bubbles'
+  | 'mosaicStar' | 'manhole' | 'grate' | 'candle'
+  | 'wreck' | 'helipad' | 'horseshoeCrab' | 'eelgrass' | 'sandCircle'
+  | 'diamond' | 'hopscotch' | 'chalkSun' | 'chalkFlower' | 'lotArrow' | 'oil' | 'tarPatch' | 'snowFortEast' | 'snowFortWest' | 'mitten' | 'bone';
+/** Small things that lie about in numbers. */
+export type Litter = 'needles' | 'berries' | 'leaves' | 'straw' | 'sprigs' | 'confetti' | 'shells' | 'seaweed' | 'reeds' | 'planks' | 'pocks';
+
+/**
+ * A trace that somebody left on the ground, for the picture only: it blocks nothing and changes no
+ * rule. The traces of a level tell small stories: see the `-story.ts` file of each level.
+ * `points` is a way that is drawn as a smooth curve.
+ */
+export type Detail =
+  | { look: 'prints'; who: Walker; points: [number, number][] }
+  | { look: 'groove'; by: Groove; points: [number, number][] }
+  | { look: 'picture'; of: PictureName; x: number; y: number }
+  /** Loose things round a way, or round one point: most lie near it, and none farther than `spread`. */
+  | { look: 'litter'; of: Litter; points: [number, number][]; spread: number; count: number };
+
+/** A string of bulbs that hangs over the ground, between two points with a height. She walks under it. */
+export interface Garland {
+  from: [x: number, y: number, height: number];
+  to: [x: number, y: number, height: number];
+}
+
 /**
  * A road on which the reckless cars drive: a path of `points` that is `width` wide. A point may
  * lie outside 0 to 1200 so that the road runs through an edge. Its two ends are on opposite edges
@@ -245,6 +277,12 @@ export interface Level {
   roads: LevelRoad[];
   /** Where the deer graze at the start of the stage. None when left out. */
   deer?: Spot[];
+  /** The traces on the ground, for the picture only. None when left out. */
+  details?: Detail[];
+  /** Strings of bulbs overhead, for the picture only. None when left out. */
+  garlands?: Garland[];
+  /** Whether it is night: then the lamps, the windows, and the decorations light the level. For the picture only. */
+  night?: boolean;
 }
 
 /** A region that the generator could not fill to its count. */
@@ -270,6 +308,9 @@ export interface ExpandedLevel {
   snowPatches: SnowPatch[];
   roads: LevelRoad[];
   deer: Spot[];
+  details: Detail[];
+  garlands: Garland[];
+  night: boolean;
   /** Regions that hold fewer obstacles than asked. Empty in a finished level. */
   shortfalls: Shortfall[];
 }
@@ -588,6 +629,9 @@ export function expandLevel(level: Level): ExpandedLevel {
     obstacles,
     snowPatches,
     deer: level.deer ?? [],
+    details: level.details ?? [],
+    garlands: level.garlands ?? [],
+    night: level.night ?? false,
     roads: level.roads.map((r) => ({ ...r, points: r.points.map((p): [number, number] => [p[0], p[1]]) })),
     shortfalls,
   };

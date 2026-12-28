@@ -36,4 +36,5 @@ it.each(levels)('has a color for every unit of %s', (_name, level) => {
   const water = new Set(['water', 'shallow'].map((kind) => kinds.indexOf(kind as never)));
   expect(sheer.every((s, at) => s === 0 || water.has(units[at]!))).toBe(true);
   expect(sheer.some((s) => s > 0)).toBe(level.biome in WATER);
-});
+  // It draws over a million pixels: 1 to 2 seconds alone, and more than 5 while every other test runs.
+}, 20_000);

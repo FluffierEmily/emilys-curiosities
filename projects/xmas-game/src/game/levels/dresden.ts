@@ -1,3 +1,4 @@
+import { dresdenStory, garlands } from './dresden-story.ts';
 import { SEMPEROPER_D, SEMPEROPER_RISE, SEMPEROPER_W } from '../tuning.ts';
 import { box, circle, line, part, rect } from './level.ts';
 import type { Bridge, GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec } from './level.ts';
@@ -332,4 +333,7 @@ export const DRESDEN: Level = {
   obstacles,
   regions,
   roads: [],
+  details: dresdenStory,
+  garlands,
+  night: true,
 };

@@ -231,7 +231,8 @@ test('every wagon of a tram is drawn, with a cab only at both ends', async () =>
   h.advance(STEP);
   const wagons = h.state.trams.find((t) => t.active)!.wagons;
   expect(wagons.length).toBeGreaterThanOrEqual(3);
-  const looks = wagons.map((w) => drawnAt(w.x, w.y)[0]?.context);
+  // The light of a wagon lies on the ground, before the wagon in the list.
+  const looks = wagons.map((w) => drawnAt(w.x, w.y).at(-1)?.context);
   expect(looks).not.toContain(undefined);
   // A drawing follows the slope of the rails too, so only the ends are sure to differ.
   const [first, last] = [looks[0], looks[looks.length - 1]];

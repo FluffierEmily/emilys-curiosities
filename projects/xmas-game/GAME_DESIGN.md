@@ -179,6 +179,22 @@ What each level contains:
 | Sandy Hook | The spit between the ocean and the bay, with north at the top. Shallow water all round it, sand bars, and islands. Fort Hancock with the lighthouse, Officers' Row, a barracks, a parade ground, and two gun batteries. The Coast Guard station on the hook. Horseshoe Cove with a boat. The Holly Forest with a trail. Spermaceti Cove with the life-saving station. A bridge to the hills of the Highlands. Deer in small groups. |
 | New Jersey suburb | A big crossing with traffic lights. Curved roads with single-family homes. A cul-de-sac. A large gas station with six pumps that explode. A strip mall with a grocery store and a parking lot. A playground or small park. |
 
+### Traces on the ground
+
+The open ground of each map shows what happened there before she came. The traces are only a picture: nothing of them blocks, hurts, or hides her. Each one belongs to a story that starts or ends at a thing of the map, and none is there only to fill space. A dark line on the ice is always a crack, so the traces on the lake are light, and the wide thin ice has none.
+
+| Level | Stories |
+| --- | --- |
+| Winter forest | Two people left snow angels and a heart in the clearing. The family of the cabin cut its tree and pulled it home. Friends made a fire in the circle of standing stones. A snowman left on its own, and the children ran. A fox hunted a rabbit. Deer came to the river to drink. |
+| Frozen lake | The fishers pulled their sled from the pier to the huts, and swept a rink. Two skaters turned a figure of eight. A fox stole a fish and ate it on a skerry. |
+| Dresden old town | Straw, fir sprigs, and confetti lie round the stalls. Candles lead from the crown gate to the portal, and others stand where singers stood at the Kreuzkirche. Families played on the far bank. |
+| Sandy Hook | The tide left weed, shells, and horseshoe crabs. Two people and a dog walked the beach and drew a heart. A wreck lies in the shallows, and its planks came ashore. |
+| New Jersey suburb | Chalk in the dead end, a snowball fight between two forts, a sled hill, a baseball diamond in the park, and oil and skid marks where the cars go. |
+
+### Night
+
+Dresden is at night, and the other maps are by day. The night is dim but not dark: moonlight lies on everything, and the windows, the lamps, the stalls, the Christmas trees, the garlands, and the trams light the rest. Shots, warnings, and pickups keep their full brightness.
+
 ### Obstacles
 
 | Kind | Forest look | Blocks | Breaks from |
@@ -418,3 +434,5 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | Boulders come in seven kinds, up to 48 units wide, with a solid look and finer pixels, in the forest, on the lake, and in Sandy Hook | Emily's call. The kinds, their places, and the circle of standing stones are Claude's choices |
 | 2026-12-28 | The biggest gust of hail is now the smallest, and the biggest is 3 times that. The hail falls 2 seconds after its cloud shows, not 3. New drawings: a storm cloud that rolls, and stones that fall, break, and lie | Emily's call. The hunting gust grows to the new smallest size, and no gust is wider than the view: Claude's choices |
 | 2026-12-28 | The nails of the suburb stand point up, like spikes: larger, in four shapes, with rust and a glint | Emily's call to improve the look of the spikes. The shapes and the glint are Claude's choice, and the reach and the damage stay the same. With reduced motion they do not glint |
+| 2026-12-28 | The open ground of every map shows traces that tell what happened there | Emily's call: coherent stories, not random noise, and nothing that blocks her. The stories are Claude's choices |
+| 2026-12-28 | Dresden is at night, lit by its windows, decorations, and lamps. Dim, but not pitch dark | Emily's call. That shots, warnings, and pickups keep their full brightness is Claude's choice |

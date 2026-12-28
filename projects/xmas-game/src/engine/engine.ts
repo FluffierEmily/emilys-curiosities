@@ -128,6 +128,7 @@ import {
   treatFrame,
 } from './draw';
 import { createHail } from './hail';
+import { createNight } from './night';
 import { createWarp } from './warp';
 import { createSurge, drawPortalCall, drawSparkle, PORTAL_COLORS, portalPulse, TIER_COLORS } from './celebrate';
 import { createEffects } from './effects';
@@ -447,12 +448,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let boulderArts: Record<string, BoulderArt> = {};
   let groundBiome: Biome | null = null;
   let groundTexture: Texture | null = null;
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const night = createNight(calm);
   /** Shows the ground of the biome's level, one texel for each unit, and drops the texture of the biome before. */
   function setGround(biome: Biome): void {
-    const { texels, waves, boulders } = grounds.take(biome);
+    const { texels, waves, boulders, night: dark } = grounds.take(biome);
     boulderArts = boulders;
     const next = textureOf(texels, LEVEL_SIZE, LEVEL_SIZE);
     water.show(biome, waves);
+    night.show(biome, dark);
     ground.texture = next;
     groundTexture?.destroy(true);
     groundTexture = next;
@@ -638,13 +642,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // The chain of Krampus, over the bodies.
   const chain = new Graphics();
   const glows = new Container();
-  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const effects = createEffects(state, bodies, calm);
   const surge = createSurge(bodies, calm);
   const warp = createWarp(calm);
   const hail = createHail(calm);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, surge.wave, burst, portals, hail.ground, zones, nails, marks, treats, bodies, glows, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portals, hail.ground, zones, nails, marks, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -672,6 +675,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const [, standingParts, roofParts] = partGroups;
   const partContexts = new Map<string, GraphicsContext>();
   function contextOfPart(p: Part): GraphicsContext {
+    const lit = night.part(p);
+    if (lit) return lit;
     const key = `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}:${p.style}`;
     let c = partContexts.get(key);
     if (!c) partContexts.set(key, (c = partContext(p.kind, p.halfW, p.halfH, p.rise, p.style)));
@@ -699,6 +704,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const boulderContexts = new Map<string, GraphicsContext>();
   const boulderTextures: Texture[] = [];
   function contextOfObstacle(o: Obstacle): GraphicsContext {
+    if (o.look === 'tree' && night.on()) return night.tree;
     if (o.look) return pick(lookContexts, o.look);
     const boulder = boulderOf(state.biome, o);
     if (!boulder) return pick(pick(obstacleContexts, state.biome) as Record<ObstacleKind, GraphicsContext>, o.kind);
@@ -1181,7 +1187,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       player.scale.y *= landing;
       player.zIndex = p.y;
       // Flicker red while she takes damage.
-      player.tint = p.hurtTimer > 0 && Math.floor(state.time * 12) % 2 === 0 ? COLORS.hurt : 0xffffff;
+      player.tint = p.hurtTimer > 0 && Math.floor(state.time * 12) % 2 === 0 ? COLORS.hurt : night.tint(cx, cy);
       // She blinks while the revive protects her.
       player.alpha = state.protectionTimer > 0 && Math.floor(state.time * 10) % 2 === 0 ? 0.5 : 1;
       drawBurst();
@@ -1218,6 +1224,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       });
       drawMarks();
       drawTrams();
+      night.update(state.time, cx, cy, Math.max(halfW, halfH), shownObstacles, state.trams.filter((t) => t.active).map((t) => t.wagons));
       drawPumps();
       drawChain();
       fillKinds(ballPool, balls, state.snowballs, (b) => effects.ballContext(b.id, state.time) ?? contexts.snowball);
@@ -1251,7 +1258,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         // In a jump the cat is in front of the wall or the tree below it, and so are those that fly.
         const flies = lift > 0 || (e.hunt !== undefined && !WALKS_BELOW.has(e.kind) && passesOver(e.kind));
         g.zIndex = e.y + (flies ? CAT_JUMP_FRONT : 0);
-        g.tint = e.hitTimer > 0 ? COLORS.hit : 0xffffff;
+        g.tint = e.hitTimer > 0 ? COLORS.hit : night.tint(pos.x, pos.y);
         if (e.hitTimer <= 0 && state.time - poweredAt < POWER_FLASH) g.tint = COLORS.warn;
       }
     });
@@ -1415,6 +1422,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         place(obstaclePool[i], o.x, o.y);
         obstaclePool[i].zIndex = o.y;
         obstaclePool[i].alpha = 1;
+        // A lamp and a lit tree shine by themselves.
+        obstaclePool[i].tint = o.kind === 'tall' ? 0xffffff : night.tint(o.x, o.y);
       });
       groupParts(partsNear(state, mx, my, range + PART_RISE_MAX));
     }
@@ -1569,6 +1578,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const g = tramPool[i];
       place(g, t.x, t.y);
       g.rotation = wagons[i].quarter;
+      g.tint = night.tint(t.x, t.y);
       // Half the box round the turned wagon.
       const ex = (Math.abs(t.dx) * tuning.TRAM_LENGTH + Math.abs(t.dy) * tuning.TRAM_WIDTH) / 2;
       const ey = (Math.abs(t.dy) * tuning.TRAM_LENGTH + Math.abs(t.dx) * tuning.TRAM_WIDTH) / 2;
@@ -2775,6 +2785,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of wagonContexts.values()) c.destroy();
       for (const c of boulderContexts.values()) c.destroy();
       for (const t of boulderTextures) t.destroy(true);
+      night.destroy();
       grounds.destroy();
       water.destroy();
       groundTexture?.destroy(true);

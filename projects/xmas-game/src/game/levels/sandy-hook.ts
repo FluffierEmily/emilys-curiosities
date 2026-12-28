@@ -1,6 +1,7 @@
 import type { BoulderKind } from '../types.ts';
 import { blob, box, line, part, poly, rect } from './level.ts';
 import type { GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec, Shape, Spot } from './level.ts';
+import { sandyHookStory } from './sandy-hook-story.ts';
 
 // ---------------------------------------------------------------------------
 // Sandy Hook, New Jersey: a long spit of sand between the ocean and the bay.
@@ -270,4 +271,8 @@ export const SANDY_HOOK: Level = {
   regions,
   roads: [],
   deer,
+  details: sandyHookStory(
+    COAST.slice(1).map(([y, , east]) => [east, y]),
+    COAST.slice(3).map(([y, west]) => [west, y]),
+  ),
 };
