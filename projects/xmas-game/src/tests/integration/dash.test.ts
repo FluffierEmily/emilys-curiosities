@@ -122,11 +122,11 @@ test('a slide on ice never gets slower than her walk, and she walks on from it',
   expect(p.vx).toBeCloseTo(tuning.PLAYER_SPEED, 5);
 });
 
-test('thin ice under her breaks within 1 second when she stands', async () => {
+test('thin ice under her breaks within 0.7 seconds when she stands', async () => {
   const h = await startHarness();
   onLake(h, 'thinIce', 12);
   const { x, y } = h.state.player;
-  h.advance(1);
+  h.advance(0.7);
   expect(iceCodeAt(h.state, x, y)).toBe(ICE_BROKEN);
   expect(h.state.player.health).toBe(h.state.player.maxHealth - tuning.ICE_FALL_DAMAGE);
 });
@@ -134,7 +134,7 @@ test('thin ice under her breaks within 1 second when she stands', async () => {
 test.each([
   ['from a stand', 0],
   ['after a walk', 1],
-])('whole thin ice breaks under a held curl after 2 to 3 seconds, %s', async (_name, seconds) => {
+])('whole thin ice holds for a full curl charge and breaks by 2.2 seconds, %s', async (_name, seconds) => {
   const h = await startHarness();
   onLake(h, 'thinIce', 75);
   const p = h.state.player;
@@ -144,10 +144,11 @@ test.each([
   }
   const b = h.curlButton();
   h.touchDown(1, b.x, b.y);
-  h.advance(2);
+  h.advance(1.3);
+  expect(p.curlCharge).toBe(1);
   expect(p.curled).toBe(true);
   expect(p.health).toBe(p.maxHealth);
-  h.advance(1);
+  h.advance(0.9);
   expect(p.health).toBeLessThan(p.maxHealth);
   h.touchUp(1, b.x, b.y);
 });
