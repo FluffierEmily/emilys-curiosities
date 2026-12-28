@@ -138,7 +138,9 @@ function stepSnake(state: GameState, e: Snowman, h: HunterPhase, d: number, dt: 
   }
   // After its move, or she would always be one step ahead.
   if (Math.hypot(player.x - e.x, player.y - e.y) > reach + 0.5) return;
-  if (hurtPlayer(state, T.SNAKE_DAMAGE * lapScale(state) * powerDamage(state), dodging)) {
+  if (hurtPlayer(state, T.SNAKE_DAMAGE * lapScale(state) * powerDamage(state), dodging, e)) {
+    // Dazed by her curl, it does not wrap.
+    if (e.stun) return;
     enter(h, 'wrap');
     state.events.push({ type: 'wrapped' });
   }
@@ -190,7 +192,7 @@ function stepCat(state: GameState, e: Snowman, h: HunterPhase, d: number, dt: nu
         return;
       }
       // A pounce that meets her while she is safe is dodged.
-      hurtPlayer(state, T.CAT_DAMAGE * lapScale(state) * powerDamage(state), dodging);
+      hurtPlayer(state, T.CAT_DAMAGE * lapScale(state) * powerDamage(state), dodging, e);
     }
     if (h.time >= T.CAT_POUNCE_TIME) enter(h, 'rest');
     return;
@@ -253,7 +255,9 @@ function stepKrampus(state: GameState, e: Snowman, h: HunterPhase, d: number, dt
       const y = e.y + h.dirY * h.reach;
       if (solidAt(state, x, y, T.KRAMPUS_CHAIN_RADIUS)) return endChain(h);
       if ((x - player.x) ** 2 + (y - player.y) ** 2 > (player.radius + T.KRAMPUS_CHAIN_RADIUS) ** 2) continue;
-      if (!hurtPlayer(state, T.KRAMPUS_CHAIN_DAMAGE * lapScale(state) * powerDamage(state), dodging)) return endChain(h);
+      if (!hurtPlayer(state, T.KRAMPUS_CHAIN_DAMAGE * lapScale(state) * powerDamage(state), dodging, e)) return endChain(h);
+      // Dazed by her curl, he lets go of the chain.
+      if (e.stun) return;
       enter(h, 'pull');
       return;
     }

@@ -110,6 +110,7 @@ import {
   SHOT_DRAWINGS,
   snowballContext,
   spriteContext,
+  spriteTop,
   STICK,
   ZONE_DRAWINGS,
   stickBaseContext,
@@ -696,10 +697,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     return (state.time / DEER_LOOK_SECONDS + deer.id * 0.37) % 1 < 0.35 ? deerContexts.stand : deerContexts.graze;
   }
 
+  /** The clock of the walk of an enemy. A dazed one holds still. */
+  function poseTime(e: GameState['enemies'][number]): number {
+    return e.stun ? 0 : state.time;
+  }
+
   /** The pose of a hunter of a map, by what it does. */
   function mapHunterPose(e: GameState['enemies'][number], h: HunterPhase): MapHunterPose {
-    const step = Math.floor(state.time * HUNTER_STEP_RATE) % 2 === 0 ? 'A' : 'B';
+    const step = Math.floor(poseTime(e) * HUNTER_STEP_RATE) % 2 === 0 ? 'A' : 'B';
     if (h.state === 'rest') return 'Rest';
+    if (e.stun) return step;
     if (h.state === 'act') return 'Act';
     if (h.state === 'ready') return Math.floor(h.time * 14) % 2 === 0 ? 'Warns' : 'Act';
     if (e.kind === 'oldFir' && h.aimed) return 'Act';
@@ -715,7 +722,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** The drawing of a hunter, by what it does. */
   function hunterDrawing(e: GameState['enemies'][number], h: HunterPhase): GraphicsContext {
     const c = hunterContexts;
-    const first = Math.floor(state.time * HUNTER_STEP_RATE) % 2 === 0;
+    const first = Math.floor(poseTime(e) * HUNTER_STEP_RATE) % 2 === 0;
     if (e.kind === 'tinselSnake') return h.state === 'wrap' ? (first ? c.wrapA : c.wrapB) : first ? c.snakeA : c.snakeB;
     if (e.kind === 'krampus') {
       if (h.state === 'ready') return c.krampusReady;
@@ -1202,10 +1209,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const pos = lerp(e.id, e.x, e.y, alpha);
       const lift = e.hunt ? Math.round(e.hunt.lift * CAT_JUMP) : 0;
       changed = place(g, pos.x, pos.y - lift) || changed;
-      changed = effects.follow(i, pos.x, pos.y - lift) || changed;
+      // The syringe and the shadow of the pike point the way they go, and stay upright.
+      const turns = e.kind === 'fluShot' || (e.kind === 'icePike' && e.hunt?.state !== 'rest');
+      const top = turns ? -e.radius - 6 : spriteTop(g.context);
+      changed = effects.follow(i, pos.x, pos.y - lift, pos.y - lift + top) || changed;
       if (refresh) {
-        // The syringe and the shadow of the pike point the way they go, and stay upright.
-        const turns = e.kind === 'fluShot' || (e.kind === 'icePike' && e.hunt?.state !== 'rest');
         const left = e.facingX < 0;
         g.rotation = turns ? Math.atan2(e.facingY, e.facingX) : 0;
         g.scale.x = left && !turns ? -1 : 1;

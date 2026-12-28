@@ -34,7 +34,7 @@ export function stride(state: GameState, h: HunterPhase, share: number, dt: numb
 }
 
 function hurt(t: Turn, damage: number): boolean {
-  return hurtPlayer(t.state, damage * lapScale(t.state) * powerDamage(t.state), t.dodging);
+  return hurtPlayer(t.state, damage * lapScale(t.state) * powerDamage(t.state), t.dodging, t.e);
 }
 
 function touches(t: Turn, slack = 0.5): boolean {
@@ -411,7 +411,7 @@ const STEPS: Record<MapHunterKind, (t: Turn) => void> = {
       return;
     }
     if (h.state === 'act') {
-      if (lunge(state, e, h, s.length, s.time, dt) && hurt(t, s.damage) && player.dashCharges > 0) {
+      if (lunge(state, e, h, s.length, s.time, dt) && hurt(t, s.damage) && !e.stun && player.dashCharges > 0) {
         if (player.dashCharges >= state.stats.dashCharges) player.dashRecharge = T.DASH_RECHARGE;
         player.dashCharges--;
         h.count = 1;
@@ -623,6 +623,12 @@ export function stepMapHunter(state: GameState, e: Snowman, h: HunterPhase, d: n
   h.herY = player.y;
   h.seen = true;
   STEPS[e.kind as MapHunterKind](t);
+  moveThrown(state, e, h, d, dt, dodging);
+}
+
+/** One step of what a hunter threw before: rays, a wrench, and cannon balls go on whatever it does. */
+export function moveThrown(state: GameState, e: Snowman, h: HunterPhase, d: number, dt: number, dodging: boolean): void {
+  const t: Turn = { state, e, h, d, dt, dodging };
   if (h.bolts.length > 0) moveBolts(t);
   if (e.kind === 'captainKidd' && h.marks.length > 0) countMarks(t, T.KIDD.damage);
 }

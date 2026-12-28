@@ -127,7 +127,8 @@ describe('curl', () => {
     const lost = (curl: boolean) => {
       const s = quiet();
       addEnemy(s, 3, 0);
-      run(s, { ...idle, curl }, 0.5);
+      // One step: the snowman is dazed after its first touch of the curl.
+      step(s, { ...idle, curl }, DT);
       return tuning.PLAYER_MAX_HEALTH - s.player.health;
     };
     expect(lost(true)).toBeCloseTo(0.25 * lost(false), 5);

@@ -86,7 +86,7 @@ export function stepWolf(
         // A leap that meets her while she is safe is dodged for the rest of the leap.
         const safe = dodging || state.protectionTimer > 0;
         const damage = T.WOLF_DAMAGE * lapScale(state) * powerDamage(state);
-        w.hit = hurtPlayer(state, damage, dodging) || safe;
+        w.hit = hurtPlayer(state, damage, dodging, e) || safe;
       }
     }
     if (stopped || w.time >= T.WOLF_LEAP_TIME) {

@@ -188,7 +188,7 @@ export interface XmasGameDebug {
   portal(): void;
   /** Gives her one copy of an item, with its banner and its surge. */
   give(item: ItemId): void;
-  /** How many enemies show a flame and how many bleed, the spots of blood and the sparks on show, and the heavy hits so far. */
+  /** How many enemies show a flame, how many bleed, and how many are dazed, the spots of blood and the sparks on show, and the heavy hits so far. */
   effects(): EffectCounts;
   /** Which way she shows: 0 right, 1 down, 2 left, or 3 up. */
   turn(): number;

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DIZZY } from '../../art/effects/dizzy';
 import { EFFECT_ART } from '../../art/effects/index';
 import { ITEM_SPRITES } from '../../art/item-icons';
 import { ITEM_ART } from '../../art/items/index';
@@ -14,7 +15,7 @@ function problemsOf(sprites: Record<string, Sprite>): string[] {
 }
 
 test('no sprite has a problem in its data', () => {
-  for (const sprites of [SPRITES, ITEM_ART, EFFECT_ART, ITEM_SPRITES]) expect(problemsOf(sprites)).toEqual([]);
+  for (const sprites of [SPRITES, ITEM_ART, EFFECT_ART, ITEM_SPRITES, Object.fromEntries(DIZZY.entries())]) expect(problemsOf(sprites)).toEqual([]);
 });
 
 test('she has 4 turns, and she stands on the same place in each', () => {

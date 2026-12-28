@@ -2,15 +2,19 @@ import { wrapShare } from './hunters';
 import { random, randomBetween } from './random';
 import { lapScale, powerDamage } from './stages';
 import { breakObstaclesIn } from './terrain';
+import { stunEnemy } from './stun';
 import * as T from './tuning';
 import type { GameState, Input, Snowman, Zone } from './types';
 
 /**
  * Damage to her from a hit of an enemy: her armor takes its part off first, down to 0, and the
- * rest is as for a hazard. A hit that the armor stops whole still landed.
+ * rest is as for a hazard. A hit that the armor stops whole still landed. One that lands while
+ * she is curled up dazes the enemy `by` which it came.
  */
-export function hurtPlayer(state: GameState, amount: number, dashing: boolean): boolean {
-  return hurtByHazard(state, Math.max(0, amount - state.stats.armor), dashing);
+export function hurtPlayer(state: GameState, amount: number, dashing: boolean, by?: Snowman): boolean {
+  const landed = hurtByHazard(state, Math.max(0, amount - state.stats.armor), dashing);
+  if (landed && by && state.player.curled) stunEnemy(state, by);
+  return landed;
 }
 
 /**
