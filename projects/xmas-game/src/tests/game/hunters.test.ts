@@ -24,7 +24,8 @@ const ALL: HunterKind[] = [...HUNTERS, ...BIOMES.flatMap((b) => MAP_HUNTERS[b])]
 function quiet(): GameState {
   const s = createGame(1);
   s.spawnBudget = -1e9;
-  s.chestTimer = 1e9;
+  s.chests.length = 0;
+  s.chestTimer = Infinity;
   s.fireTimer = 1e9;
   for (const key of Object.keys(s.attackTimers) as (keyof GameState['attackTimers'])[]) s.attackTimers[key] = 1e9;
   return s;

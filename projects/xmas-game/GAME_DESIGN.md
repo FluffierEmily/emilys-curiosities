@@ -250,7 +250,7 @@ The cutscene may use joint sprites that show the two of them in one drawing, for
 
 - **Stages:** survive about 3 minutes and a portal opens to the next stage. Five Christmas biomes repeat in a loop forever, and each lap is harder. There are no bosses.
 - **Map:** each stage is one designed level of about 1200 by 1200 units, about 6 screens wide. It wraps around: she leaves on one side and comes back in on the other. See "Levels" in "Terrain and weather".
-- **Chests:** a chest appears every 20–30 seconds, one or two screens away from her. An arrow at the screen edge points to it. A chest looks like a wrapped Christmas present: a box in wrapping paper with a ribbon and a bow.
+- **Chests:** there is always at least one chest on the map, from the moment she arrives. When she opens the last one, the next appears at once. While chests wait, another appears every 20–30 seconds, up to 3. Each appears one or two screens away from her. An arrow at the screen edge points to it. A chest looks like a wrapped Christmas present: a box in wrapping paper with a ribbon and a bow.
 - **Loot:** each chest gives one random item. A repeat of an item she already has, legendaries included, simply stacks. Items come in common, rare, and legendary tiers. The most meaningful relationship items are legendary.
 - **Portals:** each stage's portal also drops one guaranteed legendary item.
 - **HUD:** a countdown to the portal with a progress bar, her health, and her dashes. The items she holds show only in the pause menu. When she picks up an item, its sprite shows. The bar sits right under the time that it belongs to, at the top.
@@ -396,3 +396,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-27 | Three rare hunters that keep up with her: the Tinsel Snake at 2:30, the Yule Cat at 1:30, and Krampus at 0:45. The marks lie between the enemy powers, so that two spikes never meet | Emily's call. The numbers are starting points |
 | 2026-12-27 | Three more hunters for each map, 15 in all, each with a move of its own | Emily's call. Which ones, their moves, and the numbers are Claude's starting choices, for Emily to tune by play. The chance at a mark stays 35%, so that hunters stay rare |
 | 2026-12-28 | The run holds still for a card with a picture of how to beat a hunter, the first time each of the 18 comes into view | Emily's call. Once ever for each kind, and not once a run, is Claude's choice, so that it does not interrupt her again |
+| 2026-12-28 | There is always at least one chest on the map, from the moment she spawns | Emily's call |

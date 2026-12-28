@@ -6,7 +6,7 @@ import * as T from './tuning';
 import type { GameState, ItemId } from './types';
 
 /** Seconds from now until the next chest. */
-export function drawChestTimer(state: GameState): number {
+function drawChestTimer(state: GameState): number {
   return randomBetween(state, T.CHEST_INTERVAL_MIN, T.CHEST_INTERVAL_MAX);
 }
 
@@ -46,6 +46,19 @@ export function spawnChests(state: GameState, dt: number): void {
     if (far < 0) return;
     state.chests.splice(far, 1);
   }
+  placeChest(state);
+}
+
+/**
+ * Puts a chest near her at once when none is on the map, so that she always has one to pick up.
+ * An infinite timer turns the chests off, for the scenes of the engine and the tests.
+ */
+export function ensureChest(state: GameState): void {
+  if (state.chests.length === 0 && state.chestTimer !== Infinity) placeChest(state);
+}
+
+/** Puts a new chest one or two screens away from her, and starts the timer of the next one. */
+function placeChest(state: GameState): void {
   const angle = random(state) * Math.PI * 2;
   const distance = randomBetween(
     state,

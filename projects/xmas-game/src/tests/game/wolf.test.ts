@@ -21,7 +21,8 @@ LEVELS.lake.obstacles.push(
 function quiet(): GameState {
   const s = createGame(1);
   s.spawnBudget = 0;
-  s.chestTimer = 1e9;
+  s.chests.length = 0;
+  s.chestTimer = Infinity;
   s.fireTimer = 1e9;
   s.attackTimers.hail = 1e9;
   s.attackTimers.clock = 1e9;

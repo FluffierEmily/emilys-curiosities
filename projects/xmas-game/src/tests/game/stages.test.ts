@@ -12,7 +12,8 @@ const DT = 1 / 60;
 function quiet(): GameState {
   const s = createGame(1);
   s.spawnBudget = -1e9;
-  s.chestTimer = 1e9;
+  s.chests.length = 0;
+  s.chestTimer = Infinity;
   return s;
 }
 
