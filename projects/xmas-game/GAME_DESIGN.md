@@ -168,7 +168,7 @@ What each level contains:
 
 | Level | Contents |
 | --- | --- |
-| Winter forest | A clearing where she starts, with dense Christmas trees round it and paths that lead out. A frozen river that winds, with a bridge and two stone crossings. Branches everywhere. A thicket with narrow paths. A log cabin with a woodpile. |
+| Winter forest | A clearing where she starts, with dense Christmas trees round it and paths that lead out. A frozen river that winds, with a footbridge and two bridges of split trunks. Branches everywhere. A thicket with narrow paths. A log cabin with a woodpile. |
 | Frozen lake | An island in the middle with a few trees. A pier with a boat frozen into the ice. Ice-fishing huts. Thin ice on about 70% of the ice, with thick ice round the safe places and in a few lanes between them. |
 | Dresden old town | Cobblestone streets and plazas. The Altmarkt with the Christmas market and the Kreuzkirche. The Neumarkt with the Frauenkirche. The Zwinger with its crown gate, as large as the market plaza. The Semperoper. Two streets with tram rails. The Elbe with bridges. |
 | Sandy Hook | The spit between the ocean and the bay, with north at the top. Shallow water all round it, sand bars, and islands. Fort Hancock with the lighthouse, Officers' Row, a barracks, a parade ground, and two gun batteries. The Coast Guard station on the hook. Horseshoe Cove with a boat. The Holly Forest with a trail. Spermaceti Cove with the life-saving station. A bridge to the hills of the Highlands. Deer in small groups. |

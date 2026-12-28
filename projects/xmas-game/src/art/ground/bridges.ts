@@ -1,6 +1,6 @@
-// The bridges, drawn over the ground that they lie on: a footbridge of logs in the forest, the
-// sandstone bridges of Dresden, and the road bridge of Sandy Hook. Only the picture is here: where
-// she can walk follows from the ground areas of the level.
+// The bridges, drawn over the ground that they lie on: a footbridge of logs and two bridges of
+// split trunks in the forest, the sandstone bridges of Dresden, and the road bridge of Sandy Hook.
+// Only the picture is here: where she can walk follows from the ground areas of the level.
 import type { Bridge } from '../../game/levels/level.ts';
 import { hash, mix, shade } from '../canvas.ts';
 import { unitIndex } from './areas.ts';
@@ -86,6 +86,57 @@ function logBridge(put: Put, w: number, h: number): void {
           put(left - 1 + x, top + y, r <= 3.2 && x + y < 6 + hash(x, y, seed) * 2 ? 0xf4f8fb : wood);
         }
       }
+    }
+  }
+}
+
+// ---- The trunk bridges of the forest -----------------------------------------------------
+
+/** The flat side of a split trunk. */
+const HEARTWOOD = [0xb58a5c, 0xa67d52, 0xc09768, 0x9c7550];
+const TRUNK = 7;
+const ROPE = [0x6b5636, 0xd9bf8c, 0xb89a66, 0x6b5636];
+
+/** Trunks split in half and laid over the river, flat side up, tied with rope near both banks. She walks up and down. */
+function trunkBridge(put: Put, w: number, h: number, seed: number): void {
+  const count = Math.round(w / TRUNK);
+  const cut = (k: number) => Math.round((k * w) / count);
+  for (let k = 0; k < count; k++) {
+    const left = cut(k);
+    const size = cut(k + 1) - left;
+    const color = shade(choose(HEARTWOOD, hash(k, 0, seed)), (hash(k, 1, seed) - 0.5) * 0.12);
+    const knot = 14 + Math.floor(hash(k, 2, seed) * (h - 28));
+    // No two trunks are of one length: their ends reach onto the banks.
+    const top = -Math.floor(hash(k, 3, seed) * 5);
+    const bottom = h + Math.floor(hash(k, 4, seed) * 5);
+    for (let y = top; y < bottom; y++) {
+      for (let x = 0; x < size; x++) {
+        const end = Math.min(y - top, bottom - 1 - y);
+        const rim = x === 0 || x === size - 1;
+        // The corners of an end are round.
+        if (end === 0 && rim) continue;
+        let c = rim ? BARK[0]! : x === 1 ? BARK[1]! : x === size - 2 ? BARK[3]! : color;
+        if (end === 0) c = BARK[0]!;
+        else if (!rim && end === 1) c = 0xd8b483;
+        else if (x > 1 && x < size - 2) {
+          // The grain runs along the trunk.
+          if (noise(left + x, y, 1, 15, seed) > 0.66) c = shade(c, -0.14);
+          if (Math.abs(y - knot) <= 1 && x === size >> 1) c = shade(color, y === knot ? -0.45 : -0.28);
+        }
+        // Snow lies in the grooves between the trunks, on the outer trunks, and at both ends.
+        const side = Math.min(left + x, w - 1 - left - x);
+        const snow = noise(left + x, y, 6, 10, seed + 1) * 0.7 + hash(left + x, y, seed + 1) * 0.3;
+        if (end > 0 && snow > 0.5 + Math.min(side * 0.03, 0.12 + Math.max(0, end) * 0.02) - (rim && side > 0 ? 0.06 : 0)) c = mix(c, DUSTING, 0.85);
+        put(left + x, y, c);
+      }
+    }
+  }
+  for (const top of [7, h - 7 - ROPE.length]) {
+    for (let x = -1; x <= w; x++) {
+      // The rope sinks a little where two trunks meet, and its strands run aslant.
+      const dip = x > 0 && x < w - 1 && Array.from({ length: count - 1 }, (_, k) => cut(k + 1)).some((c) => x === c || x === c - 1) ? 1 : 0;
+      ROPE.forEach((c, i) => put(x, top + i + dip, (x + i) % 3 === 0 ? shade(c, -0.25) : c));
+      put(x, top + ROPE.length + dip, (under) => shade(under, -0.3));
     }
   }
 }
@@ -268,5 +319,6 @@ export function drawBridge({ pixels, sheer, wet }: Surface, bridge: Bridge): voi
   }
   if (bridge.look === 'road') roadBridge(put, onWater, w, h, bridge.ledge);
   else if (bridge.look === 'stone') stoneBridge(put, onWater, w, h, bridge.ledge);
+  else if (bridge.look === 'trunks') trunkBridge(put, w, h, 330 + (left % 97));
   else logBridge(put, w, h);
 }

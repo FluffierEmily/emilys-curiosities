@@ -1,12 +1,12 @@
 import { box, circle, line, rect } from './level.ts';
-import type { GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec, Shape } from './level.ts';
+import type { Bridge, GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec, Shape } from './level.ts';
 
 // ---------------------------------------------------------------------------
 // The winter forest: the calm start. The most open of the five levels.
 //
 // She arrives in a round clearing in the middle. Dense Christmas trees stand
 // round it, with four paths out: up over the bridge to the log cabin and the
-// portal, left and right to the stepping stones of the frozen river, and down
+// portal, left and right over the trunk bridges of the frozen river, and down
 // through the wrap, which comes back in at the top beside the cabin. A thicket
 // in the lower right holds a glade, reached by narrow lanes.
 //
@@ -43,7 +43,7 @@ const RIVER_POINTS: [number, number][] = Array.from({ length: 41 }, (_, i): [num
   i * 30,
   Math.round(riverY(i * 30)),
 ]);
-/** The three crossings, at the paths: the bridge, and the stones west and east. */
+/** The three crossings, at the paths: the footbridge, and the bridges of split trunks west and east. */
 const BRIDGE_X = 600;
 const BRIDGE = {
   left: BRIDGE_X - 24,
@@ -51,8 +51,9 @@ const BRIDGE = {
   right: BRIDGE_X + 24,
   bottom: riverY(BRIDGE_X) + 22,
 };
-const STONES_WEST_X = 245;
-const STONES_EAST_X = 965;
+/** A bridge of split trunks at x. It is narrower than the footbridge. */
+const trunkBridge = (x: number) => ({ left: x - 18, top: riverY(x) - 21, right: x + 18, bottom: riverY(x) + 21 });
+const TRUNKS = [trunkBridge(245), trunkBridge(965)];
 
 /** Boulders mark the banks: one above or below the river at each of these x, in turn. */
 function bankBoulders(): ObstacleSpec[] {
@@ -81,7 +82,7 @@ const PATH_UP = line(PATH_W, [600, 520], [615, 430], [598, 345], [600, 280], [60
 /** The path down from the clearing to the lower edge; it comes back in at the top, by the cabin. */
 const PATH_DOWN = line(PATH_W, [600, 730], [575, 840], [625, 960], [600, 1080], [600, 1200]);
 const PATH_DOWN_TOP = line(PATH_W, [600, 0], [590, 60], [570, 100]);
-/** The path left, over the western stepping stones, up to the lookout rocks. */
+/** The path left, over the western trunk bridge, up to the lookout rocks. */
 const PATH_LEFT = line(
   PATH_W,
   [490, 615],
@@ -94,7 +95,7 @@ const PATH_LEFT = line(
   [200, 120],
   [150, 95],
 );
-/** The path right, over the eastern stepping stones, up to the fallen log. */
+/** The path right, over the eastern trunk bridge, up to the fallen log. */
 const PATH_RIGHT = line(
   PATH_W,
   [710, 615],
@@ -144,13 +145,8 @@ const PATHS: Shape[] = [
 const ground: GroundArea[] = [
   ...PATHS.map((shape): GroundArea => ({ kind: 'path', shape })),
   { kind: 'water', shape: line(RIVER_H * 2, ...RIVER_POINTS) },
-  // The wooden bridge: its deck is wider than the river. It comes after the river, so it is walkable.
-  { kind: 'wood', shape: rect(BRIDGE.left, BRIDGE.top, BRIDGE.right, BRIDGE.bottom) },
-  // The stepping stones: two stones across the river at each of the two crossings.
-  { kind: 'stone', shape: circle(STONES_WEST_X - 3, riverY(STONES_WEST_X) - 7, 9) },
-  { kind: 'stone', shape: circle(STONES_WEST_X + 3, riverY(STONES_WEST_X) + 7, 9) },
-  { kind: 'stone', shape: circle(STONES_EAST_X + 3, riverY(STONES_EAST_X) - 7, 9) },
-  { kind: 'stone', shape: circle(STONES_EAST_X - 3, riverY(STONES_EAST_X) + 7, 9) },
+  // The decks of the bridges are wider than the river. They come after the river, so they are walkable.
+  ...[BRIDGE, ...TRUNKS].map((b): GroundArea => ({ kind: 'wood', shape: rect(b.left, b.top, b.right, b.bottom) })),
 ];
 
 const parts: PartSpec[] = [
@@ -264,7 +260,7 @@ export const FOREST: Level = {
   arrive: ARRIVE,
   portal: PORTAL,
   ground,
-  bridges: [{ look: 'logs', ...BRIDGE }],
+  bridges: [{ look: 'logs', ...BRIDGE }, ...TRUNKS.map((b): Bridge => ({ look: 'trunks', ...b }))],
   parts,
   obstacles,
   regions,
