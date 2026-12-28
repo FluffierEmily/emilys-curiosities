@@ -310,10 +310,10 @@ const STEPS: Record<MapHunterKind, (t: Turn) => void> = {
     const { state, e, h, dt } = t;
     const toX = e.facingX;
     const toY = e.facingY;
-    steer(t, T.RESURFACER.turn);
+    steer(t, withHerSpeed(state, T.RESURFACER.turn));
     // It slows down in a turn, or it would drive in a circle round her.
     const ahead = h.dirX * toX + h.dirY * toY;
-    const move = stride(state, h, T.RESURFACER.speed, dt) * Math.max(0.3, ahead);
+    const move = stride(state, h, T.RESURFACER.speed, dt) * Math.max(0.15, ahead);
     h.wait = Math.max(0, h.wait - dt);
     breakObstaclesIn(state, e.x + h.dirX * move, e.y + h.dirY * move, e.radius + 1, true);
     if (!touches(t, -1)) walkEnemy(state, e, h.dirX * move, h.dirY * move, dt);
@@ -369,12 +369,12 @@ const STEPS: Record<MapHunterKind, (t: Turn) => void> = {
     const { state, e, h, d } = t;
     const s = T.STAR;
     if (h.state === 'stalk') {
-      approach(t, s.speed, s.stand);
-      if (h.time >= s.interval && d <= s.range && !h.sprint) getReady(t);
+      const free = inOpen(t);
+      approach(t, s.speed, free ? s.stand : 0);
+      if (free && h.time >= s.interval && d <= s.range && !h.sprint) getReady(t);
       return;
     }
     if (h.state === 'ready') {
-      approach(t, s.speed, s.stand);
       if (h.time < s.ready) return;
       const speed = withHerSpeed(state, s.boltSpeed);
       // One ray flies to where she will be; the others leave the same gap between them.
@@ -426,8 +426,11 @@ const STEPS: Record<MapHunterKind, (t: Turn) => void> = {
     const move = state.stats.moveSpeed * s.speed * dt;
     const x = e.facingX * out - e.facingY * 0.87;
     const y = e.facingY * out + e.facingX * 0.87;
-    e.x += x * move;
-    e.y += y * move;
+    // It goes along with her, or she would walk out of the range of her throws.
+    const speed = Math.hypot(h.velX, h.velY);
+    const along = speed > state.stats.moveSpeed ? state.stats.moveSpeed / speed : 1;
+    e.x += x * move + h.velX * along * dt;
+    e.y += y * move + h.velY * along * dt;
     e.facingX = x;
     e.facingY = y;
     // While it holds the dash, hers does not come back.
@@ -462,7 +465,7 @@ const STEPS: Record<MapHunterKind, (t: Turn) => void> = {
     const s = T.KEEPER;
     if (h.state === 'stalk') {
       h.reach = 0;
-      if (d > s.range || h.sprint) return approach(t, s.speed, 0);
+      if (d > s.range || h.sprint || !inOpen(t)) return approach(t, s.speed, 0);
       getReady(t);
       // The beam starts beside her, on a random side.
       h.count = random(state) < 0.5 ? -1 : 1;
@@ -472,10 +475,13 @@ const STEPS: Record<MapHunterKind, (t: Turn) => void> = {
       return;
     }
     if (h.state === 'rest') return rest(t, s.rest);
+    // He stops at a wall, or his light would end in it.
+    const [fromX, fromY] = [e.x, e.y];
     approach(t, s.walk, s.near);
+    if (!inOpen(t)) [e.x, e.y] = [fromX, fromY];
     const toX = e.facingX;
     const toY = e.facingY;
-    if (h.state === 'act') sweep(t, (s.turn * state.stats.moveSpeed) / T.PLAYER_SPEED);
+    if (h.state === 'act') sweep(t, withHerSpeed(state, s.turn));
     // Walls and trees stop the light. He looks at her, and the beam turns by itself.
     const length = withHerSpeed(state, s.length);
     let reach = e.radius;
@@ -514,7 +520,7 @@ const STEPS: Record<MapHunterKind, (t: Turn) => void> = {
       return;
     }
     approach(t, s.drag, player.radius + e.radius);
-    if (d > withHerSpeed(state, s.length) || !clear(t)) return enter(h, 'rest');
+    if (t.dodging || d > withHerSpeed(state, s.length) || !clear(t)) return enter(h, 'rest');
     if (h.time < s.time) return;
     if (hurt(t, s.damage)) state.events.push({ type: 'shocked' });
     enter(h, 'rest');
@@ -577,6 +583,11 @@ function sweep(t: Turn, rate: number): void {
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   [h.dirX, h.dirY] = [h.dirX * cos - h.dirY * sin, h.dirX * sin + h.dirY * cos];
+}
+
+/** Whether it is over open ground, where what it throws can get out and her snowballs can get in. */
+function inOpen(t: Turn): boolean {
+  return !solidAt(t.state, t.e.x, t.e.y, t.e.radius);
 }
 
 /** Whether nothing solid lies between it and her. */

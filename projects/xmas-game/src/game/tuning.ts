@@ -416,19 +416,19 @@ export const RESURFACER = { speed: 1.1, turn: 1.3, damage: 8, interval: 2, front
 export const NOTICE = { speed: 0.75, growth: 0.2, fastest: 1.8, damage: 8, rest: 1.5 } as const;
 export const STAMP = { speed: 0.95, range: 65, ready: 0.8, radii: [15, 20, 26], damage: 8, rest: 2.2 } as const;
 /** The star keeps `stand` units away. */
-export const STAR = { speed: 1, stand: 75, range: 115, interval: 1.6, ready: 0.6, rays: 10, boltSpeed: 140, boltLife: 1.6, damage: 7, rest: 0.8 } as const;
+export const STAR = { speed: 1.05, stand: 75, range: 115, interval: 1.6, ready: 0.6, rays: 10, boltSpeed: 140, boltLife: 1.7, damage: 7, rest: 0.8 } as const;
 /** The gull keeps a stolen dash for `keep` seconds, and circles her at `orbit`. */
 export const GULL = { speed: 1.15, range: 60, ready: 0.5, length: 105, time: 0.4, damage: 4, rest: 1.5, keep: 7, orbit: 75 } as const;
 /** Captain Kidd fires `shots` balls, one each `gap` seconds. A ball falls for `fall` seconds. */
 export const KIDD = { speed: 0.95, stand: 80, range: 125, shots: 3, gap: 0.5, fall: 1, radius: 14, damage: 6, rest: 2.2 } as const;
 /** The beam starts `start` radians beside her and turns `turn` radians a second. It turns back for her only when
  * she is less than `back` radians behind it. `spread` is its half width for each unit of length. */
-export const KEEPER = { speed: 1, range: 90, walk: 0.7, near: 60, start: 1, ready: 0.7, time: 3.2, turn: 1.4, back: 0.3, length: 160, spread: 0.09, damage: 4, interval: 0.5, rest: 2 } as const;
+export const KEEPER = { speed: 1.05, range: 90, walk: 0.7, near: 60, start: 1, ready: 0.7, time: 3.2, turn: 1.4, back: 0.3, length: 160, spread: 0.09, damage: 4, interval: 0.5, rest: 2 } as const;
 /** The cables hold her from `range` until she is farther than `length`, and shock her after `time` seconds. */
 export const CABLES = { speed: 1.1, range: 45, drag: 0.85, length: 72, time: 1.3, damage: 10, rest: 2 } as const;
 export const WRENCH = { speed: 0.95, stand: 60, range: 95, interval: 1, ready: 0.6, length: 150, time: 0.65, damage: 7 } as const;
 /** The lemon drives as the wreath does, and drops a puddle each `leak` seconds. */
-export const LEMON = { walk: 1, range: 80, ready: 0.8, speed: 145, time: 1.5, steer: 0.5, damage: 13, rest: 1.8, leak: 0.22, puddle: 12, puddleLife: 5 } as const;
+export const LEMON = { walk: 1.05, range: 80, ready: 0.8, speed: 145, time: 1.5, steer: 0.5, damage: 13, rest: 1.8, leak: 0.22, puddle: 12, puddleLife: 5 } as const;
 /** Radius of a ray of the star and of the wrench, for her. */
 export const BOLT_RADIUS = 3;
 

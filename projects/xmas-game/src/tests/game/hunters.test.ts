@@ -368,6 +368,27 @@ describe('the hunters of the maps', () => {
     expect(s.snowballs).toHaveLength(0);
   });
 
+  it.each([0, 5])('the ice machine does not circle her for ever with %i mochas', (mochas) => {
+    for (let k = 0; k < 8; k++) {
+      const s = quiet();
+      for (let i = 0; i < mochas; i++) giveItem(s, 'mocha');
+      const e = add(s, 'iceResurfacer', 30, 0);
+      e.hunt!.dirX = Math.cos((k * Math.PI) / 4);
+      e.hunt!.dirY = Math.sin((k * Math.PI) / 4);
+      run(s, 5);
+      expect(s.damageTaken).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(['moravianStar', 'lightKeeper'] as const)('%s does not stop inside a wall', (kind) => {
+    // The wall lies where it would stand.
+    const s = inDresden(0, 235);
+    s.player.health = s.player.maxHealth = 1e4;
+    add(s, kind, 0, 235 + tuning.SPAWN_RADIUS);
+    run(s, 15);
+    expect(s.damageTaken).toBeGreaterThan(0);
+  });
+
   it('a snowball slows the letter down again', () => {
     const chase = (hits: boolean): number => {
       const s = quiet();
@@ -414,6 +435,16 @@ describe('the hunters of the maps', () => {
     e.health = 0;
     expect(run(s, DT)).toContain('dashReturned');
     expect(s.player.dashCharges).toBe(1);
+  });
+
+  it('the gull stays within her range while she walks away', () => {
+    const s = quiet();
+    const e = add(s, 'gullThief', 55, 0);
+    until(s, e, 'wander');
+    for (let i = 0; i < 6; i++) {
+      run(s, 1, { moveX: -1 });
+      expect(Math.hypot(e.x - s.player.x, e.y - s.player.y)).toBeLessThan(tuning.FIRE_RANGE + 10);
+    }
   });
 
   it('she gets a dash back when the gull keeps away for long enough', () => {
@@ -473,9 +504,11 @@ describe('the hunters of the maps', () => {
 
   it('a dash gets her out of the jumper cables, and standing still does not', () => {
     const s = quiet();
-    const e = add(s, 'jumperCables', 44, 0);
+    // From the ring, as it comes in play: it clamps on from much nearer.
+    const e = add(s, 'jumperCables', tuning.SPAWN_RADIUS, 0);
     until(s, e, 'act', { moveX: -1 });
     run(s, DT, { dash: true, moveX: -1 });
+    expect(e.hunt!.state).toBe('rest');
     expect(run(s, 1.5, { moveX: -1 })).not.toContain('shocked');
     expect(s.player.health).toBe(100);
     const still = quiet();

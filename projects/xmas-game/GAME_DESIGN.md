@@ -115,14 +115,14 @@ Each map has three of its own. They follow what the map is about, and each has a
 | | 0:45 | **The Old Fir** | Looks like a tree. It runs at her when she turns her back, through everything | It stands still while she faces it |
 | Frozen lake | 2:30 | **Ice Pike** | Swims under the ice, where no snowball hits it, and bursts out where she will be | A turn. Then it lies on the ice and takes twice the damage |
 | | 1:30 | **Flu Shot**, a flying syringe | Jabs three times in a row | Three steps aside. Then it sticks in the ground |
-| | 0:45 | **Ice Machine**, driven by a snowman | Crushes trees, and its plow stops snowballs | It turns slowly: she hits it from behind. It sinks where the ice is broken |
+| | 0:45 | **Ice Machine**, driven by a snowman | Crushes trees, and its plow stops snowballs | It turns slowly: she hits it from behind. It sinks where the ice is broken, but then it leaves no present |
 | Dresden | 2:30 | **Final Notice**, an envelope with wings | Flies faster the longer she leaves it | Every hit makes it slow again |
 | | 1:30 | **Claim Denied**, a rubber stamp | Hops after her and stamps three circles, each larger than the last | A turn out of the circle |
 | | 0:45 | **Moravian Star** | Floats at a distance and throws ten rays | The gaps between the rays, or a wall |
-| Sandy Hook | 2:30 | **Gull Thief** | Steals a dash and flies round her with it for 7 seconds | She gets the dash back at once when she shoots it down |
+| Sandy Hook | 2:30 | **Gull Thief** | Steals a dash and flies round her with it for 7 seconds. No dash comes back in that time | She gets the dash back at once when she shoots it down |
 | | 1:30 | **Captain Kidd**, a ghost | Three cannon balls fall where she will be | She changes her way |
-| | 0:45 | **Light Keeper**, a ghost with a lantern | A beam turns after her | She walks round him ahead of the beam. A wall or a tree stops it |
-| New Jersey suburb | 2:30 | **Jumper Cables** | Clamp onto her from a distance and shock her after 1.3 seconds | A dash, or something solid between them |
+| | 0:45 | **Light Keeper**, a ghost with a lantern | A beam turns after her | She goes near him and walks round him ahead of the beam. A wall or a tree stops it |
+| New Jersey suburb | 2:30 | **Jumper Cables** | Clamp onto her from a distance and shock her after 1.3 seconds | A dash breaks the hold at once, and so does something solid between them |
 | | 1:30 | **The Mechanic** | Throws a wrench that comes back to him | She dodges it twice |
 | | 0:45 | **The Lemon**, a bad used car | Drives at her through trees and leaks puddles that slow her | A step aside |
 
