@@ -240,7 +240,7 @@ Only in the frozen lake.
 Only in the winter forest and the frozen lake.
 
 - A gust is a circle on the ground. It does not block movement. It drains 10 health per second while she stands in it. It hurts snowmen at the same rate, and a snowman that it defeats counts for her. Branches inside it break. The damage cut of the curl applies.
-- A shadow warns for 3 seconds before a gust starts. A gust lasts 5 to 7 seconds. Gusts vary in size, from 2 to 6 times her width across.
+- A storm cloud warns for 2 seconds before a gust starts: a dark core grows from its middle and reaches the edge when the hail falls. A gust lasts 5 to 7 seconds. Gusts vary in size, from 6 to 18 times her width across, and none is wider than the view.
 - Gusts fall often, at random places, and always inside the part of the level that she sees. They come more often through the stage: from one every 4 seconds to one every 2 seconds.
 - In the final 15% of each stage, the hail hunts her: one gust at a time lands where she stands, and the next one follows as soon as the last one is gone. The random gusts go on.
 - Hail stops when the portal opens.
@@ -416,3 +416,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | An enemy that hits her while she is curled up is dazed for 3 to 5 seconds each time, with an animation of confusion over its head | Emily's call. Claude's choices: the time is random in that range, the thrower of a shot is dazed too, a dazed enemy hurts nobody, a dazed gull steals no dash, and the Yule Cat is still fooled in place of a hit. With reduced motion the stars hold still |
 | 2026-12-28 | The text of the HUD has four times as many pixels, at the same size | Emily's call. That it stays a pixel font is Claude's reading |
 | 2026-12-28 | Boulders come in seven kinds, up to 48 units wide, with a solid look and finer pixels, in the forest, on the lake, and in Sandy Hook | Emily's call. The kinds, their places, and the circle of standing stones are Claude's choices |
+| 2026-12-28 | The biggest gust of hail is now the smallest, and the biggest is 3 times that. The hail falls 2 seconds after its cloud shows, not 3. New drawings: a storm cloud that rolls, and stones that fall, break, and lie | Emily's call. The hunting gust grows to the new smallest size, and no gust is wider than the view: Claude's choices |

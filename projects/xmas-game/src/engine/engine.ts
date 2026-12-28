@@ -95,8 +95,6 @@ import {
   type MapHunterPose,
   ENEMY_DRAWINGS,
   FACE_TURN,
-  hailGustContext,
-  hailShadowContext,
   ICE_LAYER_COLORS,
   ITEM_TAGS,
   LOOK_DRAWINGS,
@@ -127,6 +125,7 @@ import {
   treatContexts,
   treatFrame,
 } from './draw';
+import { createHail } from './hail';
 import { createWarp } from './warp';
 import { createSurge, drawPortalCall, drawSparkle, PORTAL_COLORS, portalPulse, TIER_COLORS } from './celebrate';
 import { createEffects } from './effects';
@@ -638,8 +637,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const effects = createEffects(state, bodies, calm);
   const surge = createSurge(bodies, calm);
   const warp = createWarp(calm);
+  const hail = createHail(calm);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, surge.wave, burst, portals, zones, marks, treats, bodies, glows, chain, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, effects.ground, trail, surge.wave, burst, portals, hail.ground, zones, marks, treats, bodies, glows, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -1187,20 +1187,14 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
       drawPuffs();
-      // Hail warns with a shadow, then falls: two drawings in turn make the stones drop.
-      const hailFrame = Math.floor(state.time * 8) % 2;
-      fillKinds(zonePool, zones, state.zones, (z) =>
-        z.kind !== 'hail'
-          ? sizedContext(z.kind, z.radius, pick(ZONE_DRAWINGS, z.kind))
-          : z.warn > 0
-            ? sizedContext('hailShadow', z.radius, hailShadowContext)
-            : sizedContext(`hail${hailFrame}`, z.radius, (r) => hailGustContext(r, hailFrame)),
-      );
+      hail.update(state.zones, state.time);
+      const shownZones = state.zones.flatMap((z) => (z.kind === 'hail' ? [] : [{ ...z, kind: z.kind }]));
+      fillKinds(zonePool, zones, shownZones, (z) => sizedContext(z.kind, z.radius, pick(ZONE_DRAWINGS, z.kind)));
       fillKinds(carPool, bodies, state.cars, (c) => sizedContext('car', c.radius, carContext));
       fillKinds(portalPool, portals, state.portal ? [state.portal] : [], (q) =>
         sizedContext('portal', q.radius, portalContext),
       );
-      state.zones.forEach((z, i) => place(zonePool[i], z.x, z.y));
+      shownZones.forEach((z, i) => place(zonePool[i], z.x, z.y));
       if (state.portal) place(portalPool[0], state.portal.x, state.portal.y);
       // A car shows only its line while it warns.
       state.cars.forEach((c, i) => {
@@ -2056,9 +2050,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       state.zones.push({ ...at(dx, dy), kind, radius, warn, life });
     if (biome === 'lake') zone('clock', 40, -5, tuning.CLOCK_RADIUS, tuning.CLOCK_WARN / 2, 0);
     if (biome === 'forest' || biome === 'lake') {
-      // One shadow of hail that warns, and one gust that falls.
-      zone('hail', -55, 30, 14, 2, 6);
-      zone('hail', -50, -55, 18, 0, 6);
+      // One cloud of hail that warns, and one gust that falls.
+      zone('hail', -50, 45, tuning.HAIL_RADIUS_MIN, tuning.HAIL_WARN / 2, 6);
+      zone('hail', -35, -75, 50, 0, 6);
     }
     if (biome === 'dresden') {
       // A swarm of forms on her right, in an arc.
@@ -2758,6 +2752,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       effects.destroy();
       surge.destroy();
       warp.destroy();
+      hail.destroy();
       for (const c of turnContexts) c.destroy();
       for (const c of heartContexts) c.destroy();
       for (const run of runContexts) run.forEach((c) => c.destroy());

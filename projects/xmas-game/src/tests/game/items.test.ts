@@ -17,12 +17,13 @@ vi.mock('../../game/levels', () => import('../open-levels'));
 const idle = idleInput();
 const DT = 1 / 60;
 
-/** A run with no spawns and no chests, so that a test sees only its own setup. */
+/** A run with no spawns, no chests, and no random hail, so that a test sees only its own setup. */
 function quiet(): GameState {
   const s = createGame(1);
   s.spawnBudget = -1e9;
   s.chests.length = 0;
   s.chestTimer = Infinity;
+  s.attackTimers.hail = Infinity;
   return s;
 }
 

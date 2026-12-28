@@ -600,13 +600,13 @@ export const BRANCH_TOUCH_SLACK = 0.5;
 /** Health a second that a gust of hail takes from her and from every enemy inside. */
 export const HAIL_DPS = 10;
 /** Seconds of the shadow before a gust. It does nothing. */
-export const HAIL_WARN = 3;
+export const HAIL_WARN = 2;
 /** Seconds that a gust lasts after the shadow. */
 export const HAIL_LIFE_MIN = 5;
 export const HAIL_LIFE_MAX = 7;
-/** Radius of a gust, in units. */
-export const HAIL_RADIUS_MIN = 10;
-export const HAIL_RADIUS_MAX = 30;
+/** Radius of a gust, in units. A view with a shorter half side than the biggest gust caps it. */
+export const HAIL_RADIUS_MIN = 30;
+export const HAIL_RADIUS_MAX = 90;
 /** Half the width and half the height around her in which a gust lands when the input names no view. */
 export const HAIL_VIEW_HALF = 90;
 /** Seconds between gusts at the start of a stage, and at stage time `HAIL_INTERVAL_END_TIME`. */
@@ -615,7 +615,7 @@ export const HAIL_INTERVAL_END = 2;
 export const HAIL_INTERVAL_END_TIME = 153;
 /** From this stage time (85% of the stage) the hunt starts: one shadow at a time on her, on top of the random gusts. */
 export const HAIL_HUNT_START = 153;
-export const HAIL_HUNT_RADIUS = 20;
+export const HAIL_HUNT_RADIUS = 30;
 
 // Ice (lake only).
 /** Seconds from a stop to full speed on ice, and from full speed to a stop with no input. */

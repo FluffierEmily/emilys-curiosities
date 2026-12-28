@@ -417,7 +417,7 @@ export interface Shot extends Body {
 /**
  * A round area on the ground. A clock ticks and then bursts once. A puddle
  * slows her. A cloud drains health. A nail hurts once and is gone. A gust of
- * hail drains health, and its warning is a shadow.
+ * hail drains health, and its warning is a storm cloud.
  */
 export interface Zone extends Body {
   kind: 'clock' | 'puddle' | 'cloud' | 'nail' | 'hail';
