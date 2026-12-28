@@ -12,7 +12,8 @@ function quiet(): GameState {
   s.biome = 'sandyHook';
   s.stageTime = 0;
   s.spawnBudget = -1e9;
-  s.chestTimer = 1e9;
+  s.chests.length = 0;
+  s.chestTimer = Infinity;
   s.fireTimer = 1e9;
   s.player.x = 1150;
   s.player.y = 660;
