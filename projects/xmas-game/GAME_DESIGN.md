@@ -225,14 +225,14 @@ Only in the frozen lake.
 - A dash on ice replaces her momentum with a fast slide. The slide fades over about one second and covers about three normal dashes. She can steer it slightly. When it is as slow as her walk, she walks on in the same direction. She is safe from damage only for the first 0.15 seconds. A patch of snow, a tree, or a boulder stops the slide.
 - **Thin ice** covers about 70% of the ice. Thin ice under her takes damage over time and shows it as cracks that grow. It breaks very quickly, so she has to keep moving: when she stands, the ice is at 0 after a quarter of a second and falls apart about 0.6 seconds later. It holds when she walks over it once, and whole ice breaks after 2 to 3 seconds under a curl that she holds. Thick ice, snow, and the pier never break.
 - The game keeps the state of the ice in a map layer with one color code for each pixel of the level: never breaks, thin with its damage, about to fall, and broken. Cracks show pixel by pixel as the damage under her grows, and a hole is round and crumbles at its edge. The drawing of the ice reads the same layer.
-- When the ice breaks under her, she loses 15 health and comes up on the nearest thick ice or snow, safe for 1 second. Broken ice is open water for the rest of the stage: it never freezes again, and it blocks her and the snowmen. Her dash crosses a hole when it lands on whole ground.
+- When the ice breaks under her, she loses 20 health and comes up on the nearest thick ice or snow, safe for 1 second. Broken ice is open water for the rest of the stage: it never freezes again, and it blocks her and the snowmen. Her dash crosses a hole when it lands on whole ground.
 - Snowmen do not crack the ice. A snowman on ice that breaks falls in and is gone.
 
 ### Hail
 
 Only in the winter forest and the frozen lake.
 
-- A gust is a circle on the ground. It does not block movement. It drains 3 health per second while she stands in it. It hurts snowmen at the same rate, and a snowman that it defeats counts for her. Branches inside it break. The damage cut of the curl applies.
+- A gust is a circle on the ground. It does not block movement. It drains 10 health per second while she stands in it. It hurts snowmen at the same rate, and a snowman that it defeats counts for her. Branches inside it break. The damage cut of the curl applies.
 - A shadow warns for 3 seconds before a gust starts. A gust lasts 5 to 7 seconds. Gusts vary in size, from 2 to 6 times her width across.
 - Gusts fall often, at random places, and always inside the part of the level that she sees. They come more often through the stage: from one every 4 seconds to one every 2 seconds.
 - In the final 15% of each stage, the hail hunts her: one gust at a time lands where she stands, and the next one follows as soon as the last one is gone. The random gusts go on.
@@ -397,3 +397,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-27 | Three more hunters for each map, 15 in all, each with a move of its own | Emily's call. Which ones, their moves, and the numbers are Claude's starting choices, for Emily to tune by play. The chance at a mark stays 35%, so that hunters stay rare |
 | 2026-12-28 | The run holds still for a card with a picture of how to beat a hunter, the first time each of the 18 comes into view | Emily's call. Once ever for each kind, and not once a run, is Claude's choice, so that it does not interrupt her again |
 | 2026-12-28 | There is always at least one chest on the map, from the moment she spawns | Emily's call |
+| 2026-12-28 | Every environmental hazard takes at least 10 health a second or 20 a hit: hail and corrosion clouds take 10 a second, and clocks, nails, cars, falls through the ice, and pump blasts take 20. The curl still cuts it | Emily's call. Claim forms count as enemies, because snowballs defeat them, and stay as they were: Claude's reading |

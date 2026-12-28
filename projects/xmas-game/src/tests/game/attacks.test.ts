@@ -77,14 +77,14 @@ describe('the ticking clock', () => {
     expect(s.attackTimers.clock).toBeGreaterThanOrEqual(12);
   });
 
-  test('bursts once: 12 to her and to every enemy inside', () => {
+  test('bursts once: 20 to her and to every enemy inside', () => {
     const s = quiet('lake');
     s.zones.push({ id: 90, kind: 'clock', x: 0, y: 0, radius: 28, warn: 0.01, life: 0 });
     addEnemy(s, 15, 0, 5);
     const far = addEnemy(s, 150, 0, 5);
     step(s, idle, DT);
-    expect(s.player.health).toBe(88);
-    expect(s.damageTaken).toBe(12);
+    expect(s.player.health).toBe(80);
+    expect(s.damageTaken).toBe(20);
     expect(s.defeated).toBe(1);
     expect(far.health).toBe(5);
     expect(s.zones).toHaveLength(0);
@@ -140,12 +140,12 @@ describe('the nails', () => {
     }
   });
 
-  test('a nail does 4 when she steps on it and is then gone', () => {
+  test('a nail does 20 when she steps on it and is then gone', () => {
     const s = quiet('suburb');
     zoneOnHer(s, 'nail');
     s.zones[0]!.radius = 3;
     step(s, idle, DT);
-    expect(s.player.health).toBe(96);
+    expect(s.player.health).toBe(80);
     expect(s.zones).toHaveLength(0);
   });
 });
@@ -184,8 +184,8 @@ describe('the corrosion cloud', () => {
     zoneOnHer(s, 'cloud');
     zoneOnHer(s, 'cloud');
     run(s, 60);
-    expect(s.player.health).toBeCloseTo(96, 1);
-    expect(s.damageTaken).toBeCloseTo(4, 1);
+    expect(s.player.health).toBeCloseTo(90, 1);
+    expect(s.damageTaken).toBeCloseTo(10, 1);
   });
 });
 
