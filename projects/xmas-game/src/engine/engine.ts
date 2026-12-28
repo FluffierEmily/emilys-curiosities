@@ -125,8 +125,9 @@ import {
 import { createWarp } from './warp';
 import { createSurge, drawPortalCall, drawSparkle, PORTAL_COLORS, portalPulse, TIER_COLORS } from './celebrate';
 import { createEffects } from './effects';
-import { GLYPH_HEIGHT, textPixels } from './font';
+import { GLYPH_HEIGHT, textPixels, type TextPixels } from './font';
 import { createGroundSource } from './ground';
+import { createHudText, type TextLine } from './hud-text';
 import { Controls, type StickView } from './input';
 import { startLoop } from './loop';
 import { formatTime, interpolate, mod } from './math';
@@ -137,7 +138,7 @@ import { fitView, NO_INSETS, safeInsets, type Insets } from './view';
 
 /** Pause on her last frame before the end screen, ms. */
 export const OVER_DELAY_MS = 800;
-/** Size of one HUD font pixel in base pixels. */
+/** Size of one HUD font unit in base pixels. */
 const FONT_SCALE = 2;
 /** A body that moved farther than this in one step was placed, not walked: draw it unblended. */
 const SNAP_DISTANCE = 16;
@@ -749,7 +750,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // The countdown and the bar of the stage.
   const stage = new Graphics();
   // `?fps=1`: the frame rate and the longest frame of the last second, under the countdown.
-  const fpsTag = new Graphics();
+  const fpsTag = createHudText();
+  const clockText = createHudText();
+  // The number of dash charges, when they are too many for a row of pips.
+  const pipText = createHudText();
+  const bannerLines = createHudText();
+  const hudTexts = [clockText, fpsTag, pipText, bannerLines];
   // Two bars in a ring, drawn once; `layout` places it.
   const pauseButton = new Graphics();
   pauseButton.circle(0, 0, PAUSE_RADIUS).fill({ color: COLORS.banner, alpha: 0.8 });
@@ -759,7 +765,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const redScreen = new Graphics({ visible: false });
   redScreen.rect(0, 0, tuning.MAX_VIEW_LONG, tuning.MAX_VIEW_LONG).fill(COLORS.warn);
   redScreen.blendMode = 'multiply';
-  const banner = new Graphics({ visible: false });
+  const banner = new Container({ visible: false });
   const bannerIcon = banner.addChild(new Graphics({ context: itemContexts.mocha, visible: false }));
   // The confetti and the stars round the banner of an item, under the rest of the HUD.
   const sparkle = new Graphics({ visible: false });
@@ -788,7 +794,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     pips,
     curlButton,
     stage,
-    fpsTag,
     pauseButton,
     banner,
     moveRing,
@@ -798,7 +803,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, chain, marks, shield, puffs, flashes, health, pips, curlButton, stage, fpsTag, pauseButton, redScreen, sparkle, banner].map(
+  const ownedContexts = [trail, burst, chain, marks, shield, puffs, flashes, health, pips, curlButton, stage, pauseButton, redScreen, sparkle].map(
     (g) => g.context,
   );
 
@@ -1066,7 +1071,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       // Nothing of the new level is drawn yet, so the field stands as she left it.
       player.visible = calm;
       // The call of the portal has done its work, and would lie over the whirl.
-      if (bannerPortal) banner.visible = sparkle.visible = false;
+      if (bannerPortal) {
+        showBanner(false);
+        sparkle.visible = false;
+      }
       redScreen.alpha = 0;
       redScreen.visible = false;
       warp.draw(viewW, viewH);
@@ -1849,6 +1857,12 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
   }
 
+  /** Shows or hides the sprite of the banner and its letters, which are on a canvas of their own. */
+  function showBanner(visible: boolean): void {
+    banner.visible = visible;
+    bannerLines.show(visible);
+  }
+
   /**
    * The banner, for the seconds of its entry. It has no background. It hangs under the
    * countdown, always in the middle of the view. An item shows its sprite, with the name and the tag of
@@ -1896,22 +1910,19 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (bannerItem && (bannerWidth - side) % 2 !== 0) bannerWidth++;
       const textY = pad + (bannerItem ? side + BANNER_GAP : 0);
       bannerHeight = textY + lineH * names.length + GLYPH_HEIGHT * scale + pad;
-      banner.clear();
       // The field shows through, so a dark outline keeps the letters clear on snow and on ice.
-      const line = (text: typeof tag, y: number, color: number, scale: number) => {
-        const x = Math.floor((bannerWidth - text.width * scale) / 2);
-        const letters = (grow: number) => {
-          for (const [px, py] of text.pixels) {
-            banner.rect(x + px * scale - grow, y + py * scale - grow, scale + 2 * grow, scale + 2 * grow);
-          }
-        };
-        letters(BANNER_OUTLINE);
-        banner.fill(COLORS.bannerDark);
-        letters(0);
-        banner.fill(color);
-      };
-      names.forEach((n, i) => line(n, textY + i * lineH, bright ? COLORS.white : COLORS.portalGlow, titleScale));
-      line(tag, textY + names.length * lineH, COLORS.gold, scale);
+      const line = (text: TextPixels, y: number, color: number, scale: number): TextLine => ({
+        text,
+        x: Math.floor((bannerWidth - text.width * scale) / 2),
+        y,
+        scale,
+        color,
+        outline: COLORS.bannerDark,
+      });
+      bannerLines.draw(bannerWidth, bannerHeight, [
+        ...names.map((n, i) => line(n, textY + i * lineH, bright ? COLORS.white : COLORS.portalGlow, titleScale)),
+        line(tag, textY + names.length * lineH, COLORS.gold, scale),
+      ]);
       bannerIcon.visible = bannerItem !== undefined;
       if (bannerItem) {
         bannerIcon.context = itemContexts[bannerItem];
@@ -1921,8 +1932,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       }
     }
     // The pause menu lies over the field, and a banner would show through its text.
-    banner.visible = bannerText !== '' && !paused;
+    showBanner(bannerText !== '' && !paused);
     banner.position.set(Math.round(viewW / 2 - bannerWidth / 2), top);
+    bannerLines.place(banner.x, top, screenFit);
     sparkle.visible = banner.visible && (bannerItem !== undefined || bannerPortal);
     if (sparkle.visible) {
       const box = { x: banner.x, y: top, width: bannerWidth, height: bannerHeight };
@@ -2374,6 +2386,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     return changed;
   }
 
+  /** The left edge of the time on its plate, base pixels. */
+  let clockX = 0;
   /**
    * The countdown: one dark plate with the time left, and the bar of the stage right under it. The
    * bar fills up to the portal, in the color of the portal. Each mark is a new enemy power, and a
@@ -2386,8 +2400,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const filled = Math.floor(w * (state.portal ? 1 : Math.min(1, state.stageTime / tuning.STAGE_DURATION)));
     const reached = tuning.ENEMY_POWER_TIMES.filter((t) => state.stageTime >= t).length;
     stage.position.set(stageX, safe.top + STAGE_Y);
+    const placeClock = () => clockText.place(stageX + clockX, safe.top + STAGE_Y + STAGE_PAD, screenFit);
     const key = `${time},${w},${filled},${reached}`;
-    if (key === shownStage) return;
+    if (key === shownStage) return placeClock();
     shownStage = key;
     shownTime = time;
     stage.clear();
@@ -2396,14 +2411,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     // While the clock runs at another speed, a red tag such as X2 sits left of the time.
     const tag = textPixels(speedTag);
     const tagW = speedTag === '' ? 0 : tag.width + 3;
-    let x0 = Math.round((stageW - (tagW + clock.width) * FONT_SCALE) / 2);
-    const text = (line: typeof tag, color: number) => {
-      for (const [x, y] of line.pixels) stage.rect(x0 + x * FONT_SCALE, STAGE_PAD + y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
-      stage.fill(color);
-    };
-    if (speedTag !== '') text(tag, COLORS.red);
-    x0 += tagW * FONT_SCALE;
-    text(clock, COLORS.white);
+    const textW = (tagW + clock.width) * FONT_SCALE;
+    clockX = Math.round((stageW - textW) / 2);
+    clockText.draw(textW, GLYPH_HEIGHT * FONT_SCALE, [
+      { text: tag, x: 0, y: 0, scale: FONT_SCALE, color: COLORS.red },
+      { text: clock, x: tagW * FONT_SCALE, y: 0, scale: FONT_SCALE, color: COLORS.white },
+    ]);
+    placeClock();
     const y = STAGE_H - STAGE_PAD - PROGRESS_H;
     stage.rect(STAGE_PAD, y, w + 2, PROGRESS_H).fill(COLORS.outline);
     stage.rect(STAGE_PAD + 1, y + 1, w, PROGRESS_H - 2).fill(COLORS.healthEmpty);
@@ -2452,11 +2466,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         }
       }
       if (compact) {
-        for (const [x, y] of textPixels(String(p.dashCharges)).pixels) pips.rect(PIP + 2 + x, y, 1, 1);
-        pips.fill(COLORS.outline);
+        const text = textPixels(String(p.dashCharges));
+        pipText.draw(text.width, GLYPH_HEIGHT, [{ text, x: 0, y: 0, scale: 1, color: COLORS.outline }]);
       }
     }
     pips.position.set(safe.left + HUD_MARGIN, safe.top + HUD_MARGIN + BAR_H + PIP_GAP);
+    pipText.show(compact);
+    pipText.place(pips.x + PIP + 2, pips.y, screenFit);
 
     // The curl button: darker while held, with a red ring that fills with the charge.
     const held = p.curled || controls.curlPressed();
@@ -2480,7 +2496,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     curlButton.position.set(curlX, curlY);
     // The time left in the stage; the survival time is the score, and the menus show it.
     drawStage();
-    fpsTag.position.set(stageX, safe.top + STAGE_Y + STAGE_H + 3);
+    placeFps();
+  }
+
+  function placeFps(): void {
+    fpsTag.place(stageX, safe.top + STAGE_Y + STAGE_H + 3, screenFit);
   }
 
   /** Counts the frame, and once a second redraws the readout: frames per second and the longest frame, ms. */
@@ -2490,10 +2510,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     fpsFrames++;
     if (fpsSince === 0) fpsSince = now;
     if (now - fpsSince < 1000) return;
-    const { pixels } = textPixels(`${Math.round((fpsFrames * 1000) / (now - fpsSince))} ${Math.round(fpsLongest)}MS`);
-    fpsTag.clear();
-    for (const [x, y] of pixels) fpsTag.rect(x * FONT_SCALE, y * FONT_SCALE, FONT_SCALE, FONT_SCALE);
-    fpsTag.fill(COLORS.red);
+    const text = textPixels(`${Math.round((fpsFrames * 1000) / (now - fpsSince))} ${Math.round(fpsLongest)}MS`);
+    fpsTag.draw(text.width * FONT_SCALE, GLYPH_HEIGHT * FONT_SCALE, [{ text, x: 0, y: 0, scale: FONT_SCALE, color: COLORS.red }]);
+    placeFps();
     fpsSince = now;
     fpsFrames = 0;
     fpsLongest = 0;
@@ -2530,6 +2549,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const canvas = app.canvas;
   canvas.classList.add('game-canvas');
   host.appendChild(canvas);
+  host.append(...hudTexts.map((t) => t.canvas));
   const probe = document.createElement('div');
   probe.className = 'game-safe';
   probe.setAttribute('aria-hidden', 'true');
@@ -2653,7 +2673,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         portalArrow: () => (portalArrowShown ? { ...portalArrowShown } : null),
         banner: () => ({
           text: bannerText,
-          visible: banner.visible,
+          visible: bannerLines.canvas.style.display !== 'none',
           x: banner.x,
           y: banner.y,
           width: bannerWidth,
@@ -2703,6 +2723,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       viewport?.removeEventListener('resize', layout);
       controls.destroy();
       probe.remove();
+      for (const t of hudTexts) t.canvas.remove();
       app.destroy({ removeView: true }, { children: true });
       effects.destroy();
       surge.destroy();

@@ -53,6 +53,11 @@
   image-rendering: pixelated;
 }
 
+/* A block of HUD text over the canvas. Touches go through it. An empty one has no size. */
+.game-text {
+  pointer-events: none;
+}
+
 /* Never seen: the engine reads its padding to keep the HUD inside the safe area. */
 .game-safe {
   position: absolute;

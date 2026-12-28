@@ -55,6 +55,8 @@ A sprite is rows of characters with a palette (`src/art/sprite.ts`). It has no i
 
 A sprite has no size of its own: the reader picks the size of a pixel. An item (`src/art/items/`) is 32 by 32 and is shown with pixels half as large as those of a character, so the items have finer detail than the rest of the game.
 
+The text of the HUD is finer than the game as well. The game canvas has one pixel to a world unit, so each block of text has a small canvas of its own over it, with two pixels to a unit (`src/engine/hud-text.ts`). The glyphs are in `src/engine/font.ts`. The layout counts in world units.
+
 ## Effects read the game, and the game does not know them
 
 `src/engine/effects.ts` draws what only pleases the eye: the flame and the blood of a wounded enemy, the sparks of a pickup, and the look of a heavy hit. `src/engine/celebrate.ts` draws the surge of a new item and the sparkle round its banner. `src/engine/warp.ts` draws the passage through a portal: the rules move her to the new level at once, and the engine keeps the last picture of the old one until the whirl covers it. The burn and the bleed themselves are rules in `src/game/wounds.ts`.
