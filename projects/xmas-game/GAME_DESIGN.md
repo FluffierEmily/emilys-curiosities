@@ -409,3 +409,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | Thin ice breaks 50% faster, under a stand and under a held curl | Emily's call. It replaces the 2 to 3 seconds of a held curl |
 | 2026-12-28 | A healing treat is a little glowing heart that hovers and beats, in place of the red and white candy | Emily's call. With reduced motion it holds still: Claude's choice |
 | 2026-12-28 | A new item, the heated blanket: armor that takes a flat 3 damage off each hit, and nothing off a hazard | Emily's call. Claude's choices: it is rare, copies add up, a hit can go down to 0, it counts before the curl, and the hazards are those of the "environmental hazard" row above. The steady drain of an enemy that touches her is not a hit, so it stays as it was |
+| 2026-12-28 | The text of the HUD has four times as many pixels, at the same size | Emily's call. That it stays a pixel font is Claude's reading |
