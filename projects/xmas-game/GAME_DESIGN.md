@@ -398,3 +398,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | The run holds still for a card with a picture of how to beat a hunter, the first time each of the 18 comes into view | Emily's call. Once ever for each kind, and not once a run, is Claude's choice, so that it does not interrupt her again |
 | 2026-12-28 | There is always at least one chest on the map, from the moment she spawns | Emily's call |
 | 2026-12-28 | Every environmental hazard takes at least 10 health a second or 20 a hit: hail and corrosion clouds take 10 a second, and clocks, nails, cars, falls through the ice, and pump blasts take 20. The curl still cuts it | Emily's call. Claim forms count as enemies, because snowballs defeat them, and stay as they were: Claude's reading |
+| 2026-12-28 | She shows in four directions only, each with a run, in place of the 12 sprites. On a diagonal she snaps to the closest one | Emily's call |

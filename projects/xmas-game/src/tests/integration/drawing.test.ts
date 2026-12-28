@@ -151,7 +151,7 @@ test('a pickup throws sparks, and they are gone after a second', async () => {
 
 test('she turns straight to where she walks, with no drawing in between', async () => {
   const h = await startHarness();
-  expect(h.debug.turn()).toBe(3);
+  expect(h.debug.turn()).toBe(1);
   h.walk(1, 0, 0.5);
   expect(h.debug.turn()).toBe(0);
   const seen = new Set<number>();
@@ -159,8 +159,7 @@ test('she turns straight to where she walks, with no drawing in between', async 
     h.walk(-1, 0, STEP);
     seen.add(h.debug.turn());
   }
-  expect(h.debug.turn()).toBe(6);
-  expect([...seen]).toEqual([6]);
+  expect([...seen]).toEqual([2]);
 });
 
 /** How many drawings of her show while `move` runs for each of 40 steps. */
@@ -188,7 +187,7 @@ test('her legs run in the four cardinal directions, and stop when she stands', a
 
 test('on a diagonal she runs in the closest cardinal direction', async () => {
   const h = await startHarness();
-  for (const [x, y, turn] of [[3, 2, 0], [2, 3, 3], [-2, 3, 3], [-3, 2, 6], [-3, -2, 6], [-2, -3, 9], [2, -3, 9], [3, -2, 0]] as const) {
+  for (const [x, y, turn] of [[3, 2, 0], [2, 3, 1], [-2, 3, 1], [-3, 2, 2], [-3, -2, 2], [-2, -3, 3], [2, -3, 3], [3, -2, 0]] as const) {
     h.walk(x, y, 0.5);
     expect(h.debug.turn()).toBe(turn);
     expect(drawingsOfHer(() => h.walk(x, y, STEP))).toBe(4);

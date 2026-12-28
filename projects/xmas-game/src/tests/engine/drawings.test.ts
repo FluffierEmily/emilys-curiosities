@@ -14,17 +14,16 @@ vi.mock('pixi.js', () => import('./pixi-stub'));
 
 test('every way that she faces snaps to the closest cardinal direction, and near a diagonal the last one stays', () => {
   const at = (last: number, degrees: number) => turnOf(last, Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180));
-  for (let side = 0; side < 4; side++) {
-    const turn = side * 3;
-    const next = (turn + 3) % 12;
+  for (let turn = 0; turn < 4; turn++) {
+    const next = (turn + 1) % 4;
     for (const off of [-40, 0, 40]) {
-      expect(at(-1, side * 90 + off)).toBe(turn);
-      expect(at((turn + 6) % 12, side * 90 + off)).toBe(turn);
+      expect(at(-1, turn * 90 + off)).toBe(turn);
+      expect(at((turn + 2) % 4, turn * 90 + off)).toBe(turn);
     }
     // 45 degrees is the diagonal.
-    expect(at(turn, side * 90 + 48)).toBe(turn);
-    expect(at(next, side * 90 + 42)).toBe(next);
-    expect(at(turn, side * 90 + 51)).toBe(next);
+    expect(at(turn, turn * 90 + 48)).toBe(turn);
+    expect(at(next, turn * 90 + 42)).toBe(next);
+    expect(at(turn, turn * 90 + 51)).toBe(next);
   }
 });
 

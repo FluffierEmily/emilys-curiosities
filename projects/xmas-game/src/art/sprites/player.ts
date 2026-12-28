@@ -1,7 +1,7 @@
 import { SPRITE_KEY } from '../palette.ts';
 import type { Sprite } from '../sprite.ts';
 
-// Her, standing, drawn once for each 30 degrees of the way that she faces: straight black
+// Her, standing, drawn once for each of the four cardinal directions: straight black
 // hair with a fringe, a white suit over a red shirt, black shoes, and the red scarf. The
 // gold heart of her necklace shows only when she faces the viewer.
 //
@@ -23,7 +23,7 @@ function turn(rows: string[]): Sprite {
 }
 
 /** Right, in profile: one eye, and the nose. Her back is in the light, and the tail flies level to the left. */
-const TURN_0 = turn([
+const RIGHT = turn([
   '.......ooooooo.......',
   '......oKkkkKKKo......',
   '.....oKkkKKKKKKo.....',
@@ -44,52 +44,8 @@ const TURN_0 = turn([
   '........oooooo.......',
 ]);
 
-/** Right and a little down: both eyes at the right of her face, and one lapel with the heart at the edge. The tail rises to the left. */
-const TURN_1 = turn([
-  '.......ooooooo.......',
-  '......oKkkkKKKo......',
-  '.....oKkkKKKKKKo.....',
-  '.....oKkKKKKKKKo.....',
-  '.....oKkKKKSSSSo.....',
-  '.oo..oKKKKSKSKso.....',
-  'oqRoooKKKKsSSSso.....',
-  'orRRRRKqqRRRRRro.....',
-  '.oorrRRRRRRRrrro.....',
-  '...oooooWWWWGro......',
-  '.......oWWwWrwo......',
-  '.......oWWwWwwo......',
-  '.......oWSWWwwo......',
-  '.......oWwowo........',
-  '.......oWwowo........',
-  '.......oWwowo........',
-  '.......oKKoKKo.......',
-  '.......ooooooo.......',
-]);
-
-/** Down and a little right: her face a pixel to the right, and no hair at its far side. The tail is a short flag behind her shoulder, at the left. */
-const TURN_2 = turn([
-  '.......ooooooo.......',
-  '......oKkkkKKKo......',
-  '.....oKkkKKKKKKo.....',
-  '.....oKkKKKKKKKo.....',
-  '.....oKKKSSSSSKo.....',
-  '..oo.oKKSKSSSKSo.....',
-  '.oqRooKKsSSSSSso.....',
-  '.orRRRqqqRRRRRro.....',
-  '..oorRRRRRRRrrro.....',
-  '....oooWWWGrGwo......',
-  '......oWwWrGrwo......',
-  '......oWwWWWwwo......',
-  '......oSWWWWwso......',
-  '.......oWwoWwo.......',
-  '.......oWwoWwo.......',
-  '.......oWwoWwo.......',
-  '.......oKKoKKo.......',
-  '.......ooooooo.......',
-]);
-
 /** Down: she faces the viewer. The tail is behind her, and only its end shows at the left. */
-const TURN_3 = turn([
+const DOWN = turn([
   '.......ooooooo.......',
   '......oKkkkKKKo......',
   '.....oKkkKKKKKKo.....',
@@ -110,52 +66,8 @@ const TURN_3 = turn([
   '.......ooooooo.......',
 ]);
 
-/** Down and a little left: as turn 2 the other way round, with her face in the light. */
-const TURN_4 = turn([
-  '.......ooooooo.......',
-  '......oKkkkKKKo......',
-  '.....oKkkKKKKKKo.....',
-  '.....oKkKKKKKKKo.....',
-  '.....oKSSSSSKKKo.....',
-  '.....oSKSSSKSKKo.oo..',
-  '.....oSSSSSSsKKooqRo.',
-  '.....oqqqRRRRRrRRRro.',
-  '.....oRRRRRRrrrRroo..',
-  '......oWGrGWWwooo....',
-  '......oWrGrWwwo......',
-  '......oWwWWWwwo......',
-  '......oSWWWWwso......',
-  '.......oWwoWwo.......',
-  '.......oWwoWwo.......',
-  '.......oWwoWwo.......',
-  '.......oKKoKKo.......',
-  '.......ooooooo.......',
-]);
-
-/** Left and a little down: as turn 1 the other way round, with her face and her far leg in the light. */
-const TURN_5 = turn([
-  '.......ooooooo.......',
-  '......oKkkkKKKo......',
-  '.....oKkkKKKKKKo.....',
-  '.....oKkKKKKKKKo.....',
-  '.....oSSSSKKKKKo.....',
-  '.....oSKSKSKKKKo..oo.',
-  '.....oSSSSsKKKKoooqRo',
-  '.....oqqqRRRRRKRRRRro',
-  '.....oRRRRRRRRrRrroo.',
-  '......orGWWWwooooo...',
-  '......oWrWwWwo.......',
-  '......oWWWwWwo.......',
-  '......oWWWWSwo.......',
-  '........oWoWwo.......',
-  '........oWoWwo.......',
-  '........oWoWwo.......',
-  '.......oKKoKKo.......',
-  '.......ooooooo.......',
-]);
-
 /** Left, in profile: her face and her chest are in the light, and the tail flies level to the right. */
-const TURN_6 = turn([
+const LEFT = turn([
   '.......ooooooo.......',
   '......oKkkkKKKo......',
   '.....oKkkKKKKKKo.....',
@@ -176,52 +88,8 @@ const TURN_6 = turn([
   '.......oooooo........',
 ]);
 
-/** Left and a little up, a three-quarter back: a strip of cheek 1 pixel wide, but no eye and no nose. The tail is half as long as in profile and falls beside her right shoulder, and her far foot shows behind the near one. */
-const TURN_7 = turn([
-  '.......ooooooo.......',
-  '......oKkkkKKKo......',
-  '.....oKkkKKKKKKo.....',
-  '.....oKkKKKKKKKo.....',
-  '.....oKkKKKKoKKo.....',
-  '.....oSkKKKKoKKo.....',
-  '.....oSKKKKKoKKo.....',
-  '.....oqRRKKKoKKoo....',
-  '.....oqRRRRRRRrRRo...',
-  '.......oWWWWworRRro..',
-  '.......oWWwWwoorrro..',
-  '.......oWWwWwo.ooo...',
-  '.......oWSwWwo.......',
-  '........oWWwo........',
-  '........oWWwo........',
-  '........oWWKo........',
-  '.......oKKKo.........',
-  '.......ooooo.........',
-]);
-
-/** Up and a little left, halfway between turn 7 and turn 9: one pixel of cheek, the parting of her hair 1 pixel right of the middle, the far shoulder drawn in, and the feet 1 pixel to the left. The tail falls across the right of her back. */
-const TURN_8 = turn([
-  '.......ooooooo.......',
-  '......oKkkkKKKo......',
-  '.....oKkkKKKKKKo.....',
-  '.....oKkKKKKKKKo.....',
-  '.....oKkKKKoKKKo.....',
-  '.....oKkKKKoKKKo.....',
-  '.....oSKKKKoKKKo.....',
-  '.....oqKKKKoKKKo.....',
-  '.....oqRRRRRRrKo.....',
-  '......oWWWRRro.......',
-  '......oWWwWRRro......',
-  '......oWWwWWRRro.....',
-  '......oWSwWWwoo......',
-  '.......oWwowo........',
-  '.......oWwowo........',
-  '.......oWwowo........',
-  '......oKKKoKo........',
-  '......ooooooo........',
-]);
-
 /** Up: only hair, parted in the middle, which falls over her shoulders. The tail hangs down the middle of her back. */
-const TURN_9 = turn([
+const UP = turn([
   '.......ooooooo.......',
   '......oKkkkKKKo......',
   '.....oKkkKKKKKKo.....',
@@ -242,74 +110,13 @@ const TURN_9 = turn([
   '.......ooooooo.......',
 ]);
 
-/** Up and a little right: as turn 8 the other way round, with the cheek in the shade and the far leg in the light. */
-const TURN_10 = turn([
-  '.......ooooooo.......',
-  '......oKkkkKKKo......',
-  '.....oKkkKKKKKKo.....',
-  '.....oKkKKKKKKKo.....',
-  '.....oKkKoKKKKKo.....',
-  '.....oKkKoKKKKKo.....',
-  '.....oKKKoKKKKso.....',
-  '.....oKKKoKKKKRo.....',
-  '.....oKqRRRRRrro.....',
-  '.......oRRrWWwo......',
-  '......oRRrWwWwo......',
-  '.....oqRrWWwWwo......',
-  '......ooWWWwSwo......',
-  '........oWoWwo.......',
-  '........oWoWwo.......',
-  '........oWoWwo.......',
-  '........oKoKKKo......',
-  '........ooooooo......',
-]);
-
-/** Right and a little up: as turn 7 the other way round, with the cheek in the shade. */
-const TURN_11 = turn([
-  '.......ooooooo.......',
-  '......oKkkkKKKo......',
-  '.....oKkkKKKKKKo.....',
-  '.....oKkKKKKKKKo.....',
-  '.....oKKoKKKKKKo.....',
-  '.....oKKoKKKKKSo.....',
-  '.....oKKoKKKKKso.....',
-  '....ooKKoKKKRRro.....',
-  '...oqRrRRRRRRRro.....',
-  '..oqRRroWWWWwo.......',
-  '..orrrooWWwWwo.......',
-  '...ooo.oWWwWwo.......',
-  '.......oWWwSwo.......',
-  '........oWWwo........',
-  '........oWWwo........',
-  '........oKWwo........',
-  '.........oKKKo.......',
-  '.........ooooo.......',
-]);
-
-/**
- * Her 12 turns. Entry k faces k times 30 degrees, clockwise on the screen from the right:
- * 0 right, 3 down (she faces the viewer), 6 left, and 9 up (the viewer sees her back).
- */
-export const PLAYER_TURNS: Sprite[] = [
-  TURN_0,
-  TURN_1,
-  TURN_2,
-  TURN_3,
-  TURN_4,
-  TURN_5,
-  TURN_6,
-  TURN_7,
-  TURN_8,
-  TURN_9,
-  TURN_10,
-  TURN_11,
-];
+/** Her four turns, clockwise on the screen: 0 right, 1 down (she faces the viewer), 2 left, and 3 up (the viewer sees her back). */
+export const PLAYER_TURNS: Sprite[] = [RIGHT, DOWN, LEFT, UP];
 
 /** Her, facing the viewer: the turn for a menu, and for a picture of her alone. */
-export const PLAYER: Sprite = TURN_3;
+export const PLAYER: Sprite = DOWN;
 
-// Her run, in the four cardinal directions. The game shows no other direction: on a diagonal she
-// snaps to the closest of the four.
+// Her run, in the same four directions.
 //
 // Each run is four frames: a long step, a passing step, the long step of the other leg, and
 // its passing step. In a passing step her body sinks by 1 pixel over the leg that carries her.
@@ -325,7 +132,7 @@ function stride(standing: Sprite, sink: 0 | 1, lower: string[]): Sprite {
 }
 
 const RUN_RIGHT = [
-  stride(TURN_0, 0, [
+  stride(RIGHT, 0, [
     '.orrRrroWWWwwo.......',
     '..ooooWwWWWwwo.......',
     '.....oSWoWWwwo.......',
@@ -336,7 +143,7 @@ const RUN_RIGHT = [
     '..oKKo.....oKKKo.....',
     '...oo......ooooo.....',
   ]),
-  stride(TURN_0, 1, [
+  stride(RIGHT, 1, [
     '...oooKKKqqRRRro.....',
     '.ooRRRrRRRRRRrro.....',
     'oqRRrrroWWWwwo.......',
@@ -348,7 +155,7 @@ const RUN_RIGHT = [
     '....oKooooKKKo.......',
     '.....o...ooooo.......',
   ]),
-  stride(TURN_0, 0, [
+  stride(RIGHT, 0, [
     '.orrRrroWWWwwo.......',
     '..ooooooWWwWWoo......',
     '.......oWWwoWWSo.....',
@@ -359,7 +166,7 @@ const RUN_RIGHT = [
     '..oKKo.....oKKKo.....',
     '...oo......ooooo.....',
   ]),
-  stride(TURN_0, 1, [
+  stride(RIGHT, 1, [
     '...oooKKKqqRRRro.....',
     '.ooRRRrRRRRRRrro.....',
     'oqRRrrroWWWwwo.......',
@@ -374,7 +181,7 @@ const RUN_RIGHT = [
 ];
 
 const RUN_DOWN = [
-  stride(TURN_3, 0, [
+  stride(DOWN, 0, [
     '......oWwrGrwSo......',
     '......oWwWWWwwo......',
     '......oSWWWWwoo......',
@@ -384,13 +191,13 @@ const RUN_DOWN = [
     '.......oKKo..........',
     '.......oooo..........',
   ]),
-  stride(TURN_3, 1, [
+  stride(DOWN, 1, [
     '.......oWwoWwo.......',
     '.......oWwoWwo.......',
     '.......oKKoKKo.......',
     '.......ooooooo.......',
   ]),
-  stride(TURN_3, 0, [
+  stride(DOWN, 0, [
     '......oSwrGrwwo......',
     '......oWwWWWwwo......',
     '......ooWWWWwso......',
@@ -400,7 +207,7 @@ const RUN_DOWN = [
     '..........oKKo.......',
     '..........oooo.......',
   ]),
-  stride(TURN_3, 1, [
+  stride(DOWN, 1, [
     '.......oWwoWwo.......',
     '.......oWwoWwo.......',
     '.......oKKoKKo.......',
@@ -409,7 +216,7 @@ const RUN_DOWN = [
 ];
 
 const RUN_LEFT = [
-  stride(TURN_6, 0, [
+  stride(LEFT, 0, [
     '.......oWWWwworrRrro.',
     '.......oWWWWwWwoooo..',
     '.......oWWWwoWSo.....',
@@ -420,7 +227,7 @@ const RUN_LEFT = [
     '.....oKKKo.....oKKo..',
     '.....ooooo......oo...',
   ]),
-  stride(TURN_6, 1, [
+  stride(LEFT, 1, [
     '.....oqqRRRRKKKooo...',
     '.....oqRRRRRRRrRRRoo.',
     '.......oWWWwworrRRrro',
@@ -432,7 +239,7 @@ const RUN_LEFT = [
     '.......oKKKooooKo....',
     '.......ooooo...o.....',
   ]),
-  stride(TURN_6, 0, [
+  stride(LEFT, 0, [
     '.......oWWWwworrRrro.',
     '......ooWWwWwwooooo..',
     '.....oSWWowWwo.......',
@@ -443,7 +250,7 @@ const RUN_LEFT = [
     '.....oKKKo.....oKKo..',
     '.....ooooo......oo...',
   ]),
-  stride(TURN_6, 1, [
+  stride(LEFT, 1, [
     '.....oqqRRRRKKKooo...',
     '.....oqRRRRRRRrRRRoo.',
     '.......oWWWwworrRRrro',
@@ -458,7 +265,7 @@ const RUN_LEFT = [
 ];
 
 const RUN_UP = [
-  stride(TURN_9, 0, [
+  stride(UP, 0, [
     '......oWwRRrwwo......',
     '......oWRRrwwSo......',
     '......oSRrWWwoo......',
@@ -468,13 +275,13 @@ const RUN_UP = [
     '.......oKKooo........',
     '.......oooo..........',
   ]),
-  stride(TURN_9, 1, [
+  stride(UP, 1, [
     '.......oWwoWwo.......',
     '.......oWwoWwo.......',
     '.......oKKoKKo.......',
     '.......ooooooo.......',
   ]),
-  stride(TURN_9, 0, [
+  stride(UP, 0, [
     '......oWwRRrwwo......',
     '......oSwWRRrwo......',
     '......ooWWwRrso......',
@@ -484,7 +291,7 @@ const RUN_UP = [
     '........oooKKo.......',
     '..........oooo.......',
   ]),
-  stride(TURN_9, 1, [
+  stride(UP, 1, [
     '.......oWwoWwo.......',
     '.......oWwoWwo.......',
     '.......oKKoKKo.......',
@@ -492,5 +299,5 @@ const RUN_UP = [
   ]),
 ];
 
-/** The four frames of her run for the turns 0 right, 3 down, 6 left, and 9 up. No other turn has a run. */
-export const PLAYER_RUNS: Record<number, Sprite[]> = { 0: RUN_RIGHT, 3: RUN_DOWN, 6: RUN_LEFT, 9: RUN_UP };
+/** The four frames of her run for each entry of `PLAYER_TURNS`. */
+export const PLAYER_RUNS: Sprite[][] = [RUN_RIGHT, RUN_DOWN, RUN_LEFT, RUN_UP];

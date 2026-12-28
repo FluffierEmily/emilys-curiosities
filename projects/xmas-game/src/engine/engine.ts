@@ -376,8 +376,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   // Scene: ground, then the world (bodies sorted by y, snowballs on top), then the HUD.
   const turnContexts = PLAYER_TURNS.map(playerContext);
-  // Her run, for the four cardinal turns: the only ones that the game shows.
-  const runContexts = PLAYER_TURNS.map((_, k) => PLAYER_RUNS[k]?.map(playerContext));
+  const runContexts = PLAYER_RUNS.map((frames) => frames.map(playerContext));
   const contexts = {
     curled: curledContext(),
     snowball: snowballContext(tuning.SNOWBALL_RADIUS),
@@ -2643,7 +2642,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       app.destroy({ removeView: true }, { children: true });
       effects.destroy();
       for (const c of turnContexts) c.destroy();
-      for (const run of runContexts) run?.forEach((c) => c.destroy());
+      for (const run of runContexts) run.forEach((c) => c.destroy());
       for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }

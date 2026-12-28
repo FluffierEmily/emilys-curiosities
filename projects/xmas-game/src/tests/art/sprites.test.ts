@@ -17,16 +17,16 @@ test('no sprite has a problem in its data', () => {
   for (const sprites of [SPRITES, ITEM_ART, EFFECT_ART, ITEM_SPRITES]) expect(problemsOf(sprites)).toEqual([]);
 });
 
-test('she has 12 turns, and she stands on the same place in each', () => {
+test('she has 4 turns, and she stands on the same place in each', () => {
   expect(problemsOf(Object.fromEntries(PLAYER_TURNS.entries()))).toEqual([]);
   const frames = PLAYER_TURNS.map((s) => [s.rows[0]!.length, s.rows.length, s.anchorX, s.anchorY]);
-  expect(frames).toEqual(Array.from({ length: 12 }, () => [21, 18, 10, 12]));
-  expect(new Set(PLAYER_TURNS.map((s) => s.rows.join())).size).toBe(12);
+  expect(frames).toEqual(Array.from({ length: 4 }, () => [21, 18, 10, 12]));
+  expect(new Set(PLAYER_TURNS.map((s) => s.rows.join())).size).toBe(4);
 });
 
-test('she has a run in the four cardinal directions only, and each frame fits her turns', () => {
-  expect(Object.keys(PLAYER_RUNS)).toEqual(['0', '3', '6', '9']);
-  for (const frames of Object.values(PLAYER_RUNS)) {
+test('she has a run for each of her turns, and each frame fits her turns', () => {
+  expect(PLAYER_RUNS).toHaveLength(4);
+  for (const frames of PLAYER_RUNS) {
     expect(problemsOf(Object.fromEntries(frames.entries()))).toEqual([]);
     expect(frames.map((s) => [s.rows[0]!.length, s.rows.length, s.anchorX, s.anchorY])).toEqual(
       Array.from({ length: 4 }, () => [21, 18, 10, 12]),
