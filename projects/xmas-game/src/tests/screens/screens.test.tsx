@@ -133,7 +133,7 @@ describe('Album', () => {
     expect(screen.getByText('Matcha latte')).toBeInTheDocument();
     expect(screen.getByText(/dash charge/)).toBeInTheDocument();
     expect(screen.queryByText('Mocha')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Items found')).toHaveTextContent('1 / 16');
+    expect(screen.getByLabelText('Items found')).toHaveTextContent('1 / 17');
     expect(screen.queryByRole('button', { name: 'Cabin' })).not.toBeInTheDocument();
   });
 

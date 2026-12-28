@@ -22,6 +22,8 @@ export interface ItemEffect {
   bleed?: number;
   /** Snowballs added to each throw. */
   extraBalls?: number;
+  /** Damage taken off each hit of an enemy, but not off a hazard. */
+  armor?: number;
 }
 
 export interface ItemDef {
@@ -116,6 +118,12 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     tier: 'rare',
     effect: { extraBalls: 1 },
   },
+  heatedBlanket: {
+    id: 'heatedBlanket',
+    name: 'Heated blanket',
+    tier: 'rare',
+    effect: { armor: T.HEATED_BLANKET_ARMOR },
+  },
   necklace: {
     id: 'necklace',
     name: 'Heart necklace',
@@ -156,6 +164,7 @@ export function baseStats(): Stats {
     burn: 0,
     bleed: 0,
     extraBalls: 0,
+    armor: 0,
   };
 }
 
@@ -196,6 +205,7 @@ export function giveItem(state: GameState, id: ItemId): void {
   stats.burn = total(state, 'burn');
   stats.bleed = total(state, 'bleed');
   stats.extraBalls = total(state, 'extraBalls');
+  stats.armor = total(state, 'armor');
   stats.revivesLeft += effect.revives ?? 0;
   player.maxHealth = stats.maxHealth;
   player.maxDashCharges = stats.dashCharges;

@@ -150,6 +150,30 @@ test('health regeneration: with Christmas PJs she regains health over time', asy
   expect(await healed('pjs')).toBeCloseTo(2 * tuning.PJS_REGEN, 1);
 });
 
+test('armor: each heated blanket takes 3 off a hit of an enemy, down to 0, and nothing off a hazard', async () => {
+  const lost = async (copies: number, setUp: (h: Harness) => void) => {
+    const h = await runWith(null);
+    for (let i = 0; i < copies; i++) h.giveItem('heatedBlanket');
+    setUp(h);
+    h.advance(0.1);
+    expect(h.state.shots).toHaveLength(0);
+    return tuning.PLAYER_MAX_HEALTH - h.state.player.health;
+  };
+  const shot = (h: Harness) => {
+    const { x, y } = h.state.player;
+    h.state.shots.push({ id: h.state.nextId++, kind: 'ornament', x, y, vx: 0, vy: 0, radius: 2, life: 1, damage: 8 });
+  };
+  const nail = (h: Harness) => {
+    const { x, y } = h.state.player;
+    h.state.zones.push({ id: h.state.nextId++, kind: 'nail', x, y, radius: 3, warn: 0, life: 5 });
+  };
+  expect(await lost(0, shot)).toBe(8);
+  expect(await lost(1, shot)).toBe(5);
+  expect(await lost(2, shot)).toBe(2);
+  expect(await lost(3, shot)).toBe(0);
+  expect(await lost(3, nail)).toBe(tuning.NAIL_DAMAGE);
+});
+
 for (const [name, item, time, share] of [
   ['burn: with the air fryer', 'airFryer', tuning.BURN_TIME, tuning.BURN_DAMAGE],
   ["bleed: with the women's razor", 'razor', tuning.BLEED_TIME, tuning.BLEED_DAMAGE],

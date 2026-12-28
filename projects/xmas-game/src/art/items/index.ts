@@ -3,6 +3,7 @@
 // The render script and the test read this list. Every item of the game is here.
 import type { Sprite } from '../sprite.ts';
 import { AIR_FRYER } from './air-fryer.ts';
+import { HEATED_BLANKET } from './heated-blanket.ts';
 import { KAISERSCHMARRN } from './kaiserschmarrn.ts';
 import { LINT_ROLLER } from './lint-roller.ts';
 import { MATCHA } from './matcha.ts';
@@ -36,4 +37,5 @@ export const ITEM_ART = {
   airFryer: AIR_FRYER,
   razor: RAZOR,
   lintRoller: LINT_ROLLER,
+  heatedBlanket: HEATED_BLANKET,
 } satisfies Record<string, Sprite>;

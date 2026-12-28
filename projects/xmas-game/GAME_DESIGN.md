@@ -65,6 +65,7 @@ Items stack. Effects and tiers below are first drafts; numbers come later in bal
 | Air fryer | Rare | Snowballs set enemies on fire; each copy adds burn damage | A dark kitchen air fryer with its basket drawer and a warm glow |
 | Women's razor | Rare | Snowballs make enemies bleed: slower than the burn, and it lasts longer; each copy adds bleed damage | A women's razor in pastel colors |
 | Lint roller | Rare | +1 snowball for each throw, at a slightly offset angle. Every snowball has the same effects | A sticky roll with orange cat hairs on it |
+| Heated blanket | Rare | Armor: each copy takes 3 damage off each hit of an enemy. Hazards go past it | A folded plum blanket with a lining of cream fleece, and a controller on a cord with an orange light |
 | Heart necklace | Legendary | Revive once with full health | The necklace Emily gave her |
 | Ricky & Blue (two curled-up orange cats) | Legendary | Explosive-knockback curl; stacks make the blast bigger | Not in the chest pool: see Shrimp curl. The two cats look almost the same. |
 
@@ -407,3 +408,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | A short notice at each milestone of the countdown says what changes, and the open portal gets a very loud one | Emily's call. The words, the 4 seconds, and the effects are Claude's starting choice |
 | 2026-12-28 | Thin ice breaks 50% faster, under a stand and under a held curl | Emily's call. It replaces the 2 to 3 seconds of a held curl |
 | 2026-12-28 | A healing treat is a little glowing heart that hovers and beats, in place of the red and white candy | Emily's call. With reduced motion it holds still: Claude's choice |
+| 2026-12-28 | A new item, the heated blanket: armor that takes a flat 3 damage off each hit, and nothing off a hazard | Emily's call. Claude's choices: it is rare, copies add up, a hit can go down to 0, it counts before the curl, and the hazards are those of the "environmental hazard" row above. The steady drain of an enemy that touches her is not a hit, so it stays as it was |

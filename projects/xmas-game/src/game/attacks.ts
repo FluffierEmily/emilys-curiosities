@@ -6,10 +6,18 @@ import * as T from './tuning';
 import type { GameState, Input, Snowman, Zone } from './types';
 
 /**
- * Damage to her from an attack. The dash and the protection stop it, and the
- * curl cuts it. Returns true if it landed.
+ * Damage to her from a hit of an enemy: her armor takes its part off first, down to 0, and the
+ * rest is as for a hazard. A hit that the armor stops whole still landed.
  */
-export function hurtPlayer(
+export function hurtPlayer(state: GameState, amount: number, dashing: boolean): boolean {
+  return hurtByHazard(state, Math.max(0, amount - state.stats.armor), dashing);
+}
+
+/**
+ * Damage to her from a hazard of the map, which goes past her armor. The dash and the
+ * protection stop it, and the curl cuts it. Returns true if it landed.
+ */
+export function hurtByHazard(
   state: GameState,
   amount: number,
   dashing: boolean,
@@ -22,7 +30,7 @@ export function hurtPlayer(
   );
   player.health -= lost;
   state.damageTaken += lost;
-  player.hurtTimer = 0.15;
+  if (lost > 0) player.hurtTimer = 0.15;
   return true;
 }
 
@@ -271,7 +279,7 @@ export function updateAttacks(
       z.warn -= dt;
       if (z.warn > 0) break zone;
       if (overlaps(z.x, z.y, z.radius, player.x, player.y, player.radius)) {
-        hurtPlayer(state, T.CLOCK_DAMAGE * lap, dashing);
+        hurtByHazard(state, T.CLOCK_DAMAGE * lap, dashing);
       }
       for (const e of state.enemies) {
         if (overlaps(z.x, z.y, z.radius, e.x, e.y, e.radius)) {
@@ -298,7 +306,7 @@ export function updateAttacks(
       }
     } else if (z.kind === 'nail') {
       if (overlaps(z.x, z.y, z.radius, player.x, player.y, player.radius)) {
-        stays = !hurtPlayer(state, T.NAIL_DAMAGE * lap, dashing);
+        stays = !hurtByHazard(state, T.NAIL_DAMAGE * lap, dashing);
       }
     }
     }
@@ -306,8 +314,8 @@ export function updateAttacks(
   }
   zones.length = keptZones;
   const unsafe = 1 - safeShare;
-  if (inCloud) hurtPlayer(state, T.CLOUD_DPS * lap * dt * unsafe, safeShare >= 1);
-  if (hailOnHer > 0) hurtPlayer(state, T.HAIL_DPS * hailOnHer * unsafe, safeShare >= 1);
+  if (inCloud) hurtByHazard(state, T.CLOUD_DPS * lap * dt * unsafe, safeShare >= 1);
+  if (hailOnHer > 0) hurtByHazard(state, T.HAIL_DPS * hailOnHer * unsafe, safeShare >= 1);
 
   if (hailBiome && !state.portal) {
     timers.hail -= dt;

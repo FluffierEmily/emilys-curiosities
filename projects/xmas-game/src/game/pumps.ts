@@ -1,4 +1,4 @@
-import { hurtPlayer } from './attacks';
+import { hurtByHazard } from './attacks';
 import { wrapDelta, wrapDistance } from './levels/level';
 import { ballStoppedBy, breakObstaclesIn, levelOf } from './terrain';
 import * as T from './tuning';
@@ -63,7 +63,7 @@ function explode(state: GameState, pump: Pump, dodging: boolean): void {
   const { player } = state;
   const reach = radius + player.radius;
   if (state.pumpHurtTimer <= 0 && (player.x - x) ** 2 + (player.y - y) ** 2 <= reach * reach) {
-    if (hurtPlayer(state, T.PUMP_BLAST_DAMAGE, dodging)) state.pumpHurtTimer = T.PUMP_HURT_GAP;
+    if (hurtByHazard(state, T.PUMP_BLAST_DAMAGE, dodging)) state.pumpHurtTimer = T.PUMP_HURT_GAP;
   }
   for (const other of state.pumps) {
     if (other.gone || wrapDistance(pump.x, pump.y, other.x, other.y) > T.PUMP_CHAIN) continue;

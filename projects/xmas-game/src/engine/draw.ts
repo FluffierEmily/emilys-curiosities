@@ -130,6 +130,7 @@ export const ITEM_TAGS: Record<ItemId, string> = {
   airFryer: '+BURN',
   razor: '+BLEED',
   lintRoller: '+SNOWBALL',
+  heatedBlanket: '+ARMOR',
   necklace: '+REVIVE',
   rickyBlue: 'CURL BLAST',
 };

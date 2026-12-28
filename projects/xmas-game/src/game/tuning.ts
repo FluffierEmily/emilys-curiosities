@@ -165,6 +165,8 @@ export const BLEED_TIME = 5;
 export const BLEED_DAMAGE = 0.4;
 /** Lint roller: degrees between two snowballs of one throw. */
 export const LINT_ROLLER_ANGLE = 10;
+/** Heated blanket: damage that each copy takes off each hit of an enemy. */
+export const HEATED_BLANKET_ARMOR = 3;
 /** Ricky & Blue: share of its maximum health that a full charge of the curl blast takes from each snowman in reach. Less charge takes this times the square of the charge. */
 export const BLAST_DAMAGE = 0.6;
 /** Ricky & Blue: share that each copy adds to the blast reach. */
