@@ -147,7 +147,7 @@ describe('the difficulty clock', () => {
     step(s, idle, DT);
     const e = s.enemies[0]!;
     // Clock 120: floor(2 + 1.2 + 2.88) = 6 for a snowman.
-    const share = { snowman: 1, gingerbread: 0.6, elf: 0.5, form: 1, wolf: tuning.WOLF_HEALTH, daggerElf: tuning.DAGGER_HEALTH }[e.kind];
+    const share = { snowman: 1, gingerbread: 0.6, elf: 0.5, form: 1, wolf: tuning.WOLF_HEALTH, daggerElf: tuning.DAGGER_HEALTH, ...tuning.HUNTER_HEALTH }[e.kind];
     expect(e.maxHealth).toBeCloseTo(6 * share, 5);
   });
 
@@ -157,7 +157,7 @@ describe('the difficulty clock', () => {
     s.spawnBudget = 1;
     step(s, idle, DT);
     const e = s.enemies[0]!;
-    const share = { snowman: 1, gingerbread: 0.6, elf: 0.5, form: 1, wolf: tuning.WOLF_HEALTH, daggerElf: tuning.DAGGER_HEALTH }[e.kind];
+    const share = { snowman: 1, gingerbread: 0.6, elf: 0.5, form: 1, wolf: tuning.WOLF_HEALTH, daggerElf: tuning.DAGGER_HEALTH, ...tuning.HUNTER_HEALTH }[e.kind];
     expect(e.maxHealth).toBeCloseTo(2 * share * 1.5, 5);
     const elf = addEnemy(s, 'elf', 80, 0);
     elf.throwTimer = 0.01;

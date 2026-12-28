@@ -51,6 +51,15 @@ test('a bad best run keeps the items, and unknown or repeated items are dropped'
   expect(loadSave().items).toEqual([A, B]);
 });
 
+test('the hunters she has met are kept, and an older save without them loads', () => {
+  const data = useStorage();
+  data.set(SAVE_KEY, JSON.stringify({ items: [A] }));
+  expect(loadSave()).toMatchObject({ items: [A], hunters: [] });
+  data.set(SAVE_KEY, JSON.stringify({ hunters: ['lemon', 'snowman', 'lemon'] }));
+  expect(loadSave().hunters).toEqual(['lemon']);
+  expect(writeSave({ ...emptySave(), hunters: ['krampus'] }).hunters.sort()).toEqual(['krampus', 'lemon']);
+});
+
 test('a storage that throws on read and on write gives an empty save, and writeSave returns the save', () => {
   useStorage(true);
   expect(loadSave()).toEqual(emptySave());

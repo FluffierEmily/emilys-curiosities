@@ -125,6 +125,8 @@ export function enterPortal(state: GameState): void {
   state.biome = BIOMES[state.stage % BIOMES.length]!;
   state.stageTime = 0;
   state.enemyPower = 0;
+  state.hunterMarks = 0;
+  state.hunterComing = null;
   // She leaves the ice: no speed carries over into the next stage.
   state.player.vx = 0;
   state.player.vy = 0;

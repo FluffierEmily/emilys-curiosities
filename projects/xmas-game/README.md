@@ -41,6 +41,7 @@ The dev server puts a handle on `window.__xmasGame`. A built game does not have 
 | --- | --- |
 | `__xmasGame.state()` | A summary of the run: health, items, biome, stage time, and counts |
 | `__xmasGame.scene('lake')` | Freezes the game for 10 seconds on a staged picture with every drawing of that biome. The biomes are `forest`, `lake`, `dresden`, `sandyHook`, and `suburb`. |
+| `__xmasGame.hunter('yuleCat')` | Brings a hunter in 2 seconds. The hunters are `tinselSnake`, `yuleCat`, `krampus`, and those of the maps, such as `icePike` (`MAP_HUNTERS` in `src/game/hunter-kinds.ts`). Any hunter comes on any map. |
 | `__xmasGame.stress(150)` | Adds 150 snowmen, to measure the frame rate |
 | `__xmasGame.fps()` | The measured frame rate |
 

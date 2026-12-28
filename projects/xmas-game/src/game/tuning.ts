@@ -296,6 +296,142 @@ export const WOLF_MAX = 4;
 /** Most wolves that get ready or leap at the same time; a third waits where it stopped. */
 export const WOLF_BUSY_MAX = 2;
 
+/** Stage times at which a hunter may come: 2:30, 1:30, and 0:45 left on the countdown. Between the enemy powers. */
+export const HUNTER_TIMES = [30, 90, 135] as const;
+/** Chance of a hunter at each of its times. */
+export const HUNTER_CHANCE = 0.35;
+/** The share of them that belong to the map. The others are the snake, the cat, or Krampus. */
+export const HUNTER_MAP_SHARE = 2 / 3;
+/** Seconds between the warning and the arrival. */
+export const HUNTER_WARN = 2;
+/** Hunter health, as a share of the snowman health. */
+export const HUNTER_HEALTH = {
+  tinselSnake: 2, yuleCat: 4, krampus: 6,
+  rollingWreath: 2, nutcracker: 4, oldFir: 6,
+  icePike: 2, fluShot: 3, iceResurfacer: 5,
+  finalNotice: 2, rubberStamp: 4, moravianStar: 5,
+  gullThief: 1.5, captainKidd: 4, lightKeeper: 5,
+  jumperCables: 2, mechanic: 4, lemon: 6,
+} as const;
+/** Hunter collision radius. */
+export const HUNTER_RADIUS = {
+  tinselSnake: 6, yuleCat: 8, krampus: 9,
+  rollingWreath: 7, nutcracker: 7, oldFir: 8,
+  icePike: 7, fluShot: 6, iceResurfacer: 10,
+  finalNotice: 6, rubberStamp: 8, moravianStar: 8,
+  gullThief: 6, captainKidd: 7, lightKeeper: 7,
+  jumperCables: 6, mechanic: 7, lemon: 10,
+} as const;
+/** Farther from her than this, in units, a hunter starts to sprint, so that she can't just walk away from it. */
+export const HUNTER_SPRINT_DISTANCE = 110;
+/** It sprints until it is this near, so near that its attack still reaches her when she walks straight away. */
+export const HUNTER_SPRINT_END = {
+  tinselSnake: 0, yuleCat: 30, krampus: 40,
+  rollingWreath: 40, nutcracker: 60, oldFir: 60,
+  icePike: 30, fluShot: 35, iceResurfacer: 60,
+  finalNotice: 60, rubberStamp: 40, moravianStar: 80,
+  gullThief: 35, captainKidd: 60, lightKeeper: 65,
+  jumperCables: 25, mechanic: 65, lemon: 40,
+} as const;
+/** A hunter that has come no closer for this many seconds, and is farther than this, starts again on the spawn ring. */
+export const HUNTER_LOST_TIME = 5;
+export const HUNTER_LOST_DISTANCE = 100;
+/** Speed of the sprint, as a share of her walking speed. */
+export const HUNTER_SPRINT = 1.3;
+
+/** Tinsel snake speed on its way toward her, as a share of her walking speed. */
+export const SNAKE_SPEED = 1.05;
+/** Widest angle that it swings off its way, in radians, and how fast it swings, in radians a second. */
+export const SNAKE_SWING = 0.9;
+export const SNAKE_SWING_RATE = 5;
+/** Seconds that it stays wrapped round her, and the share of her walking speed in that time. */
+export const SNAKE_WRAP_TIME = 2;
+export const SNAKE_SLOW = 0.6;
+/** Damage of a wrap, before lap scaling. */
+export const SNAKE_DAMAGE = 3;
+/** Seconds that it rests after a wrap. */
+export const SNAKE_REST_TIME = 2;
+
+/** Yule Cat speed, as a share of her walking speed. */
+export const CAT_SPEED = 0.9;
+/** It stops this far from her, in units, and crouches. */
+export const CAT_STAND_DISTANCE = 60;
+/** Seconds that it crouches. The aim is fixed `CAT_AIM_LEAD` seconds before the pounce. */
+export const CAT_READY_TIME = 0.8;
+export const CAT_AIM_LEAD = 0.25;
+/** Length of a pounce at her first walking speed, in units, and the seconds that it takes. */
+export const CAT_POUNCE_DISTANCE = 90;
+export const CAT_POUNCE_TIME = 0.3;
+/** Damage of a pounce that touches her, before lap scaling. */
+export const CAT_DAMAGE = 12;
+/** Seconds that it rests after a pounce. */
+export const CAT_REST_TIME = 1.5;
+/** Seconds that it sniffs at her when she is curled up, then the seconds and the speed at which it wanders off. */
+export const CAT_SNIFF_TIME = 0.8;
+export const CAT_WANDER_TIME = 6;
+export const CAT_WANDER_SPEED = 25;
+/** Seconds that it takes to go up in a jump, or down. For the drawing. */
+export const CAT_LIFT_TIME = 0.15;
+
+/** Krampus speed, as a share of her walking speed. */
+export const KRAMPUS_SPEED = 0.95;
+/** Krampus touch damage, as a share of the snowman touch damage. */
+export const KRAMPUS_CONTACT = 2;
+/** Seconds until his first chain, and between two chains. */
+export const KRAMPUS_CHAIN_FIRST = 2;
+export const KRAMPUS_CHAIN_INTERVAL = 5;
+/** He throws when she is this near, in units: less than half the short side of the view, so that he is on the screen. */
+export const KRAMPUS_CHAIN_RANGE = 80;
+/** Seconds that he swings the chain first. The aim is fixed when he starts. */
+export const KRAMPUS_READY_TIME = 0.7;
+/** Length of the chain and its speed at her first walking speed, in units and units per second, and the radius of its hook. */
+export const KRAMPUS_CHAIN_LENGTH = 130;
+export const KRAMPUS_CHAIN_SPEED = 260;
+export const KRAMPUS_CHAIN_RADIUS = 3;
+/** Damage of the hook, before lap scaling. */
+export const KRAMPUS_CHAIN_DAMAGE = 6;
+/** Speed at which the chain pulls her, units per second, and the longest pull, in seconds. */
+export const KRAMPUS_PULL_SPEED = 150;
+export const KRAMPUS_PULL_TIME = 1;
+/** Seconds that he rests after a chain. */
+export const KRAMPUS_REST_TIME = 0.8;
+
+// The hunters of the maps. Speeds are shares of her walking speed. Ranges are units, times are seconds,
+// and damage is before lap scaling. A length and the speed of a thrown thing are for her first walking
+// speed, and they grow with hers.
+
+/** The wreath gets ready at `range`, and rolls at `speed` units a second with little steering. */
+export const WREATH = { walk: 1.1, range: 65, ready: 0.45, speed: 135, time: 1.4, steer: 0.4, damage: 9, rest: 0.7 } as const;
+/** The nutcracker runs down after `wound` seconds near her, and takes `weak` times the damage while it rests. */
+export const NUTCRACKER = { speed: 1.15, damage: 7, interval: 1.2, wound: 8, rest: 3, weak: 3 } as const;
+/** The fir stands still when she looks at it from within `range`. `sight` is the cosine of half her view. */
+export const FIR = { speed: 1.3, range: 150, sight: 0.35, damage: 14, rest: 2.5 } as const;
+/** The pike takes `weak` times the damage while it lies on the ice. */
+export const PIKE = { speed: 1.1, range: 45, ready: 0.9, radius: 16, damage: 10, rest: 2.5, weak: 2 } as const;
+/** The syringe fixes its aim `aimLead` seconds before each jab. */
+export const FLU_SHOT = { speed: 0.95, range: 65, ready: 0.5, aimLead: 0.22, length: 95, time: 0.28, jabs: 3, damage: 6, rest: 2.8 } as const;
+/** The machine turns `turn` radians a second. `front` is the cosine of half the angle that its plow covers. */
+export const RESURFACER = { speed: 1.1, turn: 1.3, damage: 8, interval: 2, front: 0.4 } as const;
+/** The letter gets faster by `growth` each second. */
+export const NOTICE = { speed: 0.75, growth: 0.2, fastest: 1.8, damage: 8, rest: 1.5 } as const;
+export const STAMP = { speed: 0.95, range: 65, ready: 0.8, radii: [15, 20, 26], damage: 8, rest: 2.2 } as const;
+/** The star keeps `stand` units away. */
+export const STAR = { speed: 1.05, stand: 75, range: 115, interval: 1.6, ready: 0.6, rays: 10, boltSpeed: 140, boltLife: 1.7, damage: 7, rest: 0.8 } as const;
+/** The gull keeps a stolen dash for `keep` seconds, and circles her at `orbit`. */
+export const GULL = { speed: 1.15, range: 60, ready: 0.5, length: 105, time: 0.4, damage: 4, rest: 1.5, keep: 7, orbit: 75 } as const;
+/** Captain Kidd fires `shots` balls, one each `gap` seconds. A ball falls for `fall` seconds. */
+export const KIDD = { speed: 0.95, stand: 80, range: 125, shots: 3, gap: 0.5, fall: 1, radius: 14, damage: 6, rest: 2.2 } as const;
+/** The beam starts `start` radians beside her and turns `turn` radians a second. It turns back for her only when
+ * she is less than `back` radians behind it. `spread` is its half width for each unit of length. */
+export const KEEPER = { speed: 1.05, range: 90, walk: 0.7, near: 60, start: 1, ready: 0.7, time: 3.2, turn: 1.4, back: 0.3, length: 160, spread: 0.09, damage: 4, interval: 0.5, rest: 2 } as const;
+/** The cables hold her from `range` until she is farther than `length`, and shock her after `time` seconds. */
+export const CABLES = { speed: 1.1, range: 45, drag: 0.85, length: 72, time: 1.3, damage: 10, rest: 2 } as const;
+export const WRENCH = { speed: 0.95, stand: 60, range: 95, interval: 1, ready: 0.6, length: 150, time: 0.65, damage: 7 } as const;
+/** The lemon drives as the wreath does, and drops a puddle each `leak` seconds. */
+export const LEMON = { walk: 1.05, range: 80, ready: 0.8, speed: 145, time: 1.5, steer: 0.5, damage: 13, rest: 1.8, leak: 0.22, puddle: 12, puddleLife: 5 } as const;
+/** Radius of a ray of the star and of the wrench, for her. */
+export const BOLT_RADIUS = 3;
+
 /** An elf throws only while it is this close to her, in units. */
 export const ELF_THROW_RANGE = 120;
 
