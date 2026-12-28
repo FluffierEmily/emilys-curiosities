@@ -13,7 +13,7 @@ for (const [name, screen] of [
   ['portrait', PORTRAIT],
   ['landscape', LANDSCAPE],
 ] as const) {
-  test(`in ${name} the item banner lies inside the view and clear of her, and the names queue`, async () => {
+  test(`in ${name} the item banner lies in the middle of the view, clear of her in portrait, and the names queue`, async () => {
     const h = await startHarness({ screen });
     // Let the banner of the first biome pass.
     h.advance(2.05);
@@ -23,8 +23,9 @@ for (const [name, screen] of [
     const { viewWidth, viewHeight } = h.debug.state();
     const banner = h.debug.banner();
     expect(banner).toMatchObject({ text: ITEMS.mocha.name, visible: true });
-    // Above her, in the middle of the view.
-    expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 12);
+    // In landscape it has no room above her, so it covers her for as long as it shows.
+    if (viewHeight > viewWidth) expect(banner.y + banner.height).toBeLessThan(Math.floor(viewHeight / 2) - 12);
+    expect(banner.y + banner.height).toBeLessThan(viewHeight);
     expect(Math.abs(banner.x + banner.width / 2 - viewWidth / 2)).toBeLessThanOrEqual(0.5);
     expect(banner.x).toBeGreaterThanOrEqual(1);
     expect(banner.x + banner.width).toBeLessThanOrEqual(viewWidth - 1);

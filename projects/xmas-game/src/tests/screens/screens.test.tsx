@@ -295,20 +295,25 @@ describe('Pause menu', () => {
     resetStore();
   });
 
-  const holding = (held: Partial<Record<ItemId, number>>) => ({
+  const holding = (held: Partial<Record<ItemId, number>>, revivesLeft = 0) => ({
     time: 125.7,
     defeated: 3,
     lap: 1,
     items: { ...(Object.fromEntries(ITEM_IDS.map((id) => [id, 0])) as Record<ItemId, number>), ...held },
+    revivesLeft,
   });
 
-  test('the pause menu shows the time and each held item with its count, and no list without items', () => {
+  test('the pause menu shows the time and what the copies of each held item do together, and no list without items', () => {
     startRun();
-    pauseRun(holding({ mocha: 2, pjs: 1 }));
+    pauseRun(holding({ mocha: 2, pjs: 1, necklace: 2 }, 1));
     render(<PauseMenu />);
     expect(screen.getByLabelText('Time')).toHaveTextContent('2:05');
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByRole('listitem', { name: 'Mocha, 2' })).toHaveTextContent('2');
+    const [mocha, pjs, necklace, ...rest] = screen.getAllByRole('listitem');
+    expect(rest).toEqual([]);
+    expect(mocha).toHaveTextContent('Mocha ×2+30% move speed');
+    expect(pjs).toHaveTextContent('Christmas PJs+1 health a second');
+    // One of the two revives is used.
+    expect(necklace).toHaveTextContent('Heart necklace ×2Revive once with full health');
 
     act(() => {
       resumeRun();

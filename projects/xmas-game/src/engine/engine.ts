@@ -917,7 +917,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /** How the run stands, for the pause menu. */
   function status(): RunStatus {
-    return { ...result(), items: { ...state.items } };
+    return { ...result(), items: { ...state.items }, revivesLeft: state.stats.revivesLeft };
   }
 
   /** Reports the end of the run, once. */
@@ -1795,8 +1795,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /**
    * The banner, for the seconds of its entry. It has no background. It hangs under the
    * countdown, always in the middle of the view. An item shows its sprite, with the name and the tag of
-   * its effect centred under it. In landscape there is no room for that above her, so the sprite and the
-   * words sit side by side.
+   * its effect centred under it. In landscape there is no room for that above her, so the banner of an item
+   * covers her while it shows.
    */
   function drawBanner(): void {
     const waits = bannerItem !== undefined && bannerQueue.length > 0;
@@ -1811,12 +1811,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       bannerUntil = state.time + next.seconds;
       fresh = true;
     }
-    const row = bannerItem !== undefined && viewW > viewH;
     const top = safe.top + STAGE_Y + STAGE_H + BANNER_GAP;
     const room = viewW - 2;
-    // The sprite is half as large where it would cover her.
-    const spriteScale = row || top + BANNER_ITEM_H > Math.floor(viewH / 2) - herTop ? 1 : BANNER_SPRITE_SCALE;
-    const sizes = `${spriteScale},${room},${row}`;
+    // In portrait the sprite is half as large where it would cover her.
+    const spriteScale = viewH > viewW && top + BANNER_ITEM_H > Math.floor(viewH / 2) - herTop ? 1 : BANNER_SPRITE_SCALE;
+    const sizes = `${spriteScale},${room}`;
     if (bannerText !== '' && (fresh || sizes !== bannerSizes)) {
       bannerSizes = sizes;
       const pad = BANNER_OUTLINE;
@@ -1824,28 +1823,23 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       // In landscape a banner without an item hangs close above her, so its letters are small.
       let scale = bannerItem === undefined && viewW > viewH ? 1 : FONT_SCALE;
       const side = bannerItem ? ITEM_SIDE * spriteScale : 0;
-      // What the sprite takes from the width of the words, and from their height.
-      const besideW = row ? side + BANNER_GAP : 0;
-      const aboveH = bannerItem && !row ? side + BANNER_GAP : 0;
-      const fits = (line: { width: number }) => line.width * scale + besideW + 2 * pad <= room;
+      const fits = (line: { width: number }) => line.width * scale + 2 * pad <= room;
       let names = [textPixels(title)];
       // A name that is too wide goes on two lines, and one that is still too wide gets small letters.
       const space = title.lastIndexOf(' ');
-      if (space > 0 && !row && !fits(names[0])) names = [textPixels(title.slice(0, space)), textPixels(title.slice(space + 1))];
+      if (space > 0 && !fits(names[0])) names = [textPixels(title.slice(0, space)), textPixels(title.slice(space + 1))];
       const tag = textPixels(bannerTag);
       if (![...names, tag].every(fits)) scale = 1;
       const lineH = GLYPH_HEIGHT * scale + 2;
-      const wordsW = Math.max(row ? 0 : side, ...[...names, tag].map((n) => n.width * scale));
-      const wordsH = lineH * (names.length + 1) - 2;
-      bannerWidth = 2 * pad + besideW + wordsW;
+      bannerWidth = 2 * pad + Math.max(side, ...[...names, tag].map((n) => n.width * scale));
       // The width is odd or even as the sprite is, so that the middle of both is the same.
-      if (bannerItem && !row && (bannerWidth - side) % 2 !== 0) bannerWidth++;
-      bannerHeight = 2 * pad + (row ? Math.max(side, wordsH) : aboveH + wordsH);
-      const textY = row ? Math.floor((bannerHeight - wordsH) / 2) : pad + aboveH;
+      if (bannerItem && (bannerWidth - side) % 2 !== 0) bannerWidth++;
+      const textY = pad + (bannerItem ? side + BANNER_GAP : 0);
+      bannerHeight = textY + lineH * (names.length + 1) - 2 + pad;
       banner.clear();
       // The field shows through, so a dark outline keeps the letters clear on snow and on ice.
       const line = (text: typeof tag, y: number, color: number) => {
-        const x = besideW + Math.floor((bannerWidth - besideW - text.width * scale) / 2);
+        const x = Math.floor((bannerWidth - text.width * scale) / 2);
         const letters = (grow: number) => {
           for (const [px, py] of text.pixels) {
             banner.rect(x + px * scale - grow, y + py * scale - grow, scale + 2 * grow, scale + 2 * grow);
@@ -1863,7 +1857,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         bannerIcon.context = itemContexts[bannerItem];
         bannerIcon.scale.x = bannerIcon.scale.y = spriteScale;
         // The anchor of an item is its middle.
-        bannerIcon.position.set(row ? pad + side / 2 : bannerWidth / 2, pad + side / 2);
+        bannerIcon.position.set(bannerWidth / 2, pad + side / 2);
       }
     }
     // The pause menu lies over the field, and a banner would show through its text.

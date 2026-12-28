@@ -13,7 +13,10 @@ export function effectText(effect: ItemEffect): string {
   else if (effect.heal) parts.push(`Heals ${effect.heal} health`);
   if (effect.damage) parts.push(`+${percent(effect.damage)} damage`);
   if (effect.fireRate) parts.push(`+${percent(effect.fireRate)} fire rate`);
-  if (effect.knockback) parts.push(`Snowballs push enemies back`);
+  if (effect.knockback) {
+    const copies = Math.round(effect.knockback / T.WEIGHTS_KNOCKBACK);
+    parts.push(copies > 1 ? `Snowballs push enemies back ${copies} times as far` : 'Snowballs push enemies back');
+  }
   if (effect.dashCharges) parts.push(`+${effect.dashCharges} dash ${times(effect.dashCharges, 'charge', 'charges')}`);
   if (effect.pierce) parts.push(`Snowballs pierce ${effect.pierce} ${times(effect.pierce, 'enemy', 'enemies')}`);
   if (effect.regen) parts.push(`+${effect.regen} health a second`);
@@ -31,6 +34,8 @@ export function effectText(effect: ItemEffect): string {
   return parts.join(', ');
 }
 
-export function itemEffectText(id: ItemId): string {
-  return effectText(ITEMS[id].effect);
+/** What `count` copies of an item do together: the shares of the copies add up. */
+export function itemEffectText(id: ItemId, count = 1): string {
+  const each = Object.entries(ITEMS[id].effect) as [keyof ItemEffect, number][];
+  return effectText(Object.fromEntries(each.map(([key, value]) => [key, value * count])));
 }
