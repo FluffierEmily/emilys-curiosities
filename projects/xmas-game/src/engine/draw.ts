@@ -1,7 +1,8 @@
 // Shapes, sprites and buildings, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
-import { GraphicsContext } from 'pixi.js';
+import { GraphicsContext, type Texture } from 'pixi.js';
 import { BUILDING_ART } from '../art/buildings/index';
 import { BULBS, HALO, haloArt } from '../art/buildings/homes-lights';
+import { BOULDER_DETAIL, type BoulderArt } from '../art/boulders';
 import { artRects, type ArtRect, type PixelArt } from '../art/canvas';
 import { HEART_BEAT, HEART_REST } from '../art/effects/heart';
 import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
@@ -9,6 +10,7 @@ import { SPRITES } from '../art/sprites/index';
 import {
   tuning,
   type Biome,
+  type BoulderKind,
   type EnemyKind,
   type HunterKind,
   type ItemId,
@@ -66,7 +68,7 @@ export const COLORS = {
   nail: 0xe8d6ad,
   /** A denial letter: a yellow envelope, apart from the white claim forms. */
   envelope: 0xf2d04a,
-  /** Terrain: the tree, the boulder, the iron of a lamppost, the stone of a fountain, and the rest. */
+  /** Terrain: the tree, the iron of a lamppost, the stone of a fountain, and the rest. */
   pine: 0x2f6e3b,
   rock: 0x8a939c,
   iron: 0x3a4048,
@@ -535,22 +537,17 @@ export function lakeTreeContext(): GraphicsContext {
   return c.rect(-1, -26, 2, 2).fill(COLORS.gold);
 }
 
-/** A grey boulder under a cap of snow, low and wide on its base, with one crack and a tuft of moss. */
-export function boulderContext(): GraphicsContext {
-  const c = baseShadow(tuning.LOW_RADIUS);
-  solid(
-    c,
-    [
-      [-9, -6, 18, 6],
-      [-7, -9, 14, 3],
-      [-4, -11, 8, 2],
-    ],
-    COLORS.rock,
-  );
-  c.rect(-7, -9, 14, 1).rect(-4, -11, 8, 2).fill(COLORS.white);
-  // One crack that runs down, not two marks side by side: those read as eyes.
-  c.rect(2, -6, 1, 2).rect(3, -4, 1, 2).rect(2, -2, 1, 1).fill(COLORS.outline);
-  return c.rect(-8, -2, 3, 1).rect(-7, -3, 1, 1).fill(COLORS.elf);
+/** A boulder on the ground: its picture, and the shadow that it throws away from the light. */
+export function boulderContext(kind: BoulderKind, { art, anchorX, anchorY }: BoulderArt, texture: Texture): GraphicsContext {
+  const { radius, height } = tuning.BOULDERS[kind];
+  const c = new GraphicsContext()
+    .ellipse(radius * 0.25 + height * 0.12, 1, radius * 1.05 + height * 0.12, radius * 0.8)
+    .fill({ color: COLORS.shadow, alpha: 0.16 })
+    .ellipse(1, 1, radius * 1.08, radius * 0.86)
+    .fill({ color: COLORS.shadow, alpha: 0.2 });
+  const px = BOULDER_DETAIL;
+  // Pixi draws a texture with the alpha of the last fill.
+  return c.setFillStyle({ color: 0xffffff, alpha: 1 }).texture(texture, 0xffffff, -anchorX / px, -anchorY / px, art.width / px, art.height / px);
 }
 
 /** A small bunch of fallen twigs, low on the ground, 13 units wide and 8 tall. */
@@ -662,12 +659,12 @@ export function driftwoodContext(): GraphicsContext {
   return spriteContext(pick(SPRITES, 'driftwoodTwigs'), baseShadow(tuning.BRANCH_RADIUS + 1));
 }
 
-/** The drawing of each obstacle kind in each biome. Each stands on the centre of its base. */
-export const OBSTACLE_DRAWINGS: Record<Biome, Record<ObstacleKind, () => GraphicsContext>> = {
-  forest: { tall: treeContext, low: boulderContext, branch: branchContext },
-  lake: { tall: lakeTreeContext, low: boulderContext, branch: branchContext },
+/** The drawing of each obstacle kind in each biome. Each stands on the centre of its base. A biome with no low one has boulders. */
+export const OBSTACLE_DRAWINGS: Record<Biome, Partial<Record<ObstacleKind, () => GraphicsContext>>> = {
+  forest: { tall: treeContext, branch: branchContext },
+  lake: { tall: lakeTreeContext, branch: branchContext },
   dresden: { tall: lamppostContext, low: fountainContext, branch: crateContext },
-  sandyHook: { tall: needleTreeContext, low: boulderContext, branch: driftwoodContext },
+  sandyHook: { tall: needleTreeContext, branch: driftwoodContext },
   suburb: { tall: parkedCarContext, low: mailboxContext, branch: trashBagContext },
 };
 

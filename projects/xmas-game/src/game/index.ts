@@ -36,7 +36,7 @@ export { startDeer } from './deer';
 export { startPumps } from './pumps';
 export { stageTram, startTrams } from './traffic';
 export { BIOMES } from './stages';
-export { groundKindAt, levelOf, obstaclesNear, onSnow, partsNear, snowPatchesNear } from './terrain';
+export { coverOf, groundKindAt, levelOf, MAX_DRAW_HEIGHT, obstaclesNear, onSnow, partsNear, snowPatchesNear } from './terrain';
 export {
   CRACK_TILE,
   ICE_BROKEN,
@@ -53,6 +53,6 @@ export {
 } from './thin-ice';
 export { LEVEL_SIZE } from './levels/level';
 export type { ExpandedLevel, GroundArea, Level, LevelRoad, Shape, Spot } from './levels/level';
-export type { BranchWear, Obstacle, ObstacleKind, SnowPatch } from './types';
+export type { BoulderKind, BranchWear, Obstacle, ObstacleKind, SnowPatch } from './types';
 export type { GroundKind, Part, PartKind } from './types';
 export * as tuning from './tuning';

@@ -1,5 +1,5 @@
-import { BRANCH_RADIUS, LOW_RADIUS, TALL_RADIUS } from '../tuning.ts';
-import type { Biome, GroundKind, Obstacle, ObstacleKind, ObstacleLook, Part, PartKind, SnowPatch } from '../types.ts';
+import { BOULDERS, BRANCH_RADIUS, LOW_RADIUS, TALL_RADIUS } from '../tuning.ts';
+import type { Biome, BoulderKind, GroundKind, Obstacle, ObstacleKind, ObstacleLook, Part, PartKind, SnowPatch } from '../types.ts';
 
 // ---------------------------------------------------------------------------
 // A level: one fixed map of a biome, designed by hand. It is data with no import
@@ -43,6 +43,10 @@ export const OBSTACLE_RADIUS: Record<ObstacleKind, number> = {
   low: LOW_RADIUS,
   branch: BRANCH_RADIUS,
 };
+
+function radiusOf(o: { kind: ObstacleKind; boulder?: BoulderKind }): number {
+  return o.boulder ? BOULDERS[o.boulder].radius : OBSTACLE_RADIUS[o.kind];
+}
 
 /** A point of the level. */
 export interface Spot {
@@ -167,6 +171,8 @@ export interface ObstacleSpec {
   y: number;
   /** Set when it is not the usual thing of its kind in the biome: a tree in the suburb's park. */
   look?: ObstacleLook;
+  /** The kind of a boulder, for a low solid. A low solid with none is a `stone` where the biome has rocks. */
+  boulder?: BoulderKind;
 }
 
 /**
@@ -179,6 +185,7 @@ export interface ObstacleSpec {
 export interface ObstacleRegion {
   kind: ObstacleKind;
   look?: ObstacleLook;
+  boulder?: BoulderKind;
   shape: Shape;
   count: number;
   seed: number;
@@ -530,8 +537,9 @@ export function expandLevel(level: Level): ExpandedLevel {
     kind: o.kind,
     x: o.x,
     y: o.y,
-    radius: OBSTACLE_RADIUS[o.kind],
+    radius: radiusOf(o),
     ...(o.look && { look: o.look }),
+    ...(o.boulder && { boulder: o.boulder }),
   }));
   const roadGround: GroundArea[] = level.roads.map((r) => ({ kind: 'road', shape: line(r.width, ...r.points) }));
   const allGround = [...level.ground, ...roadGround];
@@ -540,7 +548,7 @@ export function expandLevel(level: Level): ExpandedLevel {
   const ground = { base: level.base, ground: allGround };
   level.regions.forEach((region, ri) => {
     const rand = generator(region.seed);
-    const radius = OBSTACLE_RADIUS[region.kind];
+    const radius = radiusOf(region);
     const gap = region.gap ?? 4;
     const avoid = level.ground.filter((g) => region.avoid?.includes(g.kind));
     const [left, top, right, bottom] = shapeBounds(region.shape);
@@ -554,7 +562,7 @@ export function expandLevel(level: Level): ExpandedLevel {
       if (region.exclude?.some((s) => shapeDistance(s, x, y) < radius + 2)) continue;
       if (avoid.some((g) => shapeDistance(g.shape, x, y) < radius + 2)) continue;
       if (!placeable(level, ground, level.parts, x, y, radius)) continue;
-      const o: Obstacle = { id: `${level.biome}-ob-${obstacles.length}`, kind: region.kind, x, y, radius, ...(region.look && { look: region.look }) };
+      const o: Obstacle = { id: `${level.biome}-ob-${obstacles.length}`, kind: region.kind, x, y, radius, ...(region.look && { look: region.look }), ...(region.boulder && { boulder: region.boulder }) };
       obstacles.push(o);
       index.add(o);
       placed++;

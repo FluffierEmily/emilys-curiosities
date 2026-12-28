@@ -1,4 +1,5 @@
 // All balance numbers. One world unit is one base pixel.
+import type { BoulderKind } from './types.ts';
 
 /** Longest side of the largest view the engine may show, in world units. */
 export const MAX_VIEW_LONG = 400;
@@ -564,6 +565,19 @@ export const PUMP_HURT_GAP = 1;
 export const TALL_RADIUS = 6;
 export const LOW_RADIUS = 9;
 export const BRANCH_RADIUS = 4;
+/**
+ * Each kind of boulder: the radius of its base, and how far its drawing reaches above the centre
+ * of the base. The largest radius may be 24: the generator of a level finds neighbours that near.
+ */
+export const BOULDERS: Record<BoulderKind, { radius: number; height: number }> = {
+  stone: { radius: LOW_RADIUS, height: 14 },
+  boulder: { radius: 13, height: 25 },
+  slab: { radius: 16, height: 22 },
+  spire: { radius: 10, height: 38 },
+  split: { radius: 17, height: 32 },
+  pile: { radius: 19, height: 36 },
+  giant: { radius: 24, height: 50 },
+};
 /** Enemies farther than this from her walk through obstacles. */
 export const OBSTACLE_SIM_RANGE = 320;
 /** Snowballs that can't pierce, which break a branch on the last. */

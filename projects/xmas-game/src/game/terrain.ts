@@ -4,10 +4,22 @@ import type { ExpandedLevel } from './levels/level';
 import { ICE_BROKEN, icePixelAt } from './thin-ice';
 import { passesOver } from './hunter-kinds';
 import * as T from './tuning';
-import type { Biome, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch, Tram, TramWagon } from './types';
+import type { Biome, BoulderKind, GameState, GroundKind, IceLayer, Obstacle, Part, Snowman, SnowPatch, Tram, TramWagon } from './types';
 
 /** Largest base radius of any obstacle. */
-const MAX_BASE = Math.max(T.TALL_RADIUS, T.LOW_RADIUS, T.BRANCH_RADIUS);
+const MAX_BASE = Math.max(T.TALL_RADIUS, T.LOW_RADIUS, T.BRANCH_RADIUS, ...Object.values(T.BOULDERS).map((b) => b.radius));
+/** The farthest that the drawing of an obstacle reaches above the centre of its base. */
+export const MAX_DRAW_HEIGHT = Math.max(T.TALL_DRAW_HEIGHT, ...Object.values(T.BOULDERS).map((b) => b.height));
+const TALL_COVER = { half: T.TALL_DRAW_WIDTH / 2, height: T.TALL_DRAW_HEIGHT };
+const BOULDER_COVERS = Object.fromEntries(
+  Object.entries(T.BOULDERS).map(([kind, b]) => [kind, { half: b.radius, height: b.height }]),
+) as Record<BoulderKind, { half: number; height: number }>;
+
+/** The box above the base in which the drawing of an obstacle hides what is behind it, or null for a low one. */
+export function coverOf(o: Obstacle): { half: number; height: number } | null {
+  if (o.kind === 'tall') return TALL_COVER;
+  return o.boulder && o.boulder !== 'stone' ? BOULDER_COVERS[o.boulder] : null;
+}
 
 // ---------------------------------------------------------------------------
 // The level, and what is derived from it once: buckets of obstacles and parts, and a coarse
@@ -157,6 +169,7 @@ function scan(state: GameState, x: number, y: number, range: number, fresh = fal
           slot.y = wy;
           slot.radius = o.radius;
           slot.look = o.look;
+          slot.boulder = o.boulder;
           scratch.push(slot);
         }
       }
@@ -1105,21 +1118,22 @@ export function clearThrow(
 
 /**
  * True when a round thing at the place keeps its gap from every obstacle, from the drawing of
- * a tall solid, and from every part (the roof of a gas station too), and has no water at its
+ * a tall solid or a large boulder, and from every part (the roof of a gas station too), and has no water at its
  * centre or at its sides.
  */
 export function spotFree(state: GameState, x: number, y: number, radius: number): boolean {
   const gap = radius + T.OBSTACLE_GAP;
-  const list = scan(state, x, y, gap + MAX_BASE + T.TALL_DRAW_HEIGHT);
+  const list = scan(state, x, y, gap + MAX_BASE + MAX_DRAW_HEIGHT);
   for (let i = 0; i < list.length; i++) {
     const o = list[i]!;
     const reach = o.radius + gap;
     if ((o.x - x) ** 2 + (o.y - y) ** 2 < reach * reach) return false;
-    if (o.kind === 'tall') {
+    const cover = coverOf(o);
+    if (cover) {
       // The drawing: its width, and from the base up (toward smaller y) its height.
-      const half = T.TALL_DRAW_WIDTH / 2;
+      const { half, height } = cover;
       const cx = Math.max(o.x - half, Math.min(o.x + half, x));
-      const cy = Math.max(o.y - T.TALL_DRAW_HEIGHT, Math.min(o.y + o.radius, y));
+      const cy = Math.max(o.y - height, Math.min(o.y + o.radius, y));
       if ((cx - x) ** 2 + (cy - y) ** 2 < gap * gap) return false;
     }
   }

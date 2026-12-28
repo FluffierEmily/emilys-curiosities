@@ -10,6 +10,7 @@ import {
 } from 'pixi.js';
 import { audio, type Audio } from '../audio/audio.ts';
 import { soundOf } from '../audio/events.ts';
+import { boulderArt, BOULDER_DETAIL, boulderKey, boulderOf, type BoulderArt } from '../art/boulders';
 import { ITEM_SPRITES } from '../art/item-icons';
 import { PLAYER_RUNS, PLAYER_TURNS } from '../art/sprites/player.ts';
 import {
@@ -22,6 +23,8 @@ import {
   LEVEL_SIZE,
   levelOf,
   MAP_HUNTERS,
+  coverOf,
+  MAX_DRAW_HEIGHT,
   obstaclesNear,
   partsNear,
   retire,
@@ -97,6 +100,7 @@ import {
   ICE_LAYER_COLORS,
   ITEM_TAGS,
   LOOK_DRAWINGS,
+  boulderContext,
   OBSTACLE_DRAWINGS,
   glowContext,
   partContext,
@@ -133,7 +137,7 @@ import { Controls, type StickView } from './input';
 import { startLoop } from './loop';
 import { formatTime, interpolate, mod } from './math';
 import { fillKinds, fillPool, place } from './pool';
-import { textureOf } from './texture';
+import { pictureTexture, textureOf } from './texture';
 import { createWater } from './water';
 import { fitView, NO_INSETS, safeInsets, type Insets } from './view';
 
@@ -265,7 +269,7 @@ const DEER_LOOK_SECONDS = 4;
 /** The obstacles and snow patches in view are looked up again when she crosses a block of this side. */
 const TERRAIN_BLOCK = 32;
 /** Extra reach of that lookup past the view's half size: the block, and the height of a tall drawing. */
-const TERRAIN_MARGIN = TERRAIN_BLOCK + tuning.TALL_DRAW_HEIGHT + 8;
+const TERRAIN_MARGIN = TERRAIN_BLOCK + MAX_DRAW_HEIGHT + 8;
 /** Opacity of a tall solid while someone stands behind it. */
 const SEE_THROUGH_ALPHA = 0.5;
 /** Opacity of a building while someone stands behind it, and of a roof while she is under it. */
@@ -310,9 +314,9 @@ function hintBanner(): BannerEntry {
 }
 
 /** Makes one context from each drawing in `table`. */
-function build<K extends string>(table: Record<K, () => GraphicsContext>): Record<K, GraphicsContext> {
-  const out = {} as Record<K, GraphicsContext>;
-  for (const k of Object.keys(table) as K[]) out[k] = table[k]();
+function build<T extends Partial<Record<string, () => GraphicsContext>>>(table: T): { [K in keyof T]: GraphicsContext } {
+  const out = {} as { [K in keyof T]: GraphicsContext };
+  for (const k of Object.keys(table) as (keyof T)[]) out[k] = table[k]!();
   return out;
 }
 
@@ -367,7 +371,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   await app.init({
     width: viewW,
     height: viewH,
-    resolution: 1,
+    // The boulders have finer pixels than the rest, which keeps its whole units.
+    resolution: BOULDER_DETAIL,
     autoDensity: false,
     antialias: false,
     roundPixels: true,
@@ -411,7 +416,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // The units from her centre to the top of her head.
   const herTop = Math.max(...PLAYER_TURNS.map((s) => s.anchorY));
   const lookContexts = build(LOOK_DRAWINGS);
-  const obstacleContexts = {} as Record<Biome, Record<ObstacleKind, GraphicsContext>>;
+  const obstacleContexts = {} as Record<Biome, Partial<Record<ObstacleKind, GraphicsContext>>>;
   for (const b of Object.keys(BIOME_NAMES) as Biome[]) obstacleContexts[b] = build(pick(OBSTACLE_DRAWINGS, b));
   // Drawings that follow a body's radius, made on first use, keyed by kind and whole radius.
   const sized = new Map<string, GraphicsContext>();
@@ -437,11 +442,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const ground = new TilingSprite({ width: GROUND_SIDE, height: GROUND_SIDE });
   const grounds = createGroundSource();
   const water = createWater(GROUND_SIDE);
+  let boulderArts: Record<string, BoulderArt> = {};
   let groundBiome: Biome | null = null;
   let groundTexture: Texture | null = null;
   /** Shows the ground of the biome's level, one texel for each unit, and drops the texture of the biome before. */
   function setGround(biome: Biome): void {
-    const { texels, waves } = grounds.take(biome);
+    const { texels, waves, boulders } = grounds.take(biome);
+    boulderArts = boulders;
     const next = textureOf(texels, LEVEL_SIZE, LEVEL_SIZE);
     water.show(biome, waves);
     ground.texture = next;
@@ -682,12 +689,31 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** Which bulbs of a part are bright now. The homes don't change all at once. */
   const phaseOf = (style: number) => (calm ? 0 : Math.floor(state.time / TWINKLE_SECONDS + style * 0.37) % 2);
 
-  /** Draws every building of the biome ahead of time, so that none is drawn first in the middle of play. */
+  // The boulders of each biome that she has seen, by biome and `boulderKey`, and their textures.
+  const boulderContexts = new Map<string, GraphicsContext>();
+  const boulderTextures: Texture[] = [];
+  function contextOfObstacle(o: Obstacle): GraphicsContext {
+    if (o.look) return pick(lookContexts, o.look);
+    const boulder = boulderOf(state.biome, o);
+    if (!boulder) return pick(pick(obstacleContexts, state.biome) as Record<ObstacleKind, GraphicsContext>, o.kind);
+    const key = `${state.biome}:${boulderKey(boulder)}`;
+    let c = boulderContexts.get(key);
+    if (!c) {
+      const drawn = boulderArts[boulderKey(boulder)] ?? boulderArt(state.biome, boulder.kind, boulder.shape);
+      const texture = pictureTexture(drawn.art);
+      boulderTextures.push(texture);
+      boulderContexts.set(key, (c = boulderContext(boulder.kind, drawn, texture)));
+    }
+    return c;
+  }
+
+  /** Draws every building and boulder of the biome ahead of time, so that none is drawn first in the middle of play. */
   function prepareParts(biome: Biome): void {
     levelOf({ biome }).parts.forEach((p) => {
       contextOfPart(p);
       glowOf(p);
     });
+    levelOf({ biome }).obstacles.forEach(contextOfObstacle);
   }
   prepareParts(state.biome);
 
@@ -1365,7 +1391,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    * The obstacles around the view, and the snow patches that the debug view counts. The lookup runs again only when she
    * crosses a block of `TERRAIN_BLOCK`, or the biome, the clear start, or the broken list
    * changes; a broken obstacle is gone at once. Each frame only sets the see-through of the
-   * tall solids in view.
+   * tall solids and large boulders in view.
    */
   function drawTerrain(cx: number, cy: number, halfW: number, halfH: number): void {
     const p = state.player;
@@ -1380,8 +1406,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const my = (by + 0.5) * TERRAIN_BLOCK;
       shownObstacles = obstaclesNear(state, mx, my, range);
       shownPatches = snowPatchesNear(state.biome, mx, my, range);
-      const drawings = pick(obstacleContexts, state.biome);
-      fillKinds(obstaclePool, bodies, shownObstacles, (o) => (o.look ? pick(lookContexts, o.look) : pick(drawings, o.kind)));
+      fillKinds(obstaclePool, bodies, shownObstacles, contextOfObstacle);
       shownObstacles.forEach((o, i) => {
         place(obstaclePool[i], o.x, o.y);
         obstaclePool[i].zIndex = o.y;
@@ -1408,7 +1433,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       roofParts.pool[i].alpha = under ? ROOF_SEE_THROUGH_ALPHA : 1;
     }
     shownObstacles.forEach((o, i) => {
-      if (o.kind !== 'tall') return;
+      if (!coverOf(o)) return;
       obstaclePool[i].alpha = isBehind(o, state.player) || state.enemies.some((e) => isBehind(o, e)) ? SEE_THROUGH_ALPHA : 1;
     });
   }
@@ -1457,13 +1482,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     );
   }
 
-  /** True when a body stands behind a tall solid: inside the box of its drawing, above its base. */
+  /** True when a body stands behind a tall solid or a large boulder: inside the box of its drawing, above its base. */
   function isBehind(o: Obstacle, b: { x: number; y: number; radius: number }): boolean {
-    return (
-      b.y < o.y &&
-      b.y > o.y - tuning.TALL_DRAW_HEIGHT - b.radius &&
-      Math.abs(b.x - o.x) < tuning.TALL_DRAW_WIDTH / 2 + b.radius
-    );
+    const cover = coverOf(o);
+    return cover !== null && b.y < o.y && b.y > o.y - cover.height - b.radius && Math.abs(b.x - o.x) < cover.half + b.radius;
   }
 
   /** A few bits of a broken obstacle that fly apart and fade for `PUFF_SECONDS`. */
@@ -1633,7 +1655,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
               const px = x + kx;
               const py = y + ky;
               if (Math.hypot(o.x - px, o.y - py) < o.radius + 9) return true;
-              return o.kind === 'tall' && isBehind(o, { x: px, y: py, radius: 8 });
+              return isBehind(o, { x: px, y: py, radius: 8 });
             }),
           );
           if (crowds || SCENE_KEEP.some(([kx, ky]) => walled(x + kx, y + ky))) continue;
@@ -2745,6 +2767,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of sized.values()) c.destroy();
       for (const c of partContexts.values()) c.destroy();
       for (const c of wagonContexts.values()) c.destroy();
+      for (const c of boulderContexts.values()) c.destroy();
+      for (const t of boulderTextures) t.destroy(true);
       grounds.destroy();
       water.destroy();
       groundTexture?.destroy(true);

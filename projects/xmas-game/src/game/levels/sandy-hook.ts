@@ -1,3 +1,4 @@
+import type { BoulderKind } from '../types.ts';
 import { blob, box, line, part, poly, rect } from './level.ts';
 import type { GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec, Shape, Spot } from './level.ts';
 
@@ -234,16 +235,16 @@ const regions: ObstacleRegion[] = [
 /** The rocks of the sea wall on the bay side, of the jetties, and at the ends of the bridge. */
 const obstacles: ObstacleSpec[] = (
   [
-    [356, 372], [350, 402], [372, 440], [330, 330],
-    [150, 168], [140, 222], [500, 120],
-    [385, 535], [430, 566], [560, 600],
-    [910, 560], [932, 556], [905, 800], [930, 806],
-    [560, 1046], [560, 1108], [800, 1046], [1040, 1070], [1062, 1080],
-    [470, 960], [160, 1000],
+    [356, 372, 'pile'], [350, 402], [372, 440, 'boulder'], [330, 330, 'slab'],
+    [150, 168, 'boulder'], [140, 222, 'pile'], [500, 120, 'slab'],
+    [385, 535, 'split'], [430, 566, 'boulder'], [560, 600],
+    [910, 560], [932, 556], [905, 800, 'boulder'], [930, 806],
+    [560, 1046], [560, 1108], [800, 1046], [1040, 1070, 'boulder'], [1062, 1080],
+    [470, 960, 'pile'], [160, 1000, 'giant'],
     // Rocks that stand in the shallows.
-    [660, 90], [1060, 260], [1090, 560], [1105, 600], [980, 860], [60, 520], [90, 640], [470, 640], [520, 820], [120, 130], [330, 60],
-  ] as [number, number][]
-).map(([x, y]) => ({ kind: 'low', x, y }));
+    [660, 90, 'giant'], [1060, 260, 'pile'], [1090, 560, 'split'], [1105, 600], [980, 860, 'giant'], [60, 520, 'slab'], [90, 640, 'giant'], [470, 640, 'pile'], [520, 820, 'spire'], [120, 130, 'spire'], [330, 60, 'split'],
+  ] as [number, number, BoulderKind?][]
+).map(([x, y, boulder]) => ({ kind: 'low', x, y, ...(boulder && { boulder }) }));
 
 /** The deer graze in small groups: at the fort, in the forest, above the cove, and in the Highlands. */
 const deer: Spot[] = (

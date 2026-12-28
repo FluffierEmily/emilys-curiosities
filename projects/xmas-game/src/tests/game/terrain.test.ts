@@ -4,7 +4,7 @@ import type { Biome, GameState, Obstacle, ObstacleKind, Shot, Snowman } from '..
 import { maybeDropTreat } from '../../game/chests';
 import { partDistance, wrapDistance } from '../../game/levels/level';
 import { separate } from '../../game/separation';
-import { breakObstacle, walkEnemy } from '../../game/terrain';
+import { breakObstacle, freeSpot, walkEnemy } from '../../game/terrain';
 
 const DT = 1 / 60;
 const idle = idleInput();
@@ -191,15 +191,37 @@ describe('obstacles', () => {
     }
   });
 
-  it('slides an enemy that walks at the centre of a base round it within 2 seconds', () => {
-    for (const kind of ['tall', 'low', 'branch'] as const) {
+  it('slides an enemy that walks at the centre of a base round it within 2 seconds, and a large boulder within 6', () => {
+    for (const kind of ['tall', 'low', 'branch', 'giant'] as const) {
       const s = field();
-      const o = lone(s, kind);
+      const o = kind === 'giant' ? levelOf(s).obstacles.find((b) => b.boulder === kind)! : lone(s, kind);
+      s.broken = levelOf(s).obstacles.filter((b) => b !== o).map((b) => b.id);
       put(s, o.x + 60, o.y);
       const e = addEnemy(s, 'snowman', o.x - o.radius - tuning.SNOWMAN_RADIUS - 0.1, o.y);
-      run(s, 120);
+      run(s, o.radius > tuning.LOW_RADIUS ? 360 : 120);
       expect(e.x).toBeGreaterThan(o.x);
     }
+  });
+
+  it('gives each kind of boulder a base of its own, which stops her walk', () => {
+    const s = field();
+    for (const [kind, { radius }] of Object.entries(tuning.BOULDERS)) {
+      const o = levelOf(s).obstacles.find((b) => b.boulder === kind);
+      if (!o) continue;
+      expect(o.radius).toBe(radius);
+      s.broken = levelOf(s).obstacles.filter((b) => b !== o).map((b) => b.id);
+      put(s, o.x, o.y + radius + 30);
+      run(s, 60, { ...idle, moveY: -1 });
+      expect(s.player.y).toBeGreaterThanOrEqual(o.y);
+      expect(Math.hypot(s.player.x - o.x, s.player.y - o.y)).toBeGreaterThanOrEqual(radius + s.player.radius - 0.05);
+    }
+  });
+
+  it('never puts a treat or a chest where a large boulder hides it', () => {
+    const s = field();
+    const o = levelOf(s).obstacles.find((b) => b.boulder === 'giant')!;
+    const spot = freeSpot(s, o.x, o.y - 40, tuning.CHEST_RADIUS);
+    expect(spot.y > o.y || spot.y < o.y - tuning.BOULDERS.giant.height || Math.abs(spot.x - o.x) > o.radius).toBe(true);
   });
 
   it('brings a snowman out of an inner corner of two parts that touch', () => {

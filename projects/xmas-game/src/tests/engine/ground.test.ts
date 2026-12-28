@@ -29,7 +29,7 @@ test('the ground of the next stage comes from the worker, and the last stage lea
   const source = createGroundSource();
   source.take('sandyHook');
   expect(workers[0]!.postMessage).toHaveBeenCalledWith('suburb');
-  const drawn = { texels: new Uint8Array(4), waves: [] };
+  const drawn = { texels: new Uint8Array(4), waves: [], boulders: {} };
   workers[0]!.onmessage!({ data: drawn });
   expect(source.take('suburb')).toBe(drawn);
   expect(groundArt).toHaveBeenCalledTimes(1);

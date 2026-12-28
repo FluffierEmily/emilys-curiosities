@@ -55,7 +55,7 @@ A sprite is rows of characters with a palette (`src/art/sprite.ts`). It has no i
 
 A sprite has no size of its own: the reader picks the size of a pixel. An item (`src/art/items/`) is 32 by 32 and is shown with pixels half as large as those of a character, so the items have finer detail than the rest of the game.
 
-The text of the HUD is finer than the game as well. The game canvas has one pixel to a world unit, so each block of text has a small canvas of its own over it, with two pixels to a unit (`src/engine/hud-text.ts`). The glyphs are in `src/engine/font.ts`. The layout counts in world units.
+The text of the HUD is finer than the game as well. The drawings of the game have one pixel to a world unit, so each block of text has a small canvas of its own over it, with two pixels to a unit (`src/engine/hud-text.ts`). The glyphs are in `src/engine/font.ts`. The layout counts in world units.
 
 ## Effects read the game, and the game does not know them
 
@@ -77,6 +77,15 @@ A building has many sizes, so it is a function and not rows of characters. `src/
 - The front stands on the lower edge of the base, and the roof lies above it. The base, which blocks her, is the lowest part of the picture.
 - A kind without a picture falls back to a plain box.
 - `style` of a part chooses among the looks of its kind. The lights of a home follow from it (`homes-lights.ts`): the picture has the bulbs, and the engine lays halos over it that twinkle, or stay still with reduced motion.
+
+## Boulders are solid shapes
+
+`src/art/boulders.ts` gives each kind of boulder as a few many-sided blocks. It looks along one ray for each pixel and lights the face that the ray meets, so the light, the shadows, and the snow follow the shape. `node process/tools/render-boulders.mjs` writes all of them as one PNG.
+
+- A boulder has two pixels to a world unit (`BOULDER_DETAIL`), and the canvas of the game has as many. Everything else stays on whole units and looks as before.
+- `BOULDERS` in `tuning.ts` has the base of each kind and the height of its drawing. Change it together with the blocks.
+- The worker that draws the ground of the next stage draws its boulders too.
+- Pixi draws a texture in a `GraphicsContext` with the alpha of the last fill, so `boulderContext` sets the fill back first.
 
 ## The ground is one picture
 

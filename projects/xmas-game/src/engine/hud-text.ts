@@ -1,5 +1,5 @@
-// The text of the HUD. The game canvas has one pixel to a world unit, which is too coarse for small
-// letters. So each block of text has a small canvas of its own over it, with finer pixels.
+// The text of the HUD. The drawings of the game have one pixel to a world unit, which is too coarse for
+// small letters. So each block of text has a small canvas of its own over it, with finer pixels.
 import { GLYPH_DETAIL, type TextPixels } from './font';
 
 /** One line in a block. Places and sizes are in world units. */
