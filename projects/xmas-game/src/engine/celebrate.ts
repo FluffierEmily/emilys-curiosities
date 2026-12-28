@@ -86,7 +86,7 @@ export interface Surge {
 export function createSurge(bodies: Container, calm: boolean): Surge {
   const wave = new Graphics();
   const front = new Graphics();
-  const column = bodies.addChild(new Graphics());
+  const column = bodies.addChild(new Graphics({ visible: false }));
   const contexts = [wave.context, front.context, column.context];
   let colors = TIER_COLORS.common;
   /** Game time of the start. NaN until the first draw after `start`, which also fixes the place of the wave. */
@@ -95,7 +95,7 @@ export function createSurge(bodies: Container, calm: boolean): Surge {
 
   function wipe(): void {
     for (const g of [wave, front, column]) g.clear();
-    shown = false;
+    shown = column.visible = false;
   }
 
   function drawColumn(t: number): void {
@@ -179,7 +179,7 @@ export function createSurge(bodies: Container, calm: boolean): Surge {
         return;
       }
       wipe();
-      shown = true;
+      shown = column.visible = true;
       drawColumn(t);
       if (calm) return;
       drawWave(t);
