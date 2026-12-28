@@ -1,3 +1,5 @@
+import { BOULDERS } from '../tuning.ts';
+import type { BoulderKind } from '../types.ts';
 import { box, circle, line, rect } from './level.ts';
 import type { Bridge, GroundArea, Level, ObstacleRegion, ObstacleSpec, PartSpec, Shape } from './level.ts';
 
@@ -55,12 +57,17 @@ const BRIDGE = {
 const trunkBridge = (x: number) => ({ left: x - 18, top: riverY(x) - 21, right: x + 18, bottom: riverY(x) + 21 });
 const TRUNKS = [trunkBridge(245), trunkBridge(965)];
 
-/** Boulders mark the banks: one above or below the river at each of these x, in turn. */
+/** Boulders of every size mark the banks: one above or below the river at each of these x, in turn. */
 function bankBoulders(): ObstacleSpec[] {
-  return [100, 180, 330, 440, 520, 690, 790, 880, 1060, 1140].map((x, i): ObstacleSpec => ({
+  const banks: [number, BoulderKind][] = [
+    [100, 'pile'], [180, 'stone'], [330, 'boulder'], [440, 'split'], [520, 'slab'],
+    [690, 'stone'], [790, 'boulder'], [880, 'stone'], [1060, 'pile'], [1140, 'boulder'],
+  ];
+  return banks.map(([x, boulder], i): ObstacleSpec => ({
     kind: 'low',
+    boulder,
     x,
-    y: Math.round(riverY(x)) + (i % 2 === 0 ? -34 : 34),
+    y: Math.round(riverY(x)) + (i % 2 === 0 ? -1 : 1) * (BOULDERS[boulder].radius + 25),
   }));
 }
 
@@ -155,12 +162,15 @@ const parts: PartSpec[] = [
   box('woodpile', CABIN.x + CABIN.w / 2, CABIN.y + 8, CABIN.x + CABIN.w / 2 + 26, CABIN.y + 18, 14),
   // The fallen log in the upper right, where the right path and the south lane meet.
   box('log', 1120, 64, 1180, 78, 8),
-  // A second fallen log across the open ground of the lower left, beside the boulder ring.
+  // A second fallen log across the open ground of the lower left, beside the stone circle.
   box('log', 350, 1000, 414, 1014, 8),
 ];
 
 /** Places where the generator plants no tree: the clearings and the glade. */
 const OPEN: Shape[] = [circle(ARRIVE.x, ARRIVE.y, RING_OUTER), CABIN_CLEARING, THICKET, GLADE, circle(140, 80, 55)];
+
+/** The stone circle in the lower left, with the open ground round it. */
+const STONE_CIRCLE = circle(260, 920, 80);
 
 /** A batch of branches: four in a circle of 14. */
 function batch(x: number, y: number, seed: number): ObstacleRegion {
@@ -203,25 +213,63 @@ function grove(x: number, y: number, r: number, count: number, seed: number): Ob
 const obstacles: ObstacleSpec[] = [
   ...bankBoulders(),
   // The lookout rocks at the end of the left path.
-  { kind: 'low', x: 112, y: 62 },
-  { kind: 'low', x: 140, y: 48 },
-  { kind: 'low', x: 168, y: 64 },
-  { kind: 'tall', x: 128, y: 36 },
-  // The boulder ring in the lower left: six boulders round a branch heap, open on every side.
+  { kind: 'low', boulder: 'giant', x: 144, y: 46 },
+  { kind: 'low', x: 108, y: 66 },
+  { kind: 'low', boulder: 'boulder', x: 184, y: 62 },
+  { kind: 'tall', x: 98, y: 38 },
+  // The stone circle in the lower left: six standing stones round a branch heap, open on every side.
   ...[0, 1, 2, 3, 4, 5].map((k): ObstacleSpec => ({
     kind: 'low',
+    boulder: 'spire',
     x: Math.round(260 + 52 * Math.cos((k * Math.PI) / 3)),
     y: Math.round(920 + 52 * Math.sin((k * Math.PI) / 3)),
   })),
   // Two boulders in the glade of the thicket.
-  { kind: 'low', x: 975, y: 948 },
+  { kind: 'low', boulder: 'boulder', x: 972, y: 948 },
   { kind: 'low', x: 1003, y: 940 },
   // Two old trees that stand alone in the clearing of the cabin.
   { kind: 'tall', x: 470, y: 200 },
   { kind: 'tall', x: 650, y: 190 },
 ];
 
+/** Every batch of branches. */
+const BATCHES: ObstacleRegion[] = [
+  // Branches lie in batches along every path, at its side.
+  ...PATHS.filter((p) => p !== LANE_WEST_SQUEEZE).flatMap((p, i) => alongPath(p, 90, 100 + i * 40)),
+  // Batches at the edge of the thicket, outside it.
+  ...[
+    [790, 850], [790, 960], [790, 1070], [850, 1166], [960, 1166], [1070, 1166],
+    [900, 778], [1010, 778], [1100, 778], [1166, 840], [1166, 1000], [1166, 1100],
+  ].map(([x, y], i) => batch(x!, y!, 700 + i)),
+  // Batches at the edge of the ring of trees round the clearing, between the paths.
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
+    const a = ((22.5 + 45 * k) * Math.PI) / 180;
+    return batch(Math.round(ARRIVE.x + 238 * Math.cos(a)), Math.round(ARRIVE.y + 238 * Math.sin(a)), 800 + k);
+  }),
+];
+
+/** Large boulders in the open forest, off the paths and the batches of branches. */
+function rocks(boulder: BoulderKind, count: number, seed: number): ObstacleRegion {
+  return {
+    kind: 'low',
+    boulder,
+    shape: rect(14, 14, 1186, 1186),
+    count,
+    seed,
+    gap: 12,
+    avoid: ['path', 'wood', 'water'],
+    exclude: [...OPEN, STONE_CIRCLE, ...BATCHES.map((b) => b.shape)],
+  };
+}
+
 const regions: ObstacleRegion[] = [
+  // The boulders come first, and the trees grow round them.
+  rocks('giant', 5, 41),
+  rocks('pile', 5, 42),
+  rocks('split', 4, 43),
+  rocks('slab', 6, 44),
+  rocks('spire', 5, 45),
+  rocks('boulder', 9, 46),
   // The dense trees round the clearing, broken only by the paths.
   { kind: 'tall', shape: circle(ARRIVE.x, ARRIVE.y, RING_OUTER, CLEARING_R + 15), count: 210, seed: 11, gap: 4, avoid: ['path'] },
   // The thicket: trees so close that only the lanes are free.
@@ -238,18 +286,7 @@ const regions: ObstacleRegion[] = [
   grove(1180 - 60, 760, 50, 8, 28),
   // A few lone trees between the groves.
   { kind: 'tall', shape: rect(14, 14, 1186, 1186), count: 24, seed: 31, gap: 40, avoid: ['path', 'wood', 'stone'], exclude: OPEN },
-  // Branches lie in batches along every path, at its side.
-  ...PATHS.filter((p) => p !== LANE_WEST_SQUEEZE).flatMap((p, i) => alongPath(p, 90, 100 + i * 40)),
-  // Batches at the edge of the thicket, outside it.
-  ...[
-    [790, 850], [790, 960], [790, 1070], [850, 1166], [960, 1166], [1070, 1166],
-    [900, 778], [1010, 778], [1100, 778], [1166, 840], [1166, 1000], [1166, 1100],
-  ].map(([x, y], i) => batch(x!, y!, 700 + i)),
-  // Batches at the edge of the ring of trees round the clearing, between the paths.
-  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
-    const a = ((22.5 + 45 * k) * Math.PI) / 180;
-    return batch(Math.round(ARRIVE.x + 238 * Math.cos(a)), Math.round(ARRIVE.y + 238 * Math.sin(a)), 800 + k);
-  }),
+  ...BATCHES,
   // And many on their own across the open snow.
   { kind: 'branch', shape: rect(14, 14, 1186, 1186), count: 90, seed: 61, gap: 30, avoid: ['water'], exclude: [circle(ARRIVE.x, ARRIVE.y, CLEARING_R), THICKET] },
 ];

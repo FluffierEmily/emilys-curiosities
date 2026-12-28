@@ -152,6 +152,12 @@ export class GraphicsContext {
   constructor() {
     contexts.push(this);
   }
+  texture() {
+    return this;
+  }
+  setFillStyle() {
+    return this;
+  }
   rect() {
     return this;
   }

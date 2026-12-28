@@ -363,6 +363,9 @@ export type ObstacleKind = 'tall' | 'low' | 'branch';
 /** What an obstacle looks like when it is not the usual thing of its kind in the biome. It acts as its kind. */
 export type ObstacleLook = 'tree' | 'trafficLight';
 
+/** The sizes and forms of a boulder. It is a low solid, and each kind has a base of its own (`BOULDERS` in `tuning.ts`). */
+export type BoulderKind = 'stone' | 'boulder' | 'slab' | 'spire' | 'split' | 'pile' | 'giant';
+
 /**
  * One obstacle of a biome's fixed layout. The layout is a pure function of the biome and
  * the place, so an obstacle is not stored in the state. Its id is the same in every run.
@@ -376,6 +379,7 @@ export interface Obstacle {
   /** The radius of the base. Only the base blocks. */
   radius: number;
   look?: ObstacleLook;
+  boulder?: BoulderKind;
 }
 
 /** A round patch of snow on the ice of the lake. She does not slide on it. */

@@ -25,6 +25,7 @@ const { expandLevel, LEVEL_SIZE } = await load('src/game/levels/level.ts');
 const { BUILDING_ART } = await load('src/art/buildings/index.ts');
 const { BULBS, HALO, haloArt } = await load('src/art/buildings/homes-lights.ts');
 const { mix } = await load('src/art/canvas.ts');
+const { boulderArt, BOULDER_DETAIL, boulderOf } = await load('src/art/boulders.ts');
 const { groundArt } = await load('src/art/ground/index.ts');
 const { overWave, WATER, waveFrames } = await load('src/art/ground/waves.ts');
 const { TILE } = await load('src/art/ground/tile.ts');
@@ -94,6 +95,18 @@ for (const o of level.obstacles) {
       const tree = biome === 'sandyHook' ? SPRITES.needleTree : SPRITES.tree;
       if (o.look === 'tree' || ((biome === 'forest' || biome === 'sandyHook') && o.kind === 'tall')) {
         drawSprite(c, tree, Math.round(o.x - left) - tree.anchorX, Math.round(o.y - top) - tree.anchorY);
+        return;
+      }
+      const boulder = boulderOf(biome, o);
+      if (boulder) {
+        // One pixel of every two: the game shows them all.
+        const { art, anchorX, anchorY } = boulderArt(biome, boulder.kind, boulder.shape);
+        for (let y = 0; y < art.height; y += BOULDER_DETAIL) {
+          for (let x = 0; x < art.width; x += BOULDER_DETAIL) {
+            const color = art.pixels[y * art.width + x];
+            if (color >= 0) paint(c, Math.round(o.x - left) + (x - anchorX) / BOULDER_DETAIL, Math.round(o.y - top) + (y - anchorY) / BOULDER_DETAIL, color);
+          }
+        }
         return;
       }
       const r = Math.round(o.radius);

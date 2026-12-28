@@ -283,15 +283,15 @@ const obstacles: ObstacleSpec[] = [
   { kind: 'tall', x: 650, y: 560 },
   { kind: 'tall', x: 690, y: 615 },
   { kind: 'tall', x: 515, y: 640 },
-  { kind: 'low', x: 480, y: 590 },
-  { kind: 'low', x: 700, y: 660 },
+  { kind: 'low', boulder: 'boulder', x: 480, y: 590 },
+  { kind: 'low', boulder: 'pile', x: 700, y: 660 },
   // A boulder on the patch west of the pier end: the stop for a slide along the pier.
-  { kind: 'low', x: 528, y: 318 },
+  { kind: 'low', boulder: 'slab', x: 528, y: 318 },
   // Markers on the chains: one boulder on a patch of each.
-  { kind: 'low', x: 770, y: 228 },
-  { kind: 'low', x: 868, y: 518 },
-  { kind: 'low', x: 318, y: 702 },
-  { kind: 'low', x: 1100, y: 612 },
+  { kind: 'low', boulder: 'split', x: 770, y: 228 },
+  { kind: 'low', boulder: 'boulder', x: 868, y: 518 },
+  { kind: 'low', boulder: 'pile', x: 318, y: 702 },
+  { kind: 'low', boulder: 'spire', x: 1100, y: 612 },
   // Cover at the camp, from an elf's shots: two trees on its outer sides.
   { kind: 'tall', x: 1100, y: 215 },
   { kind: 'tall', x: 815, y: 390 },
@@ -300,23 +300,23 @@ const obstacles: ObstacleSpec[] = [
   { kind: 'tall', x: 215, y: 240 },
   // The skerry in the south-west: three boulders round a tree.
   { kind: 'tall', x: 425, y: 982 },
-  { kind: 'low', x: 385, y: 955 },
-  { kind: 'low', x: 400, y: 1015 },
+  { kind: 'low', boulder: 'spire', x: 385, y: 955 },
+  { kind: 'low', boulder: 'pile', x: 400, y: 1015 },
   { kind: 'low', x: 462, y: 958 },
   // The skerry in the south-east: a tree and a boulder.
   { kind: 'tall', x: 878, y: 950 },
-  { kind: 'low', x: 905, y: 978 },
+  { kind: 'low', boulder: 'boulder', x: 905, y: 978 },
   // The lone drift in the far south-east: a tree to aim a long slide at.
   { kind: 'tall', x: 1075, y: 1005 },
   // Lone boulders in the widest lanes of open ice: a marker to steer by, and little to hit.
-  { kind: 'low', x: 130, y: 1075 },
-  { kind: 'low', x: 140, y: 130 },
-  { kind: 'low', x: 1040, y: 1140 },
+  { kind: 'low', boulder: 'split', x: 130, y: 1075 },
+  { kind: 'low', boulder: 'spire', x: 140, y: 130 },
+  { kind: 'low', boulder: 'giant', x: 1040, y: 1140 },
   // Boulders on stepping stones, as markers.
-  { kind: 'low', x: 520, y: 70 },
-  { kind: 'low', x: 1150, y: 500 },
-  { kind: 'low', x: 330, y: 1110 },
-  { kind: 'low', x: 60, y: 780 },
+  { kind: 'low', boulder: 'boulder', x: 520, y: 70 },
+  { kind: 'low', boulder: 'boulder', x: 1150, y: 500 },
+  { kind: 'low', boulder: 'slab', x: 330, y: 1110 },
+  { kind: 'low', boulder: 'spire', x: 60, y: 780 },
   { kind: 'low', x: 780, y: 830 },
 ];
 

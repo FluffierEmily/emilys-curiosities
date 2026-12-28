@@ -182,9 +182,11 @@ What each level contains:
 | Kind | Forest look | Blocks | Breaks from |
 | --- | --- | --- | --- |
 | Tall solid | Christmas tree | Her (also during a dash), snowmen, snowballs | A snowman that crashes into it from a strong push |
-| Low solid | Boulder | Her (also during a dash), snowmen, snowballs | Nothing |
+| Low solid | Boulder, in seven kinds | Her (also during a dash), snowmen, snowballs | Nothing |
 | Destructible | Branch | Her, snowmen | Three snowballs, a dash into it, hail, a crash from a strong push, or a snowman that touches it for 2 seconds |
 
+- Boulders come in seven kinds. The radius of the base is in brackets: a stone (9), a boulder (13), a flat slab (16), a standing stone (10), a split rock (17), a pile (19), and a giant (24), which is about five times as wide as she is. All act as a low solid. All but the stone turn half see-through while somebody stands behind them, as a tree does.
+- The rock differs by biome: grey granite with moss in the forest, blue slate on the lake, and brown rock with weed at its foot in Sandy Hook. A circle of standing stones is in the lower left of the forest.
 - Trees and boulders are sparse: about 2 or 3 on screen. Branches are common, and they come in scattered and concentrated batches. Each branch blocks on its own.
 - Each biome reskins the three kinds. Dresden: lampposts, fountains, and market crates. The suburb: parked cars, mailboxes, and trash bags. Sandy Hook: needle trees, rocks, and driftwood. The lake keeps boulders and a few trees.
 - Snowmen slide around the round base of an obstacle. There is no pathfinding.
@@ -410,3 +412,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | A healing treat is a little glowing heart that hovers and beats, in place of the red and white candy | Emily's call. With reduced motion it holds still: Claude's choice |
 | 2026-12-28 | A new item, the heated blanket: armor that takes a flat 3 damage off each hit, and nothing off a hazard | Emily's call. Claude's choices: it is rare, copies add up, a hit can go down to 0, it counts before the curl, and the hazards are those of the "environmental hazard" row above. The steady drain of an enemy that touches her is not a hit, so it stays as it was |
 | 2026-12-28 | The text of the HUD has four times as many pixels, at the same size | Emily's call. That it stays a pixel font is Claude's reading |
+| 2026-12-28 | Boulders come in seven kinds, up to 48 units wide, with a solid look and finer pixels, in the forest, on the lake, and in Sandy Hook | Emily's call. The kinds, their places, and the circle of standing stones are Claude's choices |

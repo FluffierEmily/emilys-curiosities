@@ -4,7 +4,7 @@ import { drawGround, type GroundTexels } from '../art/ground/texels';
 import { BIOMES, levelOf, type Biome } from '../game';
 
 export interface GroundSource {
-  /** A biome's ground and waves: the ones drawn ahead, or else drawn now. */
+  /** A biome's ground, waves, and boulders: the ones drawn ahead, or else drawn now. */
   take(biome: Biome): GroundTexels;
   /** Stops the worker. */
   destroy(): void;
