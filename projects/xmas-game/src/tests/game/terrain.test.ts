@@ -15,7 +15,8 @@ function field(biome: Biome = 'forest'): GameState {
   const s = createGame(1);
   s.biome = biome;
   s.spawnBudget = -1e9;
-  s.chestTimer = 1e9;
+  s.chests.length = 0;
+  s.chestTimer = Infinity;
   s.clearX = HUGE;
   s.clearY = HUGE;
   return s;

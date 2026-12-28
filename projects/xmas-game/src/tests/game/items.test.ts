@@ -21,7 +21,8 @@ const DT = 1 / 60;
 function quiet(): GameState {
   const s = createGame(1);
   s.spawnBudget = -1e9;
-  s.chestTimer = 1e9;
+  s.chests.length = 0;
+  s.chestTimer = Infinity;
   return s;
 }
 
@@ -147,27 +148,48 @@ describe('stacking', () => {
 });
 
 describe('chests', () => {
-  test('the first chest appears 20 to 30 seconds in, 200 to 400 units away', () => {
+  test('one waits for her from the start, 200 to 400 units away', () => {
     const s = createGame(3);
-    s.spawnBudget = -1e9;
-    expect(s.chestTimer).toBeGreaterThanOrEqual(20);
-    expect(s.chestTimer).toBeLessThanOrEqual(30);
-    while (s.chests.length === 0) run(s, 1);
-    expect(s.time).toBeGreaterThanOrEqual(20);
-    expect(s.time).toBeLessThanOrEqual(30 + DT);
+    expect(s.chests).toHaveLength(1);
     const c = s.chests[0]!;
     const d = Math.hypot(c.x - s.player.x, c.y - s.player.y);
     expect(d).toBeGreaterThanOrEqual(200);
     expect(d).toBeLessThanOrEqual(400);
-    expect(s.events).toContainEqual({
-      type: 'chestSpawned',
-      id: c.id,
-      x: c.x,
-      y: c.y,
-    });
+    expect(s.chestTimer).toBeGreaterThanOrEqual(20);
+    expect(s.chestTimer).toBeLessThanOrEqual(30);
   });
 
-  test('chests come 20 to 30 seconds apart, and at most 3 exist', () => {
+  test('the map is never empty: opening the last one brings the next in the same step', () => {
+    const s = createGame(3);
+    s.spawnBudget = -1e9;
+    for (let i = 0; i < 20; i++) {
+      const c = s.chests[0]!;
+      s.player.x = c.x;
+      s.player.y = c.y;
+      step(s, idle, DT);
+      expect(s.events.some((e) => e.type === 'itemFound')).toBe(true);
+      expect(s.chests).toHaveLength(1);
+      const next = s.chests[0]!;
+      expect(next.id).not.toBe(c.id);
+      expect(s.events).toContainEqual({ type: 'chestSpawned', id: next.id, x: next.x, y: next.y });
+      expect(s.chestTimer).toBeGreaterThanOrEqual(20);
+    }
+  });
+
+  test('one waits for her on arrival in each stage', () => {
+    const s = createGame(5);
+    s.spawnBudget = -1e9;
+    for (let stage = 1; stage <= 5; stage++) {
+      s.portal = { id: s.nextId++, x: s.player.x, y: s.player.y, radius: tuning.PORTAL_RADIUS };
+      step(s, idle, DT);
+      expect(s.stage).toBe(stage);
+      expect(s.chests).toHaveLength(1);
+      const c = s.chests[0]!;
+      expect(Math.hypot(c.x - s.player.x, c.y - s.player.y)).toBeLessThanOrEqual(400);
+    }
+  });
+
+  test('while she opens none, more come 20 to 30 seconds apart, and at most 3 exist', () => {
     const s = createGame(4);
     s.spawnBudget = -1e9;
     // No hunter, which would leave a chest of its own.
@@ -180,7 +202,8 @@ describe('chests', () => {
       if (s.events.some((e) => e.type === 'chestSpawned')) times.push(s.time);
       expect(s.chests.length).toBeLessThanOrEqual(tuning.CHEST_LIMIT);
     }
-    expect(times).toHaveLength(3);
+    // The first one was there from the start.
+    expect(times).toHaveLength(2);
     expect(s.chests).toHaveLength(3);
     times.forEach((t, i) => {
       const gap = t - (times[i - 1] ?? 0);

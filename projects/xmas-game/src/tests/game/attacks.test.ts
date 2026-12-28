@@ -13,7 +13,8 @@ function quiet(biome: Biome): GameState {
   const s = createGame(1);
   s.biome = biome;
   s.spawnBudget = -1e9;
-  s.chestTimer = 1e9;
+  s.chests.length = 0;
+  s.chestTimer = Infinity;
   return s;
 }
 
@@ -111,7 +112,8 @@ describe('the swarm of claim forms', () => {
       const s = createGame(n);
       s.biome = 'dresden';
       s.spawnBudget = -1e9;
-      s.chestTimer = 1e9;
+      s.chests.length = 0;
+      s.chestTimer = Infinity;
       const from = 20 + n * 0.37;
       addEnemy(s, Math.cos(n * 0.7) * from, Math.sin(n * 0.7) * from, 1000, 'form');
       for (let i = 0; i < 120 && s.enemies.length > 0; i++) step(s, idle, DT);

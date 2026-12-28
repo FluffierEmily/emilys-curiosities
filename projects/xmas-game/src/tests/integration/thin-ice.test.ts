@@ -33,7 +33,9 @@ function onLake(): GameState {
   const state = createGame(SEED);
   state.biome = 'lake';
   state.spawnBudget = -Infinity;
+  state.chests.length = 0;
   state.chestTimer = Infinity;
+  state.attackTimers.hail = Infinity;
   state.broken.push(...levelOf(state).obstacles.map((o) => o.id));
   state.fireTimer = 1e9;
   run(state, DT);

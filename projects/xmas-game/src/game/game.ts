@@ -1,6 +1,6 @@
 import {
-  drawChestTimer,
   dropChest,
+  ensureChest,
   maybeDropTreat,
   openChests,
   spawnChests,
@@ -143,8 +143,8 @@ export function createGame(seed: number): GameState {
   state.player.y = arrive.y;
   state.clearX = arrive.x;
   state.clearY = arrive.y;
-  state.chestTimer = drawChestTimer(state);
   startStageObjects(state);
+  ensureChest(state);
   return state;
 }
 
@@ -573,6 +573,8 @@ export function step(state: GameState, input: Input, dt: number): void {
     state.ice = null;
     startStageObjects(state);
   }
+  // She opened the last chest, or a new stage has none yet.
+  ensureChest(state);
   if (stats.regen > 0) heal(state, stats.regen * dt, false);
 
   // Spawning.

@@ -7,7 +7,8 @@ import type { Obstacle } from '../../game';
 function setup(weights: number) {
   const s = createGame(1);
   s.spawnBudget = -1e9;
-  s.chestTimer = 1e9;
+  s.chests.length = 0;
+  s.chestTimer = Infinity;
   s.clearX = 1e7;
   s.clearY = 1e7;
   s.fireTimer = 1e9;

@@ -16,7 +16,8 @@ const DT = 1 / 60;
     s.biome = 'suburb';
     startPumps(s);
     s.spawnBudget = -1e9;
-    s.chestTimer = 1e9;
+    s.chests.length = 0;
+    s.chestTimer = Infinity;
     s.attackTimers.nails = 1e9;
     s.attackTimers.puddle = 1e9;
     s.attackTimers.hail = 1e9;
@@ -76,6 +77,8 @@ const DT = 1 / 60;
 
     test('it hurts her when it reaches her on the road', () => {
       const s = suburb(300, 500);
+      // A draw that picks the road she stands on, and not the other one in range.
+      s.rng = 7;
       s.attackTimers.car = 0.01;
       for (let i = 0; i < 300; i++) step(s, idle, DT);
       expect(s.player.health).toBeCloseTo(100 - tuning.CAR_DAMAGE, 3);
@@ -102,7 +105,8 @@ const DT = 1 / 60;
     s.biome = 'dresden';
     startTrams(s);
     s.spawnBudget = -1e9;
-    s.chestTimer = 1e9;
+    s.chests.length = 0;
+    s.chestTimer = Infinity;
     s.attackTimers.forms = 1e9;
     s.player.x = 100;
     s.player.y = 700;
@@ -323,7 +327,8 @@ const DT = 1 / 60;
     s.biome = 'suburb';
     startPumps(s);
     s.spawnBudget = -1e9;
-    s.chestTimer = 1e9;
+    s.chests.length = 0;
+    s.chestTimer = Infinity;
     s.attackTimers.nails = 1e9;
     s.attackTimers.puddle = 1e9;
     s.attackTimers.hail = 1e9;
