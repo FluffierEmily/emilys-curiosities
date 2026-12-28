@@ -67,7 +67,8 @@ export interface Surge {
   readonly wave: Graphics;
   /** The bolts and the motes, over the bodies. */
   readonly front: Graphics;
-  start(tier: Tier): void;
+  /** Starts it, `delay` seconds after the next draw. */
+  start(tier: Tier, delay?: number): void;
   /** Draws the surge at `time`, seconds of the game. */
   draw(time: number): void;
   /** Keeps the light on her in every frame: she is drawn at (x, y), and sorted with the bodies by `depth`. */
@@ -91,6 +92,7 @@ export function createSurge(bodies: Container, calm: boolean): Surge {
   let colors = TIER_COLORS.common;
   /** Game time of the start. NaN until the first draw after `start`, which also fixes the place of the wave. */
   let since = -Infinity;
+  let wait = 0;
   let shown = false;
 
   function wipe(): void {
@@ -164,16 +166,21 @@ export function createSurge(bodies: Container, calm: boolean): Surge {
   return {
     wave,
     front,
-    start(tier) {
+    start(tier, delay = 0) {
+      wait = delay;
       colors = TIER_COLORS[tier];
       since = NaN;
     },
     draw(time) {
       if (Number.isNaN(since)) {
-        since = time;
+        since = time + wait;
         place(wave, front.x, front.y);
       }
       const t = time - since;
+      if (t < 0) {
+        if (shown) wipe();
+        return;
+      }
       if (t >= SURGE_SECONDS) {
         if (shown) wipe();
         return;
