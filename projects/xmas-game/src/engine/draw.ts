@@ -5,6 +5,7 @@ import { BULBS, HALO, haloArt } from '../art/buildings/homes-lights';
 import { BOULDER_DETAIL, type BoulderArt } from '../art/boulders';
 import { artRects, type ArtRect, type PixelArt } from '../art/canvas';
 import { HEART_BEAT, HEART_REST } from '../art/effects/heart';
+import { NAIL_BENT, NAIL_LEFT, NAIL_RIGHT, NAIL_STRAIGHT } from '../art/effects/nail';
 import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
 import {
@@ -64,8 +65,6 @@ export const COLORS = {
   cloud: 0xa8c040,
   car: 0x3a6fb0,
   glass: 0xbfe3f5,
-  /** A nail: pale warm steel, so it reads on the grey-brown suburb. */
-  nail: 0xe8d6ad,
   /** A denial letter: a yellow envelope, apart from the white claim forms. */
   envelope: 0xf2d04a,
   /** Terrain: the tree, the iron of a lamppost, the stone of a fountain, and the rest. */
@@ -619,8 +618,8 @@ export const OBSTACLE_DRAWINGS: Record<Biome, Partial<Record<ObstacleKind, () =>
   suburb: { tall: parkedCarContext, low: mailboxContext, branch: trashBagContext },
 };
 
-/** One drawing for each zone kind, for a zone of `radius` units. `hail.ts` draws the hail. */
-export const ZONE_DRAWINGS: Record<Exclude<Zone['kind'], 'hail'>, (radius: number) => GraphicsContext> = {
+/** One drawing for each zone kind, for a zone of `radius` units. `hail.ts` draws the hail, and `nailContexts` the nails. */
+export const ZONE_DRAWINGS: Record<Exclude<Zone['kind'], 'hail' | 'nail'>, (radius: number) => GraphicsContext> = {
   // The clock itself; its warning circle is drawn apart, while it ticks.
   clock: () =>
     new GraphicsContext()
@@ -647,18 +646,52 @@ export const ZONE_DRAWINGS: Record<Exclude<Zone['kind'], 'hail'>, (radius: numbe
     c.circle(-p, 0, p).circle(p, -1, p).circle(0, -p + 2, p).fill({ color: COLORS.cloud, alpha: 0.3 });
     return c;
   },
-  // A pale nail with a dark outline lying on the ground, its point to the right.
-  nail: () =>
-    new GraphicsContext()
-      .rect(-3, -3, 3, 6)
-      .rect(-2, -2, 6, 4)
-      .rect(4, -1, 1, 3)
-      .fill(COLORS.outline)
-      .rect(-2, -2, 1, 4)
-      .rect(-1, -1, 4, 2)
-      .rect(3, 0, 1, 1)
-      .fill(COLORS.nail),
 };
+
+/** The shapes of a nail, each with the units to the side from its foot to its point. */
+const NAIL_LOOKS = [
+  { sprite: NAIL_STRAIGHT, tipX: 0 },
+  { sprite: NAIL_RIGHT, tipX: 3 },
+  { sprite: NAIL_LEFT, tipX: -3 },
+  { sprite: NAIL_BENT, tipX: 4 },
+];
+const NAIL_TIP_Y = -11;
+/** The moments of a glint: none, a small star on the point, and a large one. */
+const NAIL_GLINTS = 3;
+/** Seconds from one glint of a nail to the next, and the seconds that it lasts. */
+const NAIL_GLINT_GAP = 2.6;
+const NAIL_GLINT_SECONDS = 0.36;
+
+/** Every drawing of a nail: each shape at each moment of its glint. */
+export function nailContexts(): GraphicsContext[] {
+  return Array.from({ length: NAIL_LOOKS.length * NAIL_GLINTS }, (_, i) =>
+    nailContext(NAIL_LOOKS[Math.floor(i / NAIL_GLINTS)], i % NAIL_GLINTS),
+  );
+}
+
+/** Which of `nailContexts` a nail shows at `time`. The nails glint one after another. With `calm` they never do. */
+export function nailFrame(id: number, time: number, calm: boolean): number {
+  const look = (id % NAIL_LOOKS.length) * NAIL_GLINTS;
+  const t = (time + id * 0.43) % NAIL_GLINT_GAP;
+  if (calm || t >= NAIL_GLINT_SECONDS) return look;
+  // Small, large, and small again.
+  return look + (Math.floor((t / NAIL_GLINT_SECONDS) * 3) === 1 ? 2 : 1);
+}
+
+function nailContext({ sprite, tipX }: (typeof NAIL_LOOKS)[number], glint: number): GraphicsContext {
+  // The shadow of the head, and the long one of the spike, away from the light.
+  const c = new GraphicsContext()
+    .rect(-3, 1, 11, 2)
+    .rect(5, 0, 5, 1)
+    .rect(7, -1, 5, 1)
+    .fill({ color: COLORS.shadow, alpha: 0.35 });
+  spriteContext(sprite, c);
+  if (glint === 0) return c;
+  return c
+    .rect(tipX - glint, NAIL_TIP_Y, 2 * glint + 1, 1)
+    .rect(tipX, NAIL_TIP_Y - glint, 1, 2 * glint + 1)
+    .fill(COLORS.white);
+}
 
 /** A car facing right, about twice its radius long: a blue body, windows, and wheels. */
 export function carContext(radius: number): GraphicsContext {
