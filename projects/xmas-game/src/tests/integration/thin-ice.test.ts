@@ -105,7 +105,7 @@ test('thin ice under her cracks through the damage codes, counts down, and break
     }
   });
   expect(midDamage).toBe(true);
-  // 100 health at 400 a second: 0 after a quarter second. Then 0.6 seconds, and up to 0.1 for the hash.
+  // 100 health at 600 a second: 0 after a sixth of a second. Then 0.4 seconds, and up to 0.07 for the hash.
   expect(fallingAt).toBeCloseTo(tuning.ICE_HEALTH / tuning.ICE_DRAIN, 1);
   expect(brokenAt).toBeGreaterThan(tuning.ICE_HEALTH / tuning.ICE_DRAIN + tuning.ICE_BREAK_SECONDS - 0.05);
   expect(brokenAt).toBeLessThan(tuning.ICE_HEALTH / tuning.ICE_DRAIN + tuning.ICE_BREAK_SECONDS + 0.4);

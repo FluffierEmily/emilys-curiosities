@@ -630,13 +630,13 @@ export const GROCERY_RISE = 36;
 /** Health of a cell of thin ice. */
 export const ICE_HEALTH = 100;
 /** Health a second that a thin cell under her loses. */
-export const ICE_DRAIN = 400;
-/** Share of the drain while she is curled up: whole ice holds for 2 to 3 seconds under a held curl. */
+export const ICE_DRAIN = 600;
+/** Share of the drain while she is curled up: whole ice holds for a full charge, and breaks after 1.4 to 2.1 seconds of a held curl. */
 export const ICE_CURL_DRAIN = 0.17;
 /** Units from her centre within which a pixel of thin ice drains: full under the centre, none at the radius. */
 export const ICE_DRAIN_RADIUS = 9;
 /** Seconds from 0 health until the cell falls apart. */
-export const ICE_BREAK_SECONDS = 0.6;
+export const ICE_BREAK_SECONDS = 0.4;
 /** Her health lost when the ice breaks under her. */
 export const ICE_FALL_DAMAGE = 20;
 /** Seconds that she takes no damage after a fall through the ice. */
