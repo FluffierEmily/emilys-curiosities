@@ -717,18 +717,6 @@ export function carContext(radius: number): GraphicsContext {
     .fill(COLORS.gold);
 }
 
-/** The portal on the ground: a purple ring round a pale glow. */
-export function portalContext(radius: number): GraphicsContext {
-  const r = Math.round(radius);
-  return new GraphicsContext()
-    .circle(0, 0, r)
-    .fill({ color: COLORS.portalGlow, alpha: 0.6 })
-    .circle(0, 0, r)
-    .stroke({ width: 2, color: COLORS.portal })
-    .circle(0, 0, Math.max(1, r - 4))
-    .stroke({ width: 1, color: COLORS.portal, alpha: 0.6 });
-}
-
 const STALL_RED = 0xc8383a;
 const STALL_WHITE = 0xf6f2ea;
 /** The dark tone of a part's base and the light tone of its front, for each kind. */

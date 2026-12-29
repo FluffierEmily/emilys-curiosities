@@ -2,6 +2,7 @@
 // portal and pulls her in. The levels change behind the whirl, and then it opens on the new one.
 // It runs on the clock of the frames and not of the game, which holds still in the first half.
 import { Container, Graphics, type GraphicsContext } from 'pixi.js';
+import { PORTAL_MOUTH } from '../art/effects/portal';
 import { COLORS } from './draw';
 
 /** Milliseconds until the whirl covers the view, and then until it is open again. */
@@ -121,7 +122,7 @@ export function createWarp(calm: boolean): Warp {
     const x = to.x + (viewW / 2 - to.x) * slide;
     const y = to.y + (viewH / 2 - to.y) * slide;
     const cover = Math.hypot(viewW, viewH) / 2 + 24;
-    const r = 10 + (cover - 10) * easeIn(t);
+    const r = PORTAL_MOUTH + (cover - PORTAL_MOUTH) * easeIn(t);
     // Light is pulled in from round the portal before the whirl reaches it.
     drawStreaks(x, y, r, r + 90 * (1 - t) + 20, -3 * t);
     whirl.circle(x, y, r).fill(DEEP);
