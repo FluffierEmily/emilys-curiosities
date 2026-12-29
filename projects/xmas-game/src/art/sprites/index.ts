@@ -20,7 +20,7 @@ import {
 } from './hunters.ts';
 import { MAP_HUNTER_SPRITES } from './map-hunters.ts';
 import { NEEDLE_TREE } from './needle-tree.ts';
-import { PLAYER } from './player.ts';
+import { PLAYER_COARSE } from './player.ts';
 import { PRESENT } from './present.ts';
 import { SNOWMAN } from './snowman.ts';
 import { TREE } from './tree.ts';
@@ -28,7 +28,7 @@ import { DRIFTWOOD_TWIGS, TWIGS } from './twigs.ts';
 import { WOLF_LEAP, WOLF_READY, WOLF_REST, WOLF_RUN_A, WOLF_RUN_B } from './wolf.ts';
 
 export const SPRITES: Record<string, Sprite> = {
-  player: PLAYER,
+  player: PLAYER_COARSE,
   snowman: SNOWMAN,
   tree: TREE,
   present: PRESENT,

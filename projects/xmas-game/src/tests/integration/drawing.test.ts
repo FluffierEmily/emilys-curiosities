@@ -179,7 +179,7 @@ test('her legs run in the four cardinal directions, and stop when she stands', a
   h.state.player.y = 100;
   for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
     h.walk(x, y, 0.5);
-    expect(drawingsOfHer(() => h.walk(x, y, STEP))).toBe(4);
+    expect(drawingsOfHer(() => h.walk(x, y, STEP))).toBe(8);
     h.advance(0.2);
     expect(drawingsOfHer(() => h.advance(STEP))).toBe(1);
   }
@@ -190,7 +190,7 @@ test('on a diagonal she runs in the closest cardinal direction', async () => {
   for (const [x, y, turn] of [[3, 2, 0], [2, 3, 1], [-2, 3, 1], [-3, 2, 2], [-3, -2, 2], [-2, -3, 3], [2, -3, 3], [3, -2, 0]] as const) {
     h.walk(x, y, 0.5);
     expect(h.debug.turn()).toBe(turn);
-    expect(drawingsOfHer(() => h.walk(x, y, STEP))).toBe(4);
+    expect(drawingsOfHer(() => h.walk(x, y, STEP))).toBe(8);
   }
 });
 
