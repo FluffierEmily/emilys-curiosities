@@ -294,7 +294,7 @@ Audio: retro sound effects only, with no music. A mute button.
 
 No gate: the game is public at its unlisted URL. Personal details stay light: first names or nicknames only, with no surnames, addresses, or exact dates.
 
-Gift moment: the first launch opens with a short personal note from Emily, then a Play button. The note is shown once and can be reread from the album. Claude writes a first draft of the note; Emily rewrites it in her own voice before Christmas.
+Gift moment: the first launch opens with a short personal note from Emily, then a Play button. The note is shown once and can be reread from the album. Before the first run, one screen shows the three controls in moving pictures: a thumb that slides, flicks, or holds still, and what she does. A computer shows the keys. The pause menu opens it again. Claude writes a first draft of the note; Emily rewrites it in her own voice before Christmas.
 
 ## Technical approach
 
@@ -439,3 +439,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-29 | A new look for the portal: larger, in finer pixels, with a glow that pulses and sparkling particles that are slowly pulled in | Emily's call. Claude's choices: the whirlpool, its size of 48 units, and that its reach grows from 10 to 16 units, so that she steps over the rim before she goes in. With reduced motion it is a still picture |
 | 2026-12-29 | Each mark of the countdown always brings its hunter of the map, so all three come before the portal opens. One that still lives holds back none, and she handles several at the same time | Emily's call. It replaces the 35% chance and the limit of one alive. Claude's choices: the snake, the cat, and Krampus stay rare and follow with a chance of 12%, about as often as before, and each hunter off the screen has its own arrow |
 | 2026-12-29 | The aim is gone, by thumb and by mouse, and the whole screen steers her. A flick dashes the way it goes, and a thumb held still curls her, in place of the double tap and the curl button | Emily's call to drop the aim, and to use gestures in place of buttons. The two gestures, the joystick under the thumb, and the charge ring round her are Claude's suggestions, for Emily to judge by play. She can no longer throw at a branch or a pump on purpose: her throws hit them only on the way to an enemy |
+| 2026-12-29 | A short screen before the first run shows the gestures in pictures, and a button in the pause menu opens it again | Emily's call. It takes the place of the two hint banners of the first run and of the lines in the pause menu. Claude's choices: it shows once to everyone, also to those who played before, and with reduced motion the pictures hold still |

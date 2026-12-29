@@ -28,8 +28,8 @@ export interface HarnessOptions {
    * breaks every obstacle of the level, so that a test finds open ground at fixed positions.
    */
   level?: boolean;
-  /** The engine's reports and hints. Each callback does nothing by default. */
-  callbacks?: Partial<Pick<EngineOptions, 'onOver' | 'onPause' | 'onLapOne' | 'onItem' | 'onHunter' | 'onProgress' | 'hints' | 'audio'>>;
+  /** The engine's reports. Each callback does nothing by default. */
+  callbacks?: Partial<Pick<EngineOptions, 'onOver' | 'onPause' | 'onLapOne' | 'onItem' | 'onHunter' | 'onProgress' | 'audio'>>;
 }
 
 export interface Harness {

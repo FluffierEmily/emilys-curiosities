@@ -91,6 +91,16 @@ export function BackIcon() {
   );
 }
 
+/** A question mark. */
+export function HelpIcon() {
+  return (
+    <Svg>
+      <path d="M8 8.5a4 4 0 1 1 5.8 3.6c-1.2.6-1.8 1.4-1.8 2.9" />
+      <path d="M12 19.2v.1" />
+    </Svg>
+  );
+}
+
 export function StopIcon() {
   return (
     <Svg fill>

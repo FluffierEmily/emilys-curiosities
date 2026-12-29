@@ -103,6 +103,10 @@ try {
   await metrics(390, 844);
   await sleep(300);
   await ev(`document.querySelector('button').click()`);
+  // The first run ever waits under the controls.
+  await sleep(600);
+  await snap('controls');
+  await click('Start');
   await sleep(1200);
   const start = await state();
   out.runStarts = start?.phase === 'playing';
@@ -233,7 +237,7 @@ try {
 
   // 8. The menus over a run, which need a real browser: the pause menu, the Escape key,
   // and the cutscene, which is a second PixiJS canvas over the run.
-  await ev(`localStorage.setItem('xmas-game:save', JSON.stringify({ version: 1, noteSeen: true,
+  await ev(`localStorage.setItem('xmas-game:save', JSON.stringify({ version: 1, noteSeen: true, controlsSeen: true,
     items: ['mocha', 'necklace', 'rickyBlue', 'tostones'], best: { time: 754, lap: 2, defeated: 812 }, cabin: true }))`);
   await send('Page.navigate', { url: URL_GAME });
   await sleep(2500);

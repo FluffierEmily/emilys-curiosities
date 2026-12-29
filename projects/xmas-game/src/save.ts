@@ -16,6 +16,8 @@ export interface BestRun {
 export interface SaveData {
   /** True once she has started a run from the intro note. */
   noteSeen: boolean;
+  /** True once she has seen the controls. */
+  controlsSeen: boolean;
   /** The items whose album pages are open, in the order in which she found them. */
   items: ItemId[];
   /** The hunters whose cards she has seen. */
@@ -31,7 +33,7 @@ export interface SaveData {
 export const SAVE_KEY = 'xmas-game:save';
 
 export function emptySave(): SaveData {
-  return { noteSeen: false, items: [], hunters: [], best: null, cabin: false, muted: false };
+  return { noteSeen: false, controlsSeen: false, items: [], hunters: [], best: null, cabin: false, muted: false };
 }
 
 function parseBest(value: unknown): BestRun | null {
@@ -63,6 +65,7 @@ export function parseSave(raw: string | null): SaveData {
   const d = data as Record<string, unknown>;
   return {
     noteSeen: d.noteSeen === true,
+    controlsSeen: d.controlsSeen === true,
     items: parseIds(d.items, ITEM_IDS),
     hunters: parseIds(d.hunters, ALL_HUNTERS),
     best: parseBest(d.best),
@@ -77,7 +80,15 @@ export function mergeSaves(a: SaveData, b: SaveData): SaveData {
   const items = [...a.items, ...b.items.filter((id) => !a.items.includes(id))];
   const hunters = [...new Set([...a.hunters, ...b.hunters])];
   const best = a.best === null ? b.best : b.best === null || a.best.time >= b.best.time ? a.best : b.best;
-  return { noteSeen: a.noteSeen || b.noteSeen, items, hunters, best, cabin: a.cabin || b.cabin, muted: b.muted };
+  return {
+    noteSeen: a.noteSeen || b.noteSeen,
+    controlsSeen: a.controlsSeen || b.controlsSeen,
+    items,
+    hunters,
+    best,
+    cabin: a.cabin || b.cabin,
+    muted: b.muted,
+  };
 }
 
 function storage(): Storage | null {
@@ -116,6 +127,10 @@ export function writeSave(save: SaveData, ownMuted = false): SaveData {
 
 export function withNoteSeen(save: SaveData): SaveData {
   return save.noteSeen ? save : { ...save, noteSeen: true };
+}
+
+export function withControlsSeen(save: SaveData): SaveData {
+  return save.controlsSeen ? save : { ...save, controlsSeen: true };
 }
 
 export function withItem(save: SaveData, id: ItemId): SaveData {

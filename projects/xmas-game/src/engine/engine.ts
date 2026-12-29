@@ -175,8 +175,6 @@ const PORTAL_ARROW_GAP = 13;
 const BANNER_SHORT = 1.2;
 /** Units inside the edge of the view at which a hunter counts as seen. */
 const MEET_INSET = 4;
-/** Seconds that each hint of the controls shows. */
-const HINT_SECONDS = 3;
 /** Most banners that wait. */
 const BANNER_QUEUE_MAX = 4;
 /** Radius of the pause button's drawing, base pixels. */
@@ -294,15 +292,6 @@ function itemBanner(item: ItemId, seconds: number): BannerEntry {
   return { title: ITEMS[item].name, tag: ITEM_TAGS[item], seconds, item };
 }
 
-/** How to dash and how to curl, for a touch screen or for keys. */
-function hintBanners(): BannerEntry[] {
-  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  return [
-    { title: coarse ? 'FLICK' : 'PRESS SPACE', tag: 'TO DASH', seconds: HINT_SECONDS },
-    { title: coarse ? 'HOLD STILL' : 'HOLD SHIFT', tag: 'TO CURL', seconds: HINT_SECONDS },
-  ];
-}
-
 /** Makes one context from each drawing in `table`. */
 function build<T extends Partial<Record<string, () => GraphicsContext>>>(table: T): { [K in keyof T]: GraphicsContext } {
   const out = {} as { [K in keyof T]: GraphicsContext };
@@ -325,8 +314,6 @@ export interface EngineOptions {
   onHunter?: (kind: HunterKind) => void;
   /** Called with how far the run is when the page is hidden during a run. */
   onProgress?: (result: RunResult) => void;
-  /** True shows the hints of the dash and the curl after the first banner. */
-  hints?: boolean;
   seed?: number;
   /** Tests: called once with the new run's state, before the first step. */
   inspect?: (state: GameState) => void;
@@ -1034,8 +1021,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const bannerQueue: BannerEntry[] = [
     { title: pick(BIOME_NAMES, state.biome), tag: lapTag(state.lap), seconds: BANNER_SECONDS },
   ];
-  // Before her first saved best time, the hints of the controls follow it.
-  if (options.hints) bannerQueue.push(...hintBanners());
   let bannerText = '';
   let bannerTag = '';
   let bannerSince = 0;

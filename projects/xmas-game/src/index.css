@@ -167,3 +167,173 @@
     animation-name: cabin-actions;
   }
 }
+
+/* The controls cover the field. Three pictures: one above the other in portrait, and side by side in
+   landscape, sized so that all of them and the button fit on the screen. */
+.controls-overlay {
+  background: #0f172a;
+}
+
+.controls-scenes {
+  display: grid;
+  gap: 1rem;
+  width: min(100vw - 2rem, 24rem, (100dvh - 15rem) * 0.625);
+}
+
+@media (orientation: landscape) {
+  .controls-scenes {
+    grid-template-columns: repeat(3, 1fr);
+    width: min(100vw - 7rem, 64rem);
+  }
+}
+
+/* Without motion, one drawing of each move stands still. */
+.run-frame:not(:first-child),
+.curl-stand {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thumb-run,
+  .her-run {
+    animation: 2.8s linear infinite;
+  }
+  .thumb-dash,
+  .her-dash,
+  .dash-ghost {
+    animation: 2.2s linear infinite;
+  }
+  .thumb-curl,
+  .touch-curl,
+  .curl-ball,
+  .curl-stand,
+  .curl-charge,
+  .curl-burst {
+    animation: 3.2s linear infinite;
+  }
+  .thumb-run {
+    animation-name: thumb-run;
+  }
+  .her-run {
+    animation-name: her-run;
+  }
+  .run-frame {
+    visibility: hidden;
+    animation: run-frame 0.64s step-end infinite;
+  }
+  .thumb-dash {
+    animation-name: thumb-dash;
+  }
+  .her-dash {
+    animation-name: her-dash;
+  }
+  .dash-ghost {
+    animation-name: dash-ghost;
+  }
+  .thumb-curl {
+    animation-name: thumb-curl;
+  }
+  .touch-curl {
+    animation-name: touch-curl;
+  }
+  .curl-ball {
+    animation-name: curl-ball;
+  }
+  .curl-stand {
+    animation-name: curl-stand;
+  }
+  .curl-charge {
+    animation-name: curl-charge;
+  }
+  .curl-burst {
+    animation-name: curl-burst;
+  }
+  .key-run,
+  .key-dash,
+  .key-curl {
+    animation: 2.8s linear infinite;
+  }
+  .key-run {
+    animation-name: key-hold;
+  }
+  .key-dash {
+    animation-name: key-tap;
+    animation-duration: 2.2s;
+  }
+  .key-curl {
+    animation-name: key-hold;
+    animation-duration: 3.2s;
+  }
+}
+
+@keyframes thumb-run {
+  0% { transform: translate(0, 6px); opacity: 0; }
+  8% { transform: none; opacity: 1; }
+  18%, 85% { transform: translateX(28px); opacity: 1; }
+  93%, 100% { transform: translate(28px, 6px); opacity: 0; }
+}
+@keyframes her-run {
+  0% { transform: translateX(-72px); opacity: 0; }
+  10% { transform: translateX(-72px); opacity: 1; }
+  85% { transform: none; opacity: 1; }
+  95%, 100% { transform: none; opacity: 0; }
+}
+@keyframes run-frame {
+  0% { visibility: visible; }
+  12.5%, 100% { visibility: hidden; }
+}
+@keyframes thumb-dash {
+  0%, 15% { transform: translate(0, 6px); opacity: 0; }
+  25%, 32% { transform: none; opacity: 1; }
+  38% { transform: translateX(34px); opacity: 1; }
+  44%, 100% { transform: translate(44px, -4px); opacity: 0; }
+}
+@keyframes her-dash {
+  0% { transform: translateX(-72px); opacity: 0; }
+  8%, 38% { transform: translateX(-72px); opacity: 1; }
+  46%, 88% { transform: none; opacity: 1; }
+  96%, 100% { transform: none; opacity: 0; }
+}
+@keyframes dash-ghost {
+  0%, 40% { opacity: 0; }
+  46% { opacity: 1; }
+  70%, 100% { opacity: 0; }
+}
+@keyframes thumb-curl {
+  0% { transform: translateY(8px); opacity: 0; }
+  10%, 75% { transform: none; opacity: 1; }
+  82%, 100% { transform: translateY(8px); opacity: 0; }
+}
+@keyframes touch-curl {
+  0%, 10% { transform: scale(0.6); }
+  25%, 100% { transform: scale(1.1); }
+}
+@keyframes curl-ball {
+  0%, 19% { visibility: hidden; }
+  20%, 76% { visibility: visible; }
+  77%, 100% { visibility: hidden; }
+}
+@keyframes curl-stand {
+  0%, 19% { visibility: visible; }
+  20%, 76% { visibility: hidden; }
+  77%, 100% { visibility: visible; }
+}
+@keyframes curl-charge {
+  0%, 20% { stroke-dashoffset: 1; }
+  70%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes curl-burst {
+  0%, 76% { transform: scale(0.3); opacity: 0; }
+  77% { transform: scale(0.4); opacity: 0.8; }
+  90%, 100% { transform: none; opacity: 0; }
+}
+@keyframes key-hold {
+  0%, 10% { transform: none; }
+  18%, 78% { transform: translateY(2px); }
+  86%, 100% { transform: none; }
+}
+@keyframes key-tap {
+  0%, 34% { transform: none; }
+  38%, 44% { transform: translateY(2px); }
+  50%, 100% { transform: none; }
+}

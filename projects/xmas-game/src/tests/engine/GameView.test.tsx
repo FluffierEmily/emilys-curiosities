@@ -5,7 +5,7 @@ import { act, render, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import GameView from '../../engine/GameView';
 import type { EngineOptions } from '../../engine/engine';
-import { pauseRun, quitRun, resetStore, startRun } from '../../store';
+import { closeControls, pauseRun, quitRun, resetStore, startRun } from '../../store';
 
 // Pixi needs WebGL, which happy-dom lacks, so the engine is replaced with a stub.
 const engine = vi.hoisted(() => ({
@@ -25,6 +25,7 @@ function stub() {
 beforeEach(() => {
   resetStore();
   startRun();
+  closeControls();
   for (const f of Object.values(engine)) f.mockReset();
   engine.startEngine.mockResolvedValue(stub());
 });
