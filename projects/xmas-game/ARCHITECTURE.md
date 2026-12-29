@@ -64,7 +64,7 @@ The text of the HUD is finer than the game as well. The drawings of the game hav
 - The shake moves the corner of the view, never a body, so aim and touch don't shift.
 - The red has a limit of 3 flashes a second, which is a safety limit for people who react to flashing light. Don't raise it.
 - The game shows her in the four cardinal directions only. `turnOf` in `draw.ts` snaps every way that she faces to the closest one.
-- Her run is `PLAYER_RUNS`: eight frames for each of the four. Her head is drawn by hand, and her body is posed from joints (`src/art/sprites/player-rig.ts`). A foot on the ground moves back by just the way that she covers in a frame (`RUN_FRAME_UNITS`), so it does not slide. The way that she covers picks the frame, so her legs follow her speed, and they stand still in a slide or against a wall.
+- Her run is `PLAYER_RUNS`: eight frames for each of the four. Her head is drawn by hand, and her body is posed from joints (`src/art/sprites/player-rig.ts`). In profile, a foot on the ground moves back by just the way that she covers in a frame (`RUN_FRAME_UNITS`), so it does not slide. The way that she covers picks the frame, so her legs follow her speed, and they stand still in a slide or against a wall.
 
 ## The ending is data
 

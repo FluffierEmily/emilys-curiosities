@@ -18,7 +18,7 @@ import { ANCHOR_X, ANCHOR_Y, Figure, GROUND, spot, type Joint, type Spot, type T
 /** Pixels of her drawings to a world unit, each way. */
 export const PLAYER_DETAIL = 2;
 
-/** World units that she covers in each frame of her run. A foot on the ground moves back by as much, so it does not slide. */
+/** World units that she covers in each frame of her run. In profile, a foot on the ground moves back by as much, so it does not slide. */
 export const RUN_FRAME_UNITS = 3.5;
 
 /** The same way in her pixels. */
