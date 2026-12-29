@@ -8,6 +8,6 @@ function isTouch(): boolean {
 
 /** How she dashes or curls up, on a touch screen or with keys. */
 export function controlHint(move: 'dash' | 'curl'): string {
-  if (move === 'dash') return isTouch() ? 'Double tap the left half to dash' : 'Space to dash';
-  return isTouch() ? 'Hold the spiral button to curl' : 'Shift to curl';
+  if (move === 'dash') return isTouch() ? 'Flick to dash' : 'Space to dash';
+  return isTouch() ? 'Hold still to curl' : 'Shift to curl';
 }

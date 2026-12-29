@@ -87,7 +87,6 @@ import {
   carContext,
   chestContext,
   COLORS,
-  CURL_BUTTON,
   curledContext,
   DAGGER_ELF_DRAWINGS,
   DEER_DRAWINGS,
@@ -118,7 +117,6 @@ import {
   STICK,
   ZONE_DRAWINGS,
   stickBaseContext,
-  stickRingContext,
   turnOf,
   stickKnobContext,
   wagonContext,
@@ -162,8 +160,8 @@ const BAR_H = 6;
 const PIP = 6;
 /** Space between the health bar and the row of pips, base pixels. */
 const PIP_GAP = 3;
-/** Space between the move joystick's base and the curl button's touch area in portrait, base pixels. */
-const CURL_GAP = 4;
+/** Radius of the ring round her that fills with the charge of a curl, base pixels. */
+const CHARGE_RADIUS = 12;
 /** Seconds that the banner with an item's name shows. */
 const BANNER_SECONDS = 2;
 /** Seconds that the call of the open portal lasts: its large banner, the glow, and the large arrow. */
@@ -177,7 +175,7 @@ const PORTAL_ARROW_GAP = 13;
 const BANNER_SHORT = 1.2;
 /** Units inside the edge of the view at which a hunter counts as seen. */
 const MEET_INSET = 4;
-/** Seconds that the dash hint shows. */
+/** Seconds that each hint of the controls shows. */
 const HINT_SECONDS = 3;
 /** Most banners that wait. */
 const BANNER_QUEUE_MAX = 4;
@@ -187,18 +185,6 @@ const PAUSE_RADIUS = 6;
 const PAUSE_REACH = 10;
 /** Space between the countdown and what is beside it, base pixels. */
 const PAUSE_GAP = 3;
-/** The curl button's icon, one base pixel for each `#`. */
-const CURL_ICON = [
-  '.#######.',
-  '#.......#',
-  '#.#####.#',
-  '#.#...#.#',
-  '#.#.#.#.#',
-  '#.#.#.#.#',
-  '#.#.###.#',
-  '#.#.....#',
-  '#.######.',
-];
 /** Space between the countdown and the banner, and between the sprite of a banner and its name, base pixels. */
 const BANNER_GAP = 3;
 /** The width of the dark outline round the letters of a banner, base pixels. */
@@ -308,10 +294,13 @@ function itemBanner(item: ItemId, seconds: number): BannerEntry {
   return { title: ITEMS[item].name, tag: ITEM_TAGS[item], seconds, item };
 }
 
-/** The dash hint, for a touch screen or for keys. */
-function hintBanner(): BannerEntry {
+/** How to dash and how to curl, for a touch screen or for keys. */
+function hintBanners(): BannerEntry[] {
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  return { title: coarse ? 'DOUBLE TAP LEFT' : 'PRESS SPACE', tag: 'TO DASH', seconds: HINT_SECONDS };
+  return [
+    { title: coarse ? 'FLICK' : 'PRESS SPACE', tag: 'TO DASH', seconds: HINT_SECONDS },
+    { title: coarse ? 'HOLD STILL' : 'HOLD SHIFT', tag: 'TO CURL', seconds: HINT_SECONDS },
+  ];
 }
 
 /** Makes one context from each drawing in `table`. */
@@ -336,7 +325,7 @@ export interface EngineOptions {
   onHunter?: (kind: HunterKind) => void;
   /** Called with how far the run is when the page is hidden during a run. */
   onProgress?: (result: RunResult) => void;
-  /** True shows the dash hint after the first banner. */
+  /** True shows the hints of the dash and the curl after the first banner. */
   hints?: boolean;
   seed?: number;
   /** Tests: called once with the new run's state, before the first step. */
@@ -403,7 +392,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     portalArrow: arrowContext(COLORS.portal),
     hunterArrow: arrowContext(COLORS.warn),
     stickBase: stickBaseContext(),
-    stickRing: stickRingContext(),
     stickKnob: stickKnobContext(),
     scorch: scorchContext(),
   };
@@ -628,6 +616,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const marks = new Graphics();
   // The revive flash and her protection ring sit over the bodies.
   const shield = new Graphics();
+  // The ring that fills with the charge of a curl.
+  const charge = new Graphics();
   // Flat parts (rise 0) lie under everything; the puffs of broken obstacles over the bodies.
   const patches = new Container();
   // Roofs that she walks under lie over the bodies.
@@ -646,7 +636,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const portalView = createPortalView(calm);
   const hail = createHail(calm);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portalView.layer, hail.ground, zones, nails, marks, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portalView.layer, hail.ground, zones, nails, marks, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, charge, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -789,7 +779,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   const health = new Graphics();
   const pips = new Graphics();
-  const curlButton = new Graphics();
   // The countdown and the bar of the stage.
   const stage = new Graphics();
   // `?fps=1`: the frame rate and the longest frame of the last second, under the countdown.
@@ -821,12 +810,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const stick = new Container({ visible: false });
   const knob = new Graphics(contexts.stickKnob);
   stick.addChild(new Graphics(contexts.stickBase), knob);
-  const aimStick = new Container({ visible: false });
-  const aimKnob = new Graphics(contexts.stickKnob);
-  aimStick.addChild(new Graphics(contexts.stickBase), aimKnob);
-  // Faint rings where each joystick's thumb went down; the bases stay fixed.
-  const moveRing = new Graphics({ context: contexts.stickRing, visible: false });
-  const aimRing = new Graphics({ context: contexts.stickRing, visible: false });
   app.stage.addChild(
     water.waves,
     ground,
@@ -837,18 +820,14 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     arrows,
     health,
     pips,
-    curlButton,
     stage,
     pauseButton,
     banner,
-    moveRing,
-    aimRing,
     stick,
-    aimStick,
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, chain, marks, shield, puffs, flashes, health, pips, curlButton, stage, pauseButton, redScreen, sparkle].map(
+  const ownedContexts = [trail, burst, chain, marks, shield, charge, puffs, flashes, health, pips, stage, pauseButton, redScreen, sparkle].map(
     (g) => g.context,
   );
 
@@ -1026,9 +1005,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let shownTime = '';
   const speedTag = speed === 1 ? '' : `X${Number(speed.toFixed(2))}`;
   let shownStick = '';
-  let shownAim = '';
   let shownPips = '';
-  let shownCurl = '';
+  let shownCharge = 0;
   let trailShown = false;
   let burstShown = false;
   let shownStage = '';
@@ -1056,8 +1034,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const bannerQueue: BannerEntry[] = [
     { title: pick(BIOME_NAMES, state.biome), tag: lapTag(state.lap), seconds: BANNER_SECONDS },
   ];
-  // Before her first saved best time, the dash hint follows it.
-  if (options.hints) bannerQueue.push(hintBanner());
+  // Before her first saved best time, the hints of the controls follow it.
+  if (options.hints) bannerQueue.push(...hintBanners());
   let bannerText = '';
   let bannerTag = '';
   let bannerSince = 0;
@@ -1078,9 +1056,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   /** The side that she faces curled up, 1 right and -1 left, and the entry of `PLAYER_TURNS` that shows. */
   let side = 1;
   let turn = turnOf(-1, state.player.facingX, state.player.facingY);
-  // The curl button's centre, base pixels; `layout` sets it.
-  let curlX = 0;
-  let curlY = 0;
   // The pause button's centre, base pixels; `layout` sets it.
   let pauseX = 0;
   let pauseY = 0;
@@ -1094,7 +1069,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   function draw(alpha: number, steps: number, now: number): void {
     // A host that had no size at the first layout gets its fit at the first frame it has one,
-    // so mouse aim and the curl button work without waiting for a resize.
+    // so the pause button works without waiting for a resize.
     if (fitted === '') {
       // `layout` redraws at its end; inside a frame that would render twice.
       drawing = true;
@@ -1163,6 +1138,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     iceBlink.visible = iceShown !== null && iceShown.breaking > 0 && Math.floor(state.time * 8) % 2 === 0;
     place(player, cx, cy);
     place(burst, cx, cy);
+    place(charge, cx, cy);
     surge.follow(cx, cy, p.y);
 
     // A new stage brings its ground and water before anything is placed on them.
@@ -1192,6 +1168,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       player.alpha = state.protectionTimer > 0 && Math.floor(state.time * 10) % 2 === 0 ? 0.5 : 1;
       drawBurst();
       drawShield();
+      drawCharge();
       uploadIce();
       fillKinds(enemyPool, bodies, state.enemies, enemyContext);
       fillKinds(deerPool, bodies, state.deer, deerDrawing);
@@ -1300,16 +1277,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       changed = true;
     }
 
-    const moveKey = stickKey(controls.stick(), knob, moveRing, screenFit);
+    const moveKey = stickKey(controls.stick(), stick, knob, screenFit);
     if (moveKey !== shownStick) {
       shownStick = moveKey;
-      stick.visible = moveRing.visible = moveKey !== '';
-      changed = true;
-    }
-    const aimKey = stickKey(controls.aimStick(), aimKnob, aimRing, screenFit);
-    if (aimKey !== shownAim) {
-      shownAim = aimKey;
-      aimStick.visible = aimRing.visible = aimKey !== '';
+      stick.visible = moveKey !== '';
       changed = true;
     }
 
@@ -1879,6 +1850,22 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     burst.circle(0, 0, r).fill({ color: COLORS.white, alpha: 0.25 * (1 - t) });
     burst.circle(0, 0, r).stroke({ width: 2, color: COLORS.outline, alpha: 0.6 * (1 - t) });
+  }
+
+  /** The ring round her while she is curled up: it fills in 24 steps with the charge. */
+  function drawCharge(): void {
+    const p = state.player;
+    const steps = p.curled ? Math.max(1, Math.round(p.curlCharge * 24)) : 0;
+    if (steps === shownCharge) return;
+    shownCharge = steps;
+    charge.clear();
+    if (steps === 0) return;
+    charge.circle(0, 0, CHARGE_RADIUS).stroke({ width: 4, color: COLORS.outline, alpha: 0.5 });
+    const from = -Math.PI / 2;
+    const to = from + (Math.PI * 2 * steps) / 24;
+    // An arc joins the end of the path before it, so its own start is set first.
+    charge.moveTo(CHARGE_RADIUS * Math.cos(from), CHARGE_RADIUS * Math.sin(from));
+    charge.arc(0, 0, CHARGE_RADIUS, from, to).stroke({ width: 2, color: COLORS.red });
   }
 
   /** The flash ring of a revive, then a ring round her for as long as it protects her. */
@@ -2519,26 +2506,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     pipText.show(compact);
     pipText.place(pips.x + PIP + 2, pips.y, screenFit);
 
-    // The curl button: darker while held, with a red ring that fills with the charge.
-    const held = p.curled || controls.curlPressed();
-    const curlKey = `${held},${Math.round(p.curlCharge * 24)}`;
-    if (curlKey !== shownCurl) {
-      shownCurl = curlKey;
-      const r = CURL_BUTTON.radius;
-      curlButton.clear();
-      curlButton.circle(0, 0, r).fill({ color: COLORS.outline, alpha: held ? 0.45 : 0.2 });
-      curlButton.circle(0, 0, r).stroke({ width: 1, color: COLORS.outline, alpha: 0.6 });
-      // A spiral as the icon, until the sprite arrives.
-      CURL_ICON.forEach((row, y) => {
-        for (let x = 0; x < row.length; x++) if (row[x] === '#') curlButton.rect(x - 4, y - 4, 1, 1);
-      });
-      curlButton.fill(COLORS.white);
-      if (p.curlCharge > 0) {
-        const end = -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.curlCharge);
-        curlButton.arc(0, 0, r - 1.5, -Math.PI / 2, end).stroke({ width: 2, color: COLORS.red });
-      }
-    }
-    curlButton.position.set(curlX, curlY);
     // The time left in the stage; the survival time is the score, and the menus show it.
     drawStage();
     placeFps();
@@ -2636,18 +2603,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     canvas.style.height = `${viewH * fit.scale}px`;
     canvas.style.left = `${fit.left}px`;
     canvas.style.top = `${fit.top}px`;
-    const stickY = viewH - safe.bottom - STICK.bottom;
-    stick.position.set(safe.left + STICK.side, stickY);
-    aimStick.position.set(viewW - safe.right - STICK.side, stickY);
-    if (viewH > viewW) {
-      // Portrait: above the move joystick's base, its touch area clear of the base.
-      curlX = safe.left + STICK.side;
-      curlY = stickY - STICK.base - CURL_GAP - CURL_BUTTON.reach - CURL_BUTTON.radius;
-    } else {
-      // Landscape: the upper-left corner, below the health bar and the dash pips.
-      curlX = safe.left + HUD_MARGIN + CURL_BUTTON.radius;
-      curlY = safe.top + HUD_MARGIN + BAR_H + PIP_GAP + PIP + 4 + CURL_BUTTON.radius;
-    }
     // The upper-right corner, its top level with the health bar's.
     pauseX = viewW - safe.right - HUD_MARGIN - PAUSE_RADIUS;
     pauseY = safe.top + HUD_MARGIN + PAUSE_RADIUS;
@@ -2663,13 +2618,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       stageW = Math.min(STAGE_PORTRAIT_W, room - 2 * PAUSE_GAP);
       stageX = from + Math.floor((room - stageW) / 2);
     }
-    // Her centre and the curl button in CSS px, for mouse aim and the button's touch area.
+    // The pause button in CSS px, for its touch area.
     controls.setLayout({
-      centerX: fit.left + Math.floor(viewW / 2) * fit.scale,
-      centerY: fit.top + Math.floor(viewH / 2) * fit.scale,
-      curlX: fit.left + curlX * fit.scale,
-      curlY: fit.top + curlY * fit.scale,
-      curlRadius: (CURL_BUTTON.radius + CURL_BUTTON.reach) * fit.scale,
       pauseX: fit.left + pauseX * fit.scale,
       pauseY: fit.top + pauseY * fit.scale,
       pauseRadius: PAUSE_REACH * fit.scale,
@@ -2678,7 +2628,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     shownHealth = '';
     shownStage = '';
     shownPips = '';
-    shownCurl = '';
     dirty = true;
     if (!drawing) draw(lastAlpha, 0, performance.now());
   }
@@ -2712,8 +2661,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
         frame: frameTimes,
         view: () => ({ width: viewW, height: viewH }),
         input: () => ({ ...lastInput }),
-        sticks: () => ({ move: controls.stick().start, aim: controls.aimStick().start }),
-        curlButton: () => ({ x: curlX, y: curlY, radius: CURL_BUTTON.radius + CURL_BUTTON.reach }),
+        stick: () => controls.stick().start,
         arrows: () => shownArrows.map((a) => ({ ...a })),
         portalArrow: () => (portalArrowShown ? { ...portalArrowShown } : null),
         banner: () => ({
@@ -2839,21 +2787,21 @@ function nearestCopy(v: number, near: number): number {
 }
 
 /**
- * Moves a joystick knob to its offset and its ring under the thumb's start point.
+ * Moves the joystick under the start point of its thumb, and its knob to its offset.
  * Returns a key that changes when the overlay does.
  */
 function stickKey(
   s: StickView,
+  stick: Container,
   knob: Container,
-  ring: Container,
   fit: { left: number; top: number; scale: number },
 ): string {
   if (!s.active || !s.start) return '';
   const kx = Math.round(s.knob.x * STICK.base);
   const ky = Math.round(s.knob.y * STICK.base);
   knob.position.set(kx, ky);
-  const rx = Math.round((s.start.x - fit.left) / fit.scale);
-  const ry = Math.round((s.start.y - fit.top) / fit.scale);
-  ring.position.set(rx, ry);
-  return `${kx},${ky},${rx},${ry}`;
+  const x = Math.round((s.start.x - fit.left) / fit.scale);
+  const y = Math.round((s.start.y - fit.top) / fit.scale);
+  stick.position.set(x, y);
+  return `${kx},${ky},${x},${y}`;
 }

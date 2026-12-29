@@ -55,11 +55,10 @@ async function start() {
   return { ...s, h };
 }
 
-test('before a touch play does nothing and throws nothing, after the unlock a double tap plays dash once', async () => {
+test('before a touch play does nothing and throws nothing, after the unlock a flick plays dash once', async () => {
   const { player, started, h } = await start();
   expect(() => player.play('dash')).not.toThrow();
-  h.tap(1, 100, 500);
-  h.tap(2, 100, 500);
+  h.flick(1, 0, 1);
   h.advance(0.2);
   expect(h.state.player.dashCharges).toBe(0);
   expect(started).toEqual([]);
@@ -67,8 +66,7 @@ test('before a touch play does nothing and throws nothing, after the unlock a do
   player.unlock();
   h.state.player.dashCharges = 1;
   h.advance(1);
-  h.tap(3, 100, 500);
-  h.tap(4, 100, 500);
+  h.flick(3, 0, 1);
   h.advance(0.3);
   expect(started.filter((id) => id === 'dash')).toHaveLength(1);
 });
@@ -78,8 +76,7 @@ test('muted, a dash and the end of a run start no sound', async () => {
   player.unlock();
   player.setMuted(true);
   expect(log.running).toBe(false);
-  h.tap(1, 100, 500);
-  h.tap(2, 100, 500);
+  h.flick(1, 0, 1);
   h.advance(0.3);
   expect(h.state.player.dashCharges).toBeLessThan(2);
   h.engine.end();

@@ -39,7 +39,7 @@ export interface Harness {
   readonly engine: Engine;
   /** Hides or shows the page and fires the visibility event. */
   setHidden(hidden: boolean): void;
-  /** The dev handle: the last input, the joysticks, and the curl button. */
+  /** The dev handle: the last input, and the joystick. */
   readonly debug: XmasGameDebug;
   /** The test clock, ms. */
   now(): number;
@@ -47,18 +47,19 @@ export interface Harness {
   advance(seconds: number): void;
   /** Runs one slow frame that simulates `steps` steps at once (at most 15). */
   slowFrame(steps: number): void;
-  /** Slides a left-half thumb fully toward (`dx`, `dy`) for `seconds`, then lifts it. */
+  /** Slides a thumb fully toward (`dx`, `dy`) for `seconds`, then lifts it. */
   walk(dx: number, dy: number, seconds: number): void;
   /** Touch pointer events at CSS px from the screen's top-left. */
   touchDown(id: number, x: number, y: number): void;
   touchMove(id: number, x: number, y: number): void;
   touchUp(id: number, x: number, y: number): void;
   touchCancel(id: number): void;
-  /** A quick tap: down, `ms` on the clock, up, without running frames. */
-  tap(id: number, x: number, y: number, ms?: number): void;
+  /** A quick flick from (100, 500) toward (`dx`, `dy`), without running frames. */
+  flick(id: number, dx: number, dy: number): void;
+  /** Puts a still thumb down at (300, 500) and runs until she has curled up from it. */
+  holdCurl(id: number): void;
   keyDown(code: string): void;
   keyUp(code: string): void;
-  mouseMove(x: number, y: number): void;
   /** Turns or resizes the screen, CSS px, and fires the resize event. */
   setScreen(width: number, height: number): void;
   /** Sets the safe-area insets, CSS px, and fires the resize event. */
@@ -67,8 +68,6 @@ export interface Harness {
   center(): { x: number; y: number };
   /** A point inside the pause button's touch area, CSS px, with no safe-area insets. */
   pauseButton(): { x: number; y: number };
-  /** The curl button's centre and touch radius on the screen, CSS px. */
-  curlButton(): { x: number; y: number; radius: number };
   /** Removes every snowman, snowball, chest, and treat, and stops snowmen and chests from spawning. */
   isolate(): void;
   /** Adds one snowman at world position (`x`, `y`). Its health is high, so snowballs don't end it. */
@@ -147,12 +146,12 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
   // The first frame only starts the clock; it runs no step.
   frame();
 
-  function pointer(type: string, id: number, x: number, y: number, pointerType = 'touch'): void {
+  function pointer(type: string, id: number, x: number, y: number): void {
     const e = new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
       pointerId: id,
-      pointerType,
+      pointerType: 'touch',
       clientX: x,
       clientY: y,
     });
@@ -222,14 +221,17 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     touchMove: (id, x, y) => pointer('pointermove', id, x, y),
     touchUp: (id, x, y) => pointer('pointerup', id, x, y),
     touchCancel: (id) => pointer('pointercancel', id, 0, 0),
-    tap(id, x, y, ms = 50) {
-      pointer('pointerdown', id, x, y);
-      clock += ms;
-      pointer('pointerup', id, x, y);
+    flick(id, dx, dy) {
+      const d = Math.hypot(dx, dy);
+      pointer('pointerdown', id, 100, 500);
+      pointer('pointerup', id, 100 + (dx / d) * 50, 500 + (dy / d) * 50);
+    },
+    holdCurl(id) {
+      pointer('pointerdown', id, 300, 500);
+      for (let i = 0; i < 60 && !run.player.curled; i++) frame();
     },
     keyDown: (code) => key('keydown', code),
     keyUp: (code) => key('keyup', code),
-    mouseMove: (x, y) => pointer('pointermove', 1, x, y, 'mouse'),
     setScreen(width, height) {
       screenW = width;
       screenH = height;
@@ -254,11 +256,6 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
       const f = fit();
       const { viewWidth } = debug.state();
       return { x: f.left + (viewWidth - 11) * f.scale, y: f.top + 11 * f.scale };
-    },
-    curlButton() {
-      const f = fit();
-      const b = debug.curlButton();
-      return { x: f.left + b.x * f.scale, y: f.top + b.y * f.scale, radius: b.radius * f.scale };
     },
     isolate,
     placeSnowman(x, y, health = 1000) {

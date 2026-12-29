@@ -2,25 +2,22 @@
 import type { Input } from '../game';
 import { keysToVector, knobOffset, MOVE_KEYS, stickVector, type Vec } from './math';
 
-/** Thumb travel, in CSS pixels, that gives full speed or full aim. */
-const STICK_RADIUS_CSS = 40;
-/** A tap is a left-half touch that ends within this many ms of going down, ... */
-export const TAP_MS = 200;
-/** ... and that moves less than this many CSS pixels. */
-export const TAP_SLOP_CSS = 10;
-/**
- * A left-half touch that goes down within this many ms after a tap ended is the second tap
- * of a double tap: it dashes at once and then works as the move joystick.
- */
-export const DOUBLE_TAP_MS = 300;
-/** The mouse stops aiming this long after its last move, ms. */
-export const MOUSE_AIM_MS = 1500;
+/** Thumb travel, in CSS pixels, that gives full speed. A curl thumb that slides this far lets go of the curl. */
+export const STICK_RADIUS_CSS = 40;
+/** A touch that has moved less than this many CSS pixels is a still one: it does not move her. */
+export const SLOP_CSS = 10;
+/** A touch that stays still for this many ms curls her up. */
+export const HOLD_MS = 250;
+/** A flick is a touch that ends within this many ms of going down, ... */
+export const FLICK_MS = 200;
+/** ... at least this many CSS pixels from where it went down. */
+export const FLICK_CSS = 30;
 
 const DASH_KEYS = ['Space'];
 const CURL_KEYS = ['ShiftLeft', 'ShiftRight'];
 const PAUSE_KEYS = ['Escape', 'KeyP'];
 
-/** What a joystick overlay should show. */
+/** What the joystick overlay should show. */
 export interface StickView {
   active: boolean;
   /** Knob offset as a fraction of the base radius, length 0 to 1. */
@@ -29,22 +26,15 @@ export interface StickView {
   start: Vec | null;
 }
 
-/** Where things are on the host, in CSS pixels from its top-left corner. The engine sets it. */
+/** The pause button's touch area: a circle, in CSS pixels from the host's top-left corner. The engine sets it. */
 export interface ControlsLayout {
-  /** Her position on the screen, which the mouse aims from. */
-  centerX: number;
-  centerY: number;
-  /** The curl button's touch area: a circle. */
-  curlX: number;
-  curlY: number;
-  curlRadius: number;
-  /** The pause button's touch area: a circle carved out of the aim half. None when left out. */
-  pauseX?: number;
-  pauseY?: number;
-  pauseRadius?: number;
+  pauseX: number;
+  pauseY: number;
+  pauseRadius: number;
 }
 
-type Role = 'move' | 'aim' | 'curl';
+/** `still` until the touch slides past the slop (`move`) or outlasts the hold time (`curl`). */
+type Role = 'still' | 'move' | 'curl';
 
 interface Touch {
   role: Role;
@@ -57,22 +47,21 @@ interface Touch {
   dy: number;
   /** Event time stamp of the down, ms. */
   downAt: number;
-  /** Farthest the touch got from where it went down, CSS px. */
-  reach: number;
-  /** True for the second tap of a double tap, which can't arm another pair. */
-  dashed: boolean;
 }
 
 const IDLE: StickView = { active: false, knob: { x: 0, y: 0 }, start: null };
 
 /**
- * Twin-stick touch controls, the keyboard, and mouse aim.
+ * Touch gestures on the whole screen, and the keyboard.
  *
- * Every touch is tracked by its pointer id, so up to three thumbs work at once and one never
- * moves or ends another. A touch that starts on the curl button holds the curl. Otherwise a
- * touch on the left half of the screen is the move joystick, and on the right half the aim
- * joystick; a second touch on a half that is taken is ignored. A double tap on the left half
- * is a dash. The mouse only aims, and only for a moment after it moves.
+ * - A thumb that slides is a joystick, wherever it went down.
+ * - A flick, by any thumb, dashes the way it went.
+ * - A thumb that holds still curls her up until it lifts. When it slides a full stick radius
+ *   instead, the curl ends and the thumb is a joystick.
+ *
+ * Every touch is tracked by its pointer id, so while one thumb runs, another can flick or hold.
+ * The first of two sliding thumbs steers, and the other takes over when it lifts.
+ * The mouse only presses the pause button.
  * A touch or a click on the pause button, Escape, and P ask for the pause through `onPause`.
  * Everything is released on window blur, when the page is hidden, and when the run pauses.
  * While paused, every touch and key is ignored.
@@ -88,12 +77,8 @@ export class Controls {
   private readonly host: HTMLElement;
   private readonly now: () => number;
   private layout: ControlsLayout | null = null;
-  private dashQueued = false;
-  /** Event time stamp at which the last left-half tap ended, ms. -Infinity when no pair is armed. */
-  private tapEndedAt = -Infinity;
-  private mouseX = 0;
-  private mouseY = 0;
-  private mouseAt = -Infinity;
+  /** The way of a dash that waits to be read: a zero vector is along her facing. Null for no dash. */
+  private dashQueued: Vec | null = null;
 
   /** `now` is the clock in ms; tests pass a fake one. */
   constructor(host: HTMLElement, now: () => number = () => performance.now()) {
@@ -114,7 +99,7 @@ export class Controls {
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
-  /** Tells the controls where her centre and the curl button are on the host. */
+  /** Tells the controls where the pause button is on the host. */
   setLayout(layout: ControlsLayout): void {
     this.layout = layout;
   }
@@ -125,34 +110,24 @@ export class Controls {
    */
   read(): Input {
     const now = this.now();
+    for (const t of this.touches.values()) {
+      if (t.role === 'still' && now - t.downAt >= HOLD_MS) t.role = 'curl';
+    }
     const move = this.touchOf('move');
-    let mv: Vec;
-    // The dead zone is the tap slop, so a tap that slips never moves her or turns her dash.
-    if (move) mv = stickVector(move.dx, move.dy, STICK_RADIUS_CSS, TAP_SLOP_CSS / STICK_RADIUS_CSS);
-    else mv = keysToVector(this.keys);
-
-    const aimTouch = this.touchOf('aim');
-    const aim = aimTouch ? stickVector(aimTouch.dx, aimTouch.dy, STICK_RADIUS_CSS) : this.mouseAim(now);
+    // The dead zone is the slop, so a thumb that wobbles never moves her.
+    const mv = move ? stickVector(move.dx, move.dy, STICK_RADIUS_CSS, SLOP_CSS / STICK_RADIUS_CSS) : keysToVector(this.keys);
 
     const dash = this.dashQueued;
-    this.dashQueued = false;
+    this.dashQueued = null;
     const curl = this.touchOf('curl') !== null || CURL_KEYS.some((k) => this.keys.has(k));
-    return { moveX: mv.x, moveY: mv.y, aimX: aim.x, aimY: aim.y, dash, curl };
+    return { moveX: mv.x, moveY: mv.y, dash: dash !== null, dashX: dash?.x ?? 0, dashY: dash?.y ?? 0, curl };
   }
 
-  /** The move joystick overlay. */
+  /** The joystick overlay. */
   stick(): StickView {
-    return this.view('move');
-  }
-
-  /** The aim joystick overlay. */
-  aimStick(): StickView {
-    return this.view('aim');
-  }
-
-  /** Whether the curl button is held by a touch. */
-  curlPressed(): boolean {
-    return this.touchOf('curl') !== null;
+    const t = this.touchOf('move');
+    if (!t) return IDLE;
+    return { active: true, knob: knobOffset(t.dx, t.dy, STICK_RADIUS_CSS), start: { x: t.startX, y: t.startY } };
   }
 
   /** Pausing releases everything; while paused no touch or key counts. */
@@ -166,9 +141,7 @@ export class Controls {
   readonly reset = (): void => {
     for (const id of [...this.touches.keys()]) this.release(id);
     this.keys.clear();
-    this.dashQueued = false;
-    this.tapEndedAt = -Infinity;
-    this.mouseAt = -Infinity;
+    this.dashQueued = null;
   };
 
   destroy(): void {
@@ -193,35 +166,16 @@ export class Controls {
     return null;
   }
 
-  private view(role: Role): StickView {
-    const t = this.touchOf(role);
-    if (!t) return IDLE;
-    const start = { x: t.startX, y: t.startY };
-    return { active: true, knob: knobOffset(t.dx, t.dy, STICK_RADIUS_CSS), start };
-  }
-
-  private mouseAim(now: number): Vec {
-    const l = this.layout;
-    if (!l || now - this.mouseAt > MOUSE_AIM_MS) return { x: 0, y: 0 };
-    const dx = this.mouseX - l.centerX;
-    const dy = this.mouseY - l.centerY;
-    const d = Math.hypot(dx, dy);
-    return d >= 1 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
-  }
-
-  /** Ends touch `id`. Returns it, or undefined when it was not tracked. */
-  private release(id: number): Touch | undefined {
-    const t = this.touches.get(id);
-    if (!t) return undefined;
-    this.touches.delete(id);
+  /** Ends touch `id`, if it is tracked. */
+  private release(id: number): void {
+    if (!this.touches.delete(id)) return;
     if (this.host.hasPointerCapture?.(id)) this.host.releasePointerCapture(id);
-    return t;
   }
 
   /** Pointer position relative to the host. */
-  private local(e: PointerEvent): { x: number; y: number; width: number } {
+  private local(e: PointerEvent): Vec {
     const rect = this.host.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top, width: rect.width };
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   }
 
   private readonly onDown = (e: PointerEvent): void => {
@@ -229,27 +183,13 @@ export class Controls {
     if (this.paused || this.touches.has(e.pointerId)) return;
     const at = this.local(e);
     const l = this.layout;
-    if (l?.pauseRadius !== undefined && l.pauseX !== undefined && l.pauseY !== undefined) {
-      if (Math.hypot(at.x - l.pauseX, at.y - l.pauseY) <= l.pauseRadius) {
-        if (e.pointerType !== 'mouse' || e.button === 0) this.onPause?.();
-        return;
-      }
+    if (l && Math.hypot(at.x - l.pauseX, at.y - l.pauseY) <= l.pauseRadius) {
+      if (e.pointerType !== 'mouse' || e.button === 0) this.onPause?.();
+      return;
     }
-    const onCurl = l !== null && Math.hypot(at.x - l.curlX, at.y - l.curlY) <= l.curlRadius;
-    let role: Role;
-    if (onCurl) role = 'curl';
-    else if (e.pointerType === 'mouse') return;
-    else role = at.x < at.width / 2 ? 'move' : 'aim';
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (this.touchOf(role)) return;
-    // Event time stamps, not the frame clock, so a slow frame does not lose a double tap.
-    const dashed = role === 'move' && e.timeStamp - this.tapEndedAt <= DOUBLE_TAP_MS;
-    if (dashed) {
-      this.dashQueued = true;
-      this.tapEndedAt = -Infinity;
-    }
+    if (e.pointerType === 'mouse') return;
     this.touches.set(e.pointerId, {
-      role,
+      role: 'still',
       originX: e.clientX,
       originY: e.clientY,
       startX: at.x,
@@ -257,8 +197,6 @@ export class Controls {
       dx: 0,
       dy: 0,
       downAt: e.timeStamp,
-      reach: 0,
-      dashed,
     });
     try {
       this.host.setPointerCapture(e.pointerId);
@@ -268,30 +206,22 @@ export class Controls {
   };
 
   private readonly onMove = (e: PointerEvent): void => {
-    if (e.pointerType === 'mouse') {
-      const at = this.local(e);
-      this.mouseX = at.x;
-      this.mouseY = at.y;
-      this.mouseAt = this.now();
-    }
     const t = this.touches.get(e.pointerId);
     if (!t) return;
     t.dx = e.clientX - t.originX;
     t.dy = e.clientY - t.originY;
-    t.reach = Math.max(t.reach, Math.hypot(t.dx, t.dy));
+    if (Math.hypot(t.dx, t.dy) >= (t.role === 'curl' ? STICK_RADIUS_CSS : SLOP_CSS)) t.role = 'move';
   };
 
   private readonly onUp = (e: PointerEvent): void => {
     const t = this.touches.get(e.pointerId);
     if (t) {
-      // The up event's own position counts, in case no move event came before it.
-      t.reach = Math.max(t.reach, Math.hypot(e.clientX - t.originX, e.clientY - t.originY));
-      // A tap arms a pair, any other move touch disarms it. The second tap arms nothing,
-      // so a third quick tap does not dash again from the same pair.
-      if (t.role === 'move') {
-        const tap = !t.dashed && e.timeStamp - t.downAt < TAP_MS && t.reach < TAP_SLOP_CSS;
-        this.tapEndedAt = tap ? e.timeStamp : -Infinity;
-      }
+      // The up event's own position counts, in case no move event came before it. Event time
+      // stamps, not the frame clock, so a slow frame does not lose a flick.
+      const dx = e.clientX - t.originX;
+      const dy = e.clientY - t.originY;
+      const d = Math.hypot(dx, dy);
+      if (e.timeStamp - t.downAt < FLICK_MS && d >= FLICK_CSS) this.dashQueued = { x: dx / d, y: dy / d };
     }
     this.release(e.pointerId);
   };
@@ -323,7 +253,7 @@ export class Controls {
     }
     if (DASH_KEYS.includes(e.code)) {
       e.preventDefault();
-      if (!e.repeat) this.dashQueued = true;
+      if (!e.repeat) this.dashQueued = { x: 0, y: 0 };
       return;
     }
     if (!MOVE_KEYS.has(e.code) && !CURL_KEYS.includes(e.code)) return;

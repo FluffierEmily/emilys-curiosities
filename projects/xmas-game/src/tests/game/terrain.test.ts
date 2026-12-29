@@ -150,7 +150,8 @@ describe('obstacles', () => {
       put(s, o.x - 40, o.y);
       const behind = addEnemy(s, 'snowman', o.x + 30, o.y);
       behind.health = 100;
-      run(s, 40, { ...idle, aimX: 1 });
+      s.snowballs.push({ id: s.nextId++, x: o.x - 30, y: o.y, radius: tuning.SNOWBALL_RADIUS, vx: tuning.SNOWBALL_SPEED, vy: 0, damage: 1, pierce: 0, life: tuning.SNOWBALL_LIFETIME, hitIds: [] });
+      run(s, 40);
       expect(behind.health).toBe(100);
       expect(s.snowballs.every((b) => b.x < o.x)).toBe(true);
     }
@@ -338,12 +339,14 @@ describe('branches', () => {
     const s = field();
     const o = lone(s, 'branch');
     put(s, o.x - 40, o.y);
-    s.stats.fireInterval = 0.2;
+    // She throws at the snowman behind the branch.
+    addEnemy(s, 'snowman', o.x + 45, o.y);
     for (let shot = 1; shot <= 3; shot++) {
       s.fireTimer = 0;
       s.snowballs.length = 0;
-      run(s, 1, { ...idle, aimX: 1 });
-      run(s, 30, idle);
+      run(s, 1);
+      s.fireTimer = 100;
+      run(s, 20);
       expect(s.broken.includes(o.id)).toBe(shot === 3);
       expect(s.snowballs.every((b) => b.x < o.x || shot === 3)).toBe(true);
     }
@@ -354,8 +357,9 @@ describe('branches', () => {
     const o = lone(s, 'branch');
     put(s, o.x - 40, o.y);
     s.stats.pierce = 2;
-    run(s, 1, { ...idle, aimX: 1 });
-    run(s, 20, idle);
+    addEnemy(s, 'snowman', o.x + 45, o.y);
+    run(s, 1);
+    run(s, 20);
     expect(s.broken).toContain(o.id);
     expect(s.snowballs).toHaveLength(1);
     expect(s.snowballs[0]!.pierce).toBe(2);

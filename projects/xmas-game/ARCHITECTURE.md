@@ -19,7 +19,7 @@ The hail falls only inside the screen, so the input of each step carries half th
 The loop feeds real time into steps of 1/60 second (`clock.ts`) and draws between two steps. The rules therefore give the same result at every frame rate.
 
 - `?speed=` multiplies the real time that the loop feeds in. No rule has its own speed setting.
-- Touch timings, such as the double tap of the dash, use the time of the touch event. They stay in real time at every speed.
+- Touch timings, such as the flick of the dash, use the time of the touch event. They stay in real time at every speed.
 - `step` takes `dt` and uses it everywhere. The balance run relies on that to play with a larger step.
 
 ## React owns the screens, PixiJS owns the canvas
@@ -61,7 +61,7 @@ The text of the HUD is finer than the game as well. The drawings of the game hav
 
 `src/engine/effects.ts` draws what only pleases the eye: the flame and the blood of a wounded enemy, the sparks of a pickup, and the look of a heavy hit. `src/engine/celebrate.ts` draws the surge of a new item and the sparkle round its banner. `src/engine/portal.ts` draws the open portal from the texels of `src/art/effects/portal.ts`. `src/engine/warp.ts` draws the passage through a portal: the rules move her to the new level at once, and the engine keeps the last picture of the old one until the whirl covers it. The burn and the bleed themselves are rules in `src/game/wounds.ts`.
 
-- The shake moves the corner of the view, never a body, so aim and touch don't shift.
+- The shake moves the corner of the view, never a body, so touch doesn't shift.
 - The red has a limit of 3 flashes a second, which is a safety limit for people who react to flashing light. Don't raise it.
 - The game shows her in the four cardinal directions only. `turnOf` in `draw.ts` snaps every way that she faces to the closest one.
 - Her run is `PLAYER_RUNS`: eight frames for each of the four. Her head is drawn by hand, and her body is posed from joints (`src/art/sprites/player-rig.ts`). In profile, a foot on the ground moves back by just the way that she covers in a frame (`RUN_FRAME_UNITS`), so it does not slide. The way that she covers picks the frame, so her legs follow her speed, and they stand still in a slide or against a wall.

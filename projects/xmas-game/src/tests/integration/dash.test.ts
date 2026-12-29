@@ -1,6 +1,5 @@
-// Mechanic 4: a double tap dashes once, and a single tap does not.
+// Mechanic 4: a flick dashes once, the way it went.
 import { vi } from 'vitest';
-import { DOUBLE_TAP_MS } from '../../engine/input';
 import { ICE_BROKEN, ICE_FALLING_MIN, groundKindAt, iceCodeAt, tuning, type GroundKind } from '../../game';
 import { tryRevive } from '../../game/items';
 import { spotFree } from '../../game/terrain';
@@ -9,40 +8,36 @@ import { FRAME_MS, startHarness, stopHarness, type Harness } from './harness';
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
 
-test('a double tap on the left half dashes once along her facing and spends one charge', async () => {
+test('a flick anywhere dashes once the way it went and spends one charge', async () => {
   const h = await startHarness();
   // She faces down the screen at the start.
   expect([h.state.player.facingX, h.state.player.facingY]).toEqual([0, 1]);
-  h.tap(1, 100, 500);
-  h.advance(0.1);
-  expect(h.state.player.dashCharges).toBe(1);
-  h.touchDown(2, 100, 500);
+  h.flick(1, 1, 0);
   h.advance(0.5);
   expect(h.state.player.dashCharges).toBe(0);
-  expect(h.state.player.x).toBeCloseTo(0, 5);
+  expect(h.state.player.y).toBeCloseTo(0, 5);
   // After the dash she walks on.
-  const y = h.state.player.y;
-  expect(y).toBeGreaterThan(tuning.DASH_DISTANCE);
-  // The second touch stays a joystick; with no slide it gives no input, and no second dash.
+  const x = h.state.player.x;
+  expect(x).toBeGreaterThan(tuning.DASH_DISTANCE);
   h.advance(1);
-  expect(h.state.player.y - y).toBeCloseTo(tuning.PLAYER_SPEED, 5);
-  h.touchUp(2, 100, 500);
-  h.advance(0.1);
-  expect(h.state.player.dashCharges).toBe(0);
+  expect(h.state.player.x - x).toBeCloseTo(tuning.PLAYER_SPEED, 5);
 });
 
-test('a single tap does not dash, nor do two taps too far apart', async () => {
+test('while one thumb runs, a flick of the other dashes its own way, and then she runs on by the first', async () => {
   const h = await startHarness();
-  h.tap(1, 100, 500);
+  const p = h.state.player;
+  h.touchDown(1, 300, 600);
+  h.touchMove(1, 360, 600);
+  h.advance(0.3);
+  h.flick(2, 0, -1);
+  const x = p.x;
+  h.advance(tuning.DASH_DURATION);
+  expect(p.y).toBeCloseTo(-tuning.DASH_DISTANCE, 0);
+  expect(p.x).toBeCloseTo(x, 0);
+  const y = p.y;
   h.advance(0.5);
-  expect(h.state.player.dashCharges).toBe(1);
-  expect([h.state.player.x, h.state.player.y]).toEqual([0, 0]);
-
-  h.advance(DOUBLE_TAP_MS / 1000);
-  h.tap(2, 100, 500);
-  h.advance(0.5);
-  expect(h.state.player.dashCharges).toBe(1);
-  expect([h.state.player.x, h.state.player.y]).toEqual([0, 0]);
+  expect(p.x - x).toBeCloseTo(tuning.PLAYER_SPEED / 2, 0);
+  expect(p.y).toBeCloseTo(y, 5);
 });
 
 test('after a dash she walks on the same way, until a new input turns her and its end stops her', async () => {
@@ -72,10 +67,9 @@ test('a curl ends her walking on', async () => {
   h.keyDown('Space');
   h.keyUp('Space');
   h.advance(0.5);
-  const b = h.curlButton();
-  h.touchDown(1, b.x, b.y);
+  h.holdCurl(1);
   h.advance(0.1);
-  h.touchUp(1, b.x, b.y);
+  h.touchUp(1, 300, 500);
   h.advance(0.1);
   const y = p.y;
   h.advance(0.5);
@@ -142,15 +136,14 @@ test.each([
     p.vx = tuning.PLAYER_SPEED;
     h.walk(1, 0, seconds);
   }
-  const b = h.curlButton();
-  h.touchDown(1, b.x, b.y);
+  h.keyDown('ShiftLeft');
   h.advance(1.3);
   expect(p.curlCharge).toBe(1);
   expect(p.curled).toBe(true);
   expect(p.health).toBe(p.maxHealth);
   h.advance(0.9);
   expect(p.health).toBeLessThan(p.maxHealth);
-  h.touchUp(1, b.x, b.y);
+  h.keyUp('ShiftLeft');
 });
 
 test('one walk across fresh thin ice does not break it under or behind her', async () => {

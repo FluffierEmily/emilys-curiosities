@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
-import { DOUBLE_TAP_MS } from '../../engine/input';
 import { type ItemId, ITEMS, rollItem, tuning } from '../../game';
 import { type Harness, startHarness, stopHarness } from './harness';
 
@@ -16,12 +15,6 @@ async function runWith(item: ItemId | null): Promise<Harness> {
   if (item) h.giveItem(item);
   h.advance(0.1);
   return h;
-}
-
-/** Holds the aim thumb straight down, so she throws down without a snowman to aim at. */
-function aimDown(h: Harness): void {
-  h.touchDown(2, 300, 500);
-  h.touchMove(2, 300, 560);
 }
 
 test('move speed: a chest that gives mocha makes her cover more ground in the same time', async () => {
@@ -76,7 +69,7 @@ test('damage: with kaiserschmarrn a snowman falls to one snowball instead of two
 test('fire rate: with moro de guandules she throws more snowballs in the same time', async () => {
   const thrown = async (item: ItemId | null) => {
     const h = await runWith(item);
-    aimDown(h);
+    h.placeSnowman(0, 80);
     const first = h.state.nextId;
     h.advance(3);
     return h.state.nextId - first;
@@ -100,15 +93,12 @@ test('knockback: with weights a hit snowman is pushed back', async () => {
   expect(pushed - plain).toBeCloseTo(tuning.WEIGHTS_KNOCKBACK, 5);
 });
 
-test('dash charges: with matcha latte two double taps in a row give two dashes', async () => {
+test('dash charges: with matcha latte two flicks in a row give two dashes', async () => {
   const dashed = async (item: ItemId | null) => {
     const h = await runWith(item);
-    for (const id of [1, 3]) {
-      h.tap(id, 100, 500);
-      h.advance(DOUBLE_TAP_MS / 2000);
-      h.touchDown(id + 1, 100, 500);
-      h.advance(0.25);
-      h.touchUp(id + 1, 100, 500);
+    for (const id of [1, 2]) {
+      h.flick(id, 0, 1);
+      h.advance(0.4);
     }
     const { y } = h.state.player;
     // Every charge comes back, also the one of the item.
@@ -217,7 +207,8 @@ test('lint roller: each copy adds a snowball to a throw, on either side of the a
   const angle = (tuning.LINT_ROLLER_ANGLE * Math.PI) / 180;
   const at = (turn: number) => h.placeSnowman(Math.sin(turn) * 70, Math.cos(turn) * 70);
   const snowmen = [at(0), at(-angle * 1.5), at(angle * 1.5)];
-  aimDown(h);
+  // The one straight below is the nearest, so she throws at it.
+  snowmen[0].y -= 2;
   h.advance(0.1);
   h.state.fireTimer = Infinity;
   expect(h.state.snowballs).toHaveLength(3);
@@ -289,12 +280,11 @@ test('100 damage from a snowman at her side drops Ricky & Blue, and her next cur
   // A second snowman in reach behind her, and one far out of reach.
   const behind = h.placeSnowman(h.state.player.x - 20, h.state.player.y, 1e9);
   const far = h.placeSnowman(h.state.player.x, h.state.player.y + 150, 1e9);
-  const button = h.curlButton();
-  h.touchDown(1, button.x, button.y);
+  h.holdCurl(1);
   h.advance(tuning.CURL_CHARGE_TIME + 0.1);
   expect(h.state.player.curlCharge).toBe(1);
   const before = [close.health, behind.health, far.health];
-  h.touchUp(1, button.x, button.y);
+  h.touchUp(1, 300, 500);
   h.advance(STEP);
   const blast = h.debug.events().find((e) => e.type === 'blast');
   expect(blast).toBeDefined();
@@ -307,10 +297,11 @@ test('100 damage from a snowman at her side drops Ricky & Blue, and her next cur
 test('without Ricky & Blue the curl release only pushes', async () => {
   const h = await startHarness();
   const close = h.placeSnowman(20, 0);
-  const button = h.curlButton();
-  h.touchDown(1, button.x, button.y);
+  // No snowball leaves before she curls up.
+  h.state.fireTimer = Infinity;
+  h.holdCurl(1);
   h.advance(tuning.CURL_CHARGE_TIME + 0.1);
-  h.touchUp(1, button.x, button.y);
+  h.touchUp(1, 300, 500);
   h.advance(STEP);
   expect(h.debug.events().some((e) => e.type === 'blast')).toBe(false);
   expect(close.health).toBe(1000);

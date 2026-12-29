@@ -14,7 +14,7 @@ afterEach(() => {
 // G1: the pause holds the run still, a resume does not play the paused time, and the pause
 // button and its keys ask for the pause menu, with how the run stands.
 
-/** Puts a thumb down on the left half and slides it to the right: she walks right. */
+/** Puts a thumb down and slides it to the right: she walks right. */
 function thumbRight(h: Harness): void {
   h.touchDown(1, 100, 500);
   h.touchMove(1, 160, 500);
@@ -72,8 +72,9 @@ test('the pause button, Escape, and P ask for the pause; while paused no key or 
   h.touchDown(3, button.x, button.y);
   h.advance(STEP);
   expect(onPause).toHaveBeenCalledTimes(1);
-  // The touch on the button is not the aim joystick.
-  expect(h.debug.sticks().aim).toBeNull();
+  // The touch on the button is no gesture.
+  h.advance(0.5);
+  expect(h.state.player.curled).toBe(false);
   h.touchUp(3, button.x, button.y);
   h.keyDown('Escape');
   h.keyUp('Escape');

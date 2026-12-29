@@ -45,8 +45,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function start(): Promise<Engine> {
-  const started = await startEngine(host, { signal: new AbortController().signal, onOver: vi.fn(), seed: 7 });
+async function start(onPause?: () => void): Promise<Engine> {
+  const started = await startEngine(host, { signal: new AbortController().signal, onOver: vi.fn(), onPause, seed: 7 });
   expect(started).not.toBeNull();
   engine = started;
   return started!;
@@ -161,51 +161,44 @@ test('destroy frees every graphics context, shared and owned', async () => {
 test('a host with no size at the start is fitted at its first frame with a size', async () => {
   screenW = 0;
   screenH = 0;
-  await start();
+  const onPause = vi.fn();
+  await start(onPause);
   screenW = 390;
   screenH = 844;
-  let now = play(0, 1);
+  const now = play(0, 1);
   expect(debug().state()).toMatchObject({ viewWidth: 168, viewHeight: 362 });
-  // The mouse aim works without a resize: her centre is known.
-  host.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 421 }));
-  now = play(now, 2);
-  expect(debug().input().aimX).toBeCloseTo(1, 1);
-  // So does the curl button's touch area, about (67, 695) CSS px at this size.
+  // The pause button's touch area is known without a resize, about (366, 24) CSS px at this size.
   host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 }) as DOMRect;
-  host.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 67, clientY: 695 }));
+  host.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 366, clientY: 24 }));
   play(now, 2);
-  expect(debug().input().curl).toBe(true);
+  expect(onPause).toHaveBeenCalledTimes(1);
 });
 
-test('a joystick ring sits under the start point of its thumb, far from the fixed base', async () => {
+test('the joystick sits under the start point of its thumb, anywhere on the screen', async () => {
   await start();
   host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 }) as DOMRect;
-  const touch = (type: string, pointerId: number, clientX: number, clientY: number) =>
-    host.dispatchEvent(new PointerEvent(type, { pointerId, pointerType: 'touch', clientX, clientY }));
-  touch('pointerdown', 1, 150, 300);
-  touch('pointerdown', 2, 300, 200);
+  const touch = (type: string, clientX: number, clientY: number) =>
+    host.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX, clientY }));
+  touch('pointerdown', 300, 200);
+  touch('pointermove', 340, 200);
   let now = play(0, 2);
-  expect(debug().sticks()).toEqual({ move: { x: 150, y: 300 }, aim: { x: 300, y: 200 } });
-  // The rings are the stage children drawn just under the two fixed joysticks.
-  const stage = pixi.apps[0].stage.children;
-  const [moveRing, aimRing] = stage.slice(-4, -2);
-  expect(moveRing.visible && aimRing.visible).toBe(true);
+  expect(debug().stick()).toEqual({ x: 300, y: 200 });
+  const stick = pixi.apps[0].stage.children.at(-1)!;
+  expect(stick.visible).toBe(true);
   // 1 CSS px of canvas hangs past the left edge and 1/3 px past the top; a unit is 7/3 px.
-  expect([moveRing.x, moveRing.y]).toEqual([Math.round(151 / (7 / 3)), Math.round((300 + 1 / 3) / (7 / 3))]);
-  expect([aimRing.x, aimRing.y]).toEqual([Math.round(301 / (7 / 3)), Math.round((200 + 1 / 3) / (7 / 3))]);
+  expect([stick.x, stick.y]).toEqual([Math.round(301 / (7 / 3)), Math.round((200 + 1 / 3) / (7 / 3))]);
 
-  // In landscape the ring follows the new scale.
+  // In landscape it follows the new scale.
   screenW = 844;
   screenH = 390;
   window.dispatchEvent(new Event('resize'));
   now = play(now, 1);
-  expect(aimRing.x).toBe(Math.round((300 + 1 / 3) / (7 / 3)));
+  expect(stick.x).toBe(Math.round((300 + 1 / 3) / (7 / 3)));
 
-  touch('pointerup', 1, 150, 300);
-  touch('pointerup', 2, 300, 200);
+  touch('pointerup', 300, 200);
   play(now, 1);
-  expect(debug().sticks()).toEqual({ move: null, aim: null });
-  expect(moveRing.visible || aimRing.visible).toBe(false);
+  expect(debug().stick()).toBeNull();
+  expect(stick.visible).toBe(false);
 });
 
 test('a new stage shows its biome and lap, then the legendary item once, with its hazards drawn', async () => {
