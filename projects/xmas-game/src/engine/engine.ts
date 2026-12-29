@@ -13,7 +13,7 @@ import { soundOf } from '../audio/events.ts';
 import { GLOW_REACH } from '../art/effects/portal';
 import { boulderArt, BOULDER_DETAIL, boulderKey, boulderOf, type BoulderArt } from '../art/boulders';
 import { ITEM_SPRITES } from '../art/item-icons';
-import { PLAYER_RUNS, PLAYER_TURNS } from '../art/sprites/player.ts';
+import { PLAYER_DETAIL, PLAYER_RUNS, PLAYER_TURNS, RUN_FRAME_UNITS } from '../art/sprites/player.ts';
 import {
   createGame,
   giveItem,
@@ -226,8 +226,6 @@ const BANNER_ITEM_H =
   2 * BANNER_OUTLINE + ITEM_SIDE * BANNER_SPRITE_SCALE + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
 /** Seconds from the opening of the whirl after a portal until the power surges round her. */
 const LANDING_SECONDS = 0.35;
-/** Units that she covers in each frame of her run, so faster legs go with a faster walk. */
-const RUN_FRAME_UNITS = 7;
 /** Seconds that all enemies flash when they get a new power. */
 const POWER_FLASH = 0.5;
 /** The banner of a hunter: its name, and what beats it. The font has capitals only. */
@@ -374,7 +372,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   await app.init({
     width: viewW,
     height: viewH,
-    // The boulders have finer pixels than the rest, which keeps its whole units.
+    // She and the boulders have finer pixels than the rest, which keeps its whole units.
     resolution: BOULDER_DETAIL,
     autoDensity: false,
     antialias: false,
@@ -418,7 +416,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const itemContexts = {} as Record<ItemId, GraphicsContext>;
   for (const id of ITEM_IDS) itemContexts[id] = spriteContext(ITEM_SPRITES[id]);
   // The units from her centre to the top of her head.
-  const herTop = Math.max(...PLAYER_TURNS.map((s) => s.anchorY));
+  const herTop = Math.max(...PLAYER_TURNS.map((s) => s.anchorY)) / PLAYER_DETAIL;
   const lookContexts = build(LOOK_DRAWINGS);
   const obstacleContexts = {} as Record<Biome, Partial<Record<ObstacleKind, GraphicsContext>>>;
   for (const b of Object.keys(BIOME_NAMES) as Biome[]) obstacleContexts[b] = build(pick(OBSTACLE_DRAWINGS, b));

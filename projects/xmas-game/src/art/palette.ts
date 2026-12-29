@@ -12,6 +12,8 @@ export const PALETTE = {
   /** Her suit, a snowman, and the snow on a tree. The shade is the side away from the light. */
   white: 0xffffff,
   whiteShade: 0xb8c8dc,
+  /** A fold of her suit, where one part of it lies over another. */
+  whiteFold: 0x8497b3,
   /** Her hair, her shoes, and coal. */
   hair: 0x16110e,
   hairShine: 0x4a5568,
@@ -45,6 +47,7 @@ export const SPRITE_KEY: Record<string, number> = {
   o: PALETTE.outline,
   W: PALETTE.white,
   w: PALETTE.whiteShade,
+  v: PALETTE.whiteFold,
   K: PALETTE.hair,
   k: PALETTE.hairShine,
   S: PALETTE.skin,

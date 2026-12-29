@@ -3,8 +3,8 @@
 // Run from projects/xmas-game:
 //   node process/tools/render-player.mjs [output folder]
 //
-// The output folder is process/art/player when none is given. The script writes run-3x.png, at
-// the size that a phone shows, and run-8x.png for a close look. Both show three bands of ground:
+// The output folder is process/art/player when none is given. The script writes run-2x.png, at
+// about the size that a phone shows, and run-5x.png for a close look. Both show three bands of ground:
 // the snow of the forest, the cobblestone of Dresden, and the asphalt of a road. Each band has a
 // row for right, down, left, and up: first she stands, and then come the frames of the run.
 //
@@ -30,11 +30,11 @@ const ROWS = PLAYER_TURNS.map((turn, k) => [turn, ...PLAYER_RUNS[k]]);
 /** The grounds of the bands: the snow, and the middle tones of cobblestone and asphalt. */
 const GROUNDS = [PALETTE.snow, 0xa8a092, 0x5a5d63];
 /** The picture pixels for each sprite pixel in the two pictures. */
-const SCALES = [3, 8];
+const SCALES = [2, 5];
 /** The empty ground round a sprite, in sprite pixels. */
 const MARGIN = 3;
 /** The shadow on the ground under her soles: how dark it is, and half its width and half its height. */
-const SHADOW = { alpha: 0.18, rx: 6, ry: 2 };
+const SHADOW = { alpha: 0.18, rx: 10, ry: 3 };
 
 /** Stops the script when her data has a problem, or when a drawing does not fit the others. */
 function check() {
@@ -45,7 +45,8 @@ function check() {
       if (sprite.rows.length !== first.rows.length) found.push(`${sprite.rows.length} rows, and the first turn has ${first.rows.length}.`);
       if (sprite.anchorY !== first.anchorY) found.push(`the anchor is at row ${sprite.anchorY}, and that of the first turn is at row ${first.anchorY}.`);
       const soles = sprite.rows.findLastIndex((r) => /[^.]/.test(r));
-      if (soles !== sprite.anchorY + 5) found.push(`the soles are at row ${soles}, and not 5 rows under the anchor.`);
+      // A foot that comes towards the viewer lands up to 2 rows under the ground line of her middle.
+      if (soles < sprite.anchorY + 9 || soles > sprite.anchorY + 13) found.push(`the soles are at row ${soles}, and the ground is 11 rows under the anchor.`);
       return found.map((problem) => `turn ${k}, drawing ${i}: ${problem}`);
     }),
   );
@@ -69,7 +70,7 @@ function blend(c, x, y, color, alpha) {
 
 /** Draws a turn with its anchor at `x` and `y`, on a soft shadow under its soles. */
 function stand(c, sprite, x, y) {
-  const ground = y + (sprite.rows.length - sprite.anchorY);
+  const ground = y + 12;
   for (let dy = -SHADOW.ry; dy < SHADOW.ry; dy++) {
     for (let dx = -SHADOW.rx; dx <= SHADOW.rx; dx++) {
       const u = dx / SHADOW.rx;

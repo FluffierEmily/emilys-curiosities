@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { SPRITES } from '../art/sprites';
-import { PLAYER_TURNS } from '../art/sprites/player';
+import { PLAYER_DETAIL, PLAYER_TURNS } from '../art/sprites/player';
 import type { Sprite } from '../art/sprite';
 import type { HunterKind } from '../game/types';
 import { SpritePixels } from './ItemPicture';
@@ -35,7 +35,9 @@ const foe = (name: string, x: number, y: number, flip = false, faded = false) =>
   <Pic key={`${name}${x},${y}`} sprite={SPRITES[name]!} x={x} y={y} flip={flip} faded={faded} />
 );
 const her = (x: number, y: number, turn = DOWN, faded = false) => (
-  <Pic key={`her${x},${y}`} sprite={PLAYER_TURNS[turn]!} x={x} y={y} faded={faded} />
+  <g key={`her${x},${y}`} transform={`translate(${x} ${y + 3}) scale(${1 / PLAYER_DETAIL}) translate(${-PLAYER_TURNS[turn]!.anchorX} ${-PLAYER_TURNS[turn]!.anchorY})`} opacity={faded ? 0.35 : 1} shapeRendering="crispEdges">
+    <SpritePixels sprite={PLAYER_TURNS[turn]!} />
+  </g>
 );
 
 /** Points on a part of a circle, from one angle to another, in degrees. 0 is right, and 90 is down. */

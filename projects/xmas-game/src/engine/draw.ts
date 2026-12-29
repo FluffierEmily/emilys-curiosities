@@ -10,6 +10,7 @@ import { bulbColor, garlandPoints, litColor } from '../art/night/light';
 import { PALETTE } from '../art/palette';
 import { spriteRuns, type Sprite, type SpriteRun } from '../art/sprite';
 import { SPRITES } from '../art/sprites/index';
+import { PLAYER_DETAIL } from '../art/sprites/player';
 import {
   tuning,
   type Biome,
@@ -154,19 +155,19 @@ export function spriteTop(c: GraphicsContext): number {
 }
 
 /**
- * Draws `sprite` into `c`, one unit for each pixel, with its anchor pixel at the origin: one
+ * Draws `sprite` into `c`, one unit for each `detail` pixels, with its anchor pixel at the origin: one
  * rectangle for each run, and one fill for each color.
  */
-export function spriteContext(sprite: Sprite, c = new GraphicsContext()): GraphicsContext {
+export function spriteContext(sprite: Sprite, c = new GraphicsContext(), detail = 1): GraphicsContext {
   const byColor = new Map<number, SpriteRun[]>();
-  tops.set(c, -sprite.anchorY);
+  tops.set(c, -sprite.anchorY / detail);
   for (const run of spriteRuns(sprite)) {
     const runs = byColor.get(run.color);
     if (runs) runs.push(run);
     else byColor.set(run.color, [run]);
   }
   for (const [color, runs] of byColor) {
-    for (const r of runs) c.rect(r.x - sprite.anchorX, r.y - sprite.anchorY, r.width, 1);
+    for (const r of runs) c.rect((r.x - sprite.anchorX) / detail, (r.y - sprite.anchorY) / detail, r.width / detail, 1 / detail);
     c.fill(color);
   }
   return c;
@@ -221,7 +222,8 @@ export function turnOf(last: number, facingX: number, facingY: number): number {
 
 /** Her in one of her drawings, centred on her body. */
 export function playerContext(sprite: Sprite): GraphicsContext {
-  return spriteContext(sprite, spriteShadow(sprite, 5));
+  const shadow = new GraphicsContext().ellipse(0, 6, 5, 1.5).fill({ color: COLORS.shadow, alpha: 0.15 });
+  return spriteContext(sprite, shadow, PLAYER_DETAIL);
 }
 
 /** Her curled up into a ball, the scarf wrapped round. */
