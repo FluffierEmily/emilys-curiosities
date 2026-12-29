@@ -88,6 +88,7 @@ import {
   BIOME_NAMES,
   carContext,
   chestContext,
+  drawLightRing,
   frozenChestContext,
   COLORS,
   curledContext,
@@ -206,8 +207,10 @@ const PROGRESS_H = 5;
 const STAGE_H = STAGE_PAD * 2 + GLYPH_HEIGHT * FONT_SCALE + 3 + PROGRESS_H;
 const STAGE_LANDSCAPE_W = 80;
 const STAGE_PORTRAIT_W = 50;
-/** Steps in which the ring of a frozen present fills. */
-const THAW_STEPS = 60;
+/** Bulbs on the string of lights round a frozen present, a multiple of the 4 colors. */
+const THAW_BULBS = 24;
+/** Seconds between two twinkles of those lights. */
+const THAW_TWINKLE = 0.4;
 /** Side of an item sprite in its own pixels. */
 const ITEM_SIDE = 32;
 /** Height of an item's banner with its large sprite and a name on two lines. */
@@ -606,7 +609,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // on the ground, under the bodies.
   const trail = new Graphics();
   const burst = new Graphics();
-  // The rings round the frozen presents.
+  // The strings of lights round the frozen presents.
   const thaw = new Graphics();
   const marks = new Graphics();
   // The revive flash and her protection ring sit over the bodies.
@@ -1869,26 +1872,20 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     return c.ice === undefined ? contexts.chest : c.ice > 2 / 3 ? frozenContexts.whole : c.ice > 1 / 3 ? frozenContexts.cracked : frozenContexts.low;
   }
 
-  /** The ring round each frozen present: ice blue, and gold as far as it has thawed. It is brighter while she thaws it. */
+  /**
+   * The ring round each frozen present: a string of Christmas lights on the ground. The bulbs come
+   * on one after another as it thaws, and twinkle. The ground inside is warm while she thaws it.
+   */
   function drawThaw(): void {
+    const blink = calm ? 0 : Math.floor(state.time / THAW_TWINKLE) % 2;
     const rings = state.chests.flatMap((c) =>
-      c.ice === undefined ? [] : [{ x: Math.round(c.x), y: Math.round(c.y), step: Math.floor((1 - c.ice) * THAW_STEPS), on: isThawing(state, c) }],
+      c.ice === undefined ? [] : [{ x: Math.round(c.x), y: Math.round(c.y), lit: Math.floor((1 - c.ice) * THAW_BULBS), on: isThawing(state, c) }],
     );
-    const key = rings.map((r) => `${r.x},${r.y},${r.step},${r.on}`).join(';');
+    const key = rings.map((r) => `${r.x},${r.y},${r.lit},${r.on},${r.lit > 0 ? blink : 0}`).join(';');
     if (key === thawShown) return;
     thawShown = key;
     thaw.clear();
-    const r = tuning.THAW_RADIUS;
-    for (const { x, y, step, on } of rings) {
-      thaw.circle(x, y, r).fill({ color: on ? COLORS.gold : COLORS.shield, alpha: on ? 0.22 : 0.16 });
-      thaw.circle(x, y, r).stroke({ width: 3, color: COLORS.dash, alpha: on ? 0.9 : 0.6 });
-      if (step === 0) continue;
-      const from = -Math.PI / 2;
-      thaw
-        .moveTo(x, y - r)
-        .arc(x, y, r, from, from + (step / THAW_STEPS) * Math.PI * 2)
-        .stroke({ width: 3, color: COLORS.gold });
-    }
+    for (const { x, y, lit, on } of rings) drawLightRing(thaw, x, y, tuning.THAW_RADIUS, THAW_BULBS, lit, on, blink);
   }
 
   /** The flash ring of a revive, then a ring round her for as long as it protects her. */

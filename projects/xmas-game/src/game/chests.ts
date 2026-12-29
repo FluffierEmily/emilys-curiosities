@@ -35,11 +35,13 @@ export function spawnChests(state: GameState, dt: number): void {
   state.chestTimer = Math.max(0, state.chestTimer - dt);
   if (state.chestTimer > 0) return;
   if (state.chests.length >= T.CHEST_LIMIT) {
-    // At the limit, the farthest chest goes if it is far enough. If none is, the timer waits at zero.
+    // At the limit, the farthest chest goes if it is far enough and she has not begun to thaw it.
+    // If there is none, the timer waits at zero.
     const { player } = state;
     let far = -1;
     let farSq = T.CHEST_REMOVE_DISTANCE ** 2;
     state.chests.forEach((c, i) => {
+      if (c.ice !== undefined && c.ice < 1) return;
       const sq = (c.x - player.x) ** 2 + (c.y - player.y) ** 2;
       if (sq > farSq) {
         farSq = sq;

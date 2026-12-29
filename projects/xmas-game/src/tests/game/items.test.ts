@@ -269,6 +269,16 @@ describe('chests', () => {
     expect(s.chestTimer).toBeGreaterThanOrEqual(20);
   });
 
+  test('at the limit, a present that she has begun to thaw stays, however far it is', () => {
+    const s = quiet();
+    for (const [x, ice] of [[300, 1], [650, 1], [800, 0.4]] as const) {
+      s.chests.push({ id: x, x, y: 0, radius: tuning.CHEST_RADIUS, ice });
+    }
+    s.chestTimer = 0;
+    step(s, idle, DT);
+    expect(s.chests.map((c) => c.id)).toEqual([300, 800, expect.any(Number)]);
+  });
+
   test('at the limit with no chest over 600 units away, the timer waits', () => {
     const s = quiet();
     for (const x of [300, 450, 590]) {
