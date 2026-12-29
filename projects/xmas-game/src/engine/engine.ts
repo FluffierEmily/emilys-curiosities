@@ -10,6 +10,7 @@ import {
 } from 'pixi.js';
 import { audio, type Audio } from '../audio/audio.ts';
 import { soundOf } from '../audio/events.ts';
+import { GLOW_REACH } from '../art/effects/portal';
 import { boulderArt, BOULDER_DETAIL, boulderKey, boulderOf, type BoulderArt } from '../art/boulders';
 import { ITEM_SPRITES } from '../art/item-icons';
 import { PLAYER_RUNS, PLAYER_TURNS } from '../art/sprites/player.ts';
@@ -109,7 +110,6 @@ import {
   playerContext,
   PORTAL_BANNER,
   POWER_BANNERS,
-  portalContext,
   scorchContext,
   SHOT_DRAWINGS,
   snowballContext,
@@ -129,6 +129,7 @@ import {
 } from './draw';
 import { createHail } from './hail';
 import { createNight } from './night';
+import { createPortalView } from './portal';
 import { createWarp } from './warp';
 import { createSurge, drawPortalCall, drawSparkle, PORTAL_COLORS, portalPulse, TIER_COLORS } from './celebrate';
 import { createEffects } from './effects';
@@ -618,7 +619,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const bodies = new Container({ sortableChildren: true });
   const balls = new Container();
   const treats = new Container();
-  const portals = new Container();
   const zones = new Container();
   // The nails stand, so they lie over the zones that are flat.
   const nails = new Container();
@@ -645,9 +645,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const effects = createEffects(state, bodies, calm);
   const surge = createSurge(bodies, calm);
   const warp = createWarp(calm);
+  const portalView = createPortalView(calm);
   const hail = createHail(calm);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portals, hail.ground, zones, nails, marks, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portalView.layer, hail.ground, zones, nails, marks, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -655,7 +656,6 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const ballPool: Graphics[] = [];
   const chestPool: Graphics[] = [];
   const treatPool: Graphics[] = [];
-  const portalPool: Graphics[] = [];
   const zonePool: Graphics[] = [];
   const nailPool: Graphics[] = [];
   const shotPool: Graphics[] = [];
@@ -1107,9 +1107,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     if (arriving) {
       arriving = false;
       sounds.play('warp');
-      const door = portalPool[0];
+      const door = portalView.layer;
       // The end of lap 1 pauses the run for the cutscene. Then only the way out shows, after it.
-      if (paused || !door) warp.open();
+      if (paused || !door.visible) warp.open();
       else warp.enter(player.context, player.x + world.x, player.y + world.y, door.x + world.x, door.y + world.y);
     }
     if (warp.entering()) {
@@ -1206,12 +1206,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       const standing = state.zones.filter((z) => z.kind === 'nail').sort((a, b) => a.y - b.y);
       fillKinds(nailPool, nails, standing, (z) => nailDrawings[nailFrame(z.id, state.time, calm)]);
       fillKinds(carPool, bodies, state.cars, (c) => sizedContext('car', c.radius, carContext));
-      fillKinds(portalPool, portals, state.portal ? [state.portal] : [], (q) =>
-        sizedContext('portal', q.radius, portalContext),
-      );
+      const door = state.portal;
+      portalView.update(door, state.time, door !== null && Math.abs(door.x - cx) < halfW + GLOW_REACH + 4 && Math.abs(door.y - cy) < halfH + GLOW_REACH + 4);
       shownZones.forEach((z, i) => place(zonePool[i], z.x, z.y));
       standing.forEach((z, i) => place(nailPool[i], z.x, z.y));
-      if (state.portal) place(portalPool[0], state.portal.x, state.portal.y);
       // A car shows only its line while it warns.
       state.cars.forEach((c, i) => {
         const g = carPool[i];
@@ -2772,6 +2770,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       effects.destroy();
       surge.destroy();
       warp.destroy();
+      portalView.destroy();
       hail.destroy();
       for (const c of turnContexts) c.destroy();
       for (const c of heartContexts) c.destroy();

@@ -59,7 +59,7 @@ The text of the HUD is finer than the game as well. The drawings of the game hav
 
 ## Effects read the game, and the game does not know them
 
-`src/engine/effects.ts` draws what only pleases the eye: the flame and the blood of a wounded enemy, the sparks of a pickup, and the look of a heavy hit. `src/engine/celebrate.ts` draws the surge of a new item and the sparkle round its banner. `src/engine/warp.ts` draws the passage through a portal: the rules move her to the new level at once, and the engine keeps the last picture of the old one until the whirl covers it. The burn and the bleed themselves are rules in `src/game/wounds.ts`.
+`src/engine/effects.ts` draws what only pleases the eye: the flame and the blood of a wounded enemy, the sparks of a pickup, and the look of a heavy hit. `src/engine/celebrate.ts` draws the surge of a new item and the sparkle round its banner. `src/engine/portal.ts` draws the open portal from the texels of `src/art/effects/portal.ts`. `src/engine/warp.ts` draws the passage through a portal: the rules move her to the new level at once, and the engine keeps the last picture of the old one until the whirl covers it. The burn and the bleed themselves are rules in `src/game/wounds.ts`.
 
 - The shake moves the corner of the view, never a body, so aim and touch don't shift.
 - The red has a limit of 3 flashes a second, which is a safety limit for people who react to flashing light. Don't raise it.
