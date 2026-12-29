@@ -71,14 +71,16 @@ export class Figure {
         let depth = 0;
         let side = 0;
         for (let i = 0; i + 1 < spots.length; i++) {
-          const [ax, ay] = spots[i]!;
-          const [bx, by] = spots[i + 1]!;
-          const dx = bx - ax;
-          const dy = by - ay;
+          const from = spots[i]!;
+          const to = spots[i + 1]!;
+          const ax = from[0];
+          const ay = from[1];
+          const dx = to[0] - ax;
+          const dy = to[1] - ay;
           const t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
           const offX = px - ax - t * dx;
           const offY = py - ay - t * dy;
-          const inside = radii[i]! + (radii[i + 1]! - radii[i]!) * t - Math.hypot(offX, offY);
+          const inside = radii[i]! + (radii[i + 1]! - radii[i]!) * t - Math.sqrt(offX * offX + offY * offY);
           if (inside > depth) {
             depth = inside;
             side = offX * 0.8 + offY * 0.6;
