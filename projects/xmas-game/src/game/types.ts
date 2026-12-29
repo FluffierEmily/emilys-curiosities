@@ -353,7 +353,10 @@ export interface Snowball extends Body {
   life: number;
 }
 
-export type Chest = Body;
+export interface Chest extends Body {
+  /** Share of its ice that is left, 1 to 0. A present without it opens at a touch. */
+  ice?: number;
+}
 
 /**
  * The three kinds of obstacle. Each biome draws them its own way: a tall solid is a tree,
@@ -660,6 +663,8 @@ export interface GameState {
   events: GameEvent[];
   /** Total damage that she has taken in the run. */
   damageTaken: number;
+  /** Frozen presents that she has thawed in this stage. Each makes the next ones slower. */
+  thawed: number;
   /** Seconds until the next chest. */
   chestTimer: number;
   /** Damage taken at which the next Ricky & Blue copy drops. */

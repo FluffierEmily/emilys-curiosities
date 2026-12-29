@@ -121,6 +121,14 @@ export const CHEST_LIMIT = 3;
 export const CHEST_REMOVE_DISTANCE = 600;
 /** Chest collision radius. */
 export const CHEST_RADIUS = 8;
+/** Reach of the ring round a frozen present, in units. It thaws while she is inside. */
+export const THAW_RADIUS = 36;
+/** Seconds that the first frozen present of a stage takes to thaw. */
+export const THAW_TIME = 4;
+/** Seconds that each present she has thawed in the stage adds to the next ones. */
+export const THAW_TIME_STEP = 2;
+/** On the lake, thin ice stays this far from the middle of a frozen present, in units. */
+export const THAW_SAFE_GROUND = 16;
 /** Chance that a chest gives a common item. */
 export const CHEST_COMMON_CHANCE = 0.7;
 /** Chance that a chest gives a rare item. A legendary takes the rest. */

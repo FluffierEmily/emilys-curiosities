@@ -157,6 +157,8 @@ describe('the chase', () => {
     step(s, idleInput(), DT);
     expect(s.chests).toHaveLength(tuning.CHEST_LIMIT + 1);
     expect(s.chests.at(-1)).toMatchObject({ x: 100, y: 0 });
+    // It is not frozen.
+    expect(s.chests.at(-1)!.ice).toBeUndefined();
   });
 });
 

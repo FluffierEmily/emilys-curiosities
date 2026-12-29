@@ -1,5 +1,5 @@
 // Shapes, sprites and buildings, drawn once into shared Pixi graphics contexts. One unit is one base pixel.
-import { GraphicsContext, type Texture } from 'pixi.js';
+import { GraphicsContext, type Graphics, type Texture } from 'pixi.js';
 import { BUILDING_ART } from '../art/buildings/index';
 import { BULBS, HALO, haloArt } from '../art/buildings/homes-lights';
 import { BOULDER_DETAIL, type BoulderArt } from '../art/boulders';
@@ -879,6 +879,73 @@ export const LOOK_DRAWINGS: Record<NonNullable<Obstacle['look']>, () => Graphics
 export function chestContext(): GraphicsContext {
   const sprite = pick(SPRITES, 'present');
   return spriteContext(sprite, spriteShadow(sprite, 8));
+}
+
+/** Half the width of the block of ice round a frozen present, and its top and bottom, in units from the middle. */
+const ICE_BLOCK = { half: 11, top: -12, bottom: 8 };
+
+/**
+ * A present in a block of clear ice, `stage` 0 to 2: whole, with cracks, and with the top melted
+ * away and a puddle at its foot.
+ */
+export function frozenChestContext(stage: number): GraphicsContext {
+  const { half, bottom } = ICE_BLOCK;
+  const top = ICE_BLOCK.top + stage * 5;
+  const wide = half * 2 + 1;
+  const tall = bottom - top;
+  const c = new GraphicsContext().rect(-half, bottom - 1, wide, 3).fill({ color: COLORS.shadow, alpha: 0.25 });
+  if (stage > 0) c.rect(-half - 1 - stage, bottom - 1, wide + 2 + stage * 2, 2).fill({ color: COLORS.dash, alpha: 0.45 });
+  spriteContext(pick(SPRITES, 'present'), c);
+  // The block: a clear front with cut corners, in a rim of its own.
+  c.rect(-half + 1, top, wide - 2, tall).fill({ color: COLORS.glass, alpha: 0.38 });
+  c.rect(-half + 1, top - 1, wide - 2, 1).rect(-half + 1, bottom, wide - 2, 1).fill(COLORS.dash);
+  c.rect(-half, top, 1, tall).rect(half, top, 1, tall).fill(COLORS.dash);
+  // The light on its upper edge, and two glints across the front.
+  c.rect(-half + 1, top, wide - 2, 2).fill({ color: COLORS.white, alpha: 0.85 });
+  for (let k = 0; k < 5; k++) c.rect(-half + 7 - k, top + 3 + k, 2, 1);
+  for (let k = 0; k < 3; k++) c.rect(half - 3 - k, bottom - 5 + k, 1, 1);
+  c.fill({ color: COLORS.white, alpha: 0.9 });
+  if (stage > 0) {
+    for (const [x, y] of [[3, 0], [4, 1], [3, 2], [2, 3], [3, 4], [5, 3], [6, 4], [2, 5], [1, 6]]) c.rect(x, y - 4 + stage, 1, 1);
+    c.fill(COLORS.dash);
+  }
+  return c;
+}
+
+/** The dark green wire of a string of lights, and the sockets. */
+const LIGHT_WIRE = 0x1f4a2c;
+/** The colors of the bulbs of a string of lights, lit and off. */
+const RING_BULBS = [
+  { lit: 0xff4040, off: 0x7a3638 },
+  { lit: 0xffd23f, off: 0x80703a },
+  { lit: 0x4fe06a, off: 0x356b42 },
+  { lit: 0x4fb4ff, off: 0x365d80 },
+];
+
+/**
+ * Draws a string of Christmas lights in a circle on the ground. The first `lit` of its `count`
+ * bulbs shine, clockwise from the top, and every second one of those is brighter by `blink`.
+ */
+export function drawLightRing(g: Graphics, cx: number, cy: number, radius: number, count: number, lit: number, warm: boolean, blink: number): void {
+  g.circle(cx, cy, radius).fill({ color: warm ? COLORS.gold : COLORS.shield, alpha: warm ? 0.2 : 0.12 });
+  g.circle(cx, cy, radius).stroke({ width: 1, color: LIGHT_WIRE });
+  for (let k = 0; k < count; k++) {
+    const a = -Math.PI / 2 + (k / count) * Math.PI * 2;
+    // The bulbs hang to either side of the wire in turn.
+    const r = radius + (k % 2 === 0 ? 2 : -2);
+    const x = Math.round(cx + Math.cos(a) * r);
+    const y = Math.round(cy + Math.sin(a) * r);
+    const color = RING_BULBS[k % RING_BULBS.length]!;
+    const shines = k < lit;
+    if (shines) {
+      const bright = k % 2 === blink;
+      g.circle(x, y, bright ? 6 : 4).fill({ color: color.lit, alpha: bright ? 0.35 : 0.22 });
+    }
+    // The socket and a dark rim, and in it the round bulb with its tip.
+    g.rect(x - 1, y - 3, 3, 7).rect(x - 2, y - 1, 5, 3).fill(LIGHT_WIRE);
+    g.rect(x - 1, y - 1, 3, 3).rect(x, y + 2, 1, 1).fill(shines ? color.lit : color.off);
+    if (shines) g.rect(x - 1, y - 1, 1, 1).fill(COLORS.white);
+  }
 }
 
 /** The three moments of the beat of a healing heart, with the reach of its glow in pixels: at rest, swollen, and fading. */

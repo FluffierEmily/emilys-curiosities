@@ -152,6 +152,7 @@ export function enterPortal(state: GameState): void {
   state.zones.length = 0;
   state.cars.length = 0;
   state.chests.length = 0;
+  state.thawed = 0;
   state.treats.length = 0;
   state.spawnBudget = 0;
   state.protectionTimer = Math.max(state.protectionTimer, T.PORTAL_PROTECTION);
