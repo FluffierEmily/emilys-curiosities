@@ -817,7 +817,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const arrows = new Container();
   const arrowPool: Graphics[] = [];
   const portalArrow = arrows.addChild(new Graphics({ context: contexts.portalArrow, visible: false }));
-  const hunterArrow = arrows.addChild(new Graphics({ context: contexts.hunterArrow, visible: false }));
+  const hunterArrows = arrows.addChild(new Container());
+  const hunterArrowPool: Graphics[] = [];
+  let hunterArrowsShown = 0;
   const stick = new Container({ visible: false });
   const knob = new Graphics(contexts.stickKnob);
   stick.addChild(new Graphics(contexts.stickBase), knob);
@@ -2356,7 +2358,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /**
    * An arrow at the safe edge for each chest off the screen, and one in another color for the
-   * portal, on the line from her to it. A red one shows where a hunter comes from. Returns whether
+   * portal, on the line from her to it. Red ones show where the hunters are or come from. Returns whether
    * an arrow changed.
    */
   function drawArrows(cx: number, cy: number, halfW: number, halfH: number): boolean {
@@ -2418,12 +2420,15 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       portalArrow.scale.x = portalArrow.scale.y = size;
       changed = true;
     }
-    const hunter = hunterSpot(state) ?? state.enemies.find((e) => e.hunt !== undefined && offScreen(e));
-    if (hunterArrow.visible !== (hunter !== undefined)) {
-      hunterArrow.visible = hunter !== undefined;
-      changed = true;
-    }
-    if (hunter) changed = aim(hunterArrow, hunter) || changed;
+    const hunters: { x: number; y: number }[] = state.enemies.filter((e) => e.hunt !== undefined && offScreen(e));
+    const coming = hunterSpot(state);
+    if (coming) hunters.push(coming);
+    fillPool(hunterArrowPool, hunterArrows, contexts.hunterArrow, hunters.length);
+    changed = hunters.length !== hunterArrowsShown || changed;
+    hunterArrowsShown = hunters.length;
+    hunters.forEach((b, i) => {
+      changed = aim(hunterArrowPool[i], b) || changed;
+    });
     portalArrowShown = portal ? { x: portalArrow.x, y: portalArrow.y, angle: portalArrow.rotation } : null;
     return changed;
   }
