@@ -280,6 +280,36 @@ test('a hunter has an arrow while it comes, and a drawing in every state', async
   }
 });
 
+test('each hunter off the screen has its own arrow, next to that of the one that comes', async () => {
+  const h = await startHarness();
+  h.state.player.health = h.state.player.maxHealth = 1e9;
+  const { world } = picture();
+  // Other parts of the HUD turn a little, but none as far as these arrows.
+  const angles = () =>
+    apps[0]!.stage.children.filter((c) => (c as Container) !== world)
+      .flatMap((c) => everyGraphic(c as Container))
+      .filter((g) => g instanceof Graphics && g.visible && Math.abs(g.rotation) > 0.5).map((g) => g.rotation).sort((a, b) => a - b);
+  expect(angles()).toEqual([]);
+  for (const kind of ['krampus', 'oldFir'] as const) {
+    h.debug.hunter(kind);
+    h.advance(tuning.HUNTER_WARN + STEP);
+  }
+  const [krampus, fir] = h.state.enemies;
+  const { x, y } = h.state.player;
+  Object.assign(krampus, { x: x - 400, y });
+  Object.assign(fir, { x, y: y + 400 });
+  h.debug.hunter('yuleCat');
+  h.state.hunterComing!.angle = -Math.PI / 4;
+  h.advance(STEP);
+  const shown = angles();
+  expect(shown).toHaveLength(3);
+  [-Math.PI / 4, Math.PI / 2, Math.PI].forEach((angle, i) => expect(Math.abs(shown[i])).toBeCloseTo(Math.abs(angle), 1));
+  h.isolate();
+  h.state.hunterComing = null;
+  h.advance(STEP);
+  expect(angles()).toEqual([]);
+});
+
 test('the hunters of every map have a drawing in everything they do', async () => {
   const h = await startHarness();
   h.state.player.health = h.state.player.maxHealth = 1e9;

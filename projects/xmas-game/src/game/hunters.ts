@@ -7,7 +7,7 @@ import { HUNTERS, MAP_HUNTERS, hunterMark, isHunter } from './hunter-kinds';
 import { enter, lunge, stepMapHunter, stride, withHerSpeed } from './map-hunters';
 import type { EnemyKind, GameState, HunterKind, HunterPhase, Snowman } from './types';
 
-// The hunters: rare enemies that keep up with her. Each has its own mark on the countdown.
+// The hunters: enemies that keep up with her. Each has its own mark on the countdown.
 
 /** A new hunter walks. Krampus waits for his first throw. */
 export function newHunt(kind?: EnemyKind): HunterPhase {
@@ -31,25 +31,22 @@ export function hunterSpot(state: GameState): { x: number; y: number } | null {
   };
 }
 
-/** Rolls for a hunter at each mark of the countdown, and brings in the one that was announced. */
+/** Announces the hunter of the map at each mark of the countdown, and brings in the one that was announced. */
 export function updateHunters(state: GameState, dt: number, healthOf: (kind: EnemyKind) => number): void {
-  // A heavy hunter leaves when the portal opens.
+  // The heavy hunters leave when the portal opens.
   if (state.portal) {
     state.hunterComing = null;
-    const at = state.enemies.findIndex((e) => isHunter(e.kind) && hunterMark(e.kind) === 2);
-    if (at >= 0) {
-      const [gone] = state.enemies.splice(at, 1);
-      state.events.push({ type: 'hunterLeft', x: gone!.x, y: gone!.y });
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i]!;
+      if (!isHunter(e.kind) || hunterMark(e.kind) !== 2) continue;
+      state.enemies.splice(i, 1);
+      state.events.push({ type: 'hunterLeft', x: e.x, y: e.y });
     }
     return;
   }
-  while (state.hunterMarks < T.HUNTER_TIMES.length && state.stageTime >= T.HUNTER_TIMES[state.hunterMarks]!) {
-    const mark = state.hunterMarks++;
-    if (state.hunterComing || state.enemies.some((e) => isHunter(e.kind))) continue;
-    if (random(state) >= T.HUNTER_CHANCE) continue;
-    // Krampus does not come in the first stage of a run.
-    const ofMap = random(state) < T.HUNTER_MAP_SHARE || (mark === 2 && state.stage === 0);
-    announceHunter(state, (ofMap ? MAP_HUNTERS[state.biome] : HUNTERS)[mark]!);
+  // Hunters that still live don't hold back the next one. A mark waits only while another hunter is announced.
+  if (!state.hunterComing && state.hunterMarks < T.HUNTER_TIMES.length && state.stageTime >= T.HUNTER_TIMES[state.hunterMarks]!) {
+    announceHunter(state, MAP_HUNTERS[state.biome][state.hunterMarks++]!);
   }
   const coming = state.hunterComing;
   if (!coming) return;
@@ -73,6 +70,10 @@ export function updateHunters(state: GameState, dt: number, healthOf: (kind: Ene
     throwTimer: 0,
     hunt: newHunt(coming.kind),
   });
+  // Now and then one of those that come on every map follows it. Krampus does not come in the first stage of a run.
+  const mark = MAP_HUNTERS[state.biome].findIndex((kind) => kind === coming.kind);
+  if (mark < 0 || (mark === 2 && state.stage === 0)) return;
+  if (random(state) < T.HUNTER_EXTRA_CHANCE) announceHunter(state, HUNTERS[mark]!);
 }
 
 /** Share of her walking speed that the lights of a tinsel snake round her leave. */

@@ -91,7 +91,7 @@ Each biome has a distinct look and enemy mix. Christmas baddies appear in every 
 - **Dresden, insurance disputes:** swarms of claim forms, denial letters.
 - **NJ suburb, car maintenance:** scattered nails, AC-fluid leak puddles, battery-corrosion clouds, and reckless cars sweeping across the screen.
 
-The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) and the rare hunters are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest and Sandy Hook use plain festive attacks.
+The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) and the hunters are the only enemy types. Each biome reskins them and gives them that biome's peeve attacks. The winter forest and Sandy Hook use plain festive attacks.
 
 **The wolf** is the fast one. It runs faster than she walks, stops near her, and gets ready for 1 second. Then it leaps at her in a straight line, and she has to step or dash out of the way. Only the leap hurts. After the leap it rests for a moment. Wolves are rare: at most 4 are alive at the same time.
 
@@ -99,9 +99,9 @@ The Christmas baddies (snowmen, gingerbread, elves, dagger elves, wolves) and th
 
 ### Hunters
 
-A hunter is a rare enemy that keeps up with her. There are three marks on the countdown, and each brings a hunter with a chance of 35%, so about one comes in each stage. Two of three times it is the hunter that the map has for this mark, and else the one that comes on every map. Only one is alive at a time: a mark that finds one alive brings none. The marks lie between the times at which all enemies get stronger.
+A hunter is an enemy that keeps up with her. There are three marks on the countdown, and each always brings the hunter that the map has for it, so she meets all three of the map before the portal opens. A hunter that she has not defeated by the next mark stays, and she has to handle both at the same time. With a chance of 12%, the hunter that comes on every map for this mark follows 2 seconds after that of the map. The marks lie between the times at which all enemies get stronger.
 
-These come on every map:
+These can come on every map:
 
 | Countdown | Hunter | How it chases her | How she beats it |
 | --- | --- | --- | --- |
@@ -129,12 +129,13 @@ Each map has three of its own. They follow what the map is about, and each has a
 | | 1:30 | **The Mechanic** | Throws a wrench that comes back to him | She dodges it twice |
 | | 0:45 | **The Lemon**, a bad used car | Drives at her through trees and leaks puddles that slow her | A step aside |
 
+- Each hunter off the screen has a red arrow of its own.
 - A red arrow, a banner with the hint that beats it, and a sound announce a hunter 2 seconds before it arrives. The sound tells a light, a middle, and a heavy hunter apart.
 - The first time that a kind of hunter comes into view, the run holds still and a card shows how to beat it: one small picture, with the attack in red dashes and her answer in blue, over two or three words. The dash and the curl also say how to do them. Each card comes once ever, and the save remembers it. For the first half second it can't be closed, so that a tap meant for the game does not lose it.
 - Its speed is a share of her own walking speed with all her items. When it falls far behind, it sprints at 130% until it has caught up, and its pounce or chain reaches farther as she gets faster. So she can't just walk away from it. A hunter that water or walls hold back for 5 seconds starts again from the edge. The enemy power at 2:00 does not make it faster.
 - A defeated hunter leaves a present.
 - The heavy hunters, those of 0:45, leave when the portal opens.
-- Krampus does not come in the first stage of a run. The Old Fir takes his place there.
+- Krampus does not come in the first stage of a run.
 
 ### Difficulty curve
 
@@ -437,3 +438,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | The open ground of every map shows traces that tell what happened there | Emily's call: coherent stories, not random noise, and nothing that blocks her. The stories are Claude's choices |
 | 2026-12-28 | Dresden is at night, lit by its windows, decorations, and lamps. Dim, but not pitch dark | Emily's call. That shots, warnings, and pickups keep their full brightness is Claude's choice |
 | 2026-12-28 | The ending: a logo animation on the TV over and over, headpats and hair play, the greeting "Merry Christmas my dearest" with a heart, and a button "Play next lap" that fades in | Emily's call. Claude's choices: the logo is of a made-up service, "End run" stays beside the button in place of the "Keep going?" prompt, a tap jumps to the greeting, and the room plays on until she picks |
+| 2026-12-29 | Each mark of the countdown always brings its hunter of the map, so all three come before the portal opens. One that still lives holds back none, and she handles several at the same time | Emily's call. It replaces the 35% chance and the limit of one alive. Claude's choices: the snake, the cat, and Krampus stay rare and follow with a chance of 12%, about as often as before, and each hunter off the screen has its own arrow |

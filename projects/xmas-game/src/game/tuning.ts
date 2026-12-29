@@ -302,12 +302,10 @@ export const WOLF_MAX = 4;
 /** Most wolves that get ready or leap at the same time; a third waits where it stopped. */
 export const WOLF_BUSY_MAX = 2;
 
-/** Stage times at which a hunter may come: 2:30, 1:30, and 0:45 left on the countdown. Between the enemy powers. */
+/** Stage times at which the hunters of the map come, one at each: 2:30, 1:30, and 0:45 left on the countdown. Between the enemy powers. */
 export const HUNTER_TIMES = [30, 90, 135] as const;
-/** Chance of a hunter at each of its times. */
-export const HUNTER_CHANCE = 0.35;
-/** The share of them that belong to the map. The others are the snake, the cat, or Krampus. */
-export const HUNTER_MAP_SHARE = 2 / 3;
+/** Chance that the snake, the cat, or Krampus follows the hunter of the map at its time. */
+export const HUNTER_EXTRA_CHANCE = 0.12;
 /** Seconds between the warning and the arrival. */
 export const HUNTER_WARN = 2;
 /** Hunter health, as a share of the snowman health. */

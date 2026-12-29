@@ -59,56 +59,58 @@ function run(s: GameState, seconds: number, input: Partial<Input> = {}): string[
   return seen;
 }
 
-/** Sets the random state so that the next roll brings a hunter of the map, one of those that come everywhere, or none. */
-function rig(s: GameState, comes: boolean, ofMap: boolean): void {
-  for (let seed = 1; ; seed++) {
-    const dice = { rng: seed } as GameState;
-    if (random(dice) < tuning.HUNTER_CHANCE === comes && random(dice) < tuning.HUNTER_MAP_SHARE === ofMap) {
-      s.rng = seed;
-      return;
-    }
-  }
-}
-
-/** The hunter that a mark brings, or undefined. */
-function atMark(s: GameState, mark: number, comes = true, ofMap = false): Snowman | undefined {
+/** The kinds of the hunters alive after a mark, with or without the one that can follow the hunter of the map. */
+function atMark(s: GameState, mark: number, follows = false): string[] {
   s.hunterMarks = mark;
   s.stageTime = tuning.HUNTER_TIMES[mark]! - DT / 2;
-  rig(s, comes, ofMap);
-  run(s, tuning.HUNTER_WARN + 2 * DT);
-  return s.enemies.find((e) => e.hunt);
+  // The first roll is the angle of the hunter of the map, the second one whether another follows.
+  for (s.rng = 1; ; s.rng++) {
+    const dice = { rng: s.rng } as GameState;
+    random(dice);
+    if (random(dice) < tuning.HUNTER_EXTRA_CHANCE === follows) break;
+  }
+  run(s, 2 * tuning.HUNTER_WARN + 4 * DT);
+  return s.enemies.filter((e) => e.hunt).map((e) => e.kind);
 }
 
 describe('the marks of the countdown', () => {
-  it('each mark brings its own hunter after the warning, on the spawn ring', () => {
-    for (const [mark, kind] of HUNTERS.entries()) {
-      const s = quiet();
-      s.stage = 1;
-      const e = atMark(s, mark)!;
-      expect(e.kind).toBe(kind);
-      expect(Math.hypot(e.x - s.player.x, e.y - s.player.y)).toBeGreaterThan(tuning.SPAWN_RADIUS - 10);
-    }
-  });
-
-  it('every map has three hunters of its own, one for each mark', () => {
+  it('every map brings its three hunters at their marks before the portal opens, also while the earlier ones live', () => {
     for (const [stage, biome] of BIOMES.entries()) {
-      for (const [mark, kind] of MAP_HUNTERS[biome].entries()) {
-        const s = quiet();
-        s.stage = stage;
-        s.biome = biome;
-        expect(atMark(s, mark, true, true)?.kind).toBe(kind);
+      const s = quiet();
+      s.stage = stage;
+      s.biome = biome;
+      // She outlives them all, and nobody defeats them.
+      s.stats.damage = 0;
+      const came: string[] = [];
+      while (!s.portal) {
+        s.player.health = s.stats.maxHealth;
+        const before = new Set(s.enemies.map((e) => e.id));
+        step(s, idleInput(), DT);
+        for (const e of s.enemies) if (e.hunt && !before.has(e.id)) came.push(e.kind);
       }
+      expect(came.filter((kind) => !HUNTERS.includes(kind as HunterKind))).toEqual(MAP_HUNTERS[biome]);
     }
     expect(new Set(ALL).size).toBe(18);
   });
 
-  it('a failed roll and a hunter that lives bring none, and the forest takes the place of Krampus in the first stage', () => {
-    expect(atMark(quiet(), 0, false)).toBeUndefined();
-    expect(atMark(quiet(), 2)?.kind).toBe('oldFir');
+  it('a hunter arrives after the warning, on the spawn ring', () => {
     const s = quiet();
-    add(s, 'tinselSnake', 400, 0);
-    atMark(s, 1);
-    expect(s.enemies.map((e) => e.kind)).toEqual(['tinselSnake']);
+    s.stageTime = tuning.HUNTER_TIMES[0];
+    run(s, tuning.HUNTER_WARN - 2 * DT);
+    expect(s.enemies).toHaveLength(0);
+    run(s, 3 * DT);
+    const e = s.enemies[0]!;
+    expect(Math.hypot(e.x - s.player.x, e.y - s.player.y)).toBeGreaterThan(tuning.SPAWN_RADIUS - 10);
+  });
+
+  it('one of those that come everywhere can follow, but not Krampus in the first stage', () => {
+    for (const [mark, kind] of HUNTERS.entries()) {
+      const s = quiet();
+      s.stage = 5;
+      expect(atMark(s, mark, true)).toEqual([MAP_HUNTERS.forest[mark], kind]);
+    }
+    expect(atMark(quiet(), 0)).toEqual(['rollingWreath']);
+    expect(atMark(quiet(), 2, true)).toEqual(['oldFir']);
   });
 
   it('a new stage starts with every mark ahead and no hunter on its way', () => {
@@ -536,8 +538,9 @@ describe('the hunters of the maps', () => {
     expect(e.x).toBeLessThan(280);
   });
 
-  it('the heavy hunter of a map leaves when the portal opens, and a light one stays', () => {
+  it('all heavy hunters leave when the portal opens, and a light one stays', () => {
     const s = quiet();
+    add(s, 'krampus', -200, 0);
     add(s, 'moravianStar', 200, 0);
     add(s, 'icePike', 0, 200);
     s.hunterMarks = 3;
