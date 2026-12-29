@@ -199,8 +199,8 @@ export const ENEMY_POWER_HEALTH = 1.25;
 export const ENEMY_POWER_DAMAGE = 1.2;
 /** Most health a second that all touching enemies take together, before lap scaling. */
 export const CONTACT_MAX_DPS = 10;
-/** Portal collision radius. */
-export const PORTAL_RADIUS = 10;
+/** Portal collision radius. It is smaller than the drawing, so that she steps over the rim before she goes in. */
+export const PORTAL_RADIUS = 16;
 /** Seconds without damage after she arrives in a new stage. */
 export const PORTAL_PROTECTION = 2;
 /** Seconds of difficulty clock that each finished stage adds. */

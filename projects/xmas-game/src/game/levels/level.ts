@@ -24,7 +24,7 @@ export const ARRIVAL_CLEAR = 70;
 /** Fewest units from the spot where she arrives to the portal, by the shortest way round the wrap. */
 export const PORTAL_MIN_DISTANCE = 400;
 /** The portal needs this much free ground round its spot. */
-export const PORTAL_CLEAR = 14;
+export const PORTAL_CLEAR = 24;
 /** Side of a cell of the reach test. */
 export const FLOOD_CELL = 12;
 /**
