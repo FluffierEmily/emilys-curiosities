@@ -155,6 +155,7 @@ export function createBossView(state: GameState, bodies: Container, calm: boolea
   let sparkAt = 0;
   /** The part of the bar that drains after a hit. */
   let drained = 1;
+  let drainedAt = 0;
   let shownBar = '';
   let shownName = '';
 
@@ -621,7 +622,8 @@ export function createBossView(state: GameState, bodies: Container, calm: boolea
       drawBullets();
       const e = bossOf();
       const share = e ? Math.max(0, e.health / e.maxHealth) : 0;
-      drained = Math.max(share, drained - DRAIN / 60);
+      drained = Math.max(share, drained - DRAIN * (state.time - drainedAt));
+      drainedAt = state.time;
     },
     follow(at) {
       let moved = false;

@@ -57,7 +57,7 @@ function explode(state: GameState, pump: Pump, dodging: boolean): void {
   // A kill by her: the step removes a snowman at 0 health, counts it, and drops its treat.
   for (const e of state.enemies) {
     const reach = radius + e.radius;
-    if ((e.x - x) ** 2 + (e.y - y) ** 2 <= reach * reach) e.health = 0;
+    if ((e.x - x) ** 2 + (e.y - y) ** 2 <= reach * reach) e.health = e.boss ? e.health - T.BLAST_BOSS_HITS * state.stats.damage : 0;
   }
   breakObstaclesIn(state, x, y, radius);
   const { player } = state;

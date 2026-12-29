@@ -423,7 +423,7 @@ const STEPS: Record<MapHunterKind, (t: Turn) => void> = {
     if (h.state === 'rest') return rest(t, s.rest);
     // Round her at a distance that her snowballs reach, with the dash in its beak.
     const out = d > s.orbit ? 0.5 : -0.5;
-    const move = state.stats.moveSpeed * s.speed * dt;
+    const move = state.stats.moveSpeed * s.speed * h.pace * dt;
     const x = e.facingX * out - e.facingY * 0.87;
     const y = e.facingY * out + e.facingX * 0.87;
     // It goes along with her, or she would walk out of the range of her throws.

@@ -3,6 +3,10 @@ import { vi } from 'vitest';
 import { BIOMES, BOSSES, BOSS_SCRIPTS, createGame, idleInput, step, tuning } from '../../game';
 import type { Biome, BossKind, GameEvent, GameState, Input, Snowman } from '../../game';
 import { puddle, shoot, slam, wave } from '../../game/boss-fight';
+import { newHunt } from '../../game/hunters';
+import { tryRevive } from '../../game/items';
+import { updatePumps } from '../../game/pumps';
+import { ICE_BROKEN, icePixelAt, updateIce } from '../../game/thin-ice';
 
 vi.mock('../../game/levels', () => import('../open-levels'));
 
@@ -131,6 +135,38 @@ describe('the course of a fight', () => {
     run(s, DT);
     expect(e.stun).toBeUndefined();
     expect(before - e.health).toBeLessThan(e.maxHealth / 4);
+  });
+});
+
+describe('what must not end a fight', () => {
+  it('neither the boss nor the hunter of a shrine sinks through a hole in the ice', () => {
+    const { s, e } = fight('lake');
+    const at = { x: s.player.x + 60, y: s.player.y };
+    s.enemies.push({ id: s.nextId++, kind: 'iceResurfacer', ...at, radius: 10, health: 9, maxHealth: 9, facingX: 1, facingY: 0, hitTimer: 0, throwTimer: 0, hunt: newHunt('iceResurfacer', true), elite: true });
+    for (const q of s.enemies) s.ice!.codes[icePixelAt(q.x, q.y)] = ICE_BROKEN;
+    updateIce(s, DT);
+    expect(s.enemies.map((q) => q.kind)).toEqual(['boss', 'iceResurfacer']);
+    expect(s.enemies).toContain(e);
+  });
+
+  it('the blast of a pump hurts it, and does not beat it', () => {
+    const { s, e } = fight('suburb');
+    s.stats.damage = 1;
+    s.fireTimer = 1e9;
+    s.pumps = [{ id: 'p', x: e.x, y: e.y, halfW: 4, halfH: 4, blastX: e.x, blastY: e.y, hits: 3, fuse: DT / 2, gone: false }];
+    const { health } = e;
+    updatePumps(s, DT, false);
+    expect(s.pumps[0]!.gone).toBe(true);
+    expect(health - e.health).toBe(tuning.BLAST_BOSS_HITS);
+  });
+
+  it('a revive does not push it', () => {
+    const { s, e } = fight('forest');
+    Object.assign(e, { x: s.player.x + 20, y: s.player.y });
+    s.stats.revivesLeft = 1;
+    s.player.health = 0;
+    expect(tryRevive(s)).toBe(true);
+    expect(e.x).toBe(s.player.x + 20);
   });
 });
 
