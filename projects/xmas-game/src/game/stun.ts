@@ -7,6 +7,7 @@ import type { GameState, Snowman } from './types';
 
 /** Dazes an enemy for a new random time, and breaks off its attack. A new daze never shortens the one before. */
 export function stunEnemy(state: GameState, e: Snowman): void {
+  if (e.kind === 'boss') return;
   e.stun = Math.max(e.stun ?? 0, randomBetween(state, T.STUN_MIN, T.STUN_MAX));
   for (const phase of [e.wolf, e.stab]) if (phase) Object.assign(phase, { state: 'rest', time: 0 });
   const h = e.hunt;

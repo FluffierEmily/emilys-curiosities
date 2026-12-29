@@ -264,6 +264,7 @@ export const SANDY_HOOK: Level = {
   // She arrives on the neck, as a visitor does, and the portal opens on the hook beyond the lighthouse.
   arrive: { x: 905, y: 1090 },
   portal: { x: 300, y: 190 },
+  shrines: { survival: { x: 700, y: 200 }, battle: { x: 600, y: 880 } },
   ground,
   bridges: [{ look: 'road', ledge: BRIDGE_LEDGE, ...BRIDGE }],
   parts,

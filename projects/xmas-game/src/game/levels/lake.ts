@@ -326,6 +326,7 @@ export const LAKE: Level = {
   base: 'thinIce',
   arrive: ARRIVE,
   portal: PORTAL,
+  shrines: { survival: { x: 300, y: 860 }, battle: { x: 640, y: 460 } },
   ground,
   parts,
   obstacles,

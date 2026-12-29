@@ -288,7 +288,8 @@ export function updateIce(state: GameState, dt: number): void {
   const ice = (state.ice ??= makeLayer());
   ice.changedCount = 0;
   const p = state.player;
-  if (state.protectionTimer <= 0) drain(state, ice, dt);
+  // The fight with the boss is hard enough: the ice holds.
+  if (state.protectionTimer <= 0 && !state.boss) drain(state, ice, dt);
   countDown(ice, dt);
   // A snowman does not drain the ice, and it sinks with the pixel that breaks under it.
   const enemies = state.enemies;

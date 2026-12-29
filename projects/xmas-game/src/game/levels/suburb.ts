@@ -519,6 +519,7 @@ export const SUBURB: Level = {
   base: 'snow',
   arrive: ARRIVE,
   portal: PORTAL,
+  shrines: { survival: { x: 500, y: 300 }, battle: { x: 1040, y: 60 } },
   ground: [...fields, ...yards.ground, ...publicGround],
   paint,
   parts,

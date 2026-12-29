@@ -4,6 +4,7 @@ import { WARP_IN_MS, WARP_OUT_MS } from '../../engine/warp';
 import { OVER_DELAY_MS } from '../../engine/engine';
 import { ITEM_IDS, ITEMS, levelOf, tuning } from '../../game';
 import { type Harness, startHarness, stopHarness } from './harness';
+import { skipBoss } from '../skip-boss';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(() => {
@@ -140,7 +141,7 @@ test('walking into the open portal starts the frozen lake on an empty field, wit
   h.advance(0.1);
   expect(h.debug.banner()).toMatchObject({ text: 'WINTER FOREST', visible: true });
   h.advance(1.95);
-  h.state.stageTime = tuning.STAGE_DURATION - 0.05;
+  skipBoss(h.state);
   // The enemies got their three powers before that.
   h.state.enemyPower = 3;
   h.advance(0.1);
@@ -204,7 +205,7 @@ test('the portal opens at the designed spot of the level, at its copy nearest he
   const spot = levelOf(h.state).portal;
   // She stands three tiles to the right of her arrival.
   p.x += 3 * 1200;
-  h.state.stageTime = tuning.STAGE_DURATION;
+  skipBoss(h.state);
   h.advance(0.1);
   expect(h.state.portal).toMatchObject({ x: spot.x + 3 * 1200, y: spot.y });
 });

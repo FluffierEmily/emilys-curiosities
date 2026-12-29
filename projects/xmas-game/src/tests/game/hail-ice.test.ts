@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { createGame, idleInput, levelOf, obstaclesNear, onSnow, step, tuning } from '../../game';
 import type { Biome, GameState, Input, Obstacle, ObstacleKind, Snowman } from '../../game';
+import { skipBoss } from '../skip-boss';
 
 const DT = 1 / 60;
 const HUGE = 1e7;
@@ -150,8 +151,8 @@ describe('hail', () => {
 
   it('is gone when the portal opens, and none starts', () => {
     const s = field();
-    s.stageTime = tuning.STAGE_DURATION - 0.01;
     gust(s, 0, 0, 20, 3);
+    skipBoss(s);
     run(s, 0.05);
     expect(s.portal).not.toBeNull();
     expect(hailZones(s)).toHaveLength(0);

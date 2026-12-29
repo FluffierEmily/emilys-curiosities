@@ -30,7 +30,7 @@ export function withHerSpeed(state: GameState, base: number): number {
 
 /** Units that a hunter moves in this step: a share of her speed, or a sprint until it has caught up. */
 export function stride(state: GameState, h: HunterPhase, share: number, dt: number): number {
-  return state.stats.moveSpeed * (h.sprint ? Math.max(T.HUNTER_SPRINT, share) : share) * dt;
+  return state.stats.moveSpeed * (h.sprint ? Math.max(T.HUNTER_SPRINT, share) : share) * h.pace * dt;
 }
 
 function hurt(t: Turn, damage: number): boolean {
@@ -638,6 +638,7 @@ export function moveThrown(state: GameState, e: Snowman, h: HunterPhase, d: numb
  * it can't be hit at all. 0 means that the ball stops and does nothing.
  */
 export function snowballShare(e: Snowman, vx: number, vy: number): number | null {
+  if (e.boss) return e.boss.hidden ? null : e.boss.state === 'stagger' ? T.BOSS_OPEN : 1;
   const h = e.hunt;
   if (!h) return 1;
   // Under the ice.
