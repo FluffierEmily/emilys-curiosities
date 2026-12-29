@@ -9,7 +9,8 @@ import { HelpIcon, IconButton, MuteButton, PlayIcon, StopIcon } from './shared';
 export function PauseMenu() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') resumeRun();
+      // An Escape still held from the controls does not close this menu too.
+      if (e.key === 'Escape' && !e.repeat) resumeRun();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

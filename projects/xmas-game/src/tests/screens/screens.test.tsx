@@ -351,6 +351,7 @@ describe('Controls', () => {
     expect(getState().overlay).toBe('pause');
     click('Controls');
     fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true });
     expect(getState().overlay).toBe('pause');
   });
 });

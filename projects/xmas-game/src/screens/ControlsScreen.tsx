@@ -11,7 +11,7 @@ export function ControlsScreen() {
   useEffect(() => {
     dialog.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeControls();
+      if (e.key === 'Escape' && !e.repeat) closeControls();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
