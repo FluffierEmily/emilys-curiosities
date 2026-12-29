@@ -5,6 +5,7 @@ import type { Biome, GameState, HunterKind, Input, Snowman } from '../../game';
 import { newHunt } from '../../game/hunters';
 import { random } from '../../game/random';
 import { LEVELS } from '../open-levels';
+import { skipBoss } from '../skip-boss';
 
 vi.mock('../../game/levels', () => import('../open-levels'));
 
@@ -74,7 +75,7 @@ function atMark(s: GameState, mark: number, follows = false): string[] {
 }
 
 describe('the marks of the countdown', () => {
-  it('every map brings its three hunters at their marks before the portal opens, also while the earlier ones live', () => {
+  it('every map brings its three hunters at their marks before the boss comes, also while the earlier ones live', () => {
     for (const [stage, biome] of BIOMES.entries()) {
       const s = quiet();
       s.stage = stage;
@@ -82,7 +83,7 @@ describe('the marks of the countdown', () => {
       // She outlives them all, and nobody defeats them.
       s.stats.damage = 0;
       const came: string[] = [];
-      while (!s.portal) {
+      while (!s.boss) {
         s.player.health = s.stats.maxHealth;
         const before = new Set(s.enemies.map((e) => e.id));
         step(s, idleInput(), DT);
@@ -267,7 +268,7 @@ describe('Krampus', () => {
   it('leaves when the portal opens, and counts as no defeat', () => {
     const s = quiet();
     add(s, 'krampus', 200, 0);
-    s.stageTime = tuning.STAGE_DURATION;
+    skipBoss(s);
     s.hunterMarks = 3;
     expect(run(s, 2 * DT)).toContain('hunterLeft');
     expect(s.enemies).toHaveLength(0);
@@ -546,7 +547,7 @@ describe('the hunters of the maps', () => {
     add(s, 'moravianStar', 200, 0);
     add(s, 'icePike', 0, 200);
     s.hunterMarks = 3;
-    s.stageTime = tuning.STAGE_DURATION;
+    skipBoss(s);
     run(s, 2 * DT);
     expect(s.enemies.map((e) => e.kind)).toEqual(['icePike']);
   });

@@ -389,8 +389,8 @@ export const DEER_DRAWINGS = {
   runB: () => deerContext('deerRunB'),
 };
 
-/** One drawing for each enemy kind that is no hunter. */
-export const ENEMY_DRAWINGS: Record<Exclude<EnemyKind, HunterKind>, () => GraphicsContext> = {
+/** One drawing for each enemy kind that is no hunter and no boss. */
+export const ENEMY_DRAWINGS: Record<Exclude<EnemyKind, HunterKind | 'boss'>, () => GraphicsContext> = {
   snowman: snowmanContext,
   gingerbread: gingerbreadContext,
   elf: elfContext,

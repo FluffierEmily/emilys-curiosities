@@ -288,15 +288,17 @@ export function updateIce(state: GameState, dt: number): void {
   const ice = (state.ice ??= makeLayer());
   ice.changedCount = 0;
   const p = state.player;
-  if (state.protectionTimer <= 0) drain(state, ice, dt);
+  // The fight with the boss is hard enough: the ice holds.
+  if (state.protectionTimer <= 0 && !state.boss) drain(state, ice, dt);
   countDown(ice, dt);
   // A snowman does not drain the ice, and it sinks with the pixel that breaks under it.
   const enemies = state.enemies;
   let alive = 0;
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i]!;
-    // The Yule Cat jumps over a hole, and other hunters fly over it.
-    if (!passesOver(e.kind) && ice.codes[icePixelAt(e.x, e.y)] === ICE_BROKEN) {
+    // The Yule Cat jumps over a hole, and other hunters fly over it. The portal depends on the boss, and
+    // a locked present on the hunter of a shrine, so neither sinks.
+    if (!passesOver(e.kind) && !e.boss && !e.elite && ice.codes[icePixelAt(e.x, e.y)] === ICE_BROKEN) {
       state.events.push({ type: 'enemySank', x: e.x, y: e.y });
     } else {
       enemies[alive++] = e;

@@ -12,6 +12,7 @@ import type { GameState, Input, Snowman, Zone } from './types';
  * she is curled up dazes the enemy `by` which it came.
  */
 export function hurtPlayer(state: GameState, amount: number, dashing: boolean, by?: Snowman): boolean {
+  if (by?.elite) amount *= T.ELITE_SHARE;
   const landed = hurtByHazard(state, Math.max(0, amount - state.stats.armor), dashing);
   if (landed && by && state.player.curled) stunEnemy(state, by);
   return landed;
@@ -207,7 +208,10 @@ export function updateAttacks(
   const { player } = state;
   const lap = lapScale(state);
   const draw = (min: number, max: number) => randomBetween(state, min, max);
-  if (state.biome === 'lake') {
+  // The map holds its breath while a boss fights her.
+  if (state.boss) {
+    // No new attack.
+  } else if (state.biome === 'lake') {
     timers.clock -= dt;
     if (timers.clock <= 0) {
       dropClock(state);
@@ -322,7 +326,7 @@ export function updateAttacks(
   if (inCloud) hurtByHazard(state, T.CLOUD_DPS * lap * dt * unsafe, safeShare >= 1);
   if (hailOnHer > 0) hurtByHazard(state, T.HAIL_DPS * hailOnHer * unsafe, safeShare >= 1);
 
-  if (hailBiome && !state.portal) {
+  if (hailBiome && !state.portal && !state.boss) {
     timers.hail -= dt;
     if (timers.hail <= 0) {
       dropHail(state, input);

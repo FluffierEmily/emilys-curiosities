@@ -68,7 +68,7 @@ export interface Harness {
   center(): { x: number; y: number };
   /** A point inside the pause button's touch area, CSS px, with no safe-area insets. */
   pauseButton(): { x: number; y: number };
-  /** Removes every snowman, snowball, chest, and treat, and stops snowmen and chests from spawning. */
+  /** Removes every snowman, snowball, chest, treat, and shrine, and stops snowmen and chests from spawning. */
   isolate(): void;
   /** Adds one snowman at world position (`x`, `y`). Its health is high, so snowballs don't end it. */
   placeSnowman(x: number, y: number, health?: number): Snowman;
@@ -178,6 +178,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     run.snowballs.length = 0;
     run.chests.length = 0;
     run.treats.length = 0;
+    run.shrines.length = 0;
     run.spawnBudget = -Infinity;
     run.chestTimer = Infinity;
     run.hunterMarks = tuning.HUNTER_TIMES.length;

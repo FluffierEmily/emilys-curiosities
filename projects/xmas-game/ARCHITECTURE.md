@@ -57,6 +57,10 @@ A sprite has no size of its own: the reader picks the size of a pixel. An item (
 
 The text of the HUD is finer than the game as well. The drawings of the game have one pixel to a world unit, so each block of text has a small canvas of its own over it, with two pixels to a unit (`src/engine/hud-text.ts`). The glyphs are in `src/engine/font.ts`. The layout counts in world units.
 
+## A boss is a list of cues
+
+`src/game/bosses.ts` runs the course of a fight. `src/game/boss-moves.ts` has one script for each boss: how it moves, and its attacks as functions that run in each step until they return true. They place things at times with `cue` and `beats`, and use the tools of `boss-fight.ts`: bullets, and marks on the ground (circle, beam, wave, pool). `src/engine/boss.ts` draws any bullet and mark by its kind, so a new attack needs no new drawing. The pictures in `src/art/bosses` have 2 pixels to a unit, the most that the canvas shows.
+
 ## Effects read the game, and the game does not know them
 
 `src/engine/effects.ts` draws what only pleases the eye: the flame and the blood of a wounded enemy, the sparks of a pickup, and the look of a heavy hit. `src/engine/celebrate.ts` draws the surge of a new item and the sparkle round its banner. `src/engine/portal.ts` draws the open portal from the texels of `src/art/effects/portal.ts`. `src/engine/warp.ts` draws the passage through a portal: the rules move her to the new level at once, and the engine keeps the last picture of the old one until the whirl covers it. The burn and the bleed themselves are rules in `src/game/wounds.ts`.

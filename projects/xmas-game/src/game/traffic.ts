@@ -204,7 +204,7 @@ function overlaps(ax: number, ay: number, ar: number, bx: number, by: number, br
 /** Fires the car timer, and moves the cars: they wait on their road, then drive along it once. */
 export function updateCars(state: GameState, dt: number, dashing: boolean): void {
   const { player } = state;
-  if (state.biome === 'suburb') {
+  if (state.biome === 'suburb' && !state.boss) {
     const timers = state.attackTimers;
     timers.car -= dt;
     if (timers.car <= 0) {

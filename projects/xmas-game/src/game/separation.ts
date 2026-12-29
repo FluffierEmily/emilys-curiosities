@@ -61,6 +61,11 @@ export function closePairs(enemies: Snowman[]): number[] {
   return pairs;
 }
 
+/** A hunter and a boss go through the crowd. */
+function passes(e: Snowman): boolean {
+  return isHunter(e.kind) || e.kind === 'boss';
+}
+
 /** Pushes overlapping snowmen apart, and out of the player. A hunter goes through the crowd. */
 export function separate(state: GameState): void {
   const { player, enemies } = state;
@@ -69,7 +74,7 @@ export function separate(state: GameState): void {
   closeToPlayer.length = 0;
   for (const e of enemies) {
     if (
-      !isHunter(e.kind) &&
+      !passes(e) &&
       (e.x - player.x) ** 2 + (e.y - player.y) ** 2 <
       (player.radius + e.radius + T.SEPARATION_PAIR_MARGIN * 2) ** 2
     ) {
@@ -82,7 +87,7 @@ export function separate(state: GameState): void {
     for (let k = 0; k < pairs.length; k += 2) {
       const a = enemies[pairs[k]!]!;
       const b = enemies[pairs[k + 1]!]!;
-      if (isHunter(a.kind) || isHunter(b.kind)) continue;
+      if (passes(a) || passes(b)) continue;
       const min = a.radius + b.radius;
       let dx = b.x - a.x;
       let dy = b.y - a.y;

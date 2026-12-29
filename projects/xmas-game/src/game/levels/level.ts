@@ -1,5 +1,5 @@
 import { BOULDERS, BRANCH_RADIUS, LOW_RADIUS, TALL_RADIUS } from '../tuning.ts';
-import type { Biome, BoulderKind, GroundKind, Obstacle, ObstacleKind, ObstacleLook, Part, PartKind, SnowPatch } from '../types.ts';
+import type { Biome, BoulderKind, GroundKind, Obstacle, ObstacleKind, ObstacleLook, Part, PartKind, ShrineKind, SnowPatch } from '../types.ts';
 
 // ---------------------------------------------------------------------------
 // A level: one fixed map of a biome, designed by hand. It is data with no import
@@ -263,6 +263,8 @@ export interface Level {
   arrive: Spot;
   /** The spot where the portal opens. */
   portal: Spot;
+  /** Where the shrines stand. None when left out. */
+  shrines?: Record<ShrineKind, Spot>;
   /** Drawn in order: a later area lies on an earlier one. */
   ground: GroundArea[];
   /** None when left out. */
@@ -298,6 +300,7 @@ export interface ExpandedLevel {
   base: GroundKind;
   arrive: Spot;
   portal: Spot;
+  shrines?: Record<ShrineKind, Spot>;
   /** The designer's ground areas, then the ground of the roads. */
   ground: GroundArea[];
   bridges: Bridge[];
@@ -621,6 +624,7 @@ export function expandLevel(level: Level): ExpandedLevel {
     base: level.base,
     arrive: { ...level.arrive },
     portal: { ...level.portal },
+    ...(level.shrines && { shrines: level.shrines }),
     ground: allGround,
     bridges: level.bridges ?? [],
     paint: level.paint ?? [],

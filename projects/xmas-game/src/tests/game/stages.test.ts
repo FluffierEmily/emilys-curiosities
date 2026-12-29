@@ -2,6 +2,7 @@
 import { vi } from 'vitest';
 import { createGame, idleInput, step, tuning } from '../../game';
 import type { GameState, Snowman } from '../../game';
+import { skipBoss } from '../skip-boss';
 
 vi.mock('../../game/levels', () => import('../open-levels'));
 
@@ -66,11 +67,12 @@ function shotOnHer(s: GameState) {
 }
 
 describe('the portal', () => {
-  test('opens at 180 seconds, 200 to 300 units away, and stays', () => {
+  test('opens after the boss, 200 to 300 units away, and stays', () => {
     const s = quiet();
-    s.stageTime = 179.8;
+    s.stageTime = 180;
     step(s, idle, 0.1);
     expect(s.portal).toBeNull();
+    skipBoss(s);
     step(s, idle, 0.1);
     expect(s.events.map((e) => e.type)).toContain('portalOpened');
     const p = s.portal!;
@@ -83,7 +85,7 @@ describe('the portal', () => {
 
   test('the stage goes on after it opens', () => {
     const s = quiet();
-    s.stageTime = 180;
+    skipBoss(s);
     step(s, idle, 0.1);
     s.spawnBudget = 1;
     run(s, 60);
@@ -148,7 +150,7 @@ describe('the difficulty clock', () => {
     step(s, idle, DT);
     const e = s.enemies[0]!;
     // Clock 120: floor(2 + 1.2 + 2.88) = 6 for a snowman.
-    const share = { snowman: 1, gingerbread: 0.6, elf: 0.5, form: 1, wolf: tuning.WOLF_HEALTH, daggerElf: tuning.DAGGER_HEALTH, ...tuning.HUNTER_HEALTH }[e.kind];
+    const share = { snowman: 1, gingerbread: 0.6, elf: 0.5, form: 1, wolf: tuning.WOLF_HEALTH, daggerElf: tuning.DAGGER_HEALTH, boss: 1, ...tuning.HUNTER_HEALTH }[e.kind];
     expect(e.maxHealth).toBeCloseTo(6 * share, 5);
   });
 
@@ -158,7 +160,7 @@ describe('the difficulty clock', () => {
     s.spawnBudget = 1;
     step(s, idle, DT);
     const e = s.enemies[0]!;
-    const share = { snowman: 1, gingerbread: 0.6, elf: 0.5, form: 1, wolf: tuning.WOLF_HEALTH, daggerElf: tuning.DAGGER_HEALTH, ...tuning.HUNTER_HEALTH }[e.kind];
+    const share = { snowman: 1, gingerbread: 0.6, elf: 0.5, form: 1, wolf: tuning.WOLF_HEALTH, daggerElf: tuning.DAGGER_HEALTH, boss: 1, ...tuning.HUNTER_HEALTH }[e.kind];
     expect(e.maxHealth).toBeCloseTo(2 * share * 1.5, 5);
     const elf = addEnemy(s, 'elf', 80, 0);
     elf.throwTimer = 0.01;

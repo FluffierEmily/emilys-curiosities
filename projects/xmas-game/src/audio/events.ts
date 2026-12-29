@@ -89,5 +89,25 @@ export function soundOf(event: GameEvent): SoundId | null {
       return 'wrap';
     case 'shocked':
       return 'zap';
+    case 'shrineWoke':
+      return 'shrine';
+    case 'keyFound':
+      return 'key';
+    case 'keyMissing':
+      return 'locked';
+    case 'bossComing':
+      return 'bossWarn';
+    case 'bossArrived':
+      return 'boom';
+    case 'bossRoar':
+      return 'roar';
+    case 'bossBlink':
+      return 'blink';
+    case 'bossStrike':
+      return event.big ? 'slam' : 'strike';
+    case 'bossStaggered':
+      return 'stagger';
+    case 'bossBeaten':
+      return 'bossDown';
   }
 }

@@ -135,6 +135,10 @@ export interface Effects {
   refresh(): void;
   /** Puts the flame, the drops, and the stars of the enemy with this index of the list at its place, with its head at `top`. Returns whether they moved. */
   follow(index: number, x: number, y: number, top: number): boolean;
+  /** Throws `count` sparks out of a place. */
+  spray(x: number, y: number, count: number, colors: readonly number[], speed: number): void;
+  /** Shakes the screen without the red. */
+  rumble(now: number): void;
   /** The look of the last heavy hit now. */
   hit(now: number): HitLook;
   /** Adds one spot of the trail. */
@@ -181,6 +185,7 @@ export function createEffects(state: GameState, bodies: Container, calm: boolean
   const heavy = new HeavyHits();
   let heavyHits = 0;
   let hitAt = -Infinity;
+  let rumbleAt = -Infinity;
 
   function addSpot(x: number, y: number): void {
     const slot = spotCount % SPOT_MAX;
@@ -193,8 +198,7 @@ export function createEffects(state: GameState, bodies: Container, calm: boolean
   }
 
   /** Sparks fly out in a ring and rise a little before they fall. */
-  function burst(count: number, colors: readonly number[], speed: number): void {
-    const { x, y } = state.player;
+  function burst(count: number, colors: readonly number[], speed: number, { x, y }: { x: number; y: number } = state.player): void {
     for (let i = 0; i < count; i++) {
       const angle = ((i + Math.random() * 0.8) / count) * Math.PI * 2;
       const v = speed * (0.45 + 0.55 * Math.random());
@@ -314,7 +318,17 @@ export function createEffects(state: GameState, bodies: Container, calm: boolean
       return moved;
     },
     // The frame of the end of a run stays on the screen, so it is a still one.
-    hit: (now) => hitLook(state.phase === 'over' ? Infinity : now - hitAt, calm),
+    hit(now) {
+      const over = state.phase === 'over';
+      const look = hitLook(over ? Infinity : now - hitAt, calm);
+      if (over || now - hitAt < SHAKE_MS) return look;
+      const { x, y } = hitLook(now - rumbleAt, calm);
+      return { ...look, x, y };
+    },
+    spray: (x, y, count, colors, speed) => burst(count, colors, speed, { x, y }),
+    rumble(now) {
+      rumbleAt = now;
+    },
     addSpot,
     clear() {
       spots = [];

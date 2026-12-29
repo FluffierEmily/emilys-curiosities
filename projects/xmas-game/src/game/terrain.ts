@@ -983,6 +983,8 @@ export function pushEnemy(
   strong: boolean,
   damage: number,
 ): void {
+  // Nothing pushes a boss.
+  if (e.kind === 'boss') return;
   if (passesOver(e.kind)) {
     e.x += dx;
     e.y += dy;

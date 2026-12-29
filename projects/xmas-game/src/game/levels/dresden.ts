@@ -326,6 +326,7 @@ export const DRESDEN: Level = {
   base: 'cobble',
   arrive: ARRIVE,
   portal: PORTAL,
+  shrines: { survival: { x: 420, y: 280 }, battle: { x: 1000, y: 400 } },
   ground,
   bridges: BRIDGES,
   fountains: FOUNTAINS,

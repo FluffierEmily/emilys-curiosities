@@ -4,6 +4,15 @@ export type { ItemDef, ItemEffect, Tier } from './items';
 export { isThawing, rollItem, rollTier } from './chests';
 export type {
   AttackTimers,
+  BossFight,
+  BossKind,
+  BossPhase,
+  Bullet,
+  BulletKind,
+  Hazard,
+  HazardLook,
+  Shrine,
+  ShrineKind,
   Biome,
   Car,
   Chest,
@@ -36,6 +45,9 @@ export { startDeer } from './deer';
 export { startPumps } from './pumps';
 export { stageTram, startTrams } from './traffic';
 export { BIOMES } from './stages';
+export { BOSSES, announceBoss, bossFight } from './bosses';
+export { BOSS_SCRIPTS } from './boss-moves';
+export { barrierOf } from './shrines';
 export { coverOf, groundKindAt, levelOf, MAX_DRAW_HEIGHT, obstaclesNear, onSnow, partsNear, snowPatchesNear } from './terrain';
 export {
   CRACK_TILE,

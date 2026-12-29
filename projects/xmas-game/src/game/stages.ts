@@ -89,9 +89,9 @@ export function powerDamage(state: GameState): number {
   return state.enemyPower >= 3 ? T.ENEMY_POWER_DAMAGE : 1;
 }
 
-/** Opens the portal when the stage time is up, at the designed spot of the level, at its copy nearest her. */
+/** Opens the portal, once the boss is beaten, at the designed spot of the level, at its copy nearest her. */
 export function openPortal(state: GameState): void {
-  if (state.portal || state.stageTime < T.STAGE_DURATION) return;
+  if (state.portal) return;
   const spot = levelOf(state).portal;
   const size = LEVEL_SIZE;
   const x = spot.x + Math.round((state.player.x - spot.x) / size) * size;
@@ -153,6 +153,9 @@ export function enterPortal(state: GameState): void {
   state.cars.length = 0;
   state.chests.length = 0;
   state.thawed = 0;
+  state.boss = null;
+  state.bullets.length = 0;
+  state.hazards.length = 0;
   state.treats.length = 0;
   state.spawnBudget = 0;
   state.protectionTimer = Math.max(state.protectionTimer, T.PORTAL_PROTECTION);

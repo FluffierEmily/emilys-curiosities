@@ -45,6 +45,9 @@ The dev server puts a handle on `window.__xmasGame`. A built game does not have 
 | `__xmasGame.hunter('yuleCat')` | Brings a hunter in 2 seconds. The hunters are `tinselSnake`, `yuleCat`, `krampus`, and those of the maps, such as `icePike` (`MAP_HUNTERS` in `src/game/hunter-kinds.ts`). Any hunter comes on any map. |
 | `__xmasGame.give('mocha')` | Gives her an item, with its banner and its power surge |
 | `__xmasGame.portal()` | Opens the portal at her right, a short walk away |
+| `__xmasGame.boss()` | Ends the countdown, so that the boss of the stage comes |
+| `__xmasGame.shrine('survival')` | Puts her beside the survival or the `battle` shrine of the level |
+| `__xmasGame.key()` | Gives her a golden key |
 | `__xmasGame.stress(150)` | Adds 150 snowmen, to measure the frame rate |
 | `__xmasGame.fps()` | The measured frame rate |
 

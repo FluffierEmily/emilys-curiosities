@@ -181,7 +181,10 @@ export type Biome = 'forest' | 'lake' | 'dresden' | 'sandyHook' | 'suburb';
  * The kinds of enemy. A gingerbread runs, an elf stands off and throws, a
  * form is one sheet of a claim-form swarm, and a dagger elf runs up to her and stabs.
  */
-export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form' | 'wolf' | 'daggerElf' | HunterKind;
+export type EnemyKind = 'snowman' | 'gingerbread' | 'elf' | 'form' | 'wolf' | 'daggerElf' | 'boss' | HunterKind;
+
+/** The boss at the end of the stage of each biome. */
+export type BossKind = 'stag' | 'clock' | 'dragon' | 'kraken' | 'truck';
 
 /** The rare enemies that a mark of the countdown can bring. */
 export type HunterKind = 'tinselSnake' | 'yuleCat' | 'krampus' | MapHunterKind;
@@ -245,6 +248,8 @@ export interface HunterPhase {
   lift: number;
   /** True from where it falls far behind until it has caught up. */
   sprint: boolean;
+  /** How many times as fast as others of its kind it walks. */
+  pace: number;
   /** The nearest that it came since it last got closer, and the seconds since then. */
   nearest: number;
   lost: number;
@@ -339,6 +344,10 @@ export interface Snowman extends Body {
   bleed?: Wound;
   /** Seconds left of the daze after it hit her curled up. Unset while it has none. */
   stun?: number;
+  /** A hunter that a shrine called: twice as strong. */
+  elite?: true;
+  /** The state of a boss. Unset on every other kind. */
+  boss?: BossPhase;
 }
 
 export interface Snowball extends Body {
@@ -353,7 +362,117 @@ export interface Snowball extends Body {
   life: number;
 }
 
+/** What a boss does and what its drawing needs. */
+export interface BossPhase {
+  kind: BossKind;
+  /** It moves between two attacks, attacks, or stands open after half of its health. */
+  state: 'move' | 'attack' | 'stagger';
+  /** The attack that runs, and the last one before it. */
+  attack: string;
+  last: string;
+  /** Seconds in the state now and in the step before. */
+  time: number;
+  before: number;
+  /** 2 after half of its health. */
+  level: 1 | 2;
+  /** Which way round it turns this time. */
+  side: 1 | -1;
+  /** The fixed direction of a run. */
+  dirX: number;
+  dirY: number;
+  /** Its heading, in radians. */
+  angle: number;
+  /** Where it goes to when it blinks or dives. */
+  toX: number;
+  toY: number;
+  /** Not on the field: no snowball hits it. */
+  hidden: boolean;
+  /** 1 while a whirlpool turns, and how fast it pulls her in this step. */
+  pull: number;
+  pullBy: number;
+  /** She is in the safe part of a dash. */
+  dodged: boolean;
+  /** Where she was, and how fast she walks. */
+  herX: number;
+  herY: number;
+  herVX: number;
+  herVY: number;
+}
+
+export type BulletKind = 'icicle' | 'ornament' | 'tick' | 'numeral' | 'letter' | 'ink' | 'drop' | 'bubble' | 'spark' | 'tire';
+
+/** What a boss throws. */
+export interface Bullet extends Body {
+  kind: BulletKind;
+  vx: number;
+  vy: number;
+  /** Change of its speed a second, its curve in radians a second, and how fast it turns to her. */
+  speedUp: number;
+  turn: number;
+  homing: number;
+  life: number;
+  age: number;
+  /** Seconds in which it hangs still. Then it flies at her with `aimSpeed`, when that is set. */
+  wait: number;
+  aimSpeed: number;
+  /** The age at which it stops in the air. 0 for never. */
+  stopAt: number;
+  damage: number;
+}
+
+export type HazardLook = 'ice' | 'light' | 'stamp' | 'tentacle' | 'ink' | 'fire' | 'run';
+
+/** What a boss marks on the ground: a circle, a line, a ring that runs outward, or a pool that stays. */
+export interface Hazard extends Body {
+  kind: 'circle' | 'beam' | 'wave' | 'pool';
+  look: HazardLook;
+  /** Seconds left of its warning, and all of them. */
+  warn: number;
+  full: number;
+  /** Seconds left after the warning. */
+  life: number;
+  angle: number;
+  length: number;
+  /** Radians a second, and units a second. */
+  spin: number;
+  grow: number;
+  damage: number;
+  struck: boolean;
+  /** A wave hits her once. */
+  hit: boolean;
+  /** Bullets that fly out of it. */
+  burst: number;
+  /** It goes with the boss. */
+  owned: boolean;
+}
+
+/** The boss of the stage, from its announcement on. */
+export interface BossFight {
+  kind: BossKind;
+  state: 'coming' | 'fight' | 'beaten';
+  /** Seconds until it lands, or until the portal opens. */
+  time: number;
+  x: number;
+  y: number;
+}
+
+export type ShrineKind = 'survival' | 'battle';
+
+/** A place where she can ask for a fight. */
+export interface Shrine extends Body {
+  kind: ShrineKind;
+  state: 'idle' | 'active' | 'done';
+  /** Seconds that she has stood on it, or that it has been awake. */
+  time: number;
+  /** Enemies that the survival shrine still owes. */
+  owed: number;
+}
+
 export interface Chest extends Body {
+  /** It opens with a golden key, and holds a legendary item. */
+  locked?: true;
+  /** She stands at it without a key. */
+  refused?: boolean;
   /** Share of its ice that is left, 1 to 0. A present without it opens at a touch. */
   ice?: number;
 }
@@ -613,7 +732,7 @@ export type GameEvent =
   /** A dagger elf stabs. */
   | { type: 'stabbed' }
   /** A hunter arrives in `HUNTER_WARN` seconds. */
-  | { type: 'hunterComing'; kind: HunterKind }
+  | { type: 'hunterComing'; kind: HunterKind; elite?: true }
   /** A heavy hunter is gone, because the portal opened. */
   | { type: 'hunterLeft'; x: number; y: number }
   /** The tinsel snake wraps round her. */
@@ -630,7 +749,19 @@ export type GameEvent =
   | { type: 'dashReturned' }
   /** The jumper cables hold her, and then shock her. */
   | { type: 'clamped' }
-  | { type: 'shocked' };
+  | { type: 'shocked' }
+  | { type: 'shrineWoke'; kind: ShrineKind; x: number; y: number }
+  | { type: 'keyFound'; x: number; y: number }
+  /** She stands at a locked present with no key. */
+  | { type: 'keyMissing' }
+  | { type: 'bossComing'; kind: BossKind }
+  | { type: 'bossArrived'; kind: BossKind; x: number; y: number }
+  /** It is about to do its largest attack. */
+  | { type: 'bossRoar' }
+  | { type: 'bossBlink'; x: number; y: number; toX: number; toY: number }
+  | { type: 'bossStrike'; look: HazardLook; x: number; y: number; radius: number; big: boolean }
+  | { type: 'bossStaggered'; x: number; y: number }
+  | { type: 'bossBeaten'; kind: BossKind; x: number; y: number };
 
 export interface GameState {
   phase: Phase;
@@ -684,7 +815,7 @@ export interface GameState {
   /** The marks of `HUNTER_TIMES` that this stage has passed. */
   hunterMarks: number;
   /** The hunter that is on its way: the seconds left, and its angle on the spawn ring. */
-  hunterComing: { kind: HunterKind; time: number; angle: number } | null;
+  hunterComing: { kind: HunterKind; time: number; angle: number; elite?: true } | null;
   /** The open portal of this stage, or null before it opens. */
   portal: Portal | null;
   /** What the elves have thrown. */
@@ -705,6 +836,17 @@ export interface GameState {
   pumpHurtTimer: number;
   /** Seconds until the next attack of the biome. */
   attackTimers: AttackTimers;
+  /** The shrines of the level. */
+  shrines: Shrine[];
+  /** Golden keys that she holds. They stay hers in the next stage. */
+  keys: number;
+  /** The boss of this stage, or null before it is announced. */
+  boss: BossFight | null;
+  /** What the boss threw, and its marks on the ground. */
+  bullets: Bullet[];
+  hazards: Hazard[];
+  /** Seconds in which the boss can't hit her again. */
+  bossGrace: number;
   /** Ids of the obstacles that broke in this stage. A new stage empties it. */
   broken: string[];
   /** What each damaged branch has taken in this stage, by obstacle id. */

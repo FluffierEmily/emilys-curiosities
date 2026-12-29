@@ -10,9 +10,9 @@ import type { EnemyKind, GameState, HunterKind, HunterPhase, Snowman } from './t
 // The hunters: enemies that keep up with her. Each has its own mark on the countdown.
 
 /** A new hunter walks. Krampus waits for his first throw. */
-export function newHunt(kind?: EnemyKind): HunterPhase {
+export function newHunt(kind?: EnemyKind, elite?: boolean): HunterPhase {
   const wait = kind === 'krampus' ? T.KRAMPUS_CHAIN_FIRST : 0;
-  return { state: 'stalk', time: 0, dirX: 0, dirY: 0, aimed: false, hit: false, reach: 0, lift: 0, sprint: false, nearest: Infinity, lost: 0, wait, count: 0, marks: [], bolts: [], seen: false, herX: 0, herY: 0, velX: 0, velY: 0 };
+  return { state: 'stalk', time: 0, dirX: 0, dirY: 0, aimed: false, hit: false, reach: 0, lift: 0, sprint: false, pace: elite ? T.ELITE_SHARE : 1, nearest: Infinity, lost: 0, wait, count: 0, marks: [], bolts: [], seen: false, herX: 0, herY: 0, velX: 0, velY: 0 };
 }
 
 /** Announces a hunter: an arrow shows its place on the ring until it arrives. */
@@ -33,19 +33,19 @@ export function hunterSpot(state: GameState): { x: number; y: number } | null {
 
 /** Announces the hunter of the map at each mark of the countdown, and brings in the one that was announced. */
 export function updateHunters(state: GameState, dt: number, healthOf: (kind: EnemyKind) => number): void {
-  // The heavy hunters leave when the portal opens.
+  // The heavy hunters leave when the portal opens. One of a shrine stays: her present depends on it.
   if (state.portal) {
     state.hunterComing = null;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i]!;
-      if (!isHunter(e.kind) || hunterMark(e.kind) !== 2) continue;
+      if (!isHunter(e.kind) || hunterMark(e.kind) !== 2 || e.elite) continue;
       state.enemies.splice(i, 1);
       state.events.push({ type: 'hunterLeft', x: e.x, y: e.y });
     }
     return;
   }
   // Hunters that still live don't hold back the next one. A mark waits only while another hunter is announced.
-  if (!state.hunterComing && state.hunterMarks < T.HUNTER_TIMES.length && state.stageTime >= T.HUNTER_TIMES[state.hunterMarks]!) {
+  if (!state.hunterComing && !state.boss && state.hunterMarks < T.HUNTER_TIMES.length && state.stageTime >= T.HUNTER_TIMES[state.hunterMarks]!) {
     announceHunter(state, MAP_HUNTERS[state.biome][state.hunterMarks++]!);
   }
   const coming = state.hunterComing;
@@ -54,22 +54,25 @@ export function updateHunters(state: GameState, dt: number, healthOf: (kind: Ene
   if (coming.time > 1e-9) return;
   const at = hunterSpot(state)!;
   const spot = freeSpot(state, at.x, at.y, T.SNOWMAN_RADIUS);
-  const health = healthOf(coming.kind);
+  const elite = coming.elite;
+  const health = healthOf(coming.kind) * (elite ? T.ELITE_SHARE : 1);
   state.hunterComing = null;
   state.enemies.push({
     id: state.nextId++,
     kind: coming.kind,
     x: spot.x,
     y: spot.y,
-    radius: T.HUNTER_RADIUS[coming.kind],
+    radius: T.HUNTER_RADIUS[coming.kind] * (elite ? T.ELITE_SIZE : 1),
     health,
     maxHealth: health,
     facingX: -Math.cos(coming.angle),
     facingY: -Math.sin(coming.angle),
     hitTimer: 0,
     throwTimer: 0,
-    hunt: newHunt(coming.kind),
+    hunt: newHunt(coming.kind, elite),
+    ...(elite && { elite }),
   });
+  if (elite) return;
   // Now and then one of those that come on every map follows it. Krampus does not come in the first stage of a run.
   const mark = MAP_HUNTERS[state.biome].findIndex((kind) => kind === coming.kind);
   if (mark < 0 || (mark === 2 && state.stage === 0)) return;
@@ -103,6 +106,12 @@ export function stepHunter(state: GameState, e: Snowman, d: number, dt: number, 
   if (d > T.HUNTER_SPRINT_DISTANCE) h.sprint = true;
   else if (h.state !== 'stalk' || d <= T.HUNTER_SPRINT_END[e.kind as HunterKind]) h.sprint = false;
   h.time += dt;
+  if (e.elite) {
+    // It rests and waits half as long. Its warnings take as long as ever, so that she can still dodge.
+    const more = (T.ELITE_SHARE - 1) * dt;
+    if (h.state === 'rest') h.time += more;
+    h.wait = Math.max(0, h.wait - more);
+  }
   if (e.kind === 'tinselSnake') stepSnake(state, e, h, d, dt, dodging);
   else if (e.kind === 'yuleCat') stepCat(state, e, h, d, dt, dodging);
   else if (e.kind === 'krampus') stepKrampus(state, e, h, d, dt, dodging);

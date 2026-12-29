@@ -6,13 +6,14 @@ import {
   Graphics,
   Texture,
   TilingSprite,
-  type GraphicsContext,
+  GraphicsContext,
 } from 'pixi.js';
 import { audio, type Audio } from '../audio/audio.ts';
 import { soundOf } from '../audio/events.ts';
 import { GLOW_REACH } from '../art/effects/portal';
 import { boulderArt, BOULDER_DETAIL, boulderKey, boulderOf, type BoulderArt } from '../art/boulders';
 import { ITEM_SPRITES } from '../art/item-icons';
+import { BOSS_DETAIL, keyArt, lockedPresentArt } from '../art/bosses';
 import { PLAYER_DETAIL, PLAYER_RUNS, PLAYER_TURNS, RUN_FRAME_UNITS } from '../art/sprites/player.ts';
 import {
   createGame,
@@ -132,6 +133,8 @@ import {
 import { createHail } from './hail';
 import { createNight } from './night';
 import { createPortalView } from './portal';
+import { BOSS_BAR_H, BOSS_NAMES, createBossView } from './boss';
+import { createShrineView, SHRINE_COLORS } from './shrines';
 import { createWarp } from './warp';
 import { createSurge, drawPortalCall, drawSparkle, PORTAL_COLORS, portalPulse, TIER_COLORS } from './celebrate';
 import { createEffects } from './effects';
@@ -175,6 +178,8 @@ const PORTAL_SCALE = 3;
 const PORTAL_ARROW_SCALE = 2;
 /** Space between the middle of the portal's arrow and the plate of the countdown, base pixels. */
 const PORTAL_ARROW_GAP = 13;
+/** A shrine within this many units has an arrow. */
+const SHRINE_ARROW_REACH = 450;
 /** Seconds that an item's banner shows at least. It leaves then when another one waits, to give the field back sooner. */
 const BANNER_SHORT = 1.2;
 /** Units inside the edge of the view at which a hunter counts as seen. */
@@ -218,11 +223,15 @@ const BANNER_ITEM_H =
   2 * BANNER_OUTLINE + ITEM_SIDE * BANNER_SPRITE_SCALE + BANNER_GAP + 3 * (GLYPH_HEIGHT * FONT_SCALE + 2) - 2;
 /** Seconds from the opening of the whirl after a portal until the power surges round her. */
 const LANDING_SECONDS = 0.35;
+/** The height of the name and the health bar of a boss, and the most and least width of the bar. */
+const BOSS_BAR_ROOM = GLYPH_HEIGHT + 2 + BOSS_BAR_H + 4;
+const BOSS_BAR_MAX = 200;
 /** Seconds that all enemies flash when they get a new power. */
 const POWER_FLASH = 0.5;
 /** The banner of a hunter: its name, and what beats it. The font has capitals only. */
-function hunterBanner(kind: HunterKind): BannerEntry {
+function hunterBanner(kind: HunterKind, elite = false): BannerEntry {
   const { name, tip } = HUNTER_TIPS[kind];
+  if (elite) return { title: name.toUpperCase(), tag: 'TWICE AS STRONG', seconds: BANNER_SECONDS };
   return { title: name.toUpperCase(), tag: tip.toUpperCase(), seconds: BANNER_SECONDS };
 }
 /** Units that the Yule Cat is drawn above the ground at the top of a jump, and how far in front of what stands there. */
@@ -298,6 +307,13 @@ interface BannerEntry {
 
 function itemBanner(item: ItemId, seconds: number): BannerEntry {
   return { title: ITEMS[item].name, tag: ITEM_TAGS[item], seconds, item };
+}
+
+/** A picture of `BOSS_DETAIL` pixels a unit as a drawing: its middle at x 0, and its lower edge `foot` units under y 0. With 0 its corner is at the origin. */
+function pixelContext(texture: Texture, width: number, height: number, foot: number): GraphicsContext {
+  const w = width / BOSS_DETAIL;
+  const h = height / BOSS_DETAIL;
+  return new GraphicsContext().setFillStyle({ color: 0xffffff, alpha: 1 }).texture(texture, 0xffffff, foot === 0 ? 0 : -w / 2, foot === 0 ? 0 : foot - h, w, h);
 }
 
 /** Makes one context from each drawing in `table`. */
@@ -386,11 +402,18 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     arrow: arrowContext(),
     portalArrow: arrowContext(COLORS.portal),
     hunterArrow: arrowContext(COLORS.warn),
+    survivalArrow: arrowContext(SHRINE_COLORS.survival),
+    battleArrow: arrowContext(COLORS.white),
     stickBase: stickBaseContext(),
     stickKnob: stickKnobContext(),
     scorch: scorchContext(),
   };
   const frozenContexts = { whole: frozenChestContext(0), cracked: frozenChestContext(1), low: frozenChestContext(2) };
+  const lockedTexture = pictureTexture(lockedPresentArt());
+  const keyTexture = pictureTexture(keyArt());
+  const lockedContext = pixelContext(lockedTexture, 44, 42, 14);
+  const keyContext = pixelContext(keyTexture, 28, 14, 0);
+  const nothing = new GraphicsContext();
   const enemyContexts = build(ENEMY_DRAWINGS);
   const wolfContexts = build(WOLF_DRAWINGS);
   const daggerElfContexts = build(DAGGER_ELF_DRAWINGS);
@@ -633,8 +656,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const warp = createWarp(calm);
   const portalView = createPortalView(calm);
   const hail = createHail(calm);
+  const bossView = createBossView(state, bodies, calm, effects);
+  const shrineView = createShrineView(state, bodies, calm, effects.spray);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portalView.layer, thaw, hail.ground, zones, nails, marks, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, charge, surge.front, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portalView.layer, thaw, shrineView.ground, hail.ground, zones, nails, marks, bossView.ground, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, shrineView.air, balls, shots, bossView.air, shield, charge, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -767,7 +792,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       if (e.stab.state !== 'run') return daggerElfContexts[e.stab.state];
       return Math.floor(state.time * WOLF_RUN_RATE + e.id / 2) % 2 === 0 ? daggerElfContexts.runA : daggerElfContexts.runB;
     }
-    if (!e.wolf) return pick(enemyContexts, e.kind as Exclude<EnemyKind, HunterKind>);
+    // Its own view draws a boss.
+    if (e.boss) return nothing;
+    if (!e.wolf) return pick(enemyContexts, e.kind as Exclude<EnemyKind, HunterKind | 'boss'>);
     const w = e.wolf;
     // A wolf that gets ready blinks, faster toward the leap.
     if (w.state === 'ready') return Math.floor(w.time * (6 + 14 * w.time) * 2) % 2 === 0 ? wolfContexts.warns : wolfContexts.ready;
@@ -785,7 +812,10 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // The number of dash charges, when they are too many for a row of pips.
   const pipText = createHudText();
   const bannerLines = createHudText();
-  const hudTexts = [clockText, fpsTag, pipText, bannerLines];
+  // The golden keys that she holds, beside the dash pips.
+  const keyIcon = new Graphics({ context: keyContext, visible: false });
+  const keyText = createHudText();
+  const hudTexts = [clockText, fpsTag, pipText, keyText, bossView.name, bannerLines];
   // Two bars in a ring, drawn once; `layout` places it.
   const pauseButton = new Graphics();
   pauseButton.circle(0, 0, PAUSE_RADIUS).fill({ color: COLORS.banner, alpha: 0.8 });
@@ -805,6 +835,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const hunterArrows = arrows.addChild(new Container());
   const hunterArrowPool: Graphics[] = [];
   let hunterArrowsShown = 0;
+  const shrineArrows = { survival: arrows.addChild(new Graphics({ context: contexts.survivalArrow, visible: false })), battle: arrows.addChild(new Graphics({ context: contexts.battleArrow, visible: false })) };
   const stick = new Container({ visible: false });
   const knob = new Graphics(contexts.stickKnob);
   stick.addChild(new Graphics(contexts.stickBase), knob);
@@ -818,6 +849,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     arrows,
     health,
     pips,
+    keyIcon,
+    bossView.bar,
     stage,
     pauseButton,
     banner,
@@ -848,6 +881,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     state.shots.forEach(keep);
     state.cars.forEach(keep);
     state.treats.forEach(keep);
+    state.bullets.forEach(keep);
   }
 
   /** Sets `lerped` to the body's position `alpha` of the way from its previous step. */
@@ -1005,6 +1039,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   let shownStick = '';
   let shownPips = '';
   let shownCharge = 0;
+  let shownKeys = -1;
   let trailShown = false;
   let burstShown = false;
   let shownStage = '';
@@ -1172,6 +1207,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       fillKinds(shotPool, shots, state.shots, (s) => pick(shotContexts, s.kind));
       drawTerrain(cx, cy, halfW, halfH);
       drawPuffs();
+      shrineView.refresh();
+      bossView.refresh();
       hail.update(state.zones, state.time);
       const shownZones = state.zones.flatMap((z) => (z.kind === 'hail' || z.kind === 'nail' ? [] : [{ ...z, kind: z.kind }]));
       fillKinds(zonePool, zones, shownZones, (z) => sizedContext(z.kind, z.radius, pick(ZONE_DRAWINGS, z.kind)));
@@ -1213,6 +1250,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     }
     changed = drawArrows(cx, cy, halfW, halfH) || changed;
 
+    changed = bossView.follow((b) => lerp(b.id, b.x, b.y, alpha)) || changed;
     state.enemies.forEach((e, i) => {
       const g = enemyPool[i];
       const pos = lerp(e.id, e.x, e.y, alpha);
@@ -1220,13 +1258,14 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       changed = place(g, pos.x, pos.y - lift) || changed;
       // The syringe and the shadow of the pike point the way they go, and stay upright.
       const turns = e.kind === 'fluShot' || (e.kind === 'icePike' && e.hunt?.state !== 'rest');
-      const top = turns ? -e.radius - 6 : spriteTop(g.context);
+      const top = turns ? -e.radius - 6 : e.boss ? -40 : spriteTop(g.context);
       changed = effects.follow(i, pos.x, pos.y - lift, pos.y - lift + top) || changed;
       if (refresh) {
         const left = e.facingX < 0;
         g.rotation = turns ? Math.atan2(e.facingY, e.facingX) : 0;
-        g.scale.x = left && !turns ? -1 : 1;
-        g.scale.y = left && turns ? -1 : 1;
+        const size = e.elite ? tuning.ELITE_SIZE : 1;
+        g.scale.x = left && !turns ? -size : size;
+        g.scale.y = left && turns ? -size : size;
         // In a jump the cat is in front of the wall or the tree below it, and so are those that fly.
         const flies = lift > 0 || (e.hunt !== undefined && !WALKS_BELOW.has(e.kind) && passesOver(e.kind));
         g.zIndex = e.y + (flies ? CAT_JUMP_FRONT : 0);
@@ -1322,6 +1361,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   function readEvents(now: number): void {
     lastEvents = frameEvents.splice(0);
     effects.read(lastEvents, now);
+    shrineView.read(lastEvents);
+    bossView.read(lastEvents, now);
     // A new biome, an open portal, and a new enemy power jump ahead of the item banners that wait; the banner on
     // show finishes first, but the open portal takes its place at once, and goes when she is through. The name of the biome goes before the item that the portal gave.
     const first: BannerEntry[] = [];
@@ -1334,7 +1375,13 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       } else if (e.type === 'portalOpened') {
         bannerText = '';
         first.unshift({ ...PORTAL_BANNER, seconds: PORTAL_SECONDS, portal: true });
-      } else if (e.type === 'hunterComing') first.push(hunterBanner(e.kind));
+      } else if (e.type === 'hunterComing') first.push(hunterBanner(e.kind, e.elite));
+      else if (e.type === 'bossComing') {
+        bannerText = '';
+        first.unshift({ ...BOSS_NAMES[e.kind], seconds: tuning.BOSS_WARN });
+      } else if (e.type === 'shrineWoke' && e.kind === 'survival') first.push({ title: 'HOLD OUT', tag: `${tuning.SHRINE_SECONDS} SECONDS`, seconds: BANNER_SECONDS });
+      else if (e.type === 'keyFound') first.push({ title: 'GOLDEN KEY', tag: 'OPENS A LOCKED PRESENT', seconds: BANNER_SECONDS });
+      else if (e.type === 'keyMissing') first.push({ title: 'LOCKED', tag: 'A SHRINE HAS THE KEY', seconds: BANNER_SHORT });
       else if (e.type === 'enemiesPowered') {
         first.push({ ...POWER_BANNERS[e.level], seconds: BANNER_SECONDS });
         poweredAt = state.time;
@@ -1869,6 +1916,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
 
   /** A frozen present shows less ice as it thaws. */
   function chestDrawing(c: Chest): GraphicsContext {
+    if (c.locked) return lockedContext;
     return c.ice === undefined ? contexts.chest : c.ice > 2 / 3 ? frozenContexts.whole : c.ice > 1 / 3 ? frozenContexts.cracked : frozenContexts.low;
   }
 
@@ -1932,7 +1980,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       bannerUntil = state.time + next.seconds;
       fresh = true;
     }
-    const top = safe.top + STAGE_Y + STAGE_H + BANNER_GAP;
+    // In portrait the bar of a boss hangs under the countdown.
+    const top = safe.top + STAGE_Y + STAGE_H + BANNER_GAP + (bossView.barOn() && viewH > viewW ? BOSS_BAR_ROOM : 0);
     const room = viewW - 2;
     // In portrait the sprite is half as large where it would cover her.
     const spriteScale = viewH > viewW && top + BANNER_ITEM_H > Math.floor(viewH / 2) - herTop ? 1 : BANNER_SPRITE_SCALE;
@@ -2002,7 +2051,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   function scene(biome: Biome = 'forest'): void {
     const p = state.player;
     state.biome = biome;
-    for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars]) list.length = 0;
+    state.boss = null;
+    for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars, state.shrines, state.bullets, state.hazards]) list.length = 0;
     // The whole layout, far from the clear start, at a place that shows the three kinds.
     state.broken = [];
     state.wear = {};
@@ -2162,7 +2212,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    */
   function visit(biome: Biome, x: number, y: number): void {
     state.biome = biome;
-    for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars, state.treats]) list.length = 0;
+    state.boss = null;
+    for (const list of [state.enemies, state.snowballs, state.shots, state.zones, state.cars, state.shrines, state.bullets, state.hazards, state.treats]) list.length = 0;
     state.chests = [];
     state.portal = null;
     state.broken = [];
@@ -2434,6 +2485,16 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     hunters.forEach((b, i) => {
       changed = aim(hunterArrowPool[i], b) || changed;
     });
+    for (const kind of ['survival', 'battle'] as const) {
+      const g = shrineArrows[kind];
+      const s = state.boss || state.portal ? undefined : state.shrines.find((q) => q.kind === kind && q.state === 'idle');
+      const shows = s !== undefined && offScreen(s) && Math.hypot(s.x - cx, s.y - cy) < SHRINE_ARROW_REACH;
+      if (g.visible !== shows) {
+        g.visible = shows;
+        changed = true;
+      }
+      if (s && shows) changed = aim(g, s) || changed;
+    }
     portalArrowShown = portal ? { x: portalArrow.x, y: portalArrow.y, angle: portalArrow.rotation } : null;
     return changed;
   }
@@ -2446,7 +2507,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
    * reached one is gold.
    */
   function drawStage(): void {
-    const time = formatTime(state.portal ? 0 : Math.ceil(tuning.STAGE_DURATION - state.stageTime));
+    const time = formatTime(state.portal ? 0 : Math.max(0, Math.ceil(tuning.STAGE_DURATION - state.stageTime)));
     const w = stageW - 2 * STAGE_PAD - 2;
     // The portal is open at the end of the time, so the bar is full with it.
     const filled = Math.floor(w * (state.portal ? 1 : Math.min(1, state.stageTime / tuning.STAGE_DURATION)));
@@ -2525,6 +2586,19 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     pips.position.set(safe.left + HUD_MARGIN, safe.top + HUD_MARGIN + BAR_H + PIP_GAP);
     pipText.show(compact);
     pipText.place(pips.x + PIP + 2, pips.y, screenFit);
+    const pipsW = compact ? PIP + 2 + textPixels(String(p.dashCharges)).width : p.maxDashCharges * (PIP + 2) - 2;
+    if (shownKeys !== state.keys) {
+      shownKeys = state.keys;
+      const text = textPixels(`X${state.keys}`);
+      keyText.draw(text.width, GLYPH_HEIGHT, [{ text, x: 0, y: 0, scale: 1, color: COLORS.outline }]);
+    }
+    keyIcon.visible = state.keys > 0;
+    keyText.show(state.keys > 1);
+    keyIcon.position.set(pips.x + pipsW + 5, pips.y);
+    keyText.place(keyIcon.x + 16, pips.y, screenFit);
+    const barW = Math.min(BOSS_BAR_MAX, viewW > viewH ? viewW - 160 : viewW - 2 * HUD_MARGIN - 4);
+    const barY = viewW > viewH ? viewH - safe.bottom - BOSS_BAR_ROOM : safe.top + STAGE_Y + STAGE_H + 4;
+    bossView.drawBar(Math.round((viewW - barW) / 2), barY, barW, screenFit, !paused);
 
     // The time left in the stage; the survival time is the score, and the menus show it.
     drawStage();
@@ -2742,6 +2816,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       surge.destroy();
       warp.destroy();
       portalView.destroy();
+      bossView.destroy();
+      shrineView.destroy();
+      for (const c of [lockedContext, keyContext, nothing]) c.destroy();
+      lockedTexture.destroy(true);
+      keyTexture.destroy(true);
       hail.destroy();
       for (const c of turnContexts) c.destroy();
       for (const c of heartContexts) c.destroy();

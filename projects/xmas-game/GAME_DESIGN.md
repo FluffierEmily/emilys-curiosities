@@ -132,8 +132,33 @@ Each map has three of its own. They follow what the map is about, and each has a
 - The first time that a kind of hunter comes into view, the run holds still and a card shows how to beat it: one small picture, with the attack in red dashes and her answer in blue, over two or three words. The dash and the curl also say how to do them. Each card comes once ever, and the save remembers it. For the first half second it can't be closed, so that a tap meant for the game does not lose it.
 - Its speed is a share of her own walking speed with all her items. When it falls far behind, it sprints at 130% until it has caught up, and its pounce or chain reaches farther as she gets faster. So she can't just walk away from it. A hunter that water or walls hold back for 5 seconds starts again from the edge. The enemy power at 2:00 does not make it faster.
 - A defeated hunter leaves a present.
-- The heavy hunters, those of 0:45, leave when the portal opens.
+- Every hunter leaves when the boss is announced, except one that a shrine called.
 - Krampus does not come in the first stage of a run.
+
+### Shrines
+
+Each level has two shrines at fixed spots. She wakes one by standing on it for 1.2 seconds. An arrow shows one within 450 units. None wakes once the boss is announced.
+
+- **Survival shrine:** a barrier of 88 units with a string of lights holds her in for 20 seconds, while enemies come through it faster and faster. The bulbs count down. Then she gets a **golden key**.
+- **Battle shrine:** it calls a random hunter of the map, twice as strong: double health, damage, walking speed, and rate of attack, and a larger body. Its warnings last as long as ever. It leaves a **locked present**.
+- A locked present takes one golden key and always holds a legendary item. Keys stay with her in the next stage, but presents do not.
+
+### Bosses
+
+At 0:00 the field empties, and the boss lands 2.6 seconds later on a marked spot. A few enemies still come. Hail, cars, and thin ice stop. Each boss is larger than every other enemy and has a health bar, three attacks, and a fourth after half of its health. At half it staggers for 2.6 seconds, and snowballs hurt it 1.5 times as much. It leaves six hearts.
+
+| Stage | Boss | How it moves | Attacks (the last only in the second half) |
+|---|---|---|---|
+| Forest | Frosthorn, a stag | circles her | three runs that leave ice spikes; fans of icicles; spikes round her; three turning arms of northern lights |
+| Lake | The Waiting Room, a clock | blinks to another hour round her | its hands sweep as light; twelve numerals fly at her in turn; rings with a gap that moves; time stops, and what hangs in the air turns to her |
+| Dresden | The Fine Print, a paper dragon | flies in a figure of eight | letters in threes; DENIED stamps where she walks to; dives that shed letters; a coil round her |
+| Sandy Hook | Old Barnacle, a kraken | dives and comes up near her | arms in a fan; ink that stays; a whirlpool that pulls; bubbles that follow |
+| Suburb | Road Rage, a monster truck | drifts round her | rams with sparks; tires that curve; donuts with fire; high beams and a burning trail |
+
+- What hurts a lot shows a red mark that fills first, and flashes white just before it strikes. A dash passes through all of it. After a hit the boss can't hurt her for 0.5 seconds.
+- Its health lies between a fixed value of the stage and one that follows her power, so a strong build wins faster, but not at once.
+- Only the head of the dragon touches her and can be hit.
+- With reduced motion nothing shakes or sprays, and every warning stays.
 
 ### Difficulty curve
 
@@ -164,7 +189,7 @@ Each biome is one level that is designed by hand, with intent. Nothing in a leve
 - A level is about 1200 by 1200 units. She crosses it in 20 seconds.
 - A level wraps around. She leaves on one side and comes back in on the other, so there is no border and no wall at the edge.
 - She arrives at a designed spot on open ground.
-- She survives 3 minutes, as before. Then the portal opens at a designed spot of the level, and the arrow leads her there.
+- She survives 3 minutes, as before. Then the boss of the stage lands near her. When it falls, the portal opens at a designed spot of the level, and the arrow leads her there.
 - Every run and every lap uses the same level.
 - What breaks stays gone for the rest of that stage. The full level is back on the next run, and when a later lap returns to the biome.
 
@@ -258,7 +283,7 @@ Only in the winter forest and the frozen lake.
 - A storm cloud warns for 2 seconds before a gust starts: a dark core grows from its middle and reaches the edge when the hail falls. A gust lasts 5 to 7 seconds. Gusts vary in size, from 6 to 18 times her width across, and none is wider than the view.
 - Gusts fall often, at random places, and always inside the part of the level that she sees. They come more often through the stage: from one every 4 seconds to one every 2 seconds.
 - In the final 15% of each stage, the hail hunts her: one gust at a time lands where she stands, and the next one follows as soon as the last one is gone. The random gusts go on.
-- Hail stops when the portal opens.
+- Hail stops when the boss is announced.
 
 ## Ending
 
@@ -270,7 +295,7 @@ The cutscene may use joint sprites that show the two of them in one drawing, for
 
 ## Scoring and progression
 
-- **Stages:** survive about 3 minutes and a portal opens to the next stage. Five Christmas biomes repeat in a loop forever, and each lap is harder. There are no bosses.
+- **Stages:** survive about 3 minutes and beat the boss, and a portal opens to the next stage. Five Christmas biomes repeat in a loop forever, and each lap is harder.
 - **Map:** each stage is one designed level of about 1200 by 1200 units, about 6 screens wide. It wraps around: she leaves on one side and comes back in on the other. See "Levels" in "Terrain and weather".
 - **Chests:** there is always at least one chest on the map, from the moment she arrives. When she opens the last one, the next appears at once. While chests wait, another appears every 20–30 seconds, up to 3. Each appears one or two screens away from her. An arrow at the screen edge points to it. A chest looks like a wrapped Christmas present: a box in wrapping paper with a ribbon and a bow.
 - **Frozen presents:** a chest is frozen in a block of ice, with a string of Christmas lights round it, in a ring of 36 units. It thaws while she is inside the ring, and it opens when the ice is gone. The first one of a stage takes 4 seconds, and each one she has thawed adds 2 seconds to the next. When she leaves the ring, or curls up, the thawing stops, but what has thawed stays thawed. The lights come on one after another as it thaws, and they twinkle. With reduced motion they do not twinkle. On the lake they lie only where the ice does not break under her. The present of a hunter is not frozen.
@@ -442,3 +467,4 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-29 | The aim is gone, by thumb and by mouse, and the whole screen steers her. A flick dashes the way it goes, and a thumb held still curls her, in place of the double tap and the curl button | Emily's call to drop the aim, and to use gestures in place of buttons. The two gestures, the joystick under the thumb, and the charge ring round her are Claude's suggestions, for Emily to judge by play. She can no longer throw at a branch or a pump on purpose: her throws hit them only on the way to an enemy |
 | 2026-12-29 | A short screen before the first run shows the gestures in pictures, and a button in the pause menu opens it again | Emily's call. It takes the place of the two hint banners of the first run and of the lines in the pause menu. Claude's choices: it shows once to everyone, also to those who played before, and with reduced motion the pictures hold still |
 | 2026-12-29 | Presents are frozen, and she thaws one by staying in the ring round it: 4 seconds, and 2 more for each one thawed in the stage | Emily's call, because a chest that is always on the map gave too many items. The ring looks like Christmas lights: Emily's call. Claude's choices: the size of the ring, that curling up stops the thawing, that the ice does not grow back, and that the present of a hunter is not frozen |
+| 2026-12-29 | Each stage ends with a boss of its own, and the portal opens only when it falls. Two shrines on each map: one gives a golden key, the other calls a hunter twice as strong that leaves a locked present with a legendary item | Emily's call, with fights like souls-likes, bullet hells, and Risk of Rain 2, bosses larger than all other enemies, and pixel art in high resolution. Claude's choices: the five bosses, their attacks and numbers, the spots of the shrines, and that the warnings of a strong hunter are not shorter |

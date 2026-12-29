@@ -3,6 +3,7 @@ import { STEP } from '../../engine/clock';
 import { WARP_IN_MS } from '../../engine/warp';
 import { ITEM_IDS, ITEMS, levelOf, tuning } from '../../game';
 import { type Harness, LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
+import { skipBoss } from '../skip-boss';
 
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
@@ -54,7 +55,7 @@ test('the open portal takes the place of the banner on show, stays for 4 seconds
   h.advance(STEP);
   expect(h.debug.banner().text).toBe(ITEMS.mocha.name);
   h.state.enemyPower = 3;
-  h.state.stageTime = tuning.STAGE_DURATION;
+  skipBoss(h.state);
   h.advance(2 * STEP);
   expect(h.debug.banner()).toMatchObject({ text: 'PORTAL OPEN', visible: true });
   h.advance(3.8);
@@ -72,7 +73,7 @@ test('no portal banner shows when she stands on the spot as the portal opens', a
   h.advance(2.05);
   Object.assign(h.state.player, levelOf(h.state).portal);
   h.state.enemyPower = 3;
-  h.state.stageTime = tuning.STAGE_DURATION;
+  skipBoss(h.state);
   h.advance(WARP_IN_MS / 1000 + 4 * STEP);
   expect(h.debug.state().biome).toBe('lake');
   expect(h.debug.banner().text).toBe('FROZEN LAKE');
@@ -80,7 +81,7 @@ test('no portal banner shows when she stands on the spot as the portal opens', a
 
 test('the arrow of a portal straight up stands beside the countdown, not under it', async () => {
   const h = await startHarness({ screen: LANDSCAPE });
-  h.state.stageTime = tuning.STAGE_DURATION;
+  skipBoss(h.state);
   h.advance(2 * STEP);
   Object.assign(h.state.portal!, { x: h.state.player.x + 5, y: h.state.player.y - 500 });
   h.advance(STEP);
@@ -97,7 +98,7 @@ test('the timer shows the time left in the stage, and 0:00 while the portal is o
   h.state.stageTime = 100;
   h.advance(STEP);
   expect(h.debug.timer()).toBe('1:20');
-  h.state.stageTime = tuning.STAGE_DURATION;
+  skipBoss(h.state);
   h.advance(1);
   expect(h.debug.state().portalOpen).toBe(true);
   expect(h.debug.timer()).toBe('0:00');

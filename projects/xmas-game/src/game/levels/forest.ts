@@ -297,6 +297,7 @@ export const FOREST: Level = {
   base: 'snow',
   arrive: ARRIVE,
   portal: PORTAL,
+  shrines: { survival: { x: 280, y: 480 }, battle: { x: 620, y: 1000 } },
   ground,
   bridges: [{ look: 'logs', ...BRIDGE }, ...TRUNKS.map((b): Bridge => ({ look: 'trunks', ...b }))],
   parts,

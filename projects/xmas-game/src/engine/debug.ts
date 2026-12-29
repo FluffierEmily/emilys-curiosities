@@ -10,6 +10,7 @@ import {
   type Input,
   type ItemId,
   type ObstacleKind,
+  type ShrineKind,
   type Stats,
 } from '../game';
 import type { EffectCounts, HitLook } from './effects';
@@ -170,6 +171,12 @@ export interface XmasGameDebug {
   warping(): boolean;
   /** Opens the portal at her right, a short walk away. */
   portal(): void;
+  /** Ends the countdown, so that the boss of the stage comes. */
+  boss(): void;
+  /** Puts her beside a shrine of the level. */
+  shrine(kind: ShrineKind): void;
+  /** Gives her a golden key. */
+  key(): void;
   /** Gives her one copy of an item, with its banner and its surge. */
   give(item: ItemId): void;
   /** How many enemies show a flame, how many bleed, and how many are dazed, the spots of blood and the sparks on show, and the heavy hits so far. */
@@ -274,6 +281,16 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     warping: () => sources.warping(),
     portal: () => {
       state.portal = { id: state.nextId++, x: state.player.x + 40, y: state.player.y, radius: tuning.PORTAL_RADIUS };
+    },
+    boss: () => {
+      state.stageTime = tuning.STAGE_DURATION;
+    },
+    shrine: (kind) => {
+      const s = state.shrines.find((q) => q.kind === kind);
+      if (s) Object.assign(state.player, { x: s.x, y: s.y + tuning.SHRINE_RADIUS + 14 });
+    },
+    key: () => {
+      state.keys++;
     },
     give: (item) => sources.give(item),
     effects: () => sources.effects(),

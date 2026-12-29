@@ -1,3 +1,5 @@
+import { bossFalls, bossFight, stepBoss, updateBoss, updateBossField } from './bosses';
+import { shrineBeaten, startShrines, updateShrines } from './shrines';
 import {
   dropChest,
   ensureChest,
@@ -34,7 +36,6 @@ import {
   enterPortal,
   lapScale,
   newAttackTimers,
-  openPortal,
   powerDamage,
   updateEnemyPower,
 } from './stages';
@@ -112,6 +113,12 @@ export function createGame(seed: number): GameState {
     damageTaken: 0,
     chestTimer: 0,
     thawed: 0,
+    shrines: [],
+    keys: 0,
+    boss: null,
+    bullets: [],
+    hazards: [],
+    bossGrace: 0,
     nextRickyBlue: T.RICKY_BLUE_DAMAGE_STEP,
     protectionTimer: 0,
     biome: 'forest',
@@ -153,6 +160,7 @@ function startStageObjects(state: GameState): void {
   startTrams(state);
   startPumps(state);
   startDeer(state);
+  startShrines(state);
 }
 
 const DESPAWN_DISTANCE_SQ = T.DESPAWN_RADIUS ** 2;
@@ -250,7 +258,8 @@ function pickKind(state: GameState): EnemyKind {
   return 'snowman';
 }
 
-function spawnEnemy(state: GameState): void {
+/** Brings in an enemy on the spawn ring, or at a place. */
+function spawnEnemy(state: GameState, at?: { x: number; y: number }): void {
   const kind = pickKind(state);
   const health = newEnemyHealth(state, kind);
   state.spawned++;
@@ -269,7 +278,8 @@ function spawnEnemy(state: GameState): void {
   };
   if (kind === 'wolf') e.wolf = newWolf();
   if (kind === 'daggerElf') e.stab = newStab();
-  placeOnRing(state, e);
+  if (at) Object.assign(e, freeSpot(state, at.x, at.y, e.radius));
+  else placeOnRing(state, e);
   state.enemies.push(e);
 }
 
@@ -334,7 +344,9 @@ function releaseCurl(state: GameState): void {
     }
     if (level > 0) {
       // The square of the charge: a tap only pushes, and a longer hold pays more.
-      e.health -= T.BLAST_DAMAGE * c * c * e.maxHealth;
+      // A share of its health would end a boss in two blasts.
+      if (e.boss?.hidden) continue;
+      e.health -= c * c * (e.boss ? T.BLAST_BOSS_HITS * state.stats.damage : T.BLAST_DAMAGE * e.maxHealth);
       e.hitTimer = T.HIT_FLASH;
     }
   }
@@ -365,7 +377,7 @@ function contactShare(kind: EnemyKind): number {
 function touchShare({ player }: GameState, e: Snowman): number {
   const reach = player.radius + e.radius + 0.001;
   if (e.stun || (player.x - e.x) ** 2 + (player.y - e.y) ** 2 > reach * reach) return 0;
-  return contactShare(e.kind);
+  return contactShare(e.kind) * (e.elite ? T.ELITE_SHARE : 1);
 }
 
 /** She throws along the unit vector: one snowball there, and each extra one by turns on either side of it. */
@@ -578,7 +590,8 @@ export function step(state: GameState, input: Input, dt: number): void {
   // Chests appear, and she opens the ones that she touches.
   spawnChests(state, dt);
   openChests(state, dt);
-  openPortal(state);
+  updateShrines(state, dt, (x, y) => spawnEnemy(state, { x, y }));
+  updateBoss(state, dt, input);
   const stageBefore = state.stage;
   enterPortal(state);
   if (state.stage !== stageBefore) {
@@ -596,12 +609,15 @@ export function step(state: GameState, input: Input, dt: number): void {
     T.SPAWN_RATE_BASE +
     T.SPAWN_RATE_PER_SECOND * clock +
     T.SPAWN_RATE_PER_SECOND_SQUARED * clock * clock;
-  state.spawnBudget += rate * dt;
+  // The fight with the boss is between the two of them, with a few others.
+  const fight = bossFight(state);
+  const cap = fight ? T.BOSS_ENEMY_CAP : enemyCap(clock);
+  state.spawnBudget += rate * dt * (fight ? T.BOSS_SPAWN_SHARE : 1);
   // Forms are not part of the mix, so they do not count against the cap.
   let live = state.enemies.length - countKind(state, 'form');
   while (state.spawnBudget >= 1) {
     state.spawnBudget -= 1;
-    if (live < enemyCap(clock)) {
+    if (live < cap) {
       spawnEnemy(state);
       live++;
     }
@@ -678,6 +694,7 @@ export function step(state: GameState, input: Input, dt: number): void {
   balls.length = keep;
 
   updateAttacks(state, dt, safeShare, input);
+  updateBossField(state, dt, dodging);
   updateCars(state, dt, dodging);
   updatePumps(state, dt, dodging);
   updateWounds(state, dt);
@@ -690,8 +707,10 @@ export function step(state: GameState, input: Input, dt: number): void {
     } else {
       state.defeated++;
       if (e.kind !== 'form') state.events.push({ type: 'enemyDefeated', kind: e.kind });
-      if (e.kind !== 'form') maybeDropTreat(state, e.x, e.y, e.maxHealth);
-      if (isHunter(e.kind)) dropChest(state, e.x, e.y);
+      if (e.kind !== 'form' && !e.boss) maybeDropTreat(state, e.x, e.y, e.maxHealth);
+      if (isHunter(e.kind)) dropChest(state, e.x, e.y, e.elite);
+      if (e.elite) shrineBeaten(state);
+      if (e.boss) bossFalls(state, e);
       giveBackDash(state, e);
     }
   }
@@ -710,9 +729,13 @@ export function step(state: GameState, input: Input, dt: number): void {
   for (const e of state.enemies) {
     const fx = e.x - player.x;
     const fy = e.y - player.y;
+    if (e.boss) {
+      stepBoss(state, e, Math.sqrt(fx * fx + fy * fy), dt, dodging);
+      continue;
+    }
     if (fx * fx + fy * fy > DESPAWN_DISTANCE_SQ) {
       // An enemy that returns to the ring is a new one: it gets today's health. A hunter stays the same one.
-      if (e.hunt) e.hunt = newHunt(e.kind);
+      if (e.hunt) e.hunt = newHunt(e.kind, e.elite);
       else e.health = e.maxHealth = newEnemyHealth(state, e.kind);
       e.burn = e.bleed = e.stun = undefined;
       if (e.wolf) {
@@ -738,7 +761,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     }
     if (e.hunt) {
       if (stepHunter(state, e, d, dt, dodging)) {
-        e.hunt = newHunt(e.kind);
+        e.hunt = newHunt(e.kind, e.elite);
         placeOnRing(state, e);
       }
       continue;

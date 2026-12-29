@@ -243,7 +243,7 @@ export function tryRevive(state: GameState): boolean {
     const dx = e.x - player.x;
     const dy = e.y - player.y;
     const d = Math.hypot(dx, dy);
-    if (d > T.REVIVE_RADIUS) continue;
+    if (d > T.REVIVE_RADIUS || e.boss) continue;
     const nx = d > 1e-6 ? dx / d : 1;
     const ny = d > 1e-6 ? dy / d : 0;
     e.x += nx * T.REVIVE_PUSH;

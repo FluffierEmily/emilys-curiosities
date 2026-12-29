@@ -129,6 +129,74 @@ export const THAW_TIME = 4;
 export const THAW_TIME_STEP = 2;
 /** On the lake, thin ice stays this far from the middle of a frozen present, in units. */
 export const THAW_SAFE_GROUND = 16;
+/** She wakes a shrine when she stays this near to it, in units, for this many seconds. */
+export const SHRINE_RADIUS = 16;
+export const SHRINE_WAKE = 1.2;
+/** Seconds that the barrier of the survival shrine holds, and its reach in units. */
+export const SHRINE_SECONDS = 20;
+export const BARRIER_RADIUS = 88;
+/** Enemies a second that come through the barrier at the start, and how many more at its end. */
+export const SHRINE_SPAWN_RATE = 0.7;
+export const SHRINE_SPAWN_GROWTH = 1.1;
+/** A hunter of the battle shrine has so many times the health, damage, speed, and rate of attack. */
+export const ELITE_SHARE = 2;
+/** Its body and its drawing are larger by this. */
+export const ELITE_SIZE = 1.35;
+
+/** A full blast of the curl hurts a boss as much as so many snowballs. */
+export const BLAST_BOSS_HITS = 10;
+/** Seconds between the notice of a boss and its landing, and how far above her it lands. */
+export const BOSS_WARN = 2.6;
+export const BOSS_DISTANCE = 88;
+/** Trees and branches this near to its landing break. */
+export const BOSS_CLEARS = 130;
+/** Every boss is larger than every other enemy, also than a hunter of a shrine. */
+export const BOSS_RADIUS = { stag: 19, clock: 21, dragon: 16, kraken: 23, truck: 21 } as const;
+/** The fixed part of its health: in the first stage, and the power with which it grows with the stage. */
+export const BOSS_HEALTH = 170;
+export const BOSS_HEALTH_GROWTH = 2.1;
+/** The part that follows her: the seconds that her snowballs would need if all of them hit. */
+export const BOSS_SECONDS = 38;
+/** Seconds between two attacks, and the share of it after half of its health. */
+export const BOSS_PAUSE = { stag: 1.3, clock: 1.1, dragon: 1.4, kraken: 1.5, truck: 1.4 } as const;
+export const BOSS_HURRY = 0.8;
+/** Seconds in which it stands open at half of its health, and what a snowball does to it then. */
+export const BOSS_STAGGER = 2.6;
+export const BOSS_OPEN = 1.5;
+/** Seconds from its fall to the portal, and the hearts it leaves. */
+export const BOSS_FALL = 1.8;
+export const BOSS_TREATS = 6;
+/** Farther than this it catches up, so many times as fast. */
+export const BOSS_FAR = 170;
+export const BOSS_CATCH_UP = 2.5;
+/** Damage of a hit, before the lap and the last power of the enemies. */
+export const BOSS_HEAVY_DAMAGE = 16;
+export const BOSS_BEAM_DAMAGE = 10;
+export const BOSS_TOUCH_DAMAGE = 6;
+export const BULLET_DAMAGE = 7;
+export const POOL_DAMAGE = 5;
+/** Seconds after a hit in which the boss can't hit her again. */
+export const BOSS_GRACE = 0.5;
+/** Share of the enemies that still come during the fight, and the most of them. */
+export const BOSS_SPAWN_SHARE = 0.15;
+export const BOSS_ENEMY_CAP = 6;
+export const BULLET_RADIUS = 3;
+/** Share of her own radius that a bullet has to reach. Her sprite is wider than what can be hit. */
+export const BULLET_FORGIVES = 0.55;
+export const BULLET_LIFE = 4;
+export const BULLET_LIMIT = 260;
+/** Seconds that a bullet hangs in the air when time stops. */
+export const BULLET_HOLD = 1;
+export const BURST_SPEED = 62;
+export const BURST_BULLET = { ice: 'icicle', light: 'tick', stamp: 'letter', tentacle: 'drop', ink: 'ink', fire: 'spark', run: 'spark' } as const;
+/** Seconds that a strike shows. */
+export const STRIKE_SHOWS = 0.28;
+export const WAVE_SPEED = 115;
+/** Half the width of the ring of a wave. */
+export const WAVE_BAND = 4;
+/** Units a second by which the whirlpool pulls her. */
+export const WHIRL_PULL = 26;
+
 /** Chance that a chest gives a common item. */
 export const CHEST_COMMON_CHANCE = 0.7;
 /** Chance that a chest gives a rare item. A legendary takes the rest. */

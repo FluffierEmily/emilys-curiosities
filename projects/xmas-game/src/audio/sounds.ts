@@ -44,6 +44,15 @@ export type SoundId =
   | 'cannon'
   | 'steal'
   | 'zap'
+  | 'shrine'
+  | 'key'
+  | 'locked'
+  | 'bossWarn'
+  | 'roar'
+  | 'blink'
+  | 'strike'
+  | 'stagger'
+  | 'bossDown'
   | 'click';
 
 export interface SoundDef {
@@ -222,10 +231,20 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
   cannon: def({ wave: 'noise', start: 700, end: 90, attack: 0.002, hold: 0.05, decay: 0.16 }, { volume: 0.7, gap: 0.1 }),
   steal: def({ wave: 'square', start: 900, end: 1900, attack: 0.003, hold: 0.04, decay: 0.08, duty: 0.25, repeat: 2, gap: 0.03 }, { volume: 0.5 }),
   zap: def({ wave: 'saw', start: 1600, end: 200, attack: 0.002, hold: 0.03, decay: 0.05, repeat: 3, gap: 0.01 }, { volume: 0.6 }),
+  shrine: def({ wave: 'triangle', start: 220, end: 880, attack: 0.02, hold: 0.15, decay: 0.3, repeat: 2, gap: 0.05 }),
+  key: def({ wave: 'square', start: 1050, end: 2100, attack: 0.002, hold: 0.05, decay: 0.12, duty: 0.25, repeat: 3, gap: 0.04 }, { volume: 0.5, keep: true }),
+  locked: def({ wave: 'square', start: 240, end: 180, attack: 0.002, hold: 0.04, decay: 0.06, duty: 0.5, repeat: 2, gap: 0.05 }, { volume: 0.4, gap: 1 }),
+  // The boss: a long low siren, its roar, and its fall.
+  bossWarn: def({ wave: 'saw', start: 70, end: 190, attack: 0.08, hold: 0.25, decay: 0.2, repeat: 2, gap: 0.08 }, WARN),
+  roar: def({ wave: 'saw', start: 210, end: 55, attack: 0.04, hold: 0.35, decay: 0.4 }, WARN),
+  blink: def({ wave: 'triangle', start: 1500, end: 260, attack: 0.003, hold: 0.05, decay: 0.12 }, { volume: 0.5, gap: 0.1 }),
+  strike: def({ wave: 'noise', start: 3200, end: 700, attack: 0.002, hold: 0.02, decay: 0.07 }, { volume: 0.4, gap: 0.08, spread: 0.06 }),
+  stagger: def({ wave: 'square', start: 1400, end: 160, attack: 0.003, hold: 0.12, decay: 0.35, duty: 0.25 }, { volume: 0.7, keep: true }),
+  bossDown: def({ wave: 'noise', start: 1800, end: 40, attack: 0.004, hold: 0.4, decay: 0.7 }, { keep: true }),
   click: def({ wave: 'square', start: 1800, end: 1800, attack: 0.001, hold: 0.005, decay: 0.012 }, { volume: 0.4 }),
 };
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];
 
 /** Longest allowed length in seconds: 1.2 for the long sounds, 0.5 for the rest. */
-export const LONG_SOUNDS: readonly SoundId[] = ['itemLegendary', 'revive', 'fanfare', 'over'];
+export const LONG_SOUNDS: readonly SoundId[] = ['itemLegendary', 'revive', 'fanfare', 'over', 'shrine', 'key', 'bossWarn', 'roar', 'bossDown'];

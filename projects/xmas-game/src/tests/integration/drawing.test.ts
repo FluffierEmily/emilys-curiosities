@@ -283,6 +283,7 @@ test('a hunter has an arrow while it comes, and a drawing in every state', async
 test('each hunter off the screen has its own arrow, next to that of the one that comes', async () => {
   const h = await startHarness();
   h.state.player.health = h.state.player.maxHealth = 1e9;
+  h.advance(STEP);
   const { world } = picture();
   // Other parts of the HUD turn a little, but none as far as these arrows.
   const angles = () =>
