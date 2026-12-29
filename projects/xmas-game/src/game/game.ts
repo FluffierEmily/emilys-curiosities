@@ -111,6 +111,7 @@ export function createGame(seed: number): GameState {
     events: [],
     damageTaken: 0,
     chestTimer: 0,
+    thawed: 0,
     nextRickyBlue: T.RICKY_BLUE_DAMAGE_STEP,
     protectionTimer: 0,
     biome: 'forest',
@@ -576,7 +577,7 @@ export function step(state: GameState, input: Input, dt: number): void {
 
   // Chests appear, and she opens the ones that she touches.
   spawnChests(state, dt);
-  openChests(state);
+  openChests(state, dt);
   openPortal(state);
   const stageBefore = state.stage;
   enterPortal(state);

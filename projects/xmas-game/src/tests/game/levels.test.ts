@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { ensureChest } from '../../game/chests.ts';
+import { createGame } from '../../game/game.ts';
+import { groundKindAt, levelOf } from '../../game/terrain.ts';
 import { LEVELS } from '../../game/levels/index.ts';
 import {
   ARRIVAL_CLEAR,
@@ -173,5 +176,24 @@ describe('the helpers of a level', () => {
     expect(wrapDelta(10, 1190)).toBe(-20);
     expect(wrapDelta(1190, 10)).toBe(20);
     expect(wrapDistance(5, 5, 1195, 1195)).toBeCloseTo(Math.SQRT2 * 10);
+  });
+});
+
+describe('frozen presents', () => {
+  test('on the lake a frozen present always lies where the ice holds her', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = createGame(seed);
+      s.chests.length = 0;
+      s.biome = 'lake';
+      const { arrive } = levelOf(s);
+      // From all over the level, not only from where she arrives.
+      s.player.x = arrive.x + seed * 97;
+      s.player.y = arrive.y + seed * 61;
+      ensureChest(s);
+      const c = s.chests[0]!;
+      for (const [dx, dy] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]] as const) {
+        expect(groundKindAt(s, c.x + dx, c.y + dy)).not.toBe('thinIce');
+      }
+    }
   });
 });

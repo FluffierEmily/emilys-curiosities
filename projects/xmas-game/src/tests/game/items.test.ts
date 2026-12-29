@@ -165,6 +165,7 @@ describe('chests', () => {
     s.spawnBudget = -1e9;
     for (let i = 0; i < 20; i++) {
       const c = s.chests[0]!;
+      c.ice = 1e-4;
       s.player.x = c.x;
       s.player.y = c.y;
       step(s, idle, DT);
@@ -214,12 +215,42 @@ describe('chests', () => {
     // Opening one at the limit starts a new timer of 20 to 30 seconds.
     expect(s.chestTimer).toBe(0);
     const c = s.chests[0]!;
+    c.ice = 1e-4;
     s.player.x = c.x;
     s.player.y = c.y;
     step(s, idle, DT);
     expect(s.chests.length).toBeLessThan(tuning.CHEST_LIMIT);
     expect(s.chestTimer).toBeGreaterThanOrEqual(20);
     expect(s.chestTimer).toBeLessThanOrEqual(30);
+  });
+
+  test('a frozen present thaws only while she is in its ring and not curled up, and keeps what has thawed', () => {
+    const s = quiet();
+    const { x, y } = s.player;
+    s.chests.push({ id: 900, x: x + tuning.THAW_RADIUS - 1, y, radius: tuning.CHEST_RADIUS, ice: 1 });
+    run(s, 60);
+    expect(s.chests[0]!.ice).toBeCloseTo(1 - 1 / tuning.THAW_TIME, 1);
+    const left = s.chests[0]!.ice!;
+    s.chests[0]!.x = x + tuning.THAW_RADIUS + 5;
+    run(s, 60);
+    expect(s.chests[0]!.ice).toBe(left);
+    s.chests[0]!.x = x;
+    for (let i = 0; i < 60; i++) step(s, { ...idle, curl: true }, DT);
+    expect(s.chests[0]!.ice).toBe(left);
+  });
+
+  test('each present thawed in the stage makes the next one 2 seconds slower, and a new stage starts over', () => {
+    const s = quiet();
+    for (const seconds of [4, 6, 8]) {
+      s.chests.push({ id: s.nextId++, x: s.player.x, y: s.player.y, radius: tuning.CHEST_RADIUS, ice: 1 });
+      run(s, seconds * 60 - 5);
+      expect(s.chests).toHaveLength(1);
+      run(s, 10);
+      expect(s.chests).toHaveLength(0);
+    }
+    s.portal = { id: s.nextId++, x: s.player.x, y: s.player.y, radius: tuning.PORTAL_RADIUS };
+    step(s, idle, DT);
+    expect(s.thawed).toBe(0);
   });
 
   test('at the limit, the farthest chest goes if it is over 600 units away', () => {

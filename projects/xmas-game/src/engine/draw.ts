@@ -881,6 +881,37 @@ export function chestContext(): GraphicsContext {
   return spriteContext(sprite, spriteShadow(sprite, 8));
 }
 
+/** Half the width of the block of ice round a frozen present, and its top and bottom, in units from the middle. */
+const ICE_BLOCK = { half: 11, top: -12, bottom: 8 };
+
+/**
+ * A present in a block of clear ice, `stage` 0 to 2: whole, with cracks, and with the top melted
+ * away and a puddle at its foot.
+ */
+export function frozenChestContext(stage: number): GraphicsContext {
+  const { half, bottom } = ICE_BLOCK;
+  const top = ICE_BLOCK.top + stage * 5;
+  const wide = half * 2 + 1;
+  const tall = bottom - top;
+  const c = new GraphicsContext().rect(-half, bottom - 1, wide, 3).fill({ color: COLORS.shadow, alpha: 0.25 });
+  if (stage > 0) c.rect(-half - 1 - stage, bottom - 1, wide + 2 + stage * 2, 2).fill({ color: COLORS.dash, alpha: 0.45 });
+  spriteContext(pick(SPRITES, 'present'), c);
+  // The block: a clear front with cut corners, in a rim of its own.
+  c.rect(-half + 1, top, wide - 2, tall).fill({ color: COLORS.glass, alpha: 0.38 });
+  c.rect(-half + 1, top - 1, wide - 2, 1).rect(-half + 1, bottom, wide - 2, 1).fill(COLORS.dash);
+  c.rect(-half, top, 1, tall).rect(half, top, 1, tall).fill(COLORS.dash);
+  // The light on its upper edge, and two glints across the front.
+  c.rect(-half + 1, top, wide - 2, 2).fill({ color: COLORS.white, alpha: 0.85 });
+  for (let k = 0; k < 5; k++) c.rect(-half + 7 - k, top + 3 + k, 2, 1);
+  for (let k = 0; k < 3; k++) c.rect(half - 3 - k, bottom - 5 + k, 1, 1);
+  c.fill({ color: COLORS.white, alpha: 0.9 });
+  if (stage > 0) {
+    for (const [x, y] of [[3, 0], [4, 1], [3, 2], [2, 3], [3, 4], [5, 3], [6, 4], [2, 5], [1, 6]]) c.rect(x, y - 4 + stage, 1, 1);
+    c.fill(COLORS.dash);
+  }
+  return c;
+}
+
 /** The three moments of the beat of a healing heart, with the reach of its glow in pixels: at rest, swollen, and fading. */
 const HEART_BEATS = [
   { sprite: HEART_REST, glow: 2 },

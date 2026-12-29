@@ -46,6 +46,8 @@ import {
   type GameState,
   type IceLayer,
   type Input,
+  type Chest,
+  isThawing,
   type ItemId,
   type Obstacle,
   type ObstacleKind,
@@ -86,6 +88,7 @@ import {
   BIOME_NAMES,
   carContext,
   chestContext,
+  frozenChestContext,
   COLORS,
   curledContext,
   DAGGER_ELF_DRAWINGS,
@@ -203,6 +206,8 @@ const PROGRESS_H = 5;
 const STAGE_H = STAGE_PAD * 2 + GLYPH_HEIGHT * FONT_SCALE + 3 + PROGRESS_H;
 const STAGE_LANDSCAPE_W = 80;
 const STAGE_PORTRAIT_W = 50;
+/** Steps in which the ring of a frozen present fills. */
+const THAW_STEPS = 60;
 /** Side of an item sprite in its own pixels. */
 const ITEM_SIDE = 32;
 /** Height of an item's banner with its large sprite and a name on two lines. */
@@ -382,6 +387,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     stickKnob: stickKnobContext(),
     scorch: scorchContext(),
   };
+  const frozenContexts = { whole: frozenChestContext(0), cracked: frozenChestContext(1), low: frozenChestContext(2) };
   const enemyContexts = build(ENEMY_DRAWINGS);
   const wolfContexts = build(WOLF_DRAWINGS);
   const daggerElfContexts = build(DAGGER_ELF_DRAWINGS);
@@ -600,6 +606,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   // on the ground, under the bodies.
   const trail = new Graphics();
   const burst = new Graphics();
+  // The rings round the frozen presents.
+  const thaw = new Graphics();
   const marks = new Graphics();
   // The revive flash and her protection ring sit over the bodies.
   const shield = new Graphics();
@@ -623,7 +631,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const portalView = createPortalView(calm);
   const hail = createHail(calm);
   patches.addChild(water.fountains);
-  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portalView.layer, hail.ground, zones, nails, marks, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, charge, surge.front, effects.air);
+  world.addChild(patches, iceSprite, iceBlink, scorches, night.ground, effects.ground, trail, surge.wave, burst, portalView.layer, thaw, hail.ground, zones, nails, marks, treats, bodies, glows, night.air, chain, hail.air, roofs, flashes, puffs, balls, shots, shield, charge, surge.front, effects.air);
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
@@ -814,7 +822,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   );
   // Contexts these graphics own. `destroy({ children: true })` keeps owned contexts, so the
   // teardown frees them itself.
-  const ownedContexts = [trail, burst, chain, marks, shield, charge, puffs, flashes, health, pips, stage, pauseButton, redScreen, sparkle].map(
+  const ownedContexts = [trail, burst, thaw, chain, marks, shield, charge, puffs, flashes, health, pips, stage, pauseButton, redScreen, sparkle].map(
     (g) => g.context,
   );
 
@@ -1188,7 +1196,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawPumps();
       drawChain();
       fillKinds(ballPool, balls, state.snowballs, (b) => effects.ballContext(b.id, state.time) ?? contexts.snowball);
-      fillPool(chestPool, bodies, contexts.chest, state.chests.length);
+      fillKinds(chestPool, bodies, state.chests, chestDrawing);
+      drawThaw();
       fillKinds(treatPool, treats, state.treats, (t) => heartContexts[treatFrame(t.id, state.time, calm)]);
       state.chests.forEach((c, i) => {
         place(chestPool[i], c.x, c.y);
@@ -1853,6 +1862,35 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     charge.arc(0, 0, CHARGE_RADIUS, from, to).stroke({ width: 2, color: COLORS.red });
   }
 
+  let thawShown = '';
+
+  /** A frozen present shows less ice as it thaws. */
+  function chestDrawing(c: Chest): GraphicsContext {
+    return c.ice === undefined ? contexts.chest : c.ice > 2 / 3 ? frozenContexts.whole : c.ice > 1 / 3 ? frozenContexts.cracked : frozenContexts.low;
+  }
+
+  /** The ring round each frozen present: ice blue, and gold as far as it has thawed. It is brighter while she thaws it. */
+  function drawThaw(): void {
+    const rings = state.chests.flatMap((c) =>
+      c.ice === undefined ? [] : [{ x: Math.round(c.x), y: Math.round(c.y), step: Math.floor((1 - c.ice) * THAW_STEPS), on: isThawing(state, c) }],
+    );
+    const key = rings.map((r) => `${r.x},${r.y},${r.step},${r.on}`).join(';');
+    if (key === thawShown) return;
+    thawShown = key;
+    thaw.clear();
+    const r = tuning.THAW_RADIUS;
+    for (const { x, y, step, on } of rings) {
+      thaw.circle(x, y, r).fill({ color: on ? COLORS.gold : COLORS.shield, alpha: on ? 0.22 : 0.16 });
+      thaw.circle(x, y, r).stroke({ width: 3, color: COLORS.dash, alpha: on ? 0.9 : 0.6 });
+      if (step === 0) continue;
+      const from = -Math.PI / 2;
+      thaw
+        .moveTo(x, y - r)
+        .arc(x, y, r, from, from + (step / THAW_STEPS) * Math.PI * 2)
+        .stroke({ width: 3, color: COLORS.gold });
+    }
+  }
+
   /** The flash ring of a revive, then a ring round her for as long as it protects her. */
   function drawShield(): void {
     const since = state.time - revivedAt;
@@ -1990,7 +2028,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     const at = (dx: number, dy: number) => ({ id: state.nextId++, x: p.x + dx, y: p.y + dy });
     // One chest on the screen and one far off it, so an arrow shows.
     state.chests = [
-      { ...at(30, -40), radius: tuning.CHEST_RADIUS },
+      { ...at(30, -40), radius: tuning.CHEST_RADIUS, ice: 0.6 },
       { ...at(300, -300), radius: tuning.CHEST_RADIUS },
     ];
     state.treats = [
@@ -2712,7 +2750,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       for (const c of heartContexts) c.destroy();
       for (const c of nailDrawings) c.destroy();
       for (const run of runContexts) run.forEach((c) => c.destroy());
-      for (const table of [contexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
+      for (const table of [contexts, frozenContexts, enemyContexts, wolfContexts, daggerElfContexts, deerContexts, hunterContexts, shotContexts, itemContexts, lookContexts, ...Object.values(obstacleContexts)]) {
         for (const c of Object.values<GraphicsContext>(table)) c.destroy();
       }
       for (const c of sized.values()) c.destroy();

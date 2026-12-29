@@ -1,9 +1,12 @@
 import { ITEM_IDS, ITEMS, giveItem, heal } from './items';
 import type { Tier } from './items';
 import { random, randomBetween } from './random';
-import { freeSpot } from './terrain';
+import { freeSpot, groundKindAt, type Point } from './terrain';
 import * as T from './tuning';
-import type { GameState, ItemId } from './types';
+import type { Chest, GameState, ItemId } from './types';
+
+/** Places it tries to find one where she can stay, on the lake. */
+const SPOT_TRIES = 40;
 
 /** Seconds from now until the next chest. */
 function drawChestTimer(state: GameState): number {
@@ -57,25 +60,45 @@ export function ensureChest(state: GameState): void {
   if (state.chests.length === 0 && state.chestTimer !== Infinity) placeChest(state);
 }
 
-/** Puts a new chest one or two screens away from her, and starts the timer of the next one. */
-function placeChest(state: GameState): void {
+/** True when she can stay at the place: on the lake, the thin ice would break under her before a present thaws. */
+function holdsHer(state: GameState, spot: Point): boolean {
+  if (state.biome !== 'lake') return true;
+  if (groundKindAt(state, spot.x, spot.y) === 'thinIce') return false;
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const x = spot.x + Math.cos(a) * T.THAW_SAFE_GROUND;
+    const y = spot.y + Math.sin(a) * T.THAW_SAFE_GROUND;
+    if (groundKindAt(state, x, y) === 'thinIce') return false;
+  }
+  return true;
+}
+
+/** A free place one or two screens away from her. */
+function drawSpot(state: GameState): Point {
   const angle = random(state) * Math.PI * 2;
   const distance = randomBetween(
     state,
     T.CHEST_DISTANCE_MIN,
     T.CHEST_DISTANCE_MAX,
   );
-  const spot = freeSpot(
+  return freeSpot(
     state,
     state.player.x + Math.cos(angle) * distance,
     state.player.y + Math.sin(angle) * distance,
     T.CHEST_RADIUS,
   );
-  const chest = {
+}
+
+/** Puts a new frozen present one or two screens away from her, and starts the timer of the next one. */
+function placeChest(state: GameState): void {
+  let spot = drawSpot(state);
+  for (let i = 0; i < SPOT_TRIES && !holdsHer(state, spot); i++) spot = drawSpot(state);
+  const chest: Chest = {
     id: state.nextId++,
     x: spot.x,
     y: spot.y,
     radius: T.CHEST_RADIUS,
+    ice: 1,
   };
   state.chests.push(chest);
   state.events.push({
@@ -87,7 +110,10 @@ function placeChest(state: GameState): void {
   state.chestTimer = drawChestTimer(state);
 }
 
-/** A defeated hunter leaves a chest, also when the field already holds the most. The timer of the others goes on. */
+/**
+ * A defeated hunter leaves a chest, also when the field already holds the most. The timer of the
+ * others goes on. It is not frozen: the fight was the work.
+ */
 export function dropChest(state: GameState, x: number, y: number): void {
   const spot = freeSpot(state, x, y, T.CHEST_RADIUS);
   const chest = { id: state.nextId++, x: spot.x, y: spot.y, radius: T.CHEST_RADIUS };
@@ -95,8 +121,18 @@ export function dropChest(state: GameState, x: number, y: number): void {
   state.events.push({ type: 'chestSpawned', id: chest.id, x: chest.x, y: chest.y });
 }
 
-/** She opens a chest by walking into it. It gives one item and is gone. */
-export function openChests(state: GameState): void {
+/** True while she thaws the present: she is inside its ring and not curled up. */
+export function isThawing(state: GameState, c: Chest): boolean {
+  const { player } = state;
+  if (c.ice === undefined || player.curled) return false;
+  return (c.x - player.x) ** 2 + (c.y - player.y) ** 2 <= T.THAW_RADIUS ** 2;
+}
+
+/**
+ * A frozen present thaws while she stays in its ring, keeps what has thawed when she leaves, and
+ * opens when no ice is left. Any other opens when she walks into it. It gives one item and is gone.
+ */
+export function openChests(state: GameState, dt: number): void {
   const { player } = state;
   // A timer at zero at the limit is a timer that waits.
   const waiting =
@@ -106,7 +142,15 @@ export function openChests(state: GameState): void {
   for (let i = 0; i < chests.length; i++) {
     const c = chests[i]!;
     const reach = player.radius + c.radius;
-    if ((c.x - player.x) ** 2 + (c.y - player.y) ** 2 > reach * reach) {
+    let opens: boolean;
+    if (c.ice === undefined) {
+      opens = (c.x - player.x) ** 2 + (c.y - player.y) ** 2 <= reach * reach;
+    } else {
+      if (isThawing(state, c)) c.ice -= dt / (T.THAW_TIME + T.THAW_TIME_STEP * state.thawed);
+      opens = c.ice <= 1e-9;
+      if (opens) state.thawed++;
+    }
+    if (!opens) {
       chests[kept++] = c;
       continue;
     }

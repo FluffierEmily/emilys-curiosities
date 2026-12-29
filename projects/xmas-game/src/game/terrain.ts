@@ -551,7 +551,7 @@ export function breakObstaclesIn(state: GameState, x: number, y: number, radius:
 // Bodies that meet obstacles, solid parts, and water.
 // ---------------------------------------------------------------------------
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
