@@ -28,8 +28,6 @@ export const SNOWBALL_SPEED = 160;
 export const SNOWBALL_RADIUS = 2;
 /** Damage dealt by one snowball. */
 export const SNOWBALL_DAMAGE = 1;
-/** An aim vector must be longer than this to aim her throws. Shorter means no aim. */
-export const AIM_DEADZONE = 0.2;
 /** Seconds before a missed snowball disappears. */
 export const SNOWBALL_LIFETIME = 1.5;
 

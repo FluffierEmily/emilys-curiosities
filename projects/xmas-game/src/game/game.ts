@@ -54,13 +54,11 @@ import {
 import * as T from './tuning';
 import type { EnemyKind, GameState, Input, Snowman } from './types';
 
-/** An input with no movement, no aim, no dash and no curl. */
+/** An input with no movement, no dash and no curl. */
 export function idleInput(): Input {
   return {
     moveX: 0,
     moveY: 0,
-    aimX: 0,
-    aimY: 0,
     dash: false,
     curl: false,
   };
@@ -458,7 +456,7 @@ export function step(state: GameState, input: Input, dt: number): void {
     if (player.burstTimer === 0) player.burstRadius = 0;
   }
 
-  // Dash: spends a charge and moves her along her facing.
+  // Dash: spends a charge, turns her the way of the dash if it has one, and moves her along her facing.
   if (
     input.dash === true &&
     !player.curled &&
@@ -469,6 +467,11 @@ export function step(state: GameState, input: Input, dt: number): void {
       player.dashRecharge = T.DASH_RECHARGE;
     }
     player.dashCharges--;
+    const way = Math.hypot(input.dashX ?? 0, input.dashY ?? 0);
+    if (way > 1e-6) {
+      player.facingX = input.dashX! / way;
+      player.facingY = input.dashY! / way;
+    }
     state.events.push({ type: 'dashed' });
     player.coastX = 0;
     player.coastY = 0;
@@ -844,15 +847,11 @@ export function step(state: GameState, input: Input, dt: number): void {
   // Firing.
   state.fireTimer = Math.max(0, state.fireTimer - dt);
   if (state.fireTimer <= 0 && !player.curled) {
-    // An aim past the dead zone throws that way; otherwise at the nearest snowman.
-    const ax = Number.isFinite(input.aimX) ? input.aimX : 0;
-    const ay = Number.isFinite(input.aimY) ? input.aimY : 0;
-    const aimLen = Math.hypot(ax, ay);
-    const aimed = aimLen > T.AIM_DEADZONE;
-    const target = aimed ? null : nearestEnemyInRange(state);
-    if (aimed || target) {
-      const dx = aimed ? ax : target!.x - player.x;
-      const dy = aimed ? ay : target!.y - player.y;
+    // She throws at the nearest snowman.
+    const target = nearestEnemyInRange(state);
+    if (target) {
+      const dx = target.x - player.x;
+      const dy = target.y - player.y;
       const d = Math.hypot(dx, dy) || 1;
       player.throwX = dx / d;
       player.throwY = dy / d;

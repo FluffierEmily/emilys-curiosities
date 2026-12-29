@@ -3,6 +3,7 @@ import { audio } from './audio/audio';
 import GameView from './engine/GameView';
 import CutsceneView from './engine/CutsceneView';
 import { AlbumScreen } from './screens/AlbumScreen';
+import { ControlsScreen } from './screens/ControlsScreen';
 import { EndScreen } from './screens/EndScreen';
 import { HunterCard } from './screens/HunterCard';
 import { IconButton, PlayIcon, StopIcon } from './screens/shared';
@@ -43,6 +44,7 @@ export default function App() {
         <>
           <GameView key={runId} />
           {overlay === 'pause' && <PauseMenu />}
+          {overlay === 'controls' && <ControlsScreen />}
           {overlay === 'hunter' && hunter && <HunterCard kind={hunter} />}
           {overlay === 'cutscene' && (
             <CutsceneView>

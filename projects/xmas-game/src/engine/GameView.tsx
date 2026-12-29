@@ -74,7 +74,6 @@ export default function GameView() {
           onItem: foundItem,
           onHunter: meetHunter,
           onProgress: reportProgress,
-          hints: getState().save.best === null,
           speed,
         }),
       )

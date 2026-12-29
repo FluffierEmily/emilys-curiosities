@@ -137,14 +137,8 @@ export const ITEM_TAGS: Record<ItemId, string> = {
   rickyBlue: 'CURL BLAST',
 };
 
-/**
- * Joystick overlays: centre in from the safe side and bottom edges, and radii, in base pixels.
- * The move stick sits bottom-left and the aim stick mirrors it bottom-right.
- */
-export const STICK = { side: 28, bottom: 30, base: 16, knob: 7 } as const;
-
-/** The curl button: radius, and the extra reach of its touch area, in base pixels. */
-export const CURL_BUTTON = { radius: 9, reach: 4 } as const;
+/** The joystick overlay under her thumb: the radii of its base and its knob, in base pixels. */
+export const STICK = { base: 16, knob: 7 } as const;
 
 /** The top of each drawing of a body. */
 const tops = new WeakMap<GraphicsContext, number>();
@@ -957,11 +951,6 @@ export function stickBaseContext(): GraphicsContext {
     .circle(0, 0, STICK.base)
     .fill({ color: COLORS.outline, alpha: 0.15 })
     .stroke({ width: 1, color: COLORS.outline, alpha: 0.4 });
-}
-
-/** The faint ring under the place where a joystick thumb went down. */
-export function stickRingContext(): GraphicsContext {
-  return new GraphicsContext().circle(0, 0, STICK.knob + 3).stroke({ width: 1, color: COLORS.outline, alpha: 0.3 });
 }
 
 export function stickKnobContext(): GraphicsContext {

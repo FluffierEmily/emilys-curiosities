@@ -5,11 +5,11 @@ export interface Input {
   /** Movement. Length 0 to 1; `step` clamps longer vectors. */
   moveX: number;
   moveY: number;
-  /** Aim. Length 0 to 1. A zero vector means no aim: she throws at the nearest snowman. */
-  aimX: number;
-  aimY: number;
   /** True in the one step where the dash was pressed. */
   dash: boolean;
+  /** The way of that dash. Left out or a zero vector, she dashes along her facing. */
+  dashX?: number;
+  dashY?: number;
   /** True in every step while the curl is held. */
   curl: boolean;
   /** Half the width and half the height of the view round her, in units. Hail lands only inside it. */

@@ -69,11 +69,8 @@ test('a dash ends at the wall', async () => {
   const startY = p.y;
   p.facingX = 0;
   p.facingY = -1;
-  h.tap(1, 100, 500);
-  h.advance(0.1);
-  h.touchDown(2, 100, 500);
+  h.flick(1, 0, -1);
   h.advance(0.5);
-  h.touchUp(2, 100, 500);
   expect(startY - p.y).toBeLessThan(tuning.DASH_DISTANCE);
   expect(p.y).toBeGreaterThanOrEqual(bottom + p.radius - 1e-6);
   expect(p.y).toBeLessThan(bottom + p.radius + 3);
@@ -252,11 +249,8 @@ test('a dash into a branch breaks it and goes on', async () => {
   p.facingY = 0;
   h.advance(0.1);
   expect(h.debug.obstacles().map((d) => d.id)).toContain(b.id);
-  h.tap(1, 100, 500);
-  h.advance(0.1);
-  h.touchDown(2, 100, 500);
+  h.flick(1, 1, 0);
   h.advance(0.5);
-  h.touchUp(2, 100, 500);
   expect(h.state.broken).toContain(b.id);
   expect(h.debug.obstacles().map((d) => d.id)).not.toContain(b.id);
   // After the dash she walks on.

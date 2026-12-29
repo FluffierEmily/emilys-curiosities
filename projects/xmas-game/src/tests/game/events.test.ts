@@ -40,8 +40,9 @@ describe('the events of the sounds', () => {
   it('threw: one event when a snowball leaves, none while she waits', () => {
     const s = quiet();
     s.fireTimer = 0;
-    expect(count(go(s, { aimX: 1, aimY: 0 }), 'threw')).toBe(1);
-    expect(count(go(s, { aimX: 1, aimY: 0 }), 'threw')).toBe(0);
+    addEnemy(s, 50, 0);
+    expect(count(go(s), 'threw')).toBe(1);
+    expect(count(go(s), 'threw')).toBe(0);
   });
 
   it('enemyDefeated: reports the kind of an enemy that dies, and none for a form', () => {

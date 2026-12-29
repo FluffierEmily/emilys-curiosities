@@ -57,6 +57,17 @@ describe('dash', () => {
     expect(Math.abs(s.player.y)).toBeLessThan(1);
   });
 
+  test('goes its own way when it has one, whatever she faced and wherever the stick points', () => {
+    const s = quiet();
+    step(s, { ...idle, moveY: 1 }, DT);
+    const y = s.player.y;
+    const input = { ...idle, moveY: 1, dashX: -1, dashY: 0 };
+    step(s, { ...input, dash: true }, DT);
+    run(s, input, tuning.DASH_DURATION - DT);
+    expect(s.player.x).toBeCloseTo(-tuning.DASH_DISTANCE, 0);
+    expect(Math.abs(s.player.y - y)).toBeLessThan(1);
+  });
+
   test('uses a charge, and one returns after the recharge time', () => {
     const s = quiet();
     step(s, { ...idle, dash: true }, DT);
@@ -159,18 +170,6 @@ describe('curl', () => {
       (weak.s.player.burstRadius + strong.s.player.burstRadius) / 2 + 3;
     expect(pushed(0.1, mid).moved).toBeLessThan(1);
     expect(pushed(1.2, mid).moved).toBeGreaterThan(5);
-  });
-});
-
-describe('aim', () => {
-
-  test('an aim of 0.2 or less counts as no aim', () => {
-    const s = quiet();
-    step(s, { ...idle, aimX: 0.2 }, DT);
-    expect(s.snowballs).toHaveLength(0);
-    addEnemy(s, 0, 30);
-    step(s, { ...idle, aimX: 0.2 }, DT);
-    expect(s.snowballs[0]!.vy).toBeGreaterThan(0);
   });
 });
 

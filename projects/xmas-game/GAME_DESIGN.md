@@ -14,7 +14,7 @@ Status: design settled on 2026-12-08. Effects, numbers, and timings are starting
 
 ## Core loop
 
-A wave-based survivor fighter in the style of the "bullet heaven" genre (survivor-likes), with twin-stick controls and stage-and-chest structure borrowed from roguelike shooters. Enemies arrive in endless, escalating waves. She opens free item chests to grow stronger. There are no bosses: each stage is about surviving. The run ends when she runs out of health.
+A wave-based survivor fighter in the style of the "bullet heaven" genre (survivor-likes), with a stage-and-chest structure borrowed from roguelike shooters. Enemies arrive in endless, escalating waves. She opens free item chests to grow stronger. There are no bosses: each stage is about surviving. The run ends when she runs out of health.
 
 This is a genre reference, not a recreation: all characters, art, enemies, and items are original.
 
@@ -24,26 +24,24 @@ Target run length: 10–15 minutes for a typical run, with a full build-up of po
 
 Her, solo, as a pixel-art sprite: straight black hair, slightly tan skin, a white suit over a red shirt, black shoes, a red scarf, and the heart-shaped necklace Emily gave her: an open heart of woven metal in white and gold, with no other color. The red scarf is her signature item: it must stay readable at sprite size and can trail behind her when she moves or dashes. She shows in four directions: right, down, left, and up. On a diagonal she snaps to the closest one. Her legs, arms, and scarf move when she runs.
 
-Her starting attack is snowballs, thrown in the aim direction.
+Her starting attack is snowballs, thrown at the nearest enemy.
 
 She has a health bar. Enemies hit hard, and defeated enemies often drop healing treats: little glowing hearts that hover and beat. A treat near her flies to her like to a magnet. While her health is full, a treat stays where it is. Some items boost healing.
 
 ## Controls
 
-Twin virtual joysticks, in portrait and in landscape. Both thumbs work at the same time:
+Gestures on the whole screen, in portrait and in landscape. There are no buttons but the pause. One thumb is enough, and a second one can flick or hold while the first one runs:
 
-- **Left half of the screen:** putting a thumb down shows the movement joystick, fixed at the bottom-left.
-- **Right half of the screen:** putting a thumb down shows the aim joystick, fixed at the bottom-right. While it's held, it aims her attacks.
-- **Firing:** attacks always fire. With no aim input, they target the nearest enemy, so she can play one-handed.
-- **Dash:** double-tap the left half. She dashes in the direction she last moved. Each dash uses a charge; charges refill over time. She starts with 1 charge. After a dash she keeps walking in the same direction until she moves another way or curls.
-- **Curl:** a curl button. In landscape it sits in the upper-left corner. In portrait it sits above the move joystick. Hold to charge the shrimp curl, release to finish it.
+- **Run:** slide a thumb, anywhere. The joystick shows under it.
+- **Dash:** flick, anywhere. She dashes the way of the flick. Each dash uses a charge; charges refill over time. She starts with 1 charge. After a dash she keeps walking in the same direction until she moves another way or curls.
+- **Curl:** hold a thumb still for a quarter of a second, anywhere. A red ring round her fills with the charge of the shrimp curl. Lift the thumb to finish it, or slide it away to finish it and run.
+- **Firing:** she throws at the nearest enemy by herself. There is no aim.
 
-Desktop (keyboard and mouse):
+Desktop (keyboard):
 
 - **WASD:** move.
 - **Space:** dash.
 - **Shift:** hold to charge the curl, release to finish it.
-- **Mouse:** aims. When the mouse hasn't moved for a moment, attacks auto-aim at the nearest enemy again.
 
 ## Power-ups and collectibles
 
@@ -210,7 +208,7 @@ Dresden is at night, and the other maps are by day. The night is dim but not dar
 - Each biome reskins the three kinds. Dresden: lampposts, fountains, and market crates. The suburb: parked cars, mailboxes, and trash bags. Sandy Hook: needle trees, rocks, and driftwood. The lake keeps boulders and a few trees.
 - Snowmen slide around the round base of an obstacle. There is no pathfinding.
 - A tree or a boulder also stops what an elf throws, so she can take cover behind one.
-- With no aim input, she throws at the nearest snowman that she has a clear throw at. Trees and boulders block the throw. Branches don't.
+- She throws at the nearest snowman that she has a clear throw at. Trees and boulders block the throw. Branches don't.
 - A strong push is a curl charged to at least 80%, or any push once she holds the weights. A crash breaks a tree or a branch, and it hurts the snowman as much as two snowballs. A boulder only stops the snowman.
 - A snowball that pierces breaks through a branch and flies on. Nothing pushes or moves an obstacle.
 - Chests, portals, and healing treats never land inside or behind something solid.
@@ -296,7 +294,7 @@ Audio: retro sound effects only, with no music. A mute button.
 
 No gate: the game is public at its unlisted URL. Personal details stay light: first names or nicknames only, with no surnames, addresses, or exact dates.
 
-Gift moment: the first launch opens with a short personal note from Emily, then a Play button. The note is shown once and can be reread from the album. Claude writes a first draft of the note; Emily rewrites it in her own voice before Christmas.
+Gift moment: the first launch opens with a short personal note from Emily, then a Play button. The note is shown once and can be reread from the album. Before the first run, one screen shows the three controls in moving pictures: a thumb that slides, flicks, or holds still, and what she does. A computer shows the keys. The pause menu opens it again. Claude writes a first draft of the note; Emily rewrites it in her own voice before Christmas.
 
 ## Technical approach
 
@@ -440,3 +438,5 @@ Gift moment: the first launch opens with a short personal note from Emily, then 
 | 2026-12-28 | The ending: a logo animation on the TV over and over, headpats and hair play, the greeting "Merry Christmas my dearest" with a heart, and a button "Play next lap" that fades in | Emily's call. Claude's choices: the logo is of a made-up service, "End run" stays beside the button in place of the "Keep going?" prompt, a tap jumps to the greeting, and the room plays on until she picks |
 | 2026-12-29 | A new look for the portal: larger, in finer pixels, with a glow that pulses and sparkling particles that are slowly pulled in | Emily's call. Claude's choices: the whirlpool, its size of 48 units, and that its reach grows from 10 to 16 units, so that she steps over the rim before she goes in. With reduced motion it is a still picture |
 | 2026-12-29 | Each mark of the countdown always brings its hunter of the map, so all three come before the portal opens. One that still lives holds back none, and she handles several at the same time | Emily's call. It replaces the 35% chance and the limit of one alive. Claude's choices: the snake, the cat, and Krampus stay rare and follow with a chance of 12%, about as often as before, and each hunter off the screen has its own arrow |
+| 2026-12-29 | The aim is gone, by thumb and by mouse, and the whole screen steers her. A flick dashes the way it goes, and a thumb held still curls her, in place of the double tap and the curl button | Emily's call to drop the aim, and to use gestures in place of buttons. The two gestures, the joystick under the thumb, and the charge ring round her are Claude's suggestions, for Emily to judge by play. She can no longer throw at a branch or a pump on purpose: her throws hit them only on the way to an enemy |
+| 2026-12-29 | A short screen before the first run shows the gestures in pictures, and a button in the pause menu opens it again | Emily's call. It takes the place of the two hint banners of the first run and of the lines in the pause menu. Claude's choices: it shows once to everyone, also to those who played before, and with reduced motion the pictures hold still |

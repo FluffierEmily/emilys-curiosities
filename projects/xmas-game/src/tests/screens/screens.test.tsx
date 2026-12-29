@@ -31,6 +31,7 @@ vi.mock('../../engine/CutsceneView', () => ({
 describe('App', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ controlsSeen: true }));
     resetStore();
   });
 
@@ -95,6 +96,7 @@ describe('App', () => {
 describe('Album', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ controlsSeen: true }));
     resetStore();
   });
 
@@ -140,6 +142,7 @@ describe('Album', () => {
 describe('End screen', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ controlsSeen: true }));
     resetStore();
   });
 
@@ -178,7 +181,7 @@ describe('End screen', () => {
 describe('Mute button', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ noteSeen: true }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ noteSeen: true, controlsSeen: true }));
     resetStore();
   });
 
@@ -210,6 +213,7 @@ describe('Mute button', () => {
 describe('Hunter card', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ controlsSeen: true }));
     resetStore();
     vi.useFakeTimers();
   });
@@ -272,6 +276,7 @@ describe('Hunter card', () => {
 describe('Pause menu', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ controlsSeen: true }));
     resetStore();
   });
 
@@ -300,5 +305,53 @@ describe('Pause menu', () => {
       pauseRun(holding({}));
     });
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+});
+
+describe('Controls', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetStore();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  test('they show before the first run ever, hold it, and do not show again', () => {
+    render(<App />);
+    click('Play');
+    expect(screen.getByRole('dialog', { name: 'Controls' })).toHaveTextContent('WASD to run');
+    // A reload before she closes them shows them again.
+    act(() => resetStore());
+    click('Play');
+    click('Start');
+    expect(getState().overlay).toBeNull();
+
+    act(() => resetStore());
+    act(() => startRun());
+    expect(getState().overlay).toBeNull();
+  });
+
+  test('on a touch screen they show the gestures', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    render(<App />);
+    click('Play');
+    const dialog = screen.getByRole('dialog', { name: 'Controls' });
+    for (const hint of ['Slide to run', 'Flick to dash', 'Hold still to curl']) expect(dialog).toHaveTextContent(hint);
+  });
+
+  test('the pause menu opens them, and the button and Escape go back to it', () => {
+    render(<App />);
+    click('Play');
+    click('Start');
+    act(() => pauseRun());
+    click('Controls');
+    click('Back');
+    expect(getState().overlay).toBe('pause');
+    click('Controls');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true });
+    expect(getState().overlay).toBe('pause');
   });
 });

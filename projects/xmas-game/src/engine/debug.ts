@@ -91,8 +91,7 @@ export interface DebugSources {
   frame(): XmasGameFrameTimes;
   view(): { width: number; height: number };
   input(): Input;
-  sticks(): XmasGameSticks;
-  curlButton(): XmasGameCurlButton;
+  stick(): { x: number; y: number } | null;
   arrows(): XmasGameArrow[];
   portalArrow(): XmasGamePortalArrow | null;
   banner(): XmasGameBanner;
@@ -138,19 +137,6 @@ export interface XmasGameObstacle {
   alpha: number;
 }
 
-/** The curl button's centre and the radius of its touch area, world units from the view's top-left. */
-export interface XmasGameCurlButton {
-  x: number;
-  y: number;
-  radius: number;
-}
-
-/** Where each joystick's thumb went down, CSS px from the play area's top-left. Null when idle. */
-export interface XmasGameSticks {
-  move: { x: number; y: number } | null;
-  aim: { x: number; y: number } | null;
-}
-
 export interface XmasGameDebug {
   /** A plain copy of the run's main numbers. */
   state(): XmasGameSnapshot;
@@ -160,10 +146,8 @@ export interface XmasGameDebug {
   frame(): XmasGameFrameTimes;
   /** The last input the engine gave to `step`. */
   input(): Input;
-  /** Where each active joystick's thumb went down, where its faint ring is drawn. */
-  sticks(): XmasGameSticks;
-  /** Where the curl button sits now; it follows the screen's orientation. */
-  curlButton(): XmasGameCurlButton;
+  /** Where the thumb of the joystick went down, CSS px from the play area's top-left. Null when idle. */
+  stick(): { x: number; y: number } | null;
   /** The edge arrows on show, one for each chest off the screen. */
   arrows(): XmasGameArrow[];
   /** The edge arrow of the portal, or null while the portal is shut or on the screen. */
@@ -274,8 +258,7 @@ export function installDebug(state: GameState, sources: DebugSources): () => voi
     fps: () => ({ fps: sources.fps(), visible: document.visibilityState === 'visible' }),
     frame: () => sources.frame(),
     input: () => sources.input(),
-    sticks: () => sources.sticks(),
-    curlButton: () => sources.curlButton(),
+    stick: () => sources.stick(),
     arrows: () => sources.arrows(),
     portalArrow: () => sources.portalArrow(),
     banner: () => sources.banner(),

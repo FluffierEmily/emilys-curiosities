@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
 import { formatTime } from '../engine/math';
 import { ITEM_IDS, ITEMS } from '../game/items';
-import { quitRun, resumeRun, useGameStore } from '../store';
-import { controlHint } from './controlHint';
+import { openControls, quitRun, resumeRun, useGameStore } from '../store';
 import { itemEffectText } from './itemEffect';
 import { ItemPicture } from './ItemPicture';
-import { IconButton, MuteButton, PlayIcon, StopIcon } from './shared';
+import { HelpIcon, IconButton, MuteButton, PlayIcon, StopIcon } from './shared';
 
 export function PauseMenu() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') resumeRun();
+      // An Escape still held from the controls does not close this menu too.
+      if (e.key === 'Escape' && !e.repeat) resumeRun();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -57,14 +57,11 @@ export function PauseMenu() {
             })}
           </ul>
         )}
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-4">
           <IconButton label="Resume" onClick={resumeRun} icon={<PlayIcon />} />
           <IconButton label="End run" onClick={quitRun} icon={<StopIcon />} quiet showLabel />
+          <IconButton label="Controls" onClick={openControls} icon={<HelpIcon />} quiet />
           <MuteButton />
-        </div>
-        <div className="flex flex-col gap-x-6 gap-y-1 text-slate-300 sm:flex-row">
-          <p>{controlHint('dash')}</p>
-          <p>{controlHint('curl')}</p>
         </div>
       </div>
     </div>

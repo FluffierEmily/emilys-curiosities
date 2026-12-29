@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
 import { STEP } from '../../engine/clock';
-import { CURL_BUTTON, STICK } from '../../engine/draw';
-import { MOUSE_AIM_MS } from '../../engine/input';
+import { HOLD_MS } from '../../engine/input';
 import { tuning } from '../../game';
 import { random } from '../../game/random';
 import { type Harness, LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './harness';
@@ -9,104 +8,49 @@ import { type Harness, LANDSCAPE, PORTRAIT, startHarness, stopHarness } from './
 vi.mock('pixi.js', () => import('../engine/pixi-stub'));
 afterEach(stopHarness);
 
-// Mechanic 2: the aim joystick sets the direction of her throws.
-test('a thumb on the right half throws the way it slides, with no snowman to aim at', async () => {
+// Mechanic 1: the move joystick moves her.
+test('a thumb anywhere moves her the way it slides, at full speed past the stick radius', async () => {
   const h = await startHarness();
   h.touchDown(1, 300, 500);
-  h.advance(0.25);
-  // A thumb that has not slid gives no aim, and with no snowman she does not throw.
-  expect(h.debug.sticks().aim).toEqual({ x: 300, y: 500 });
-  expect(h.state.snowballs).toHaveLength(0);
-
-  h.touchMove(1, 300, 450);
   h.advance(0.1);
-  expect(h.state.snowballs).toHaveLength(1);
-  expect(h.state.player.throwX).toBeCloseTo(0, 5);
-  expect(h.state.player.throwY).toBeCloseTo(-1, 5);
-  expect(h.state.snowballs[0].vy).toBeLessThan(0);
-
-  // Sliding left turns the next throw left.
-  h.touchMove(1, 250, 500);
-  h.advance(0.5);
-  expect(h.state.player.throwX).toBeCloseTo(-1, 5);
-  expect(h.state.player.throwY).toBeCloseTo(0, 5);
-  // Aiming never moves her.
-  expect([h.state.player.x, h.state.player.y]).toEqual([0, 0]);
-
-  h.touchUp(1, 250, 500);
-  h.advance(0.1);
-  expect(h.debug.sticks().aim).toBeNull();
-  expect(h.debug.input()).toMatchObject({ aimX: 0, aimY: 0 });
-});
-
-// Mechanic 6: the mouse aims, and the aim returns to the nearest snowman when it rests.
-test('a mouse move aims her throws, and a resting mouse gives the aim back to the nearest snowman', async () => {
-  const h = await startHarness({ screen: LANDSCAPE });
-  h.placeSnowman(0, 80);
-  // With no aim she throws at the snowman below her.
-  h.advance(0.1);
-  expect(h.state.player.throwY).toBeCloseTo(1, 5);
-
-  const c = h.center();
-  h.mouseMove(c.x + 200, c.y);
-  h.advance(0.5);
-  expect(h.debug.input().aimX).toBeCloseTo(1, 5);
-  expect(h.debug.input().aimY).toBeCloseTo(0, 5);
-  expect(h.state.player.throwX).toBeCloseTo(1, 5);
-  expect(h.state.player.throwY).toBeCloseTo(0, 5);
-  // The mouse only aims: she does not move.
-  expect([h.state.player.x, h.state.player.y]).toEqual([0, 0]);
-
-  // A mouse that rests stops aiming, and the next throw goes to the snowman again.
-  h.advance(MOUSE_AIM_MS / 1000 + 0.6);
-  expect(h.debug.input()).toMatchObject({ aimX: 0, aimY: 0 });
-  expect(h.state.player.throwX).toBeCloseTo(0, 5);
-  expect(h.state.player.throwY).toBeCloseTo(1, 5);
-});
-
-// Mechanic 1: the move joystick moves her.
-test('a thumb on the left half moves her the way it slides, at full speed past the stick radius', async () => {
-  const h = await startHarness();
-  h.touchDown(1, 100, 500);
-  h.advance(0.25);
   // Still where it went down: she stands.
   expect([h.state.player.x, h.state.player.y]).toEqual([0, 0]);
-  expect(h.debug.sticks().move).toEqual({ x: 100, y: 500 });
 
-  h.touchMove(1, 160, 500);
+  h.touchMove(1, 360, 500);
+  expect(h.debug.stick()).toEqual({ x: 300, y: 500 });
   h.advance(1);
   expect(h.state.player.x).toBeCloseTo(tuning.PLAYER_SPEED, 0);
   expect(h.state.player.y).toBeCloseTo(0, 5);
 
   // The same thumb slides up: she turns and walks up the screen.
   const x = h.state.player.x;
-  h.touchMove(1, 100, 440);
+  h.touchMove(1, 300, 440);
   h.advance(1);
   expect(h.state.player.x).toBeCloseTo(x, 5);
   expect(h.state.player.y).toBeCloseTo(-tuning.PLAYER_SPEED, 0);
 
   // Lifting the thumb stops her.
-  h.touchUp(1, 100, 440);
+  h.touchUp(1, 300, 440);
   h.advance(0.1);
   const at = { x: h.state.player.x, y: h.state.player.y };
   h.advance(0.5);
   expect({ x: h.state.player.x, y: h.state.player.y }).toEqual(at);
-  expect(h.debug.sticks().move).toBeNull();
+  expect(h.debug.stick()).toBeNull();
 });
 
-// Mechanic 5: the curl. Hold the button to charge, release to push snowmen away.
-test('holding the curl button curls her up and charges; releasing it pushes a close snowman away', async () => {
+// Mechanic 5: the curl. Hold a thumb still to charge, lift it to push snowmen away.
+test('a thumb held still curls her up and charges; lifting it pushes a close snowman away', async () => {
   const h = await startHarness();
   const snowman = h.placeSnowman(20, 0);
-  const button = h.curlButton();
-  h.touchDown(1, button.x, button.y);
-  h.advance(STEP);
+  h.touchDown(1, 200, 300);
+  h.advance(HOLD_MS / 1000 - 2 * STEP);
+  expect(h.state.player.curled).toBe(false);
+  h.advance(3 * STEP);
   expect(h.state.player.curled).toBe(true);
-  // The button's touch is not a joystick.
-  expect(h.debug.sticks().move).toBeNull();
+  expect(h.debug.stick()).toBeNull();
 
   h.advance(tuning.CURL_CHARGE_TIME / 2);
-  expect(h.state.player.curlCharge).toBeCloseTo(0.5 + STEP / tuning.CURL_CHARGE_TIME, 1);
+  expect(h.state.player.curlCharge).toBeCloseTo(0.5, 1);
   h.advance(tuning.CURL_CHARGE_TIME / 2);
   expect(h.state.player.curlCharge).toBe(1);
   // While she charges, she stays put and the snowman walks up to her.
@@ -114,7 +58,7 @@ test('holding the curl button curls her up and charges; releasing it pushes a cl
   const touching = h.state.player.radius + snowman.radius;
   expect(snowman.x).toBeCloseTo(touching, 2);
 
-  h.touchUp(1, button.x, button.y);
+  h.touchUp(1, 200, 300);
   h.advance(STEP);
   expect(h.state.player.curled).toBe(false);
   expect(h.state.player.curlCharge).toBe(0);
@@ -165,13 +109,10 @@ test('a dash through a shot takes no damage, and a shot that she walks into take
       damage: tuning.SHOT_DAMAGE,
       life: tuning.SHOT_LIFETIME,
     });
-  // She faces down the screen at the start; a double tap dashes her through the shot.
+  // A flick down dashes her through the shot.
   placeShot(tuning.DASH_DISTANCE / 2);
-  h.tap(1, 100, 500);
-  h.advance(0.1);
-  h.touchDown(2, 100, 500);
+  h.flick(1, 0, 1);
   h.advance(0.3);
-  h.touchUp(2, 100, 500);
   // She is past the shot, and walks on.
   expect(p.y).toBeGreaterThan(tuning.DASH_DISTANCE);
   expect(p.health).toBe(p.maxHealth);
@@ -214,48 +155,24 @@ test('two treats on her in one step: the one that fills her health is taken and 
   expect(h.state.treats).toHaveLength(1);
 });
 
-// Mechanic 3: two thumbs at the same time, each works alone.
+// Mechanic 3: two thumbs at the same time.
 
-test('she walks with the left thumb and aims with the right one, and each thumb changes only its own part', async () => {
+test('while one thumb runs, the other one held still curls her, and lifting it lets her run on', async () => {
   const h = await startHarness();
+  const p = h.state.player;
   h.touchDown(1, 100, 500);
-  h.touchDown(2, 300, 500);
-  h.advance(0.25);
   h.touchMove(1, 160, 500);
-  h.touchMove(2, 300, 450);
-  h.advance(1);
-  expect(h.state.player.x).toBeCloseTo(tuning.PLAYER_SPEED, 0);
-  expect(h.state.player.y).toBeCloseTo(0, 5);
-  expect(h.state.player.throwY).toBeCloseTo(-1, 5);
-
-  // The aim thumb turns right; she keeps walking right at the same speed.
-  h.touchMove(2, 350, 500);
-  let x = h.state.player.x;
   h.advance(0.5);
-  expect(h.state.player.x - x).toBeCloseTo(tuning.PLAYER_SPEED / 2, 0);
-  expect(h.state.player.throwX).toBeCloseTo(1, 5);
-
-  // The move thumb turns down; the aim stays right.
-  h.touchMove(1, 100, 560);
-  x = h.state.player.x;
+  expect(p.curled).toBe(false);
+  h.holdCurl(2);
+  const x = p.x;
   h.advance(0.5);
-  expect(h.state.player.x).toBeCloseTo(x, 5);
-  expect(h.state.player.y).toBeCloseTo(tuning.PLAYER_SPEED / 2, 0);
-  expect(h.state.player.throwX).toBeCloseTo(1, 5);
-
-  // Lifting the move thumb stops her; the aim thumb still aims.
-  h.touchUp(1, 100, 560);
-  h.advance(0.1);
-  const y = h.state.player.y;
+  expect(p.curled).toBe(true);
+  expect(p.x).toBe(x);
+  h.touchUp(2, 300, 500);
   h.advance(0.5);
-  expect(h.state.player.y).toBe(y);
-  expect(h.debug.input()).toMatchObject({ moveX: 0, moveY: 0, aimX: 1 });
-  expect(h.debug.sticks()).toEqual({ move: null, aim: { x: 300, y: 500 } });
-
-  // Lifting the aim thumb leaves no aim.
-  h.touchUp(2, 350, 500);
-  h.advance(0.1);
-  expect(h.debug.sticks()).toEqual({ move: null, aim: null });
+  expect(p.curled).toBe(false);
+  expect(p.x - x).toBeCloseTo(tuning.PLAYER_SPEED / 2, 0);
 });
 
 // Mechanic 7: the keyboard. WASD moves, Space dashes, Shift curls.
@@ -310,116 +227,6 @@ test('holding Shift curls and charges, and letting go pushes a close snowman awa
   expect(snowman.y).toBeCloseTo(-(touching + tuning.CURL_BURST_FORCE_MAX), 2);
 });
 
-// Issue E4: the curl button sits above the move joystick in portrait and in the upper-left
-// corner in landscape, and it follows a turn of the screen.
-
-const TOUCH_RADIUS = CURL_BUTTON.radius + CURL_BUTTON.reach;
-/** The health bar's bottom edge, world units from the safe top. */
-const BAR_BOTTOM = 4 + 6;
-// At 390 by 844 CSS px and 3 device px per CSS px, a world unit is 7/3 CSS px. The canvas
-// hangs 1 CSS px past the left edge and 1/3 px past the top and bottom, so the safe area
-// starts one unit in from the left and ends one unit up from the bottom. In landscape it
-// hangs 1/3 px past the left and 1 px past the top and bottom.
-const SCALE = 7 / 3;
-
-/** Holds the button for one step and says whether she curled, then lets go. */
-function pressCurl(h: Harness, x: number, y: number): boolean {
-  h.touchDown(9, x, y);
-  h.advance(STEP);
-  const curled = h.state.player.curled;
-  h.touchUp(9, x, y);
-  h.advance(STEP);
-  return curled;
-}
-
-test('in portrait it sits above the move joystick, clear of its base, and wins over the left half', async () => {
-  const h = await startHarness({ screen: PORTRAIT });
-  const { viewWidth, viewHeight } = h.debug.state();
-  const b = h.debug.curlButton();
-  const stickY = viewHeight - 1 - STICK.bottom;
-  expect(b).toEqual({ x: 29, y: 298, radius: TOUCH_RADIUS });
-  expect(b.x).toBe(1 + STICK.side);
-  expect(b.y + b.radius).toBeLessThan(stickY - STICK.base);
-  // In the lower half, inside the screen.
-  expect(b.y).toBeGreaterThan(viewHeight / 2);
-  expect(b.x - b.radius).toBeGreaterThanOrEqual(1);
-  expect(b.x + b.radius).toBeLessThan(viewWidth / 2);
-
-  const css = h.curlButton();
-  expect(css.x).toBeCloseTo(-1 + 29 * SCALE, 5);
-  expect(css.y).toBeCloseTo(-1 / 3 + 298 * SCALE, 5);
-  expect(css.radius).toBeCloseTo(13 * SCALE, 5);
-  expect(pressCurl(h, css.x, css.y)).toBe(true);
-  expect(h.debug.sticks().move).toBeNull();
-  // The edge of its touch area still curls; just past it is the move joystick.
-  expect(pressCurl(h, css.x, css.y - css.radius + 1)).toBe(true);
-  h.touchDown(1, css.x, css.y - css.radius - 2);
-  h.advance(STEP);
-  expect(h.state.player.curled).toBe(false);
-  expect(h.debug.sticks().move).not.toBeNull();
-});
-
-test('in landscape it sits in the upper-left corner, below the health bar', async () => {
-  const h = await startHarness({ screen: LANDSCAPE });
-  const b = h.debug.curlButton();
-  expect(b).toEqual({ x: 14, y: 33, radius: TOUCH_RADIUS });
-  expect(b.x - b.radius).toBeGreaterThanOrEqual(1);
-  expect(b.y - CURL_BUTTON.radius).toBeGreaterThan(1 + BAR_BOTTOM);
-  const css = h.curlButton();
-  expect(css.x).toBeCloseTo(-1 / 3 + 14 * SCALE, 5);
-  expect(css.y).toBeCloseTo(-1 + 33 * SCALE, 5);
-  expect(pressCurl(h, css.x, css.y)).toBe(true);
-});
-
-test('a turn in the middle of a run moves it, and its touch area moves with it', async () => {
-  const h = await startHarness({ screen: LANDSCAPE });
-  h.advance(1);
-  const corner = h.curlButton();
-  h.setScreen(PORTRAIT.width, PORTRAIT.height);
-  expect(h.debug.curlButton()).toMatchObject({ x: 29, y: 298 });
-  const above = h.curlButton();
-  // The old corner place is now the move joystick.
-  h.touchDown(1, corner.x, corner.y);
-  h.advance(STEP);
-  expect(h.state.player.curled).toBe(false);
-  expect(h.debug.sticks().move).not.toBeNull();
-  h.touchUp(1, corner.x, corner.y);
-  expect(pressCurl(h, above.x, above.y)).toBe(true);
-
-  // A curl held through a turn stays held, and the button goes back to the corner.
-  h.touchDown(2, above.x, above.y);
-  h.advance(0.2);
-  h.setScreen(LANDSCAPE.width, LANDSCAPE.height);
-  expect(h.debug.curlButton()).toMatchObject({ x: 14, y: 33 });
-  h.advance(0.2);
-  expect(h.state.player.curled).toBe(true);
-  h.touchUp(2, above.x, above.y);
-  h.advance(STEP);
-  expect(h.state.player.curled).toBe(false);
-  expect(h.state.phase).toBe('playing');
-});
-
-test('it stays inside the safe area in both orientations', async () => {
-  const h = await startHarness({ screen: PORTRAIT });
-  h.setSafeArea({ top: 47, bottom: 34 });
-  // The home bar and the 1/3 px that hangs past the bottom make 15 units.
-  const bottom = Math.ceil((34 + 1 / 3) / SCALE);
-  expect(bottom).toBe(15);
-  const { viewHeight } = h.debug.state();
-  let b = h.debug.curlButton();
-  expect(b.y).toBe(299 - bottom);
-  expect(b.y + b.radius).toBeLessThan(viewHeight - bottom - STICK.bottom - STICK.base);
-  expect(pressCurl(h, h.curlButton().x, h.curlButton().y)).toBe(true);
-
-  h.setScreen(LANDSCAPE.width, LANDSCAPE.height);
-  h.setSafeArea({ left: 47, bottom: 21 });
-  const left = Math.ceil((47 + 1 / 3) / SCALE);
-  b = h.debug.curlButton();
-  expect(b).toMatchObject({ x: left + 13, y: 33 });
-  expect(b.x - b.radius).toBeGreaterThanOrEqual(left);
-  expect(pressCurl(h, h.curlButton().x, h.curlButton().y)).toBe(true);
-});
-
 // Mechanic 8: a turn of the screen in the middle of a run keeps the run and the input.
 
 /** Half the view as the game logic gets it: whole units, one less than what shows. */
@@ -428,13 +235,10 @@ const halfOf = (s: { viewWidth: number; viewHeight: number }) => ({
   viewHalfH: Math.floor(s.viewHeight / 2) - 1,
 });
 
-test('turning to landscape and back keeps the run, and both held thumbs go on working', async () => {
+test('turning to landscape and back keeps the run, and the held thumb goes on working', async () => {
   const h = await startHarness({ screen: PORTRAIT });
-  h.touchDown(1, 100, 500);
-  h.touchDown(2, 300, 500);
-  h.advance(0.25);
-  h.touchMove(1, 160, 500);
-  h.touchMove(2, 300, 450);
+  h.touchDown(1, 300, 500);
+  h.touchMove(1, 360, 500);
   h.advance(1);
   const before = h.debug.state();
   expect(before.viewHeight).toBeGreaterThan(before.viewWidth);
@@ -444,24 +248,22 @@ test('turning to landscape and back keeps the run, and both held thumbs go on wo
   h.setScreen(LANDSCAPE.width, LANDSCAPE.height);
   const turned = h.debug.state();
   expect(turned).toEqual({ ...before, viewWidth: before.viewHeight, viewHeight: before.viewWidth });
-  expect(h.debug.sticks()).toEqual({ move: { x: 100, y: 500 }, aim: { x: 300, y: 500 } });
+  expect(h.debug.stick()).toEqual({ x: 300, y: 500 });
 
-  // The same thumbs still move her right and aim up.
+  // The same thumb still moves her right.
   h.advance(0.5);
   const after = h.debug.state();
   expect(after.phase).toBe('playing');
   expect(h.debug.input()).toMatchObject(halfOf(after));
   expect(after.time).toBeCloseTo(before.time + 0.5, 5);
   expect(after.playerX - before.playerX).toBeCloseTo(tuning.PLAYER_SPEED / 2, 0);
-  expect(after.throwY).toBeCloseTo(-1, 5);
 
   // And back to portrait.
   h.setScreen(PORTRAIT.width, PORTRAIT.height);
   h.advance(0.5);
   expect(h.debug.state().playerX - after.playerX).toBeCloseTo(tuning.PLAYER_SPEED / 2, 0);
 
-  h.touchUp(1, 160, 500);
-  h.touchUp(2, 300, 450);
+  h.touchUp(1, 360, 500);
   h.advance(0.1);
-  expect(h.debug.sticks()).toEqual({ move: null, aim: null });
+  expect(h.debug.stick()).toBeNull();
 });

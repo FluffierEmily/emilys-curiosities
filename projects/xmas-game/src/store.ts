@@ -3,12 +3,12 @@
 import { useSyncExternalStore } from 'react';
 import type { HunterKind, ItemId } from './game/types';
 import { audio } from './audio/audio';
-import { loadSave, withBest, withCabin, withHunter, withItem, withMuted, withNoteSeen, writeSave, type SaveData } from './save';
+import { loadSave, withBest, withCabin, withControlsSeen, withHunter, withItem, withMuted, withNoteSeen, writeSave, type SaveData } from './save';
 
 export type Screen = 'note' | 'title' | 'playing' | 'over' | 'album';
 
 /** What lies over a run that holds still. Null while she plays. */
-export type Overlay = 'pause' | 'hunter' | 'cutscene' | null;
+export type Overlay = 'pause' | 'controls' | 'hunter' | 'cutscene' | null;
 
 /** What the engine reports about a run. */
 export interface RunResult {
@@ -38,6 +38,8 @@ export interface GameStoreState {
   newBest: boolean;
   /** How the run stands for the pause menu. Null when the engine gave nothing, and once the run goes on or ends. */
   paused: RunStatus | null;
+  /** True when the controls opened from the pause menu, which they go back to. */
+  controlsFromPause: boolean;
   /** The hunter whose card shows while `overlay` is `hunter`. */
   hunter: HunterKind | null;
   /** Her best time when the run started, in seconds. 0 before the first run. */
@@ -62,6 +64,7 @@ function initial(): GameStoreState {
     lastRun: null,
     newBest: false,
     paused: null,
+    controlsFromPause: false,
     hunter: null,
     bestAtStart: 0,
     runId: 0,
@@ -94,14 +97,15 @@ export function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Starts a new run, from the note, the title screen, or the end screen. */
+/** Starts a new run, from the note, the title screen, or the end screen. The first one ever waits under the controls. */
 export function startRun(): void {
   if (state.screen === 'playing' || state.screen === 'album') return;
   set({
     ...state,
     save: stored(withNoteSeen(state.save)),
     screen: 'playing',
-    overlay: null,
+    overlay: state.save.controlsSeen ? null : 'controls',
+    controlsFromPause: false,
     ending: false,
     paused: null,
     endedInCabin: false,
@@ -129,6 +133,18 @@ export function endRun(result: RunResult): void {
 export function pauseRun(status?: RunStatus): void {
   if (state.screen !== 'playing' || state.overlay !== null || state.ending) return;
   set({ ...state, overlay: 'pause', paused: status ?? null });
+}
+
+/** The pause menu shows the controls. */
+export function openControls(): void {
+  if (state.overlay !== 'pause' || state.ending) return;
+  set({ ...state, overlay: 'controls', controlsFromPause: true });
+}
+
+/** Closes the controls: back to the pause menu, or on with her first run. */
+export function closeControls(): void {
+  if (state.overlay !== 'controls') return;
+  set({ ...state, save: stored(withControlsSeen(state.save)), overlay: state.controlsFromPause ? 'pause' : null });
 }
 
 /** The engine reports a hunter in view. The first one of its kind ever holds the run and shows its card. */
