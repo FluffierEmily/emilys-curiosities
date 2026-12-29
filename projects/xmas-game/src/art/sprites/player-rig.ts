@@ -58,8 +58,14 @@ export class Figure {
    */
   limb(spots: readonly Spot[], radii: readonly number[], [light, shade]: Tone, lit = 0.5, fold = false): void {
     const mask = new Map<number, string>();
-    for (let y = 0; y < HEIGHT; y++) {
-      for (let x = 0; x < WIDTH; x++) {
+    // Only the box round the limb can hold a pixel of it.
+    const wide = Math.max(...radii);
+    const xs = spots.map((s) => s[0] + ANCHOR_X);
+    const ys = spots.map((s) => s[1]);
+    const right = Math.min(WIDTH, Math.ceil(Math.max(...xs) + wide));
+    const bottom = Math.min(HEIGHT, Math.ceil(Math.max(...ys) + wide));
+    for (let y = Math.max(0, Math.floor(Math.min(...ys) - wide)); y < bottom; y++) {
+      for (let x = Math.max(0, Math.floor(Math.min(...xs) - wide)); x < right; x++) {
         const px = x + 0.5 - ANCHOR_X;
         const py = y + 0.5;
         let depth = 0;
