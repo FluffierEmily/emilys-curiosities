@@ -4,7 +4,7 @@ import { Container, Graphics, GraphicsContext, Sprite, type Texture } from 'pixi
 import { CLOUD_FRAMES, hailCloud, HAIL_FALL, HAIL_HIT, HAIL_REST } from '../art/effects/hail';
 import { tuning, type Zone } from '../game';
 import { spriteContext } from './draw';
-import { fillKinds, place } from './pool';
+import { place } from './pool';
 import { textureOf } from './texture';
 
 /** Drawings a second of the cloud as it rolls. */
@@ -30,6 +30,8 @@ const FALL_HEIGHT = 46;
 const FALL_DRIFT = 14;
 
 export interface Stone {
+  /** Its number in the gust. */
+  k: number;
   x: number;
   y: number;
   kind: 'fall' | 'hit' | 'rest';
@@ -45,12 +47,14 @@ function hash(a: number, b: number, c: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32;
 }
 
+const stoneCount = (radius: number) => Math.round(radius ** 2 / UNITS_PER_STONE);
+
 /**
  * The stones of a gust at `x`, `y`, `age` seconds after the first one starts to fall. Each has
  * its own beat and lands in a new place every time. With `calm` they only lie there.
  */
 export function stonesOf(gust: Pick<Zone, 'id' | 'x' | 'y' | 'radius'>, age: number, calm: boolean): Stone[] {
-  const count = Math.round(gust.radius ** 2 / UNITS_PER_STONE);
+  const count = stoneCount(gust.radius);
   const stones: Stone[] = [];
   for (let k = 0; k < count; k++) {
     const beats = age / STONE_SECONDS - hash(gust.id, k, 0);
@@ -65,10 +69,10 @@ export function stonesOf(gust: Pick<Zone, 'id' | 'x' | 'y' | 'radius'>, age: num
     const t = calm ? STONE_SECONDS : (beats - round) * STONE_SECONDS;
     if (t < FALL_SECONDS) {
       const left = 1 - t / FALL_SECONDS;
-      stones.push({ x: x + left * FALL_DRIFT, y: y - left * FALL_HEIGHT, kind: 'fall', look: big });
+      stones.push({ k, x: x + left * FALL_DRIFT, y: y - left * FALL_HEIGHT, kind: 'fall', look: big });
     } else if (t < FALL_SECONDS + HIT_SECONDS) {
-      stones.push({ x, y, kind: 'hit', look: t < FALL_SECONDS + HIT_SECONDS / 2 ? 0 : 1 });
-    } else stones.push({ x, y, kind: 'rest', look: big });
+      stones.push({ k, x, y, kind: 'hit', look: t < FALL_SECONDS + HIT_SECONDS / 2 ? 0 : 1 });
+    } else stones.push({ k, x, y, kind: 'rest', look: big });
   }
   return stones;
 }
@@ -109,9 +113,20 @@ export function createHail(calm: boolean): Hail {
   const lyingPool: Graphics[] = [];
   const shown = new Map<number, Cloud>();
 
-  function show(pool: Graphics[], parent: Container, stones: Stone[]): void {
-    fillKinds(pool, parent, stones, contextOf);
-    stones.forEach((s, i) => place(pool[i]!, s.x, s.y));
+  /**
+   * Shows the stones, each by its place in the list. A stone keeps its place for the whole gust, and
+   * so its graphic: a graphic is slow to give another drawing, and there are hundreds.
+   */
+  function show(pool: Graphics[], parent: Container, stones: (Stone | undefined)[]): void {
+    while (pool.length < stones.length) pool.push(parent.addChild(new Graphics({ context: looks.rest[0], visible: false })));
+    pool.forEach((g, i) => {
+      const s = stones[i];
+      g.visible = s !== undefined;
+      if (!s) return;
+      const c = contextOf(s);
+      if (g.context !== c) g.context = c;
+      place(g, s.x, s.y);
+    });
   }
 
   function remove(id: number, cloud: Cloud): void {
@@ -151,8 +166,10 @@ export function createHail(calm: boolean): Hail {
         cores.addChild(core);
         shown.set(zone.id, { zone, sprite, core, frames: [], fellAt: null, goneAt: null });
       }
-      const falling: Stone[] = [];
-      const resting: Stone[] = [];
+      const falling: (Stone | undefined)[] = [];
+      const resting: (Stone | undefined)[] = [];
+      /** The place of the first stone of the gust. */
+      let first = 0;
       for (const [id, cloud] of shown) {
         if (!live.has(id)) {
           cloud.goneAt ??= time;
@@ -164,7 +181,8 @@ export function createHail(calm: boolean): Hail {
         draw(cloud, time);
         if (cloud.zone.warn > 0 || cloud.goneAt !== null) continue;
         cloud.fellAt ??= time;
-        for (const s of stonesOf(cloud.zone, time - cloud.fellAt, calm)) (s.kind === 'fall' ? falling : resting).push(s);
+        for (const s of stonesOf(cloud.zone, time - cloud.fellAt, calm)) (s.kind === 'fall' ? falling : resting)[first + s.k] = s;
+        first += stoneCount(cloud.zone.radius);
       }
       show(airPool, air, falling);
       show(lyingPool, lying, resting);

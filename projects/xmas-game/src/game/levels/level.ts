@@ -571,6 +571,11 @@ function placeable(level: Level, ground: { base: GroundKind; ground: GroundArea[
 
 const cache = new WeakMap<Level, ExpandedLevel>();
 
+/** Takes the lists of a level that a worker expanded, so that nothing expands it here. */
+export function rememberLevel(level: Level, expanded: ExpandedLevel): void {
+  if (!cache.has(level)) cache.set(level, expanded);
+}
+
 /** Expands a level into flat lists, once: a second call returns the same lists. */
 export function expandLevel(level: Level): ExpandedLevel {
   const hit = cache.get(level);

@@ -10,6 +10,7 @@ let gridNext = new Int32Array(256);
 const pairsBuf: number[] = [];
 const seen: number[] = [];
 const closeToPlayer: Snowman[] = [];
+const crowd: Snowman[] = [];
 
 function bucket(cx: number, cy: number): number {
   return (
@@ -70,6 +71,17 @@ function passes(e: Snowman): boolean {
 export function separate(state: GameState): void {
   const { player, enemies } = state;
   const pairs = closePairs(enemies);
+  // The kinds do not change in the passes, so they are asked once: the pairs that push each other
+  // move to the front of the list, in their order, and `crowd` is who the bases hold back.
+  let used = 0;
+  for (let k = 0; k < pairs.length; k += 2) {
+    if (passes(enemies[pairs[k]!]!) || passes(enemies[pairs[k + 1]!]!)) continue;
+    pairs[used++] = pairs[k]!;
+    pairs[used++] = pairs[k + 1]!;
+  }
+  pairs.length = used;
+  crowd.length = 0;
+  for (const e of enemies) if (e.kind !== 'form' && !isHunter(e.kind)) crowd.push(e);
 
   closeToPlayer.length = 0;
   for (const e of enemies) {
@@ -87,7 +99,6 @@ export function separate(state: GameState): void {
     for (let k = 0; k < pairs.length; k += 2) {
       const a = enemies[pairs[k]!]!;
       const b = enemies[pairs[k + 1]!]!;
-      if (passes(a) || passes(b)) continue;
       const min = a.radius + b.radius;
       let dx = b.x - a.x;
       let dy = b.y - a.y;
@@ -117,8 +128,7 @@ export function separate(state: GameState): void {
       }
     }
     // Last, so that no pass ends with an enemy inside a base. Forms and far enemies walk through.
-    for (const e of enemies) {
-      if (e.kind === 'form' || isHunter(e.kind)) continue;
+    for (const e of crowd) {
       const dx = e.x - player.x;
       const dy = e.y - player.y;
       if (dx * dx + dy * dy > T.OBSTACLE_SIM_RANGE ** 2) continue;
