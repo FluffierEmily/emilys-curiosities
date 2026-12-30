@@ -105,7 +105,7 @@ A building has many sizes, so it is a function and not rows of characters. `src/
 - Keep the contrast of a texture low, and draw no cracks on the ice: a crack on the lake is a warning.
 - A path has no texture. `paths.ts` draws it along its line, over the finished ground below it, so its ragged sides are narrower than its area in the level.
 - **The traces on the ground tell stories.** `details` of a level lists prints, grooves, litter, and small pictures, and `src/art/ground/details/` draws them into the finished ground. So they block nothing and cost nothing in a frame. The stories of each map are in a file of their own (`forest-story.ts`). Each one starts or ends at a thing of the level. A test fails when a trail runs through a boulder.
-- A worker draws the ground of the next stage during the stage before it (`src/engine/ground.ts`), because a phone needs up to a second for one. With no worker, the engine draws it at the start of the stage.
+- A worker draws the ground of the next stage during the stage before it (`src/engine/ground.ts`), because a phone needs up to a second for one. With no worker, the engine draws it at the start of the stage. The worker also sends the lists of the level, and the engine draws the buildings of that stage ahead, one in a frame. All at once they held up her arrival.
 - The engine tests get a stub of one pixel (`src/tests/setup.ts`), because the picture takes time.
 
 ## Night is baked, not laid over the screen
@@ -141,7 +141,8 @@ Each biome has one designed level of 1200 by 1200 units, written as data in `src
 - **A coast is a `poly`**, a polygon of straight edges. `sandy-hook.ts` makes one from a table of rows.
 - **Deer use no random number** (`deer.ts`), so they never change a run.
 - **The hunters go by her speed** (`hunters.ts`). Items make her faster, and an enemy with a speed of its own falls behind late in a run. They also skip the push-apart, or the crowd would hold them back. `hunter-kinds.ts` says which one comes where, and `map-hunters.ts` has one step function for each hunter of a map. What such a hunter throws or marks lies in its own `hunt`, so it is gone when the hunter is.
-- **Maps of cells are built once** for each level (water, snow), because a point query scans every ground area. Don't call `groundAt` in the step.
+- **Maps of cells are built once** for each level (water, snow, what is `near`), because a point query scans every ground area. Don't call `groundAt` in the step. `near` lets `pushOut` skip the search for a body in the open: a crowd asks that thousands of times in a step.
+- **`state.broken` only grows, and a new stage starts a new list.** `terrain.ts` keeps a set beside each list, so don't empty one or take an id out.
 - `node process/tools/render-level.mjs <name>` writes the map picture `process/levels/<name>.png`. With no name it writes all five. Emily approves a level from this picture.
 - `node process/tools/render-scene.mjs <name> <output file>` draws the level as it looks, with the drawings of its buildings. Use it to place them.
 

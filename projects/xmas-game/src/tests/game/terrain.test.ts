@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { LEVEL_SIZE, createGame, idleInput, levelOf, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
+import { BIOMES, LEVEL_SIZE, createGame, idleInput, levelOf, obstaclesNear, onSnow, snowPatchesNear, step, tuning } from '../../game';
 import type { Biome, GameState, Obstacle, ObstacleKind, Shot, Snowman } from '../../game';
 import { maybeDropTreat } from '../../game/chests';
 import { partDistance, wrapDistance } from '../../game/levels/level';
 import { separate } from '../../game/separation';
-import { breakObstacle, freeSpot, walkEnemy } from '../../game/terrain';
+import { enterPortal } from '../../game/stages';
+import { breakObstacle, freeSpot, pushOut, walkEnemy } from '../../game/terrain';
 
 const DT = 1 / 60;
 const idle = idleInput();
@@ -398,4 +399,40 @@ describe('branches', () => {
     expect(s.broken).not.toContain(o.id);
     expect(s.wear[o.id]?.touch ?? 0).toBe(0);
   });
+});
+
+test.each(BIOMES)('%s: a body that touches an obstacle or a solid part is always pushed out', (biome) => {
+  const s = field(biome);
+  const level = levelOf(s);
+  const missed: string[] = [];
+  for (const radius of [tuning.SNOWMAN_RADIUS, 8]) {
+    // Just inside the reach, on all sides, where the map of what is near could leave out a cell.
+    for (const o of level.obstacles) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const away = o.radius + radius - 0.01;
+        if (!pushOut(s, { x: o.x + Math.cos(a) * away, y: o.y + Math.sin(a) * away }, radius, true)) missed.push(o.id);
+      }
+    }
+    for (const p of level.parts) {
+      if (!p.solid) continue;
+      const [w, h] = [p.halfW + radius - 0.01, p.halfH + radius - 0.01];
+      for (const [dx, dy] of [[w, 0], [-w, 0], [0, h], [0, -h]] as const) {
+        if (!pushOut(s, { x: p.x + dx, y: p.y + dy }, radius, true)) missed.push(`${p.kind} ${p.x} ${p.y}`);
+      }
+    }
+  }
+  expect(missed).toEqual([]);
+});
+
+test('an obstacle that breaks after a portal is gone, also when as many broke in the stage before', () => {
+  const s = field('forest');
+  const before = lone(s, 'branch');
+  breakObstacle(s, before);
+  expect(obstaclesNear(s, before.x, before.y, 1)).toEqual([]);
+  s.portal = { id: s.nextId++, x: s.player.x, y: s.player.y, radius: 20 };
+  enterPortal(s);
+  const o = levelOf(s).obstacles[0]!;
+  breakObstacle(s, o);
+  expect(obstaclesNear(s, o.x, o.y, 1).map((n) => n.id)).not.toContain(o.id);
 });

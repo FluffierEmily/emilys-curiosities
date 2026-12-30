@@ -138,7 +138,8 @@ export function enterPortal(state: GameState): void {
   startAttackTimers(state);
   state.portal = null;
   // The layout is whole again.
-  state.broken.length = 0;
+  // A new list, not an emptied one: see `brokenOf` in terrain.ts.
+  state.broken = [];
   state.wear = {};
   // She arrives at the spot of the new level.
   const arrive = levelOf(state).arrive;

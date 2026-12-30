@@ -144,7 +144,7 @@ import { createHudText, type TextLine } from './hud-text';
 import { Controls, type StickView } from './input';
 import { startLoop } from './loop';
 import { formatTime, interpolate, mod } from './math';
-import { fillKinds, fillPool, place } from './pool';
+import { fillKinds, fillPool, keepGraphics, place } from './pool';
 import { pictureTexture, textureOf } from './texture';
 import { createWater } from './water';
 import { fitView, NO_INSETS, safeInsets, type Insets } from './view';
@@ -663,6 +663,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const player = new Graphics(turnContexts[0]);
   bodies.addChild(player);
   const enemyPool: Graphics[] = [];
+  const enemyOwners: number[] = [];
   const deerPool: Graphics[] = [];
   const ballPool: Graphics[] = [];
   const chestPool: Graphics[] = [];
@@ -685,10 +686,11 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }));
   const [, standingParts, roofParts] = partGroups;
   const partContexts = new Map<string, GraphicsContext>();
+  const partKey = (p: Part) => `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}:${p.style}`;
   function contextOfPart(p: Part): GraphicsContext {
     const lit = night.part(p);
     if (lit) return lit;
-    const key = `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}:${p.style}`;
+    const key = partKey(p);
     let c = partContexts.get(key);
     if (!c) partContexts.set(key, (c = partContext(p.kind, p.halfW, p.halfH, p.rise, p.style)));
     return c;
@@ -699,7 +701,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   const glowing: { at: number; style: number; pair: [GraphicsContext, GraphicsContext] }[] = [];
   const glowContexts = new Map<string, [GraphicsContext, GraphicsContext] | null>();
   function glowOf(p: Part): [GraphicsContext, GraphicsContext] | null {
-    const key = `${p.kind}:${p.halfW}:${p.halfH}:${p.rise}:${p.style}`;
+    const key = partKey(p);
     let pair = glowContexts.get(key);
     if (pair === undefined) {
       const [first, second] = [glowContext(p, 0), glowContext(p, 1)];
@@ -739,6 +741,27 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
     levelOf({ biome }).obstacles.forEach(contextOfObstacle);
   }
   prepareParts(state.biome);
+
+  /** The biome whose buildings are being drawn ahead, and those that are still to do. */
+  let aheadBiome: Biome | null = null;
+  let aheadParts: Part[] = [];
+  /** Draws one building of the next stage while this one plays. All of them at once would hold up her arrival. */
+  function prepareNext(): void {
+    const next = grounds.ready();
+    if (next !== aheadBiome) {
+      aheadBiome = next;
+      const level = next && levelOf({ biome: next });
+      // At night each building has a picture of its own, which the worker draws.
+      aheadParts = level && !level.night ? [...level.parts] : [];
+    }
+    for (let p = aheadParts.pop(); p; p = aheadParts.pop()) {
+      const key = partKey(p);
+      if (partContexts.has(key) && glowContexts.has(key)) continue;
+      contextOfPart(p);
+      glowOf(p);
+      return;
+    }
+  }
 
   /** The drawing of a deer: it runs, or it grazes and lifts its head now and then. */
   function deerDrawing(deer: Deer): GraphicsContext {
@@ -1201,6 +1224,7 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       drawShield();
       drawCharge();
       uploadIce();
+      keepGraphics(enemyPool, enemyOwners, state.enemies);
       fillKinds(enemyPool, bodies, state.enemies, enemyContext);
       fillKinds(deerPool, bodies, state.deer, deerDrawing);
       effects.refresh();
@@ -1319,6 +1343,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       stick.visible = moveKey !== '';
       changed = true;
     }
+
+    // Not in a frame that is late already.
+    if (steps > 0 && steps <= 2) prepareNext();
 
     if (!changed) return;
     app.render();
@@ -1459,8 +1486,9 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
       roofParts.pool[i].alpha = under ? ROOF_SEE_THROUGH_ALPHA : 1;
     }
     shownObstacles.forEach((o, i) => {
-      if (!coverOf(o)) return;
-      obstaclePool[i].alpha = isBehind(o, state.player) || state.enemies.some((e) => isBehind(o, e)) ? SEE_THROUGH_ALPHA : 1;
+      const cover = coverOf(o);
+      if (!cover) return;
+      obstaclePool[i].alpha = isBehind(o, cover, state.player) || state.enemies.some((e) => isBehind(o, cover, e)) ? SEE_THROUGH_ALPHA : 1;
     });
   }
 
@@ -1509,9 +1537,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
   }
 
   /** True when a body stands behind a tall solid or a large boulder: inside the box of its drawing, above its base. */
-  function isBehind(o: Obstacle, b: { x: number; y: number; radius: number }): boolean {
-    const cover = coverOf(o);
-    return cover !== null && b.y < o.y && b.y > o.y - cover.height - b.radius && Math.abs(b.x - o.x) < cover.half + b.radius;
+  function isBehind(o: Obstacle, cover: { half: number; height: number }, b: { x: number; y: number; radius: number }): boolean {
+    return b.y < o.y && b.y > o.y - cover.height - b.radius && Math.abs(b.x - o.x) < cover.half + b.radius;
   }
 
   /** A few bits of a broken obstacle that fly apart and fade for `PUFF_SECONDS`. */
@@ -1682,7 +1709,8 @@ export async function startEngine(host: HTMLElement, options: EngineOptions): Pr
               const px = x + kx;
               const py = y + ky;
               if (Math.hypot(o.x - px, o.y - py) < o.radius + 9) return true;
-              return isBehind(o, { x: px, y: py, radius: 8 });
+              const cover = coverOf(o);
+              return cover !== null && isBehind(o, cover, { x: px, y: py, radius: 8 });
             }),
           );
           if (crowds || SCENE_KEEP.some(([kx, ky]) => walled(x + kx, y + ky))) continue;

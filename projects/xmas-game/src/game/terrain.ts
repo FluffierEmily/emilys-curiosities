@@ -35,6 +35,14 @@ const BUCKETS = SIZE / BUCKET;
 /** Side of a cell of the water map, in units. */
 const WET_CELL = 12;
 const WET_COLS = SIZE / WET_CELL;
+/** Side of a cell of the map of what is near, in units. */
+const NEAR_CELL = 6;
+const NEAR_COLS = SIZE / NEAR_CELL;
+/** The largest body that the map of what is near answers for. A larger one looks the lists up. */
+const NEAR_BODY = 8;
+/** The bits of that map. */
+const NEAR_OBSTACLE = 1;
+const NEAR_PART = 2;
 
 interface Derived {
   level: ExpandedLevel;
@@ -45,6 +53,8 @@ interface Derived {
   /** 1 where a water area may cover the cell. 0 where none does. */
   wet: Uint8Array;
   hasWater: boolean;
+  /** For each cell, whether a body of `NEAR_BODY` in it may touch an obstacle or a solid part. */
+  near: Uint8Array;
 }
 
 const derived: Partial<Record<Biome, Derived>> = {};
@@ -58,6 +68,21 @@ function wrap(v: number): number {
 
 function bucketOf(i: number): number {
   return ((i % BUCKETS) + BUCKETS) % BUCKETS;
+}
+
+/** Marks each cell of `near` that comes within `reach` of the box, round the wrap. An obstacle is a box with no size. */
+function markNear(near: Uint8Array, bit: number, x: number, y: number, halfW: number, halfH: number, reach: number): void {
+  const i1 = Math.floor((x + halfW + reach) / NEAR_CELL);
+  const j1 = Math.floor((y + halfH + reach) / NEAR_CELL);
+  for (let j = Math.floor((y - halfH - reach) / NEAR_CELL); j <= j1; j++) {
+    // From the box to the nearest edge of the cell.
+    const dy = Math.max(0, j * NEAR_CELL - y - halfH, y - halfH - (j + 1) * NEAR_CELL);
+    for (let i = Math.floor((x - halfW - reach) / NEAR_CELL); i <= i1; i++) {
+      const dx = Math.max(0, i * NEAR_CELL - x - halfW, x - halfW - (i + 1) * NEAR_CELL);
+      if (dx * dx + dy * dy > reach * reach) continue;
+      near[(((j % NEAR_COLS) + NEAR_COLS) % NEAR_COLS) * NEAR_COLS + (((i % NEAR_COLS) + NEAR_COLS) % NEAR_COLS)]! |= bit;
+    }
+  }
 }
 
 function derive(biome: Biome): Derived {
@@ -90,7 +115,20 @@ function derive(biome: Biome): Derived {
       }
     }
   }
-  return { level, obstacles, parts, wet, hasWater };
+  // A little more than the reach, so that no rounding leaves out a cell.
+  const near = new Uint8Array(NEAR_COLS * NEAR_COLS);
+  for (const o of level.obstacles) markNear(near, NEAR_OBSTACLE, o.x, o.y, 0, 0, o.radius + NEAR_BODY + 0.01);
+  for (const p of level.parts) if (p.solid) markNear(near, NEAR_PART, p.x, p.y, p.halfW, p.halfH, NEAR_BODY + 0.01);
+  return { level, obstacles, parts, wet, hasWater, near };
+}
+
+/**
+ * What a round body at the point may touch, as bits of `near`. A bit that is not set is certain; one
+ * that is set needs a look at the lists. Broken obstacles still count.
+ */
+function nearBits(d: Derived, x: number, y: number, radius: number): number {
+  if (radius > NEAR_BODY) return NEAR_OBSTACLE | NEAR_PART;
+  return d.near[Math.floor(wrap(y) / NEAR_CELL) * NEAR_COLS + Math.floor(wrap(x) / NEAR_CELL)]!;
 }
 
 function derivedOf(biome: Biome): Derived {
@@ -124,6 +162,21 @@ function waterAt(d: Derived, x: number, y: number, ice: IceLayer | null): boolea
 // Obstacles near a point, each at the copy nearest the point.
 // ---------------------------------------------------------------------------
 
+/** The broken ids of a run as a set, by their list. */
+const brokenSets = new WeakMap<string[], Set<string>>();
+
+/**
+ * The broken ids as a set. The list only grows, and a new stage starts a new one, so the set takes
+ * what is new since the last call. Every search asks it, and a list gets slow as a stage goes on.
+ */
+function brokenOf(state: GameState): Set<string> {
+  const list = state.broken;
+  let set = brokenSets.get(list);
+  if (!set) brokenSets.set(list, (set = new Set()));
+  if (set.size !== list.length) for (const id of list) set.add(id);
+  return set;
+}
+
 /** Copies of obstacles at another tile, reused by every call. */
 const obstaclePool: Obstacle[] = [];
 const scratch: Obstacle[] = [];
@@ -137,7 +190,7 @@ const scratch: Obstacle[] = [];
 function scan(state: GameState, x: number, y: number, range: number, fresh = false): Obstacle[] {
   scratch.length = 0;
   const d = derivedOf(state.biome);
-  const broken = state.broken;
+  const broken = brokenOf(state);
   const i0 = Math.floor((x - range) / BUCKET);
   const i1 = Math.floor((x + range) / BUCKET);
   const j0 = Math.floor((y - range) / BUCKET);
@@ -155,7 +208,7 @@ function scan(state: GameState, x: number, y: number, range: number, fresh = fal
         const wx = o.x + ox;
         const wy = o.y + oy;
         if (Math.abs(wx - x) > range || Math.abs(wy - y) > range) continue;
-        if (broken.length > 0 && broken.includes(o.id)) continue;
+        if (broken.size > 0 && broken.has(o.id)) continue;
         if (ox === 0 && oy === 0) {
           scratch.push(o);
         } else if (fresh) {
@@ -556,6 +609,9 @@ export interface Point {
   y: number;
 }
 
+/** The list for a place with nothing near. */
+const NONE: readonly never[] = [];
+
 /** Pushes a round body out of a part's base along the normal. Returns true if it moved. */
 function pushOutOfPart(p: Part, body: Point, radius: number): boolean {
   const left = p.x - p.halfW;
@@ -632,9 +688,11 @@ function holdOutOfWater(state: GameState, body: Point, ox: number, oy: number): 
  */
 export function pushOut(state: GameState, body: Point, radius: number, crossHoles = false, throughBranches = false): boolean {
   let moved = false;
+  const d = derivedOf(state.biome);
   for (let pass = 0; pass < 4; pass++) {
     let again = false;
-    const list = scan(state, body.x, body.y, radius + MAX_BASE);
+    // The push-apart asks this for every enemy, many times a step, and most stand in the open.
+    const list = nearBits(d, body.x, body.y, radius) & NEAR_OBSTACLE ? scan(state, body.x, body.y, radius + MAX_BASE) : NONE;
     for (let i = 0; i < list.length; i++) {
       const o = list[i]!;
       if (throughBranches && o.kind === 'branch') continue;
@@ -643,17 +701,17 @@ export function pushOut(state: GameState, body: Point, radius: number, crossHole
       const reach = o.radius + radius;
       const sq = dx * dx + dy * dy;
       if (sq >= (reach - 1e-4) ** 2) continue;
-      const d = Math.sqrt(sq);
-      if (d > 1e-6) {
-        body.x = o.x + (dx / d) * reach;
-        body.y = o.y + (dy / d) * reach;
+      const away = Math.sqrt(sq);
+      if (away > 1e-6) {
+        body.x = o.x + (dx / away) * reach;
+        body.y = o.y + (dy / away) * reach;
       } else {
         body.x = o.x + reach;
       }
       moved = true;
       again = true;
     }
-    const parts = scanParts(state, body.x, body.y, radius);
+    const parts = nearBits(d, body.x, body.y, radius) & NEAR_PART ? scanParts(state, body.x, body.y, radius) : NONE;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]!;
       if (p.solid && pushOutOfPart(p, body, radius)) {
